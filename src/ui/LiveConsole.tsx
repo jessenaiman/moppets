@@ -33,7 +33,7 @@ import { VintageConsoleHeader } from "./studio/VintageConsoleHeader.tsx";
 import { VintageControlStrip } from "./studio/VintageControlStrip.tsx";
 
 const SongbookPanel = lazy(() =>
-  import("./SongbookStoryboardView.tsx").then((m) => ({ default: m.SongbookPanel })),
+  import("./songbook/SongbookPanel.tsx").then((m) => ({ default: m.SongbookPanel })),
 );
 
 function isTypingElement(target: EventTarget | null): boolean {
@@ -48,11 +48,13 @@ export function LiveConsole({
   controllerNode,
   recordingClip = false,
   onToggleRecordClip,
+  readerMode = false,
 }: {
   stageNode: ReactNode;
   controllerNode?: ReactNode;
   recordingClip?: boolean;
   onToggleRecordClip?: () => void;
+  readerMode?: boolean;
   onOpenCast?: () => void;
   onToggleKeyboardDrawer?: () => void;
   cameraFollow?: boolean;
@@ -136,7 +138,8 @@ export function LiveConsole({
         onOpenStoryboard={() => setStoryboardOpen(true)}
         recordingClip={recordingClip}
         onToggleRecordClip={onToggleRecordClip}
-        canRecord={canRecordClip()}
+        canRecord={!readerMode && canRecordClip()}
+        readerMode={readerMode}
       />
 
       <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-3 p-3">
@@ -180,6 +183,7 @@ export function LiveConsole({
               <SongbookPanel
                 lessonId={lesson}
                 piece={piece}
+                readerMode={readerMode}
                 onSeekStageSec={(sec) => {
                   const target = LEAD_IN + Math.max(0, sec);
                   seek(target);

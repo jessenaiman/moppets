@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "(rustup target list --installed | grep -qx wasm32-unknown-unknown || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --target wasm32-unknown-unknown) && bun install",
-  "buildCommand": "PATH=\"$HOME/.cargo/bin:$PATH\" bun run build",
-  "outputDirectory": "dist",
+  "buildCommand": "PATH=\"$HOME/.cargo/bin:$PATH\" bun run build:reader",
+  "outputDirectory": "dist-reader",
   "git": {
     "deploymentEnabled": {
       "t3/**": false

@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "bun run wasm && vite --host 127.0.0.1",
     "build": "bun run wasm && tsc --noEmit && vite build",
+    "build:reader": "bun run wasm && tsc --noEmit && bun tools/build-reader.ts",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "verify:audio-firewall": "bun tools/verify-audio-firewall.ts",

@@ -1,0 +1,59 @@
+/**
+ * Lightweight Score Reader entry (`reader.html` & Vercel `dist-reader` build):
+ * Initializes CHIMERA (`moppet.wasm`) + CMUdict (`g2p`), then mounts `ReaderApp`
+ * with zero Three.js / `.glb` / sprite-atlas bundle weight.
+ */
+import "@chimera/ui/styles.css";
+import "../ui/tailwind.css";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { initChimera } from "@chimera/wasm/chimera.ts";
+import moppetWasm from "../audio/moppet.wasm?url";
+
+const root = document.getElementById("root")!;
+
+async function bootReader(): Promise<void> {
+  try {
+    await initChimera(moppetWasm);
+  } catch (err) {
+    root.replaceChildren();
+    const box = document.createElement("div");
+    box.className = "boot-error";
+    const msg = document.createElement("p");
+    msg.textContent = `The voice engine could not load: ${err instanceof Error ? err.message : String(err)}`;
+    const retry = document.createElement("button");
+    retry.className = "primary";
+    retry.textContent = "Try again";
+    retry.onclick = () => void bootReader();
+    box.append(msg, retry);
+    root.append(box);
+    return;
+  }
+
+  const g2pPromise = import("../audio/g2p.ts").then(({ g2p }) => g2p.load()).catch(() => undefined);
+  if (import.meta.env.PROD) {
+    await g2pPromise;
+  }
+
+  const [{ useMoppet }, { buildCatalog }, { ReaderApp }] = await Promise.all([
+    import("../choir/store.ts"),
+    import("../ui/SongNavigator.tsx"),
+    import("./ReaderApp.tsx"),
+  ]);
+
+  const act = new URLSearchParams(window.location.search).get("act");
+  const state = useMoppet.getState();
+  const defaultLesson = act && buildCatalog(state.studio404, state.freshSkit?.title).some((i) => i.id === act)
+    ? act
+    : "found";
+  state.setLesson(defaultLesson as Parameters<typeof state.setLesson>[0]);
+
+  root.replaceChildren();
+  createRoot(root).render(
+    <StrictMode>
+      <ReaderApp />
+    </StrictMode>,
+  );
+}
+
+void bootReader();

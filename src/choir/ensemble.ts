@@ -442,7 +442,57 @@ function audibleFrame(): number {
   return Math.max(playFromFrame, highWaterFrame, clamped);
 }
 
+export interface ExternalStageDriver {
+  getTime: () => number;
+  getDuration: () => number;
+  getStatus: () => Status;
+  play: (startSec?: number) => void;
+  pause: () => void;
+  stop: () => void;
+  seek: (seconds: number) => void;
+}
+
+let externalDriver: ExternalStageDriver | null = null;
+
+/**
+ * Attach or detach an external timeline clock (e.g. the lightweight YouTube reader stage)
+ * so transport controls, VexFlow sheet-music following, and the MIDI mini-navigator run on one clock.
+ */
+export function setExternalStageClock(driver: ExternalStageDriver | null): void {
+  if (driver && session) {
+    post({ type: "pause" });
+    stopVisuals();
+  }
+  externalDriver = driver;
+  if (driver) {
+    set({
+      status: driver.getStatus(),
+      time: driver.getTime(),
+      duration: driver.getDuration() || (piece ? pieceSeconds(piece) : 0),
+      howPlaying: null,
+      message: "YouTube broadcast · score synced.",
+    });
+  } else if (!session) {
+    set({
+      status: "idle",
+      time: 0,
+      duration: piece ? pieceSeconds(piece) : 0,
+      howPlaying: null,
+      message: "",
+    });
+  }
+}
+
 export function livePlaybackClock(): { timeSec: number; performing: boolean; status: Status } {
+  if (externalDriver) {
+    const st = externalDriver.getStatus();
+    const timeSec = externalDriver.getTime();
+    return {
+      timeSec,
+      performing: st === "playing" || st === "buffering" || (st === "paused" && timeSec > 0.01),
+      status: st,
+    };
+  }
   const st = get().status;
   if (st === "playing") {
     const s = session;
@@ -575,6 +625,15 @@ function sessionFresh(): boolean {
 }
 
 export async function play(start: () => Promise<void>, startSec = 0): Promise<void> {
+  if (externalDriver) {
+    const st = externalDriver.getStatus();
+    if (st === "playing" || st === "buffering") {
+      externalDriver.pause();
+    } else {
+      externalDriver.play(startSec > 0 ? startSec : undefined);
+    }
+    return;
+  }
   const st = get().status;
   if (!piece || st === "preparing" || st === "rendering" || st === "buffering") return;
   if (st === "playing") return pause();
@@ -636,6 +695,10 @@ export async function play(start: () => Promise<void>, startSec = 0): Promise<vo
 let playToken = 0;
 
 export function pause(): void {
+  if (externalDriver) {
+    externalDriver.pause();
+    return;
+  }
   const st = get().status;
   if (st === "preparing") {
     playToken++;
@@ -659,6 +722,11 @@ function resume(): void {
 
 /** Back to the top, keeping what was rendered. */
 export function stop(): void {
+  if (externalDriver) {
+    externalDriver.stop();
+    set({ status: "idle", time: 0, message: "", howPlaying: null, loopRange: null });
+    return;
+  }
   playToken++;
   post({ type: "pause" });
   stopVisuals();
@@ -676,6 +744,13 @@ export function cancel(): void {
 }
 
 export function seek(seconds: number): void {
+  if (externalDriver) {
+    const maxSec = Math.max(piece ? pieceSeconds(piece) : 0, externalDriver.getDuration());
+    const clamped = Math.max(0, maxSec > 0 ? Math.min(maxSec, seconds) : seconds);
+    externalDriver.seek(clamped);
+    set({ time: clamped });
+    return;
+  }
   if (!piece) return;
   const time = Math.max(0, Math.min(pieceSeconds(piece), seconds));
   if (!session || get().status === "preparing") {
@@ -710,6 +785,12 @@ export function setLoopRange(range: { startSec: number; endSec: number; label: s
 
 /** Start or seek playback into a loop over `range`. */
 export async function playLoop(start: () => Promise<void>, range: { startSec: number; endSec: number; label: string }): Promise<void> {
+  if (externalDriver) {
+    set({ loopRange: range });
+    externalDriver.seek(range.startSec);
+    externalDriver.play(range.startSec);
+    return;
+  }
   set({ loopRange: range });
   const st = get().status;
   if (session && sessionFresh() && (st === "playing" || st === "buffering" || st === "paused")) {
