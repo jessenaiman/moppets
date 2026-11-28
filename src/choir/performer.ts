@@ -14,6 +14,7 @@ import {
   type ActiveTakeState,
 } from "./castManifest.ts";
 import { getSongCastSpec, resolveSongCastId } from "./songCasting.ts";
+import { resolveStageVoiceColor } from "./voiceColors.ts";
 
 export interface FmvClipSpec {
   readonly atlasUrl: string;
@@ -81,12 +82,13 @@ export function resolvePerformerIdentity(
   const s404 = studio404 ? STUDIO_404_CAST[voice.id] : undefined;
   const displayOverride = studio404 ? getSongCastSpec(songTitle)?.voiceDisplayOverrides?.[voice.id] : undefined;
 
+  const resolvedArtKey = manifestChar?.id ?? artKey;
   return {
     id: voice.id,
-    artKey: manifestChar?.id ?? artKey,
+    artKey: resolvedArtKey,
     name: displayOverride?.name ?? manifestChar?.displayName ?? s404?.name ?? voice.name,
     role: displayOverride?.role ?? manifestChar?.role ?? s404?.role ?? voice.role ?? "CHIMERA performer",
-    color: manifestChar?.color ?? s404?.color ?? voice.color,
+    color: resolveStageVoiceColor(resolvedArtKey, 0, manifestChar?.color ?? s404?.color ?? voice.color),
     accentB: manifestChar?.accentB ?? "#e3bd7f",
     scaleFactor: manifestChar?.scaleFactor ?? 1,
   };

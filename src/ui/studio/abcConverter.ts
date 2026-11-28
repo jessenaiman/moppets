@@ -10,7 +10,7 @@ import { resolvePerformerIdentity } from "../../choir/performer.ts";
 import { sungSyllables } from "../../choir/plan.ts";
 import { clefForVoice, keySigAccidentals, midiToVexNote, vexKeySignature } from "../../choir/staffMath.ts";
 import type { MoppetVoice } from "../../choir/voices.ts";
-import { darkPalette, palette } from "../ChoirScore.tsx";
+import { resolveVoiceColorPair } from "../../choir/voiceColors.ts";
 
 export interface AbcVoiceSpec {
   readonly index: number;
@@ -300,15 +300,16 @@ export function buildPieceVoiceSpecs(
       const gIdx = ROUND_GROUPS.findIndex((g) => g.includes(tr.id));
       if (gIdx >= 0) group = `Group ${gIdx + 1}`;
     }
+    const colors = resolveVoiceColorPair(ident?.artKey ?? tr.id, i, ident?.color);
     return {
       index: i,
       id: tr.id,
       name: ident?.name ?? tr.id,
       group,
       clef,
-      paperColor: palette[i % palette.length]!,
-      darkColor: darkPalette[i % darkPalette.length]!,
-      charColor: ident?.color ?? darkPalette[i % darkPalette.length]!,
+      paperColor: colors.paper,
+      darkColor: colors.stage,
+      charColor: colors.stage,
     };
   });
 }

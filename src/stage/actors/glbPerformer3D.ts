@@ -17,6 +17,7 @@ import {
   createContactShadowMesh,
   resolve3DClipName,
   sanitizeThreeAnimationClip,
+  SingerFloorRing3D,
   zRenderOrder,
   type PerformerUpdateInput,
   type StageActor3D,
@@ -52,6 +53,7 @@ export class GlbPerformer3D implements StageActor3D {
   private readonly footShadowMatL: THREE.MeshBasicMaterial;
   private readonly footShadowR: THREE.Mesh;
   private readonly footShadowMatR: THREE.MeshBasicMaterial;
+  private readonly floorRing = new SingerFloorRing3D();
   private readonly root: THREE.Object3D;
   private readonly bindRootX: number;
   private readonly bindRootY: number;
@@ -129,6 +131,7 @@ export class GlbPerformer3D implements StageActor3D {
     this.footShadowMatR = fShadowR.mat;
     this.footShadowR.renderOrder = 161;
     this.group.add(this.footShadowR);
+    this.group.add(this.floorRing.group);
 
     this.group.add(this.bodyGroup);
 
@@ -779,6 +782,7 @@ export class GlbPerformer3D implements StageActor3D {
     const shadowR = clamp(h * 0.28 * (1 - hopY * 0.2), 0.32, 0.76);
     this.shadowMesh.scale.set(shadowR * 2.15, shadowR * 1.4, 1);
     this.shadowMat.opacity = clamp(0.36 - hopY * 0.12, 0.08, 0.36);
+    this.floorRing.update(inp, clamp(inp.worldHeight * 0.32, 0.44, 0.86), baseOrder);
 
     this.headAnchorPos.set(inp.x, baseFloorY + hopY + inp.worldHeight * 0.96, inp.z);
   }
@@ -912,5 +916,6 @@ export class GlbPerformer3D implements StageActor3D {
     this.shadowMat.dispose();
     this.footShadowMatL.dispose();
     this.footShadowMatR.dispose();
+    this.floorRing.dispose();
   }
 }

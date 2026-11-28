@@ -5,7 +5,7 @@
  *  - Compact Performer selector pills (`Solo` / `Mute`) + 4 vintage broadcast action buttons (`Sing`, `Clap`, `Step`, `FX`)
  *  - Presets & Export (`WAV` / `MIDI` / `Reset`) popover so power tools stay cleanly accessible
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, Footprints, Hand, Music, Pause, Play, RotateCcw, Sliders, Sparkles, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -17,6 +17,7 @@ import {
   exportWav,
   inspect,
   play,
+  pose,
   seek,
   setLoopRange,
   setSoloMix,
@@ -85,6 +86,7 @@ export function VintageControlStrip({
   const [savedMutes, setSavedMutes] = useState<Record<string, number>>({});
   const [soloId, setSoloId] = useState<string | null>(null);
   const [wavBusy, setWavBusy] = useState(false);
+  const [singingIds, setSingingIds] = useState<Record<string, boolean>>({});
 
   const curVoice = voices[selected] ?? voices[0];
   const curName = studio404 ? studio404Name(curVoice.id, curVoice.name) : curVoice.name;
@@ -96,6 +98,34 @@ export function VintageControlStrip({
   const isPlaying = status === "playing" || status === "buffering";
   const isBusy = status === "preparing" || status === "rendering";
   const totalBars = Math.max(1, measures(piece).length);
+
+  useEffect(() => {
+    if (!isPlaying) {
+      setSingingIds((prev) => (Object.keys(prev).length > 0 ? {} : prev));
+      return;
+    }
+    let raf = 0;
+    let lastSig = "";
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const next: Record<string, boolean> = {};
+      const parts: string[] = [];
+      for (const item of cast) {
+        const p = pose(item.voiceId);
+        if (p?.singing && p.level > 0.04) {
+          next[item.voiceId] = true;
+          parts.push(item.voiceId);
+        }
+      }
+      const sig = parts.join(",");
+      if (sig !== lastSig) {
+        lastSig = sig;
+        setSingingIds(next);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [isPlaying, cast]);
 
   const toggleLoop = (on: boolean) => {
     if (!on) {
@@ -357,6 +387,7 @@ export function VintageControlStrip({
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           {cast.map((item) => {
             const active = item.voiceId === curVoice.id;
+            const singingNow = Boolean(singingIds[item.voiceId]);
             return (
               <button
                 key={item.key}
@@ -368,13 +399,29 @@ export function VintageControlStrip({
                   inspect(item.voiceId);
                   if (soloMix) setSoloId(item.voiceId);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                  active
+                style={
+                  singingNow
+                    ? {
+                        borderColor: item.color,
+                        boxShadow: `0 0 12px ${item.color}66, inset 0 0 0 1px ${item.color}55`,
+                        backgroundColor: `${item.color}22`,
+                      }
+                    : undefined
+                }
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                  active || singingNow
                     ? "border-[#D9A75C] bg-[#26221B] text-[#F4EFE6]"
                     : "border-[#312D27] bg-[#121110] text-[#B7AEA0] hover:text-[#F4EFE6]"
                 }`}
               >
-                <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                <span
+                  className="size-2.5 rounded-full shrink-0 transition-transform"
+                  style={{
+                    backgroundColor: item.color,
+                    boxShadow: singingNow ? `0 0 8px ${item.color}` : "none",
+                    transform: singingNow ? "scale(1.25)" : "scale(1)",
+                  }}
+                />
                 <span>{item.displayName}</span>
               </button>
             );

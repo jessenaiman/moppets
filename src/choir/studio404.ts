@@ -3,6 +3,7 @@
  * (`CAST_MANIFEST.characters` in `castManifest.ts`) so names, roles, and colors can never drift.
  */
 import { CAST_MANIFEST, canonicalCastId } from "./castManifest.ts";
+import { resolveStageVoiceColor } from "./voiceColors.ts";
 
 export interface Studio404Persona {
   voiceId: string;
@@ -13,14 +14,14 @@ export interface Studio404Persona {
 }
 
 export const STUDIO_404_CAST: Record<string, Studio404Persona> = Object.fromEntries(
-  Object.values(CAST_MANIFEST.characters).map((ch) => [
+  Object.values(CAST_MANIFEST.characters).map((ch, idx) => [
     ch.id,
     {
       voiceId: ch.id,
       name: ch.displayName,
       role: ch.role,
       artKey: ch.id,
-      color: ch.color,
+      color: resolveStageVoiceColor(ch.id, idx, ch.color),
     },
   ]),
 );

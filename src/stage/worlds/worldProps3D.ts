@@ -72,39 +72,39 @@ export class WorldPropsManager {
       group.add(rim);
 
       const coreMat = new THREE.MeshStandardMaterial({
-        color: prop.color,
-        emissive: prop.color,
-        emissiveIntensity: 0.4,
-        roughness: 0.35,
+        color: "#3d3025",
+        emissive: "#a8834b",
+        emissiveIntensity: 0.12,
+        roughness: 0.45,
       });
       const core = new THREE.Mesh(UNIT_CYLINDER_DISC_GEO, coreMat);
-      core.scale.set(prop.radius * 0.86, 0.036, prop.radius * 0.86);
+      core.scale.set(prop.radius * 0.86, 0.026, prop.radius * 0.86);
       core.receiveShadow = true;
       group.add(core);
 
       const rippleMat = new THREE.MeshBasicMaterial({
-        color: prop.color,
+        color: "#d4a862",
         transparent: true,
-        opacity: 0.35,
+        opacity: 0.12,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         toneMapped: false,
       });
       const ripple = new THREE.Mesh(UNIT_RING_THIN_GEO, rippleMat);
       ripple.rotation.x = -Math.PI / 2;
-      ripple.position.y = 0.025;
+      ripple.position.y = 0.014;
       group.add(ripple);
 
       entry = {
         kind: prop.kind,
         group,
         sync: (p, _t, lit) => {
-          group.position.set(p.x, 0.018 - p.compression * 0.04, p.z);
+          group.position.set(p.x, 0.012 - p.compression * 0.03, p.z);
           rim.scale.set(p.radius, p.radius, 1);
-          coreMat.emissiveIntensity = lit ? 0.28 + p.energy * 1.15 : 0.12;
-          const rs = p.radius * (1.06 + (1 - p.energy) * 0.68);
+          coreMat.emissiveIntensity = lit ? 0.1 + p.energy * 0.32 : 0.05;
+          const rs = p.radius * (1.04 + (1 - p.energy) * 0.38);
           ripple.scale.set(rs, rs, 1);
-          rippleMat.opacity = lit ? clamp(0.14 + p.energy * 0.62, 0, 0.8) : 0.1;
+          rippleMat.opacity = lit ? clamp(0.06 + p.energy * 0.22, 0, 0.32) : 0.04;
         },
       };
     } else if (prop.kind === "hanging-chime") {

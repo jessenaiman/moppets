@@ -8,7 +8,7 @@ import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import type { CastCharacterManifest } from "../../choir/castManifest.ts";
 import type { PerformerAvatarCel } from "../../choir/performer.ts";
 import type { VocalArticSample } from "../../choir/vocalTiming.ts";
-import { UNIT_PLANE_GEO } from "../stageGeometries.ts";
+import { UNIT_PLANE_GEO, UNIT_RING_MED_GEO, UNIT_RING_THIN_GEO } from "../stageGeometries.ts";
 import { createSoftGlowTexture } from "../stageTextures.ts";
 import type { StageWorldId } from "../stageWorlds.ts";
 import type { TabbyFacialState } from "../visemeMapper.ts";
@@ -93,6 +93,135 @@ export function createContactShadowMesh(opacity: number): {
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = 0.002;
   return { mesh, mat };
+}
+
+let sharedSingerGlowTex: THREE.CanvasTexture | null = null;
+function getSingerGlowTexture(): THREE.CanvasTexture | null {
+  if (!sharedSingerGlowTex) {
+    sharedSingerGlowTex = createSoftGlowTexture("rgba(255,255,255,0.88)", "rgba(255,255,255,0.22)");
+  }
+  return sharedSingerGlowTex;
+}
+
+/**
+ * Shared per-singer 3D floor spotlight ring + soft radial glow + sonic ripple halo.
+ * Links each performer on stage directly to their unified voice color across bubbles,
+ * rising 3D notes, sheet music, and MIDI bars — works identically across GLB, Multiplane, and Atlas rigs.
+ */
+export class SingerFloorRing3D {
+  readonly group = new THREE.Group();
+  private readonly glowMesh: THREE.Mesh;
+  private readonly glowMat: THREE.MeshBasicMaterial;
+  private readonly ringMesh: THREE.Mesh;
+  private readonly ringMat: THREE.MeshBasicMaterial;
+  private readonly pulseMesh: THREE.Mesh;
+  private readonly pulseMat: THREE.MeshBasicMaterial;
+  private smoothActive = 0;
+
+  constructor() {
+    this.glowMat = new THREE.MeshBasicMaterial({
+      map: getSingerGlowTexture() ?? undefined,
+      color: "#ffffff",
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    this.glowMesh = new THREE.Mesh(UNIT_PLANE_GEO, this.glowMat);
+    this.glowMesh.rotation.x = -Math.PI / 2;
+    this.glowMesh.position.y = 0.015;
+    this.group.add(this.glowMesh);
+
+    this.ringMat = new THREE.MeshBasicMaterial({
+      color: "#ffffff",
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -5,
+      polygonOffsetUnits: -5,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    this.ringMesh = new THREE.Mesh(UNIT_RING_MED_GEO, this.ringMat);
+    this.ringMesh.rotation.x = -Math.PI / 2;
+    this.ringMesh.position.y = 0.019;
+    this.group.add(this.ringMesh);
+
+    this.pulseMat = new THREE.MeshBasicMaterial({
+      color: "#ffffff",
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -6,
+      polygonOffsetUnits: -6,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    this.pulseMesh = new THREE.Mesh(UNIT_RING_THIN_GEO, this.pulseMat);
+    this.pulseMesh.rotation.x = -Math.PI / 2;
+    this.pulseMesh.position.y = 0.022;
+    this.group.add(this.pulseMesh);
+  }
+
+  update(inp: PerformerUpdateInput, radius: number, baseOrder: number): void {
+    const isRiserBand = inp.key.startsWith("riser:");
+    if (isRiserBand) {
+      this.group.visible = false;
+      return;
+    }
+    this.group.visible = true;
+
+    const target = inp.singing ? clamp(0.45 + inp.level * 0.72, 0.45, 1) : 0;
+    const rate = target > this.smoothActive ? 0.34 : 0.14;
+    this.smoothActive += (target - this.smoothActive) * rate;
+    const active = this.smoothActive;
+
+    const r = clamp(radius, 0.38, 0.92);
+    const beatBreath = 1 + Math.sin(inp.beat * Math.PI * 2) * 0.035 * active;
+
+    this.glowMat.color.set(inp.accentColor);
+    this.ringMat.color.set(inp.accentColor);
+    this.pulseMat.color.set(inp.accentColor);
+
+    this.glowMesh.renderOrder = baseOrder - 38;
+    this.ringMesh.renderOrder = baseOrder - 36;
+    this.pulseMesh.renderOrder = baseOrder - 34;
+
+    // Soft colored floor pool: subtle idle dot under feet -> vivid colored spotlight pool when singing
+    const glowScale = r * (2.25 + active * 0.65) * beatBreath;
+    this.glowMesh.scale.set(glowScale, glowScale * 0.78, 1);
+    this.glowMat.opacity = clamp(0.11 + active * 0.52, 0, 0.66);
+
+    // Crisp colored ring: quiet resting identity ring -> bright luminous beacon while singing
+    const ringR = r * (0.98 + active * 0.1) * beatBreath;
+    this.ringMesh.scale.set(ringR, ringR, 1);
+    this.ringMat.opacity = clamp(0.24 + active * 0.74, 0, 0.98);
+
+    // Expanding sonic ripple ring only while actively singing
+    if (active > 0.08) {
+      this.pulseMesh.visible = true;
+      const phase = ((inp.timeSec * 1.45 + inp.phaseIndex * 0.27) % 1 + 1) % 1;
+      const pulseR = ringR * (1.02 + phase * 0.58);
+      this.pulseMesh.scale.set(pulseR, pulseR, 1);
+      this.pulseMat.opacity = clamp((1 - phase) * (1 - phase) * active * 0.72, 0, 0.72);
+    } else {
+      this.pulseMesh.visible = false;
+    }
+  }
+
+  dispose(): void {
+    this.glowMat.dispose();
+    this.ringMat.dispose();
+    this.pulseMat.dispose();
+  }
 }
 
 export interface OpaqueImageBounds {

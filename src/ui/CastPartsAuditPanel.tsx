@@ -18,6 +18,7 @@ import { resolvePerformerIdentity } from "../choir/performer.ts";
 import { resolveRiserCastIds } from "../choir/songCasting.ts";
 import { triggerCharacterAction } from "../choir/stageActionBus.ts";
 import { stageVoicesForPiece } from "../choir/stageCast.ts";
+import { resolveStageVoiceColor } from "../choir/voiceColors.ts";
 import { setVoiceLevel, useVoiceLevels } from "../choir/voiceLevels.ts";
 import type { MoppetVoice } from "../choir/voices.ts";
 import { useMoppet } from "../choir/store.ts";
@@ -141,7 +142,7 @@ export function buildPieceBibleAuditSummary(
       displayName: manifest?.displayName ?? ident.name,
       role: manifest?.role ?? v?.role ?? "Performer",
       roleTier: "downstage",
-      color: manifest?.color ?? ident.color,
+      color: resolveStageVoiceColor(artKey, downstageItems.length, ident.color),
       portraitUrl: manifest?.portraitUrl ?? `/rehearsal/img/${artKey}-rest.webp`,
       manifest,
       bibleAudit: manifest?.bibleAudit,
@@ -169,7 +170,7 @@ export function buildPieceBibleAuditSummary(
       displayName: manifest.displayName,
       role: manifest.role,
       roleTier: "riser",
-      color: manifest.color,
+      color: resolveStageVoiceColor(artKey, riserItems.length, manifest.color),
       portraitUrl: manifest.portraitUrl,
       manifest,
       bibleAudit: manifest.bibleAudit,
@@ -200,7 +201,7 @@ export function buildFull21CastAuditSummary(
       displayName: manifest.displayName,
       role: manifest.role,
       roleTier: "backstage",
-      color: manifest.color,
+      color: resolveStageVoiceColor(manifest.id, backstageItems.length, manifest.color),
       portraitUrl: manifest.portraitUrl,
       manifest,
       bibleAudit: manifest.bibleAudit,

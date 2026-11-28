@@ -8,6 +8,7 @@ import { measures } from "../choir/meter";
 import { PPQ } from "../choir/midi";
 import { useMoppet } from "../choir/store";
 import { resolvePerformerIdentity } from "../choir/performer";
+import { resolveVoiceColorPair } from "../choir/voiceColors.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline";
 import { trackSyllables } from "./StaffEditor";
 import {
@@ -705,22 +706,23 @@ function ChoirNotationScore({
       mounted = false;
     };
   }, []);
-  const activePalette = inkTheme === "dark" ? darkPalette : palette;
   const allParts = useMemo(
     () =>
       piece.tracks
         .filter((t) => t.events.length > 0)
         .map((t, i) => {
           const v = voices.find((v) => v.id === t.id);
+          const ident = v ? resolvePerformerIdentity(v, studio, piece.title) : null;
+          const colors = resolveVoiceColorPair(ident?.artKey ?? t.id, i, ident?.color);
           return {
             id: t.id,
-            name: v ? resolvePerformerIdentity(v, studio, piece.title).name : t.id,
-            color: activePalette[i % activePalette.length],
+            name: ident?.name ?? t.id,
+            color: inkTheme === "dark" ? colors.stage : colors.paper,
             events: t.events,
             words: ready ? trackSyllables(t) : [],
           };
         }),
-    [piece, voices, studio, ready, activePalette],
+    [piece, voices, studio, ready, inkTheme],
   );
   const parts = useMemo(() => {
     if (visibleVoiceIds === "all") return allParts;

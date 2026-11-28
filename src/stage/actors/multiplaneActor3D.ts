@@ -17,6 +17,7 @@ import {
   createMultiplaneDepthMaterial,
   getReadyImageDimensions,
   getTextureOpaqueBounds,
+  SingerFloorRing3D,
   zRenderOrder,
   type PerformerUpdateInput,
   type StageActor3D,
@@ -40,6 +41,7 @@ export class MultiplanePerformer3D implements StageActor3D {
   private readonly shadowMat: THREE.MeshBasicMaterial;
   private readonly glowMesh: THREE.Mesh;
   private readonly glowMat: THREE.MeshBasicMaterial;
+  private readonly floorRing = new SingerFloorRing3D();
   private readonly nodeVisuals = new Map<number, MultiplaneNodeVisual>();
   private readonly overlays: MultiplaneOverlayRig;
   private readonly restPose: EvaluatedMultiplanePose;
@@ -122,6 +124,7 @@ export class MultiplanePerformer3D implements StageActor3D {
     this.glowMesh.position.set(0, 0.003, 0);
     this.glowMesh.renderOrder = 158;
     this.group.add(this.glowMesh);
+    this.group.add(this.floorRing.group);
 
     this.group.add(this.rigRoot);
 
@@ -309,6 +312,7 @@ export class MultiplanePerformer3D implements StageActor3D {
     this.glowMesh.scale.set(approxW * 0.92, approxW * 0.54, 1);
     this.glowMat.color.set(inp.accentColor);
     this.glowMat.opacity = clamp(inp.level * 0.42, 0, 0.42);
+    this.floorRing.update(inp, clamp(approxW * 0.44, 0.44, 0.86), baseOrder);
 
     this.rigRoot.position.set(0, hopY - this.restOpaqueMinY * rigScale * inp.stretchY, 0);
     this.rigRoot.scale.set(
@@ -334,6 +338,7 @@ export class MultiplanePerformer3D implements StageActor3D {
     this.overlays.dispose();
     this.shadowMat.dispose();
     this.glowMat.dispose();
+    this.floorRing.dispose();
   }
 }
 

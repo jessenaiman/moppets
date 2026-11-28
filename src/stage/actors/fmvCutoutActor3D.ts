@@ -13,6 +13,7 @@ import {
   createAtlasDepthMaterial,
   createContactShadowMesh,
   getAtlasSolidBottomNorm,
+  SingerFloorRing3D,
   zRenderOrder,
   type PerformerUpdateInput,
   type StageActor3D,
@@ -203,6 +204,7 @@ export class AtlasPerformer3D implements StageActor3D {
   private readonly bodyGroup = new THREE.Group();
   private readonly shadowMesh: THREE.Mesh;
   private readonly shadowMat: THREE.MeshBasicMaterial;
+  private readonly floorRing = new SingerFloorRing3D();
   private readonly planeMesh: THREE.Mesh;
   private readonly mat: THREE.ShaderMaterial;
   private readonly depthMat: THREE.ShaderMaterial;
@@ -220,6 +222,7 @@ export class AtlasPerformer3D implements StageActor3D {
     this.shadowMesh = contactShadow.mesh;
     this.shadowMat = contactShadow.mat;
     this.group.add(this.shadowMesh);
+    this.group.add(this.floorRing.group);
 
     this.mat = createStagePuppetMaterial({
       map: null,
@@ -406,6 +409,7 @@ export class AtlasPerformer3D implements StageActor3D {
     const shadowR = clamp(w * 0.34 * (1 - hopY * 0.25), 0.26, 0.72);
     this.shadowMesh.scale.set(shadowR * 2.1, shadowR * 1.32, 1);
     this.shadowMat.opacity = clamp(0.76 * (1 - hopY * 0.38), 0.14, 0.76);
+    this.floorRing.update(inp, clamp(w * 0.38, 0.44, 0.86), order);
 
     this.group.position.set(inp.x, baseFloorY, inp.z);
     this.bodyGroup.position.set(0, hopY, 0);
@@ -495,6 +499,7 @@ export class AtlasPerformer3D implements StageActor3D {
     this.mouthPatchMat.dispose();
     this.faceMat.dispose();
     this.shadowMat.dispose();
+    this.floorRing.dispose();
   }
 }
 
