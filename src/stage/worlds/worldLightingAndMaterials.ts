@@ -26,6 +26,9 @@ export interface StudioWorldUpdateParams {
   readonly actorY: number;
   readonly actorZ: number;
   readonly targetX?: number;
+  readonly targetY?: number;
+  readonly targetZ?: number;
+  readonly targetHeight?: number;
   readonly targetSpanX?: number;
   readonly snapCamera?: boolean;
   readonly voiceEnergy: number;
@@ -414,27 +417,38 @@ export class WorldCameraController {
     let camZ = worldZDist * portraitPull;
     let lookX = 0;
     let lookY = 1.34 + worldLookYBias;
-    const lookZ = 0.1;
+    let lookZ = 0.1;
 
     if (effectiveShot === "closeup" || effectiveShot === "reaction") {
-      const push = clamp((zoom - 1) / 0.35, 0.35, 1.0);
-      camX = clamp(focusX * 0.68, -1.55, 1.55);
-      camY = 1.66 + worldYBias * 0.72;
-      camZ = (worldZDist - 1.75 * push) * portraitPull;
-      lookX = clamp(focusX * 0.9, -1.75, 1.75);
-      lookY = 1.4 + worldLookYBias;
+      const h = clamp(params.targetHeight ?? 1.75, 1.15, 3.2);
+      const fz = clamp(params.targetZ ?? 0.45, -1.6, 1.4);
+      const eyeY = params.targetY ?? (1.16 + worldLookYBias);
+      const dist = clamp(h * 2.32, 3.85, 5.95);
+      camX = clamp(focusX * 0.9, -2.9, 2.9);
+      camY = clamp(eyeY + h * 0.06 + worldYBias * 0.35, 1.02, 2.55);
+      camZ = clamp(fz + dist * portraitPull, 4.05, worldZDist - 1.2);
+      lookX = clamp(focusX * 0.98, -3.1, 3.1);
+      lookY = clamp(eyeY - h * 0.04 + worldLookYBias * 0.35, 0.84, 2.2);
+      lookZ = fz;
     } else if (effectiveShot === "two-shot") {
-      camX = clamp(focusX * 0.72, -1.35, 1.35);
-      camY = 1.62 + worldYBias * 0.85;
-      camZ = clamp((worldZDist - 1.9 + spanX * 0.78) * portraitPull, 7.4, worldZDist + 0.3);
-      lookX = clamp(focusX * 0.88, -1.5, 1.5);
-      lookY = 1.36 + worldLookYBias;
+      const fz = clamp(params.targetZ ?? 0.35, -1.4, 1.2);
+      const eyeY = params.targetY ?? (1.2 + worldLookYBias);
+      const dist = clamp(4.85 + spanX * 0.72, 4.95, 7.35);
+      camX = clamp(focusX * 0.84, -2.25, 2.25);
+      camY = clamp(eyeY + 0.16 + worldYBias * 0.45, 1.22, 2.2);
+      camZ = clamp(fz + dist * portraitPull, 5.1, worldZDist - 0.8);
+      lookX = clamp(focusX * 0.95, -2.45, 2.45);
+      lookY = clamp(eyeY - 0.04 + worldLookYBias * 0.45, 0.98, 1.88);
+      lookZ = fz;
     } else if (effectiveShot === "low-angle") {
-      camX = clamp(focusX * 0.72, -1.6, 1.6);
-      camY = 0.72 + (worldId === "caravan" ? 0.42 : worldId === "storybook" ? 0.34 : 0);
-      camZ = (worldId === "caravan" || worldId === "storybook" ? 7.2 : 6.35) * portraitPull;
-      lookX = clamp(focusX * 0.88, -1.75, 1.75);
-      lookY = 1.42 + worldLookYBias;
+      const fz = clamp(params.targetZ ?? 0.45, -1.4, 1.2);
+      const eyeY = params.targetY ?? (1.26 + worldLookYBias);
+      camX = clamp(focusX * 0.84, -2.5, 2.5);
+      camY = 0.68 + (worldId === "caravan" ? 0.42 : worldId === "storybook" ? 0.34 : 0);
+      camZ = clamp((fz + 5.15 + spanX * 0.35) * portraitPull, 5.15, 7.35);
+      lookX = clamp(focusX * 0.95, -2.6, 2.6);
+      lookY = clamp(eyeY + 0.14 + worldLookYBias * 0.35, 1.16, 2.18);
+      lookZ = fz;
     } else {
       const wideTrack = (cinema.focusXNorm - 0.5) * 1.8;
       camX = clamp(wideTrack + (worldId === "caravan" ? 0.15 : 0), -0.85, 0.95);
@@ -452,7 +466,7 @@ export class WorldCameraController {
       this.initialized = true;
     } else {
       const stepDt = clamp(dt, 0.001, 0.05);
-      const omega = 3.8;
+      const omega = 5.2;
       [this.curPos.x, this.velPos.x] = stepCriticalSpring(this.curPos.x, this.velPos.x, camX, omega, stepDt);
       [this.curPos.y, this.velPos.y] = stepCriticalSpring(this.curPos.y, this.velPos.y, camY, omega, stepDt);
       [this.curPos.z, this.velPos.z] = stepCriticalSpring(this.curPos.z, this.velPos.z, camZ, omega, stepDt);

@@ -2,6 +2,7 @@
  * Pure formation geometry, pose-to-pose riser groove, autopilot interpolation,
  * and CHIMERA vocal articulator mapping for `LiveStage3D`.
  */
+import { canonicalCastId, getCastCharacter } from "../choir/castManifest.ts";
 import type { CinemaShotPreset, Piece } from "../choir/music.ts";
 import type { Pose } from "../choir/pose.ts";
 import type { VocalArticSample } from "../choir/vocalTiming.ts";
@@ -113,6 +114,18 @@ export function resolveDownstageCastEntries(
   }
   if (out.length === 0 && voices[0]) {
     out.push({ voice: voices[0], idx: 0 });
+  }
+  if (out.length >= 4) {
+    const standard: DownstageCastEntry[] = [];
+    const oversized: DownstageCastEntry[] = [];
+    for (const entry of out) {
+      const sf = getCastCharacter(canonicalCastId(entry.voice.id))?.scaleFactor ?? 1;
+      if (sf >= 1.45) oversized.push(entry);
+      else standard.push(entry);
+    }
+    if (standard.length > 0 && oversized.length > 0) {
+      return [...standard, ...oversized];
+    }
   }
   return out;
 }
@@ -249,21 +262,37 @@ export function resolveDownstageFormationSlot(
 
   const frontCount = Math.ceil(total / 2);
   const backCount = total - frontCount;
-  const frontStep = frontCount > 1 ? Math.min(1.6, 6.4 / (frontCount - 1)) : 0;
-  const frontSpan = frontStep * (frontCount - 1);
   if (i < frontCount) {
+    // Center-open semicircular V-arc: Lead & Co-Lead frame the center sightline (`x = ±0.76`)
+    // so the STUDIO 404 booth and riser band stay unobstructed behind the front row.
+    const orderedFrontX = [-0.76, 0.76, -2.02, 2.02, -3.14, 3.14];
+    const baseX =
+      i < orderedFrontX.length
+        ? orderedFrontX[i]
+        : -3.2 + (i / Math.max(1, frontCount - 1)) * 6.4;
+    const edgePullBack = Math.min(0.24, Math.abs(baseX) * 0.065);
     return {
-      baseX: frontCount === 1 ? 0 : -frontSpan * 0.5 + i * frontStep,
-      baseZ: 0.78,
+      baseX,
+      baseZ: 0.84 - edgePullBack,
       onRiser: false,
     };
   }
   const bi = i - frontCount;
-  const backSpan = Math.min(5.6, Math.max(1, backCount - 1) * frontStep + frontStep * 0.5);
   const backOnRiser = riserCount === 0;
+  const orderedBackX =
+    backCount === 2
+      ? [-1.55, 1.55]
+      : backCount === 3
+        ? [-2.45, 1.38, 2.78]
+        : backCount === 4
+          ? [-2.68, -1.38, 1.38, 2.88]
+          : null;
+  const backSpan = Math.min(5.7, Math.max(1, backCount - 1) * 1.65);
   return {
-    baseX: backCount === 1 ? 0.85 : -backSpan * 0.5 + (bi / Math.max(1, backCount - 1)) * backSpan,
-    baseZ: backOnRiser ? -1.24 : -0.35,
+    baseX:
+      orderedBackX?.[bi] ??
+      (backCount === 1 ? 1.45 : -backSpan * 0.5 + (bi / Math.max(1, backCount - 1)) * backSpan),
+    baseZ: backOnRiser ? -1.24 : -0.32,
     onRiser: backOnRiser,
   };
 }

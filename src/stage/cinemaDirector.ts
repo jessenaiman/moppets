@@ -505,13 +505,49 @@ export function planCompleteSongCamera(
 
   for (const sec of sections) {
     if (isEnsembleWideSection(sec.name)) {
-      rawBlocks.push({
-        startBeat: sec.startBeat,
-        endBeat: sec.endBeat,
-        preset: "wide",
-        focusActorIds: [],
-        isFinale: sec.isFinale,
-      });
+      const heroCues = advisoryCues.filter(
+        (c) =>
+          c.preset === "low-angle" &&
+          c.beat >= sec.startBeat + MIN_SHOT_BEATS - 0.1 &&
+          sec.endBeat - c.beat >= MIN_SHOT_BEATS - 0.1,
+      );
+      if (heroCues.length > 0 && !sec.isFinale) {
+        const hc = heroCues[0];
+        const heroEnd = Math.min(sec.endBeat, hc.beat + MIN_SHOT_BEATS);
+        rawBlocks.push({
+          startBeat: sec.startBeat,
+          endBeat: hc.beat,
+          preset: "wide",
+          focusActorIds: [],
+        });
+        rawBlocks.push({
+          startBeat: hc.beat,
+          endBeat: heroEnd,
+          preset: "low-angle",
+          focusActorIds: stageIds.slice(0, Math.min(2, stageIds.length)),
+        });
+        if (sec.endBeat - heroEnd >= MIN_SHOT_BEATS - 0.1) {
+          rawBlocks.push({
+            startBeat: heroEnd,
+            endBeat: sec.endBeat,
+            preset: "wide",
+            focusActorIds: [],
+          });
+        } else {
+          rawBlocks[rawBlocks.length - 1] = {
+            ...rawBlocks[rawBlocks.length - 1],
+            endBeat: sec.endBeat,
+          };
+        }
+      } else {
+        rawBlocks.push({
+          startBeat: sec.startBeat,
+          endBeat: sec.endBeat,
+          preset: "wide",
+          focusActorIds: [],
+          isFinale: sec.isFinale,
+        });
+      }
       continue;
     }
 
@@ -562,9 +598,18 @@ export function planCompleteSongCamera(
       const next = i + 1 < slices.length ? slices[i + 1] : null;
       const prev = i > 0 ? slices[i - 1] : null;
       const nextDur = next ? next.endBeat - next.startBeat : 0;
+      const cueHere = advisoryCues.find((c) => Math.abs(c.beat - sl.startBeat) <= 0.75);
+      const cueNext = next ? advisoryCues.find((c) => Math.abs(c.beat - next.startBeat) <= 0.75) : undefined;
+      const explicitNonTwoShotHere = Boolean(cueHere && cueHere.preset !== "two-shot" && dur >= MIN_SHOT_BEATS - 0.1);
+      const explicitNonTwoShotNext = Boolean(
+        cueNext && cueNext.preset !== "two-shot" && nextDur >= MIN_SHOT_BEATS - 0.1,
+      );
 
-      // Rapid call-and-response between two short/medium turns (gap <= 4.5 beats) -> calm two-shot!
+      // Rapid call-and-response between two short/medium turns (gap <= 4.5 beats) -> calm two-shot,
+      // unless the lead sheet explicitly directs a closeup / low-angle / wide on an >=8-beat phrase!
       if (
+        !explicitNonTwoShotHere &&
+        !explicitNonTwoShotNext &&
         dur < 11 &&
         next &&
         next.activeIds.length === 1 &&
@@ -584,16 +629,17 @@ export function planCompleteSongCamera(
       }
 
       // Short handoff right after an isolated long solo -> frame both speakers in two-shot
+      // unless explicitly directed onto its own >=8-beat closeup / low-angle / wide!
       if (
+        !explicitNonTwoShotHere &&
         dur < 11 &&
         prev &&
         prev.activeIds.length === 1 &&
         prev.activeIds[0] !== singerId &&
         sl.startBeat - prev.endBeat <= 4.5
       ) {
-        const cueAtStart = advisoryCues.find((c) => Math.abs(c.beat - sl.startBeat) <= 0.75);
-        if (lastWasPairedTwoShot && cueAtStart && dur >= MIN_SHOT_BEATS && cueAtStart.preset !== "two-shot") {
-          const preset = normalizeSoloPreset(cueAtStart.preset);
+        if (lastWasPairedTwoShot && cueHere && dur >= MIN_SHOT_BEATS && cueHere.preset !== "two-shot") {
+          const preset = normalizeSoloPreset(cueHere.preset);
           rawBlocks.push({
             startBeat: sl.startBeat,
             endBeat: sl.endBeat,
@@ -612,7 +658,7 @@ export function planCompleteSongCamera(
         continue;
       }
 
-      // Long isolated solo (or genuinely isolated short phrase with > 4.5 beat separation)
+      // Long isolated solo or explicitly shot-directed >=8-beat solo phrase
       const soloBlocks = planIsolatedSoloSubBlocks(singerId, sl.startBeat, sl.endBeat, sec.name, advisoryCues);
       rawBlocks.push(...soloBlocks);
       lastWasPairedTwoShot = false;

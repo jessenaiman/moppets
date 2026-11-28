@@ -527,6 +527,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       const actorWorldXs: number[] = [];
       const actorWorldYs: number[] = [];
       const actorWorldZs: number[] = [];
+      const actorWorldHeights: number[] = [];
       const actorHopYs: number[] = [];
       const actorOnRiser: boolean[] = [];
       let maxEnergy = 0;
@@ -683,6 +684,9 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         const baseHeight = total === 1 ? 2.15 : total <= 3 ? 1.95 : 1.72;
         const scaleFactor = manifest?.scaleFactor ?? 1;
         const worldHeight = baseHeight * clamp(scaleFactor, 0.65, 1.85);
+        if (total >= 4 && scaleFactor >= 1.45 && effectiveWorldId !== "caravan") {
+          wx = baseX >= 0 ? clamp(wx, 1.95, 3.55) : clamp(wx, -3.55, -1.95);
+        }
 
         let tabbyFacial: TabbyFacialState | undefined;
         if (ident.artKey === "tabby") {
@@ -715,6 +719,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         actorWorldXs.push(wx);
         actorWorldYs.push(localHopY);
         actorWorldZs.push(wz);
+        actorWorldHeights.push(worldHeight);
         actorHopYs.push(localHopY);
         actorOnRiser.push(onRiser);
 
@@ -904,7 +909,9 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       let focusMaxX = -Infinity;
       let focusSumX = 0;
       let focusSumY = 0;
+      let focusSumEyeY = 0;
       let focusSumZ = 0;
+      let focusMaxHeight = 0;
       let focusCount = 0;
       for (const focusId of cinema.focusActorIds) {
         const canonFocus = canonicalCastId(focusId);
@@ -916,11 +923,15 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         }
         if (matchedIdx >= 0 && actorWorldXs[matchedIdx] !== undefined) {
           const fx = actorWorldXs[matchedIdx];
+          const fy = actorWorldYs[matchedIdx] ?? 0;
+          const fh = actorWorldHeights[matchedIdx] ?? 1.72;
           focusMinX = Math.min(focusMinX, fx);
           focusMaxX = Math.max(focusMaxX, fx);
           focusSumX += fx;
-          focusSumY += actorWorldYs[matchedIdx] ?? 0;
+          focusSumY += fy;
+          focusSumEyeY += fy + fh * 0.62;
           focusSumZ += actorWorldZs[matchedIdx] ?? 0.2;
+          focusMaxHeight = Math.max(focusMaxHeight, fh);
           focusCount++;
         }
       }
@@ -935,6 +946,9 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       const spotX = focusCount > 0 ? focusSumX / focusCount : 0;
       const spotY = focusCount > 0 ? focusSumY / focusCount : 0;
       const spotZ = focusCount > 0 ? focusSumZ / focusCount : 0.2;
+      const targetEyeY = focusCount > 0 ? focusSumEyeY / focusCount : undefined;
+      const targetZ = focusCount > 0 ? focusSumZ / focusCount : undefined;
+      const targetHeight = focusCount > 0 ? focusMaxHeight : undefined;
       const leftmostActorX = performerInputs.reduce((lo, p) => Math.min(lo, p.x), 0);
 
       worldRig.update(camera, {
@@ -947,6 +961,9 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         actorY: spotY,
         actorZ: spotZ,
         targetX,
+        targetY: targetEyeY,
+        targetZ,
+        targetHeight,
         targetSpanX,
         snapCamera,
         voiceEnergy: maxEnergy,
