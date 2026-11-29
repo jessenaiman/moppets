@@ -28,6 +28,7 @@ export interface StagePuppetUniformValues {
   /** Enable warm-amber CRT parchment ink-contrast + glow boost (Folio). */
   hasAmberCrt?: boolean;
   opacity?: number;
+  srgbOutput?: boolean;
 }
 
 const VERTEX_SHADER = /* glsl */ `
@@ -69,6 +70,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uHasAmberCrt;
   uniform float uBottomFeather;
   uniform float uOpacity;
+  uniform bool uSrgbOutput;
 
   vec2 clampCellUv(vec2 uv) {
     vec2 pad = uUvRect.zw * 0.002;
@@ -125,6 +127,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     // No-Post Diagnostic Mode: output clean sRGB texture directly
     if (uLightingEnabled < 0.5) {
       gl_FragColor = vec4(col, alpha);
+      if (uSrgbOutput) gl_FragColor = linearToOutputTexel(gl_FragColor);
       return;
     }
 
@@ -173,6 +176,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     // Subtle filmic highlight rolloff so warm rim + CRT glow never clip harshly
     lit = lit / (1.0 + max(vec3(0.0), lit - 0.88) * 0.45);
     gl_FragColor = vec4(clamp(lit, 0.0, 1.0), alpha);
+    if (uSrgbOutput) gl_FragColor = linearToOutputTexel(gl_FragColor);
   }
 `;
 
@@ -203,6 +207,7 @@ export function createStagePuppetMaterial(initial: StagePuppetUniformValues): TH
       uHasAmberCrt: { value: initial.hasAmberCrt ? 1 : 0 },
       uBottomFeather: { value: initial.bottomFeather ?? 0 },
       uOpacity: { value: initial.opacity ?? 1 },
+      uSrgbOutput: { value: initial.srgbOutput ?? false },
     },
   });
   return mat;
@@ -248,4 +253,5 @@ export function syncStagePuppetMaterial(mat: THREE.ShaderMaterial, next: StagePu
   u.uHasAmberCrt.value = next.hasAmberCrt ? 1 : 0;
   u.uBottomFeather.value = next.bottomFeather ?? 0;
   u.uOpacity.value = next.opacity ?? 1;
+  u.uSrgbOutput.value = next.srgbOutput ?? false;
 }

@@ -4,8 +4,8 @@
  * 1. **YouTube Broadcast Mode**: Streams a hosted YouTube video via the official IFrame Player API
  *    (`YT.Player`) and locks `ensemble.ts` (`ResponsiveSheetMusic`, `ChoirScore`, `ScrollingMidiMiniNav`,
  *    and `VintageControlStrip`) to the video's live playback clock with sub-beat accuracy.
- * 2. **Live CHIMERA Synth Mode**: Synthesizes any of the 40+ `.song` + `.mid` lead sheets live in the
- *    browser through `moppet.wasm` (`438 KB` gzipped) + `bandSynth.ts` with synchronized karaoke
+ * 2. **Live CHIMERA Synth Mode**: Synthesizes any of the `.song` + `.mid` lead sheets live in the
+ *    browser through `moppet.wasm` (`438 KB` gzipped) with synchronized karaoke
  *    captions and vocal-tract pulse meters—zero `305 MB` Three.js `.glb`/`.webp` downloads!
  */
 import { useEffect, useMemo, useRef, useState } from "react";

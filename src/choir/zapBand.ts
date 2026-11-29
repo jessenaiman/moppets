@@ -1,6 +1,6 @@
 import type { Piece } from "./music.ts";
 import { BAND_SETUP, CRASH, HAT, KICK, OPEN_HAT, SNARE, type BandNote, type BandPart } from "./band.ts";
-import buttons from "../../moppets/zap/buttons.json";
+import buttons from "../../moppets/zap/buttons.json" with { type: "json" };
 
 /** Legacy washboard strokes kept for fallback compatibility. */
 export const WASH_STROKES = [

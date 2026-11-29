@@ -8,7 +8,7 @@ export function createPostBenchInstruments(scene: THREE.Scene) {
   const piano = new THREE.Group(), kit = new THREE.Group();
   piano.name = "Clacker's stage piano"; kit.name = "Click's suitcase drum kit";
   const material = (color: number, metalness = 0.1) => new THREE.MeshStandardMaterial({ color, metalness, roughness: 0.48 });
-  const wood = material(0x844828), enamel = material(0x205c59), red = material(0x923f32);
+  const wood = material(0x844828), enamel = material(0x205c59), red = material(0x743733);
   const brass = material(0xd4a459, 0.68), steel = material(0x707879, 0.75), dark = material(0x262426), ivory = material(0xffedc9);
   function part(parent: THREE.Group, geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) {
     const mesh = new THREE.Mesh(geo, mat);
@@ -55,8 +55,8 @@ export function createPostBenchInstruments(scene: THREE.Scene) {
   cylinder(kit,0.16,0.012,ivory,0,0.30,0.223).rotation.x=Math.PI/2;
   cylinder(kit,0.074,0.012,dark,0,0.30,0.234).rotation.x=Math.PI/2;
   function drum(x:number,y:number,z:number,r:number,h:number) {
-    cylinder(kit,r,h,red,x,y,z);
-    for(const sign of [-1,1]) cylinder(kit,r+0.008,0.018,steel,x,y+sign*h/2,z);
+    cylinder(kit,r,h,steel,x,y,z);
+    for(const sign of [-1,1]) cylinder(kit,r+0.008,0.018,brass,x,y+sign*h/2,z);
     const head=cylinder(kit,r-0.009,0.016,ivory,x,y+h/2+0.009,z);
     for(let i=0;i<6;i++){const a=i*Math.PI/3;cylinder(kit,0.008,h*0.83,brass,x+Math.cos(a)*r,y,z+Math.sin(a)*r);}
     return head;
@@ -66,15 +66,26 @@ export function createPostBenchInstruments(scene: THREE.Scene) {
     for(let i=0;i<3;i++){const a=2*Math.PI*i/3;rod(kit,[x,0.20,z],[x+0.15*Math.cos(a),0.018,z+0.15*Math.sin(a)]);}
   }
   tripod(-0.43,0.48,0.01);const snare=drum(-0.43,0.52,0.01,0.22,0.12);
-  rod(kit,[0.12,0.53,0.06],[0.22,0.71,0.05]);drum(0.22,0.72,0.05,0.15,0.15);
-  tripod(0.48,0.40,0.06);drum(0.48,0.46,0.06,0.20,0.21);
-  function cymbal(x:number,y:number,z:number,r:number) {
-    const profile=[[0.008,0.031],[0.036,0.030],[0.064,0.012],[r,0],[r,-0.008],[0.008,0.02]];
-    return part(kit,new THREE.LatheGeometry(profile.map(([u,v])=>new THREE.Vector2(u,v)),32),brass,x,y,z);
+  box(kit,0.09,0.018,0.15,steel,0,0.017,0.30);
+  rod(kit,[0,0.035,0.29],[0,0.22,0.256],0.009);
+  cylinder(kit,0.024,0.032,wood,0,0.23,0.25).rotation.x = Math.PI / 2;
+  for (const x of [-0.28,0.28]) for (const y of [0.075,0.505])
+    box(kit,0.061,0.052,0.025,brass,x,y,0.218);
+
+  // A real tape-reel cymbal has three through-holes that read as it rocks.
+  tripod(0.46,0.87,-0.015);
+  const disc = new THREE.Shape();
+  disc.absarc(0,0,0.21,0,Math.PI*2,false);
+  for (let i=0;i<3;i++) {
+    const theta=i*Math.PI*2/3, hole=new THREE.Path();
+    hole.absarc(Math.cos(theta)*0.117,Math.sin(theta)*0.117,0.054,0,Math.PI*2,true);
+    disc.holes.push(hole);
   }
-  tripod(-0.66,0.85,-0.03);cymbal(-0.66,0.82,-0.03,0.16);const hat=cymbal(-0.66,0.85,-0.03,0.16);
-  tripod(0.62,1.00,-0.055);const ride=cymbal(0.62,1.00,-0.055,0.23);
-  const moving = new Set<THREE.Object3D>([...keys.map(k=>k.mesh),snare,hat,ride]);
+  const reelGeo=new THREE.ExtrudeGeometry(disc,{depth:0.012,bevelEnabled:false,curveSegments:24});
+  reelGeo.rotateX(-Math.PI/2);
+  const ride=part(kit,reelGeo,brass,0.46,0.87,-0.015);
+  cylinder(kit,0.026,0.045,steel,0.46,0.89,-0.015);
+  const moving = new Set<THREE.Object3D>([...keys.map(k=>k.mesh),snare,ride]);
   // Batch each stationary material into one draw; the moving keys and heads stay independent.
   for(const group of [piano,kit]) {
     const batches=new Map<THREE.Material,THREE.BufferGeometry[]>();
@@ -87,12 +98,48 @@ export function createPostBenchInstruments(scene: THREE.Scene) {
     for(const [mat,geos] of batches){const joined=mergeGeometries(geos);part(group,joined,mat,0,0,0);for(const g of geos)g.dispose();}
     scene.add(group);
   }
+  // Mount the echo return on the front rail so both playing hands stay visible.
+  const meterPod = new THREE.Group();
+  meterPod.name = "Thrum's echo return meters";
+  meterPod.position.set(0.47, 0.732, 0.26);
+  meterPod.scale.setScalar(0.65);
+  piano.add(meterPod);
+  box(meterPod,0.51,0.20,0.12,dark,0,0.10,0);
+  const needles = [-0.122, 0.122].map(x => {
+    box(meterPod,0.22,0.145,0.01,brass,x,0.104,0.064);
+    box(meterPod,0.20,0.120,0.01,ivory,x,0.104,0.073);
+    for (let k = -2; k <= 2; k++) {
+      const theta = k * 0.31;
+      const tick = box(meterPod,0.007,0.016,0.004,k === 2 ? red : dark,
+        x + 0.124 * Math.sin(theta),0.033 + 0.124 * Math.cos(theta),0.080);
+      tick.rotation.z = -theta;
+    }
+    const pivot = new THREE.Group();
+    pivot.position.set(x,0.052,0.084);
+    box(pivot,0.007,0.084,0.004,red,0,0.042,0);
+    meterPod.add(pivot);
+    return pivot;
+  });
   return {
     piano, kit,
-    play(beat:number, bands:readonly BandPart[]) {
+    play(beat:number, bands:readonly BandPart[], showReturnMeters = false) {
       const notes=bands.find(p=>p.id==="keys")?.notes??[];
       const held=new Set(notes.filter(n=>beat>=n.beat && beat<n.beat+n.beats).map(n=>((n.midi-48)%24+24)%24));
       for(const k of keys)k.mesh.position.y=k.height-(held.has(k.pitch)?0.019:0);
+      meterPod.visible = showReturnMeters;
+      if (showReturnMeters) {
+        for (const [i, needle] of needles.entries()) {
+          let level = 0;
+          for (const n of notes) {
+            const age = beat - n.beat - i * 0.24;
+            if (age < 0 || age > n.beats + 1.5) continue;
+            const attack = Math.min(1, age / 0.09);
+            const release = Math.exp(-4 * Math.max(0, age - n.beats));
+            level = Math.max(level, attack * release * n.vel / 100);
+          }
+          needle.rotation.z = 0.78 - 1.58 * Math.min(1, level);
+        }
+      }
       let snap=0,tick=0,splash=0;
       for(const n of bands.find(p=>p.id==="drums")?.notes??[]){
         const age=beat-n.beat;if(age<0 || age>0.4)continue;
@@ -101,7 +148,7 @@ export function createPostBenchInstruments(scene: THREE.Scene) {
         if([42,44,46].includes(n.midi))tick=Math.max(tick,hit);
         if([49,51,57].includes(n.midi))splash=Math.max(splash,hit);
       }
-      snare.position.y=0.589-0.012*snap;hat.rotation.z=0.09*tick;ride.rotation.z=-0.11+0.15*splash;
+      snare.position.y=0.589-0.012*snap;ride.rotation.z=-0.17+0.08*tick+0.15*splash;
     },
     dispose() {
       for(const group of [piano,kit]){group.removeFromParent();group.traverse(o=>{if(o instanceof THREE.Mesh)o.geometry.dispose();});}

@@ -156,6 +156,17 @@ export function VexStaffLine({
   const playheadRef = useRef<SVGLineElement | null>(null);
   const noteCoordsRef = useRef<{ beat: number; endBeat: number; x: number }[]>([]);
   const [dragSteps, setDragSteps] = useState<{ idx: number; steps: number } | null>(null);
+  const [fontsReady, setFontsReady] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    (document.fonts?.ready ?? Promise.resolve()).then(() => {
+      if (alive) setFontsReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const baseWidth = Math.max(compact ? 320 : 440, 115 + events.length * (compact ? 48 : 60));
   const width = Math.round(baseWidth * (zoom / 100));
@@ -163,7 +174,7 @@ export function VexStaffLine({
 
   useEffect(() => {
     const el = canvasRef.current;
-    if (!el) return;
+    if (!el || !fontsReady) return;
     el.innerHTML = "";
     noteCoordsRef.current = [];
     playheadRef.current = null;
@@ -280,7 +291,7 @@ export function VexStaffLine({
     hits.appendChild(line);
     playheadRef.current = line;
     svg.appendChild(hits);
-  }, [events, piece, voice.register, selectedIndex, baseWidth, width, height, inkTheme, zoom]);
+  }, [events, piece, voice.register, selectedIndex, baseWidth, width, height, inkTheme, zoom, fontsReady]);
 
   useEffect(() => {
     let raf = 0;

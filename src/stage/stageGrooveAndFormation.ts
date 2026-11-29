@@ -313,6 +313,8 @@ export function resolveRiserBandX(ri: number, riserCount: number, downstageTotal
 }
 
 export function defaultWorldForSong(songId: string): StageWorldId | null {
+  if (songId === "autocomplete") return "makers-bridge";
+  if (songId === "tally-audition" || songId === "hoot-take-404") return "canopy";
   if (songId === "cardboard-horse") return "caravan";
   if (songId === "bible-folio") return "storybook";
   return null;

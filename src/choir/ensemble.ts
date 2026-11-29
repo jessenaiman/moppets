@@ -13,12 +13,13 @@ import { chimeraModule } from "@chimera/wasm/chimera.ts";
 import { g2p } from "../audio/g2p.ts";
 import type { TelemetryMessage } from "@chimera/worklet/protocol.ts";
 import type { MixerIn, MixerOut } from "../worklet/mixerProtocol.ts";
-import type { Backing, FromSinger, ToSinger } from "./singer.worker.ts";
+import type { FromSinger, ToSinger } from "./singer.worker.ts";
 import { beatSeconds, LEAD_IN, pieceSeconds, planTrack } from "./plan.ts";
 import { midiToHz, hopFor, TELE, TELE_HEADER, type CueConfig, type SingerConfig } from "./singerCore.ts";
 import { beatReady, parseBeat } from "@chimera/wasm/engine.ts";
-import { extraStems, hasAccompaniment, mixStems, pieceGains, wavBytes, type GainSection } from "./mix.ts";
+import { extraStems, mixStems, pieceGains, wavBytes, type GainSection } from "./mix.ts";
 import { bandFor } from "./band.ts";
+import { planMidiChannelStems } from "./midiChannels.ts";
 import { poseFromRecord, SILENT_POSE, type Pose } from "./pose.ts";
 import { MIX_LEVEL, type MoppetArtic, type MoppetSource, type MoppetVoice } from "./voices.ts";
 import type { Piece } from "./music.ts";
@@ -171,14 +172,14 @@ class Session {
     const module = chimeraModule();
     const ports: MessagePort[] = [];
     const ends: number[] = [];
-    const spawn = (i: number, cfg: SingerConfig | null, voice: MoppetVoice | null, pluck?: Float32Array, cue?: CueConfig, backing?: Backing) => {
+    const spawn = (i: number, cfg: SingerConfig | null, voice: MoppetVoice | null, pluck?: Float32Array, cue?: CueConfig) => {
       const worker = new Worker(new URL("./singer.worker.ts", import.meta.url), { type: "module" });
       workersAlive++;
       const channel = new MessageChannel();
       ports.push(channel.port1);
-      const init: ToSinger = { type: "init", module: cfg || cue ? module : null, port: channel.port2, voiceIndex: i, config: cfg, cue, pluck, backing, paced, lookahead: LOOKAHEAD };
+      const init: ToSinger = { type: "init", module: cfg || cue ? module : null, port: channel.port2, voiceIndex: i, config: cfg, cue, pluck, paced, lookahead: LOOKAHEAD };
       worker.onmessage = (e: MessageEvent<FromSinger>) => this.onSinger(e.data);
-      worker.onerror = (e) => fail(`Singer ${voice?.name ?? "accompaniment"}: ${e.message}`);
+      worker.onerror = (e) => fail(`Singer ${voice?.name ?? "channel"}: ${e.message}`);
       worker.postMessage(init, pluck ? [channel.port2, pluck.buffer] : [channel.port2]);
       const s: Singer = { worker, voice, index: i, rendered: 0, frames: this.frames, rtf: 0, tele: null, recordSize: 0, nArtic: 0, nPh: 0, nOr: 0, nScope: 0, edited: false };
       this.singers.push(s);
@@ -238,8 +239,12 @@ class Session {
       this.vocalTiming.mouthPressure![track.id] = mouthPressure;
       this.vocalTiming.f0![track.id] = f0;
     });
-    // the backing renders in its own worker; the band is resolved here, where the band switch lives
-    if (hasAccompaniment(piece)) spawn(piece.tracks.length, null, null, undefined, undefined, { piece: { ...piece, band: bandFor(piece) }, sampleRate: this.sampleRate, frames: this.frames });
+    // Every MIDI accompaniment channel renders through its own CHIMERA SingerCore or CueCore worker
+    for (const chStem of planMidiChannelStems(piece, voices, this.sampleRate, this.frames)) {
+      const idx = this.singers.length;
+      if (chStem.kind === "singer") spawn(idx, chStem.config, null);
+      else spawn(idx, null, null, undefined, chStem.cue);
+    }
     {
       const hop = this.hop, sampleRate = this.sampleRate, frames = this.frames, start = LEAD_IN;
       let index = this.singers.length;

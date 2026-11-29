@@ -1,21 +1,17 @@
 /**
- * The Moppets' backing band: bass, electric piano and a drum kit, written as MIDI parts (General
- * MIDI programs, so the MIDI export opens in SoundCraft or any DAW as real instruments) and
- * synthesized into one background stem by bandSynth.ts. This file is pure (the mixer worklet
- * imports it through mix.ts): no engine, no audio, no animation.
- *
- * Any sung piece gets a band arranged from its chords (`arrange`); a piece can carry its own parts
- * instead (`piece.band`, e.g. edited in SoundCraft and loaded back). A piece with CHIMERA's beatbox
- * already has a drummer, so its kit sits out. Where the chords stop (a songbook rest), the band does.
+ * The Moppets' MIDI accompaniment channels: bass, keys, drums, xylophone, guitar, and synth,
+ * represented as standard General MIDI channels/programs and rendered directly through CHIMERA's
+ * physical voice and beatbox engines (`midiChannels.ts`). This file is pure (the mixer worklet
+ * imports it through `mix.ts`): no WASM, no DOM, no audio context.
  */
-import type { Chord, Piece } from "./music.ts";
+import type { BeatNote, Chord, Piece } from "./music.ts";
 import { zapBand } from "./zapBand.ts";
 import { neonBand } from "./neonBand.ts";
 import { moonbeamBand } from "./moonbeamBand.ts";
 import { promptBand } from "./promptBand.ts";
 import { foundThingsBand } from "./foundThingsBand.ts";
 
-export type BandId = "bass" | "keys" | "drums" | "xylophone";
+export type BandId = "bass" | "keys" | "drums" | "xylophone" | "guitar" | "arp";
 export interface BandNote {
   beat: number;
   beats: number;
@@ -25,17 +21,28 @@ export interface BandNote {
 }
 export interface BandPart {
   id: BandId;
-  /** General MIDI program (0-based); the kit is channel 10 and ignores it */
+  /** General MIDI program (0-based); the kit is channel 10 (index 9) and ignores it */
   program: number;
   channel: number;
   notes: BandNote[];
 }
-/** GM programs: 33 Electric Bass (finger), 4 Electric Piano 1, 13 Xylophone; drums on channel 10 (index 9). */
-export const BAND_SETUP: Record<BandId, { program: number; channel: number; name: string }> = {
-  bass: { program: 33, channel: 10, name: "Bass" },
-  keys: { program: 4, channel: 11, name: "Electric piano" },
-  drums: { program: 0, channel: 9, name: "Drum kit" },
-  xylophone: { program: 13, channel: 12, name: "Xylophone" },
+export interface BandChannelSpec {
+  program: number;
+  channel: number;
+  name: string;
+  voiceId: string;
+  syllable: string;
+  maxVoices: number;
+  gain: number;
+}
+/** GM channels & Studio 404 CHIMERA cast mapping: each MIDI channel maps to a physical voice or beatbox. */
+export const BAND_SETUP: Record<BandId, BandChannelSpec> = {
+  bass: { program: 33, channel: 10, name: "Bass", voiceId: "thrum", syllable: "bom", maxVoices: 1, gain: 0.28 },
+  keys: { program: 4, channel: 11, name: "Electric piano", voiceId: "clacker", syllable: "oo", maxVoices: 3, gain: 0.13 },
+  drums: { program: 0, channel: 9, name: "Drum kit", voiceId: "click", syllable: "B", maxVoices: 1, gain: 0.48 },
+  guitar: { program: 29, channel: 12, name: "Guitar", voiceId: "fuzz", syllable: "oo", maxVoices: 2, gain: 0.18 },
+  arp: { program: 80, channel: 13, name: "Synth", voiceId: "zap", syllable: "oo", maxVoices: 2, gain: 0.16 },
+  xylophone: { program: 13, channel: 14, name: "Xylophone", voiceId: "moonbell", syllable: "oo", maxVoices: 2, gain: 0.18 },
 };
 /** GM drum notes */
 export const KICK = 36, SIDE_STICK = 37, SNARE = 38, HAT = 42, BRUSH = 44, OPEN_HAT = 46, CRASH = 49;
@@ -117,7 +124,211 @@ function ribbonAndFeltBand(piece: Piece): BandPart[] {
   return [part("bass", bass), part("keys", keys), ...(drums.length ? [part("drums", drums)] : [])];
 }
 
+export interface AccompanimentVocalLane {
+  voiceId: string;
+  syllable: string;
+  channel: number;
+  program: number;
+  gain: number;
+  notes: BandNote[];
+}
+
+function clampSingableMidi(raw: number): number {
+  let m = Math.round(raw);
+  while (m < 34) m += 12;
+  while (m > 84) m -= 12;
+  return m;
+}
+
+/** Split a polyphonic MIDI channel into monophonic voice lanes for CHIMERA's single-throat engines. */
+export function splitChannelLanes(rawNotes: readonly BandNote[], maxVoices: number): BandNote[][] {
+  if (!rawNotes.length) return [];
+  const sorted = rawNotes
+    .filter((n) => n.beats > 0.02)
+    .map((n) => ({ ...n, midi: clampSingableMidi(n.midi), beats: Math.max(0.08, n.beats) }))
+    .sort((a, b) => a.beat - b.beat || a.midi - b.midi);
+
+  const lanes: BandNote[][] = [];
+  for (const n of sorted) {
+    let placed = false;
+    for (const lane of lanes) {
+      const prev = lane[lane.length - 1]!;
+      if (prev.beat + prev.beats <= n.beat + 0.02) {
+        if (prev.beat + prev.beats > n.beat) prev.beats = Math.max(0.06, n.beat - prev.beat);
+        lane.push({ ...n });
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      if (lanes.length < maxVoices) {
+        lanes.push([{ ...n }]);
+      } else {
+        let best = lanes[0]!;
+        for (const lane of lanes) {
+          const bPrev = best[best.length - 1]!;
+          const lPrev = lane[lane.length - 1]!;
+          if (lPrev.beat + lPrev.beats < bPrev.beat + bPrev.beats) best = lane;
+        }
+        const prev = best[best.length - 1]!;
+        if (n.beat - prev.beat >= 0.04) {
+          prev.beats = Math.max(0.06, n.beat - prev.beat);
+          best.push({ ...n });
+        }
+      }
+    }
+  }
+
+  // Bridge micro-articulation gaps (< 0.12 beats) so rapid 16th-note runs plan as one smooth phrase.
+  for (const lane of lanes) {
+    for (let i = 0; i + 1 < lane.length; i++) {
+      const gap = lane[i + 1]!.beat - (lane[i]!.beat + lane[i]!.beats);
+      if (gap > 0 && gap < 0.12) lane[i]!.beats = lane[i + 1]!.beat - lane[i]!.beat;
+    }
+  }
+  return lanes.filter((l) => l.length > 0);
+}
+
+function gmDrumToBeatSound(midi: number): { id: string; priority: number } {
+  switch (midi) {
+    case 35:
+    case 36:
+      return { id: "B", priority: 5 };
+    case 38:
+      return { id: "Pf", priority: 5 };
+    case 40:
+      return { id: "^K", priority: 5 };
+    case 37:
+      return { id: "K", priority: 4 };
+    case 49:
+    case 52:
+    case 55:
+    case 57:
+      return { id: "kch", priority: 4 };
+    case 39:
+    case 75:
+    case 76:
+    case 77:
+      return { id: "!", priority: 3 };
+    case 41:
+    case 43:
+    case 45:
+    case 47:
+    case 48:
+    case 50:
+      return { id: "P!", priority: 3 };
+    case 46:
+      return { id: "tss", priority: 2 };
+    case 42:
+    case 44:
+    case 51:
+    case 53:
+    case 59:
+      return { id: "t", priority: 1 };
+    default:
+      return midi >= 60 && midi <= 66 ? { id: "P!", priority: 3 } : { id: "t", priority: 1 };
+  }
+}
+
+/** Convert GM Channel 10 MIDI drum notes to monophonic CHIMERA beatbox hits (`drum_pad`). */
+export function drumNotesFromMidi(notes: readonly BandNote[]): BeatNote[] {
+  if (!notes.length) return [];
+  const mapped = notes
+    .map((n) => {
+      const pad = gmDrumToBeatSound(n.midi);
+      return { id: pad.id, priority: pad.priority, beat: n.beat, beats: Math.max(0.1, n.beats), midi: n.midi, vel: n.vel };
+    })
+    .sort((a, b) => a.beat - b.beat || b.priority - a.priority);
+
+  const out: BeatNote[] = [];
+  for (const hit of mapped) {
+    const prev = out[out.length - 1];
+    if (prev && Math.abs(hit.beat - prev.beat) < 0.04) continue;
+    out.push({ id: hit.id, beat: hit.beat, beats: hit.beats, midi: hit.midi, vel: hit.vel });
+  }
+  return out;
+}
+
+const channelCache = new WeakMap<Piece, { enabled: boolean; vocalLanes: AccompanimentVocalLane[]; drumNotes: BeatNote[] }>();
+
+/** Resolve all MIDI accompaniment channels for a piece into pure CHIMERA vocal lanes and beatbox notes. */
+export function accompanimentChannels(piece: Piece): { vocalLanes: AccompanimentVocalLane[]; drumNotes: BeatNote[] } {
+  const cached = channelCache.get(piece);
+  if (cached && cached.enabled === enabled) return { vocalLanes: cached.vocalLanes, drumNotes: cached.drumNotes };
+
+  const parts = bandFor(piece);
+  const vocalLanes: AccompanimentVocalLane[] = [];
+  let drumNotes: BeatNote[] = [];
+
+  for (const part of parts) {
+    if (!part.notes.length) continue;
+    if (part.id === "drums" || part.channel === 9) {
+      if (!piece.beat) drumNotes = drumNotesFromMidi([...drumNotes, ...part.notes]);
+      continue;
+    }
+    const spec = BAND_SETUP[part.id] ?? BAND_SETUP.keys;
+    const lanes = splitChannelLanes(part.notes, spec.maxVoices);
+    const laneGain = lanes.length > 1 ? spec.gain / Math.sqrt(lanes.length) : spec.gain;
+    for (const lane of lanes) {
+      vocalLanes.push({
+        voiceId: spec.voiceId,
+        syllable: spec.syllable,
+        channel: part.channel,
+        program: part.program,
+        gain: laneGain,
+        notes: lane,
+      });
+    }
+  }
+
+  if (enabled && piece.pluck?.length && !parts.some((p) => p.id === "bass" && p.notes.length > 0)) {
+    const pluckNotes: BandNote[] = [];
+    piece.pluck.forEach((root, b) => {
+      if (root !== null) pluckNotes.push({ beat: b, beats: 0.85, midi: root, vel: 72 });
+    });
+    const lanes = splitChannelLanes(pluckNotes, 1);
+    if (lanes[0]) {
+      vocalLanes.push({
+        voiceId: "thrum",
+        syllable: "bom",
+        channel: BAND_SETUP.bass.channel,
+        program: BAND_SETUP.bass.program,
+        gain: 0.24,
+        notes: lanes[0],
+      });
+    }
+  }
+
+  channelCache.set(piece, { enabled, vocalLanes, drumNotes });
+  return { vocalLanes, drumNotes };
+}
+
+/** Chip's disk keeps spinning through the waits. The piano answers the long phrases. */
+function stillLoadingBand(piece: Piece): BandPart[] {
+  const bass: BandNote[] = [];
+  const keys: BandNote[] = [];
+  for (const chord of piece.chords) {
+    const root = near(chord.tones[0], 38);
+    const previous = bass.at(-1);
+    if (previous && previous.midi === root && previous.beat + previous.beats === chord.beat && previous.beats < 8) {
+      previous.beats += chord.beats;
+    } else {
+      bass.push({ beat: chord.beat, beats: chord.beats, midi: root, vel: 72 });
+    }
+    if (chord.beats !== 4) continue;
+    keys.push(
+      { beat: chord.beat + 3, beats: 0.23, midi: near(chord.tones[2], 70), vel: 48 },
+      { beat: chord.beat + 3.5, beats: 0.22, midi: near(chord.tones[1], 67), vel: 42 },
+    );
+  }
+  return [
+    { id: "bass", ...BAND_SETUP.bass, notes: bass },
+    { id: "keys", ...BAND_SETUP.keys, notes: keys },
+  ];
+}
+
 export function arrange(piece: Piece): BandPart[] {
+  if (piece.title === "Still Loading") return stillLoadingBand(piece);
   if (piece.title === "Borrowed Light" && (piece.stage?.includes("moonbell") || piece.stage?.includes("neon"))) return moonbeamBand(piece);
   if ((piece.title === "Line?" || piece.title === "Right on Cue") && piece.stage?.includes("cue")) return promptBand(piece);
   if (piece.title === "Take Two" && piece.stage?.includes("neon")) return neonBand(piece);

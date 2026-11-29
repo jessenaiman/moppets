@@ -9,6 +9,7 @@
  */
 import type { Piece } from "../choir/music.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";
+import { getSongCastSpec } from "../choir/songCasting.ts";
 import { resolveStageWorld, type StageWorldId } from "./stageWorlds.ts";
 
 export type AutopilotMode = "rigged" | "walk" | "turnaround" | "jump" | "reaction" | "bow";
@@ -335,7 +336,7 @@ function spawnWorldProps(worldId: StageWorldId): MutableProp[] {
     ];
   }
 
-  if (worldId === "caravan" || worldId === "storybook") {
+  if (worldId === "caravan" || worldId === "storybook" || worldId === "canopy" || worldId === "makers-bridge") {
     // Caravan & Storybook have dedicated hero 3D setpieces (parade wagon/horse and open pop-up book)
     return [];
   }
@@ -536,7 +537,15 @@ export function simulateStageAutopilot(
   const bs = beatSeconds(piece);
   const dt = 1 / Math.max(1, fps);
 
-  const props = spawnWorldProps(worldId);
+  const marks = worldId === "theater" && getSongCastSpec(piece.title)?.theaterPropMarks;
+  const props = spawnWorldProps(worldId).filter(prop => {
+    if (!marks) return true;
+    const mark = marks[prop.id];
+    if (!mark) return false;
+    prop.baseX = prop.x = mark.x;
+    prop.baseZ = prop.z = mark.z;
+    return true;
+  });
   const frames: StageAutopilotFrame[] = new Array(Math.max(1, totalFrames));
 
   const curtainCallBeat =

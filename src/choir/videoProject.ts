@@ -38,7 +38,6 @@ export type VideoBubbleClip = {
   speakerNames: readonly string[];
   speakerColors: readonly string[];
   isGroup: boolean;
-  musical?: boolean;
   text: string;
   startSec: number;
   durationSec: number;
@@ -190,9 +189,11 @@ export function buildVideoProject(
       const duration = e.beats * bs;
       if (previous && previous.text === word && Math.abs(start - previous.startSec - previous.durationSec) < 0.002) {
         previous.durationSec = start + duration - previous.startSec;
+        previous.words = [{ text: word, startSec: previous.startSec, endSec: start + duration }];
       } else {
         previous = { id: `hum-${t.id}-${e.beat}`, speakerId: t.id, speakerIds: [t.id], speaker: info.name,
-          speakerNames: [info.name], speakerColors: [info.color], isGroup: false, musical: true, text: word,
+          speakerNames: [info.name], speakerColors: [info.color], isGroup: false, text: word,
+          words: [{ text: word, startSec: start, endSec: start + duration }],
           startSec: start, durationSec: duration, x: xFor(t.id), y: 0.1, fg: "#fff8eb", bg: "#211923", color: info.color, tail: "down" };
         hums.push(previous);
       }

@@ -1,5 +1,4 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { audio, useAudio } from "../audio/audio.ts";
 import { livePlaybackClock, play, pose, seek, stop, useEnsemble, useTelemetry, ensembleDebug } from "../choir/ensemble.ts";
 import { bubbleForTrack, isPadOnlyText } from "../choir/bubbles.ts";
@@ -8,7 +7,7 @@ import { livePose, useLive } from "../choir/live.ts";
 import { makeIntroduction, type Piece } from "../choir/music.ts";
 import type { Pose } from "../choir/pose.ts";
 import { lessonSlug, stageVoicesForPiece } from "../choir/stageCast.ts";
-import { useMoppet, type Lesson } from "../choir/store.ts";
+import { useMoppet } from "../choir/store.ts";
 import { studio404Name } from "../choir/studio404.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";
 import { buildVideoProject } from "../choir/videoProject.ts";
@@ -21,10 +20,9 @@ import {
   stageCanvasRegistry,
 } from "../stage/recordClip.ts";
 import { downloadSrt } from "../stage/srtExport.ts";
-import { useStageView, type AppViewMode } from "../stage/stageViewStore.ts";
+import { useStageView } from "../stage/stageViewStore.ts";
 import { resolveStageWorld } from "../stage/stageWorlds.ts";
 import { LiveConsole } from "./LiveConsole.tsx";
-import { TheaterView } from "./ScreeningRoom.tsx";
 import "./moppet.css";
 
 const beatNow = (p: Piece, seconds: number) => Math.max(0, (seconds - LEAD_IN) / beatSeconds(p));
@@ -174,42 +172,22 @@ export function MoppetRight() {
   );
 }
 
-function syncBrowserUrl(view: AppViewMode, lesson: Lesson): void {
-  if (typeof window === "undefined") return;
-  try {
-    const params = new URLSearchParams(window.location.search);
-    params.delete("watch");
-    params.delete("act");
-    params.delete("view");
-    params.set(view === "theater" ? "watch" : "act", lesson);
-    const next = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
-    window.history.replaceState(null, "", next);
-  } catch {
-    // ignore history errors in sandboxed iframes
-  }
-}
-
 function RehearsalDesk() {
   const [recordingClip, setRecordingClip] = useState(false);
   const [exportingFullSong, setExportingFullSong] = useState(false);
-  const [exportStatusText, setExportStatusText] = useState("");
   const clipRecorderRef = useRef<StageClip | null>(null);
   const introTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fullSongArmedRef = useRef(false);
   const fullSongFinishingRef = useRef(false);
 
   const piece = useMoppet((s) => s.piece);
-  const lesson = useMoppet((s) => s.lesson);
   const voices = useMoppet((s) => s.voices);
   const studio404 = useMoppet((s) => s.studio404);
-  const setLesson = useMoppet((s) => s.setLesson);
 
   const ensembleStatus = useEnsemble((s) => s.status);
   const startAudio = useAudio((s) => s.start);
   const worldId = useAudio((s) => s.world);
 
-  const appView = useStageView((s) => s.appView);
-  const setAppView = useStageView((s) => s.setAppView);
   const titleCardsEnabled = useStageView((s) => s.titleCardsEnabled);
 
   useEffect(() => {
@@ -253,7 +231,6 @@ function RehearsalDesk() {
       clipRecorderRef.current = null;
       const slug = `${lessonSlug(piece.title)}-1080p`;
       const hasOutro = useStageView.getState().titleCardsEnabled;
-      setExportStatusText(hasOutro ? "Rendering 1080p Outro Credits…" : "Finalizing 1080p YouTube video…");
       useEnsemble.setState({ message: hasOutro ? "Rendering 1080p Outro Credits…" : "Finalizing 1080p video…" });
 
       void active
@@ -273,12 +250,10 @@ function RehearsalDesk() {
             }
           }
           const msg = `Saved ${savedPath} (1080p YouTube video with lyrics)`;
-          setExportStatusText(msg);
           useEnsemble.setState({ message: msg });
         })
         .catch((err) => {
           const msg = `Export error: ${err instanceof Error ? err.message : String(err)}`;
-          setExportStatusText(msg);
           useEnsemble.setState({ message: msg });
         })
         .finally(() => {
@@ -297,12 +272,10 @@ function RehearsalDesk() {
         .then((file) => {
           download(file, file.name);
           const msg = `Saved clip ${file.name}`;
-          setExportStatusText(msg);
           useEnsemble.setState({ message: msg });
         })
         .catch((err) => {
           const msg = `Clip capture: ${err instanceof Error ? err.message : String(err)}`;
-          setExportStatusText(msg);
           useEnsemble.setState({ message: msg });
         });
     }
@@ -321,11 +294,9 @@ function RehearsalDesk() {
         const file = await active.stop(`${lessonSlug(piece.title)}-1080p`);
         download(file, file.name);
         const msg = `Saved ${file.name}`;
-        setExportStatusText(msg);
         useEnsemble.setState({ message: msg });
       } catch (err) {
         const msg = `Export error: ${err instanceof Error ? err.message : String(err)}`;
-        setExportStatusText(msg);
         useEnsemble.setState({ message: msg });
       }
       return;
@@ -377,14 +348,12 @@ function RehearsalDesk() {
         clip.enterLive(0.55);
         fullSongArmedRef.current = true;
         const msg = `Recording 1080p full song “${piece.title}”… auto-saves at end.`;
-        setExportStatusText(msg);
         useEnsemble.setState({ message: msg });
         void play(startAudio, 0);
       };
 
       if (useCards) {
         const msg = `Recording 1080p Intro Card (${DEFAULT_INTRO_CARD_SEC.toFixed(1)}s)…`;
-        setExportStatusText(msg);
         useEnsemble.setState({ message: msg });
         introTimerRef.current = setTimeout(() => {
           introTimerRef.current = null;
@@ -396,7 +365,6 @@ function RehearsalDesk() {
     } catch (err) {
       setExportingFullSong(false);
       const msg = `Export error: ${err instanceof Error ? err.message : String(err)}`;
-      setExportStatusText(msg);
       useEnsemble.setState({ message: msg });
     }
   }, [exportingFullSong, recordingClip, piece, voices, studio404, startAudio, worldId]);
@@ -410,11 +378,9 @@ function RehearsalDesk() {
         const file = await active.stop(lessonSlug(piece.title));
         download(file, file.name);
         const msg = `Saved clip ${file.name}`;
-        setExportStatusText(msg);
         useEnsemble.setState({ message: msg });
       } catch (err) {
         const msg = `Clip capture: ${err instanceof Error ? err.message : String(err)}`;
-        setExportStatusText(msg);
         useEnsemble.setState({ message: msg });
       }
       return;
@@ -431,14 +397,12 @@ function RehearsalDesk() {
       });
       setRecordingClip(true);
       const msg = "Recording 1080p live stage clip with lyrics… Press Stop Clip when done.";
-      setExportStatusText(msg);
       useEnsemble.setState({ message: msg });
       const cur = useEnsemble.getState().status;
       if (cur !== "playing" && cur !== "buffering") void play(startAudio);
     } catch (err) {
       setRecordingClip(false);
       const msg = `Clip capture: ${err instanceof Error ? err.message : String(err)}`;
-      setExportStatusText(msg);
       useEnsemble.setState({ message: msg });
     }
   }, [recordingClip, piece.title, startAudio]);
@@ -450,66 +414,17 @@ function RehearsalDesk() {
     const msg = ok
       ? `Downloaded ${project.slug}.srt${introOffsetSec > 0 ? ` (+${introOffsetSec.toFixed(1)}s intro sync)` : ""}`
       : "No spoken or sung lyrics in this instrumental piece to export as .SRT.";
-    setExportStatusText(msg);
     useEnsemble.setState({ message: msg });
   }, [piece, voices, studio404, titleCardsEnabled]);
 
-  const handleSwitchView = useCallback(
-    (next: AppViewMode) => {
-      setAppView(next);
-      syncBrowserUrl(next, useMoppet.getState().lesson);
-    },
-    [setAppView],
-  );
-
-  const handleSelectLesson = useCallback(
-    (id: Lesson) => {
-      if (id === useMoppet.getState().lesson) return;
-      stop();
-      setLesson(id);
-      syncBrowserUrl(useStageView.getState().appView, id);
-    },
-    [setLesson],
-  );
-
-  // Both layouts host the same mounted stage. Moving its container preserves the
-  // WebGL context, orbit, actors and recorder stream while the transport plays.
-  const [stageHost] = useState(() => {
-    const host = document.createElement("div");
-    host.className = "h-full w-full";
-    return host;
-  });
-  const attachStage = useCallback((slot: HTMLDivElement | null) => {
-    if (slot) slot.appendChild(stageHost);
-  }, [stageHost]);
-  const stageNode = <div ref={attachStage} className="h-full w-full" />;
-
   return (
-    <div className={appView === "theater" ? "w-full" : "w-full live-console-theme"}>
-      {createPortal(<Stage cameraFollow />, stageHost)}
-      {appView === "theater" ? (
-        <TheaterView
-          stageNode={stageNode}
-          recordingClip={recordingClip}
-          exportingFullSong={exportingFullSong}
-          exportStatusText={exportStatusText}
-          onToggleRecordClip={() => void toggleRecordClip()}
-          onExportFullSong={() => void handleExportFullSong()}
-          onDownloadSrt={handleDownloadSrt}
-          onSwitchView={handleSwitchView}
-          onSelectLesson={handleSelectLesson}
-        />
-      ) : (
-        <LiveConsole
-          stageNode={stageNode}
-          recordingClip={recordingClip}
-          exportingFullSong={exportingFullSong}
-          onToggleRecordClip={() => void toggleRecordClip()}
-          onExportFullSong={() => void handleExportFullSong()}
-          onDownloadSrt={handleDownloadSrt}
-          onSwitchView={handleSwitchView}
-        />
-      )}
-    </div>
+    <LiveConsole
+      stageNode={<Stage cameraFollow />}
+      recordingClip={recordingClip}
+      exportingFullSong={exportingFullSong}
+      onToggleRecordClip={() => void toggleRecordClip()}
+      onExportFullSong={() => void handleExportFullSong()}
+      onDownloadSrt={handleDownloadSrt}
+    />
   );
 }

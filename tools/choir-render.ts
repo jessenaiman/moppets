@@ -15,7 +15,7 @@ const { makeSkit, SKITS } = await import("../src/choir/skits.ts");
 const { beatSeconds, LEAD_IN, pieceSeconds, planTrack } = await import("../src/choir/plan.ts");
 const { CAST: voices, MIX_LEVEL } = await import("../src/choir/voices.ts");
 const { extraStems, mixStems, pieceGains } = await import("../src/choir/mix.ts");
-const { renderAccompaniment } = await import("../src/choir/bandSynth.ts");
+const { planMidiChannelStems } = await import("../src/choir/midiChannels.ts");
 const { beatReady, EnglishG2P, parseBeat } = await import("@chimera/wasm/engine.ts");
 new EnglishG2P().setDictionaryText(gunzipSync(readFileSync(new URL("../public/data/cmudict.txt.gz", import.meta.url))).toString());
 const out = process.argv[2] ?? "out/listen";
@@ -72,8 +72,13 @@ for (const [name, piece] of Object.entries(pieces)) {
     rows.push(`${t.id} ${peak.toFixed(2)}`);
     stems.push(stem);
   }
-  const backing = renderAccompaniment(piece, FS, frames);
-  if (backing) stems.push(backing);
+  for (const chStem of planMidiChannelStems(piece, voices, FS, frames)) {
+    const x = new WebAssembly.Instance(wasmModule, {}).exports as never;
+    const core = chStem.kind === "singer" ? new SingerCore(x, chStem.config) : new CueCore(x, chStem.cue);
+    while (core.rendered < frames) core.step();
+    stems.push(core.stem);
+    core.dispose();
+  }
   for (const e of extraStems(piece)) {
     const x = new WebAssembly.Instance(wasmModule, {}).exports as never;
     const core =

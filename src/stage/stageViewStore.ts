@@ -11,7 +11,6 @@ export interface StageViewState {
   variableStageEnabled: boolean;
   captionMode: StageCaptionMode;
   titleCardsEnabled: boolean;
-  appView: AppViewMode;
   resetOrbitTick: number;
   setCameraMode: (mode: StageCameraPreset) => void;
   setRigPreference: (pref: StageRigPreference) => void;
@@ -19,15 +18,7 @@ export interface StageViewState {
   setVariableStageEnabled: (enabled: boolean) => void;
   setCaptionMode: (mode: StageCaptionMode) => void;
   setTitleCardsEnabled: (enabled: boolean) => void;
-  setAppView: (view: AppViewMode) => void;
   requestResetOrbit: () => void;
-}
-
-function initialAppView(): AppViewMode {
-  if (typeof window === "undefined") return "theater";
-  const params = new URLSearchParams(window.location.search);
-  if (params.has("act") || params.get("view") === "studio") return "studio";
-  return "theater";
 }
 
 export const useStageView = create<StageViewState>((set) => ({
@@ -36,7 +27,6 @@ export const useStageView = create<StageViewState>((set) => ({
   variableStageEnabled: true,
   captionMode: "bubbles",
   titleCardsEnabled: true,
-  appView: initialAppView(),
   resetOrbitTick: 0,
   setCameraMode: (cameraMode) => set({ cameraMode }),
   setRigPreference: (rigPreference) => set({ rigPreference }),
@@ -45,6 +35,5 @@ export const useStageView = create<StageViewState>((set) => ({
   setVariableStageEnabled: (variableStageEnabled) => set({ variableStageEnabled }),
   setCaptionMode: (captionMode) => set({ captionMode }),
   setTitleCardsEnabled: (titleCardsEnabled) => set({ titleCardsEnabled }),
-  setAppView: (appView) => set({ appView }),
   requestResetOrbit: () => set((s) => ({ resetOrbitTick: s.resetOrbitTick + 1 })),
 }));

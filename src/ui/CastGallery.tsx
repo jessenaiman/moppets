@@ -45,6 +45,7 @@ export function CastGallery() {
           </div>
           <div className="flex gap-4 text-sm underline">
             <a href="/">Live Console</a>
+            <a href="?inspector">3D Inspector</a>
             <a href="?scale">Size Chart</a>
             <a href="?watch=tabby-solo">Theater</a>
             <a href="?kids">Kids Farm (Separate)</a>
@@ -97,13 +98,21 @@ export function CastGallery() {
                   </span>
                 </a>
 
-                <div className="flex items-center justify-between border-t border-[#59473d] px-3 py-1.5 text-[11px] text-[#c7b194]">
+                <div className="flex items-center justify-between gap-2 border-t border-[#59473d] px-3 py-1.5 text-[11px] text-[#c7b194]">
                   <a href={`?watch=${encodeURIComponent(featuredId)}`} className="truncate underline hover:text-white">
                     {featuredTitle}
                   </a>
-                  <span className="shrink-0 font-mono text-[10px] text-emerald-300">
-                    {Object.keys(ch.clips).length} clips
-                  </span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <a
+                      href={`?inspector=${encodeURIComponent(ch.id)}`}
+                      className="font-semibold text-[#D9A75C] underline hover:text-white"
+                    >
+                      3D
+                    </a>
+                    <span className="font-mono text-[10px] text-emerald-300">
+                      {Object.keys(ch.clips).length} clips
+                    </span>
+                  </div>
                 </div>
 
                 <details className="border-t border-[#59473d] px-3 py-2 text-xs">

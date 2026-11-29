@@ -2,7 +2,7 @@
  * Pure static VexFlow lead-sheet engraving for the Songbook & Storyboard spread
  * (no playback clock dependency).
  */
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Accidental,
   Annotation,
@@ -335,6 +335,16 @@ function engraveLeadSheetSystem(
 
 export function StaticLeadSheet({ piece, compact = false }: { piece: Piece; compact?: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const [fontsReady, setFontsReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    (document.fonts?.ready ?? Promise.resolve()).then(() => {
+      if (alive) setFontsReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const bars = useMemo(() => measures(piece), [piece]);
   const parts = useMemo(
     () =>
@@ -351,7 +361,7 @@ export function StaticLeadSheet({ piece, compact = false }: { piece: Piece; comp
 
   useLayoutEffect(() => {
     const el = wrapRef.current;
-    if (!el || !bars.length || !parts.length) return;
+    if (!el || !fontsReady || !bars.length || !parts.length) return;
     el.innerHTML = "";
     const width = Math.max(460, Math.min(820, el.clientWidth || 720));
     const perRow = compact ? 3 : 4;
@@ -366,7 +376,7 @@ export function StaticLeadSheet({ piece, compact = false }: { piece: Piece; comp
       el.append(host);
       engraveLeadSheetSystem(host, piece, parts, events, systems[i]!.bars, systems[i]!.first, `sb-${piece.title}-${i}`, width);
     }
-  }, [piece, bars, parts, events, compact]);
+  }, [piece, bars, parts, events, compact, fontsReady]);
 
   if (!bars.length) {
     return (

@@ -2,6 +2,8 @@ import { canonicalCastId } from "../choir/castManifest.ts";
 import type { Piece, StageBlockingCue, StageMoveTarget } from "../choir/music.ts";
 
 export interface BlockingPose {
+  /** Beat at which a scripted buffering hold began. */
+  holdBeat?: number;
   /** Horizontal stage shift normalized to stage width (-0.42..+0.42). */
   dxNorm: number;
   /** Vertical hop/jump normalized to actor height (0..0.48). */
@@ -159,7 +161,9 @@ export function evaluateActorBlocking(
   depthOffset = curDepth;
 
   // 2. Evaluate active `jump`, `dance`, and `celebrate` overlay cues
+  let holdBeat: number | undefined;
   for (const cue of cues) {
+    if (cue.action === "stall" && beat >= cue.beat && beat < cue.beat + cue.beats) holdBeat = cue.beat;
     if (cue.action === "move") continue;
     const span = Math.max(1.2, cue.beats || (cue.action === "jump" ? 1.5 : 3.5));
     if (beat < cue.beat || beat > cue.beat + span) continue;
@@ -238,6 +242,7 @@ export function evaluateActorBlocking(
   void singingNow;
 
   return {
+    holdBeat,
     dxNorm: clamp(dxNorm, -0.4, 0.4),
     hopNorm: clamp(hopNorm, 0, 0.45),
     depthOffset: clamp(depthOffset, -0.18, 0.28),

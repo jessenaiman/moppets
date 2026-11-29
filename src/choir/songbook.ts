@@ -33,6 +33,7 @@ export interface Sung {
   moves?: { action: StageActionKind; target?: StageMoveTarget; beats?: number }[];
   /** optional shot-directed cinema camera cut (`; cam <preset>`) */
   cam?: CinemaShotPreset;
+  camFocus?: string[];
 }
 /** A line: a phrase, the chords under it (beats summing to its length), and phrases sung at the same time. */
 export interface Line extends Sung {
@@ -112,9 +113,9 @@ export function buildSong(s: Song, options: IntroductionOptions = {}): Piece {
     if (sung.do) cues.push({ beat: at, who, gesture: sung.do });
     if (sung.take) takes.push({ beat: at, who, take: sung.take, beats: phraseBeats });
     for (const mv of sung.moves ?? []) {
-      blocking.push({ beat: at, beats: mv.beats ?? phraseBeats, who, action: mv.action, ...(mv.target ? { target: mv.target } : {}) });
+      blocking.push({ beat: mv.action === "stall" ? at + phraseBeats : at, beats: mv.beats ?? phraseBeats, who, action: mv.action, ...(mv.target ? { target: mv.target } : {}) });
     }
-    if (sung.cam) cameraCues.push({ beat: at, beats: phraseBeats, who, preset: sung.cam });
+    if (sung.cam) cameraCues.push({ beat: at, beats: phraseBeats, who, preset: sung.cam, ...(sung.camFocus ? { focus: sung.camFocus } : {}) });
     if (sung.react && previous && previous !== who) cues.push({ beat: at + phraseBeats - 0.25, who: previous, gesture: sung.react });
     previous = who;
     if (sung.degrees.length !== sung.rhythm.length) throw new Error(`${s.title}: "${sung.words}" has ${sung.degrees.length} notes and ${sung.rhythm.length} lengths`);

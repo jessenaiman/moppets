@@ -12,8 +12,10 @@ import { checkSung, songProblems } from "./songCheck.ts";
 import { shownWords } from "./captions.ts";
 import { sungSyllables } from "./plan.ts";
 import { midiToScaleDegree, shiftMidiByScaleSteps } from "./staffMath.ts";
-import { withSongMidi } from "./songMidi.ts";
-import { parseMidi, scoreFromMidi, withAddedLyrics } from "./midi.ts";
+import { rememberSavedMidi, withSongMidi } from "./songMidi.ts";
+import { openMidiPiece, parseMidi, withAddedLyrics } from "./midi.ts";
+import { midiBytes } from "./performanceMidi.ts";
+import { padOf } from "./cast/index.ts";
 import { setBandEnabled } from "./band.ts";
 import { makeSkit, SKITS, skitProblems, type Skit, type SkitId } from "./skits.ts";
 import { inspect, loadPiece, setVoicesProvider } from "./ensemble.ts";
@@ -111,8 +113,8 @@ interface MoppetState {
   reset: () => void;
   savePreset: () => void;
   loadPreset: (file: File) => Promise<void>;
-  /** sing the current score on a MIDI file's notes (edited in SoundCraft, say); words stay */
-  singMidi: (bytes: Uint8Array) => void;
+  /** load any MIDI file (`Load .MID`) and map all its channels into CHIMERA stems */
+  singMidi: (bytes: Uint8Array, fileName?: string) => void;
   addScoreNote: (trackId: string, beat: number, midi: number, length: number, lyric: string) => { index: number; undo: () => void } | { error: string };
   editNotePitch: (trackId: string, eventIndex: number, midi: number) => void;
   /** shift one track note by `steps` scale degrees (writing back to the lead sheet when applicable); returns new MIDI pitch */
@@ -353,8 +355,15 @@ export const useMoppet = create<MoppetState>((set, get) => {
     }
     if (import.meta.env.DEV) {
       const r = await fetch("/__songs/save", { method: "POST", body: JSON.stringify({ file: cur.file, text: cur.text }) }).catch(() => null);
-      if (r?.ok) saved = true;
-      else if (r) return set({ status: `Couldn't save: ${await r.text()}` });
+      if (r?.ok) {
+        saved = true;
+        if (cur.parsed.kind !== "round") {
+          const midSlug = `${cur.parsed.id}.mid`;
+          const mid = midiBytes(get().piece);
+          const mr = await fetch(`/__songs/save-midi?file=${encodeURIComponent(midSlug)}`, { method: "POST", body: mid as BlobPart }).catch(() => null);
+          if (mr?.ok) rememberSavedMidi(cur.parsed.id, mid);
+        }
+      } else if (r) return set({ status: `Couldn't save: ${await r.text()}` });
     }
     if (!saved) {
       const a = document.createElement("a");
@@ -539,20 +548,25 @@ export const useMoppet = create<MoppetState>((set, get) => {
     set({ piece, baseBpm });
     loadPiece(piece);
   },
-  singMidi: (bytes) => {
-    let imported: ReturnType<typeof scoreFromMidi>;
+  singMidi: (bytes, fileName) => {
     try {
-      imported = scoreFromMidi({...get().piece,bpm:get().baseBpm}, parseMidi(bytes));
+      const parsed = parseMidi(bytes);
+      const slug = fileName?.replace(/^songs\//, "").replace(/\.(mid|midi)$/i, "").toLowerCase();
+      const matchedSong = slug ? SONGBOOK.find((s) => s.id === slug) : undefined;
+      const basePiece = matchedSong ? buildSong(matchedSong.song) : { ...get().piece, bpm: get().baseBpm };
+      const castSpec = get().voices.map((v) => ({ id: v.id, register: v.register, pad: padOf(v.id) }));
+      const { piece: raw, summary } = openMidiPiece(basePiece, parsed, castSpec, fileName);
+      const { piece, baseBpm } = applyTempo(raw, get().tempoScale);
+      set({
+        ...(matchedSong ? { lesson: matchedSong.id } : {}),
+        piece,
+        baseBpm,
+        status: summary,
+      });
+      loadPiece(piece);
     } catch (error) {
-      set({status: error instanceof Error ? error.message : String(error)});
-      return;
+      set({ status: error instanceof Error ? error.message : String(error) });
     }
-    const {piece:raw,changed,kept}=imported;
-    const { piece, baseBpm } = applyTempo(raw, get().tempoScale);
-    const name = (id: string) => get().voices.find((v) => v.id === id)?.name ?? id;
-    const msg = [changed.length ? `Singing your notes for ${changed.map(name).join(", ")}.` : "No notes moved.", kept.length ? `Kept the old notes for ${kept.map((k) => k.replace(/^\w+/, name)).join("; ")}: each syllable needs one note.` : ""];
-    set({ piece, baseBpm, status: msg.filter(Boolean).join(" ") });
-    loadPiece(piece);
   },
   addScoreNote: (trackId, beat, midi, length, lyric) => {
     const cur = get().piece;
@@ -590,7 +604,7 @@ export const useMoppet = create<MoppetState>((set, get) => {
     const ev = cur.tracks[ti]?.events[eventIndex];
     if (ti < 0 || !ev) return;
     const file = currentFile(get().lesson);
-    if (!cur.midiFile && ev.src && file?.parsed.kind === "song") {
+    if (ev.src && file?.parsed.kind === "song") {
       const [si, li, ai, ni] = ev.src;
       const lineObj = [...new Set(file.parsed.song.sections)][si]?.lines[li];
       const sung = lineObj && !("rest" in lineObj) ? (ai < 0 ? lineObj : lineObj.with?.[ai]) : null;
@@ -629,7 +643,7 @@ export const useMoppet = create<MoppetState>((set, get) => {
     if (ti < 0 || !ev) return null;
     if (!steps) return ev.midi;
     const file = currentFile(get().lesson);
-    if (!cur.midiFile && ev.src && file?.parsed.kind === "song") {
+    if (ev.src && file?.parsed.kind === "song") {
       const [si, li, ai, ni] = ev.src;
       const lineObj = [...new Set(file.parsed.song.sections)][si]?.lines[li];
       const sung = lineObj && !("rest" in lineObj) ? (ai < 0 ? lineObj : lineObj.with?.[ai]) : null;

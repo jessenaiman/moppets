@@ -3,6 +3,7 @@
  * dust-mote / starfield particle system for `StudioWorldRig`.
  */
 import * as THREE from "three";
+import type { canopyPerformance } from "../canopyPerformance.ts";
 import type { CinemaCameraState } from "../cinemaDirector.ts";
 import type { StagePropState } from "../stageAutopilot.ts";
 import type { StageLightingMood } from "../stageDirectorStore.ts";
@@ -45,6 +46,8 @@ export interface StudioWorldUpdateParams {
   readonly orbit: OrbitOffset;
   readonly songTitle?: string;
   readonly sceneIndex?: number;
+  readonly canopyTake?: ReturnType<typeof canopyPerformance>;
+  readonly pressElapsedSec?: number;
   readonly sectionName?: string;
   readonly setpiecesPreSynced?: boolean;
 }
@@ -382,6 +385,7 @@ export class WorldCameraController {
   private readonly curLook = new THREE.Vector3(0, 1.34, 0.1);
   private readonly velLook = new THREE.Vector3();
   private initialized = false;
+  private previousSetShot = "";
 
   update(camera: THREE.PerspectiveCamera, params: StudioWorldUpdateParams): void {
     const {
@@ -458,7 +462,28 @@ export class WorldCameraController {
       lookY = 1.34 + worldLookYBias;
     }
 
-    if (snapCamera || !this.initialized) {
+    const atPress = params.pressElapsedSec !== undefined && effectiveShot === "two-shot";
+    const setShot = (params.canopyTake || atPress) && cameraMode === "authored"
+      ? effectiveShot + "/" + cinema.focusActorIds.join("+") : "";
+    if (setShot && (effectiveShot === "two-shot" || effectiveShot === "closeup" || effectiveShot === "reaction")) {
+      const height = params.targetHeight ?? 1.75;
+      const fov = (aspectRatio < 1 ? 42 : 34) * Math.PI / 180;
+      // At the press the guest can be twice Cue's height. Leave room above
+      // the taller head for the caption and hold both reactions in frame.
+      const frameHeight = atPress
+        ? Math.max(4, height * 1.6, (spanX + 2.6) / aspectRatio)
+        : Math.max(height * 1.23, (spanX + 1.52) / aspectRatio);
+      const distance = frameHeight / (2 * Math.tan(fov / 2));
+      lookX = focusX;
+      lookY = atPress ? height * 0.62 : (params.targetY ?? 1.34) - height * 0.09;
+      lookZ = params.targetZ ?? 0;
+      camX = lookX + 0.12;
+      camY = lookY + 0.12;
+      camZ = lookZ + distance;
+    }
+    const cutOnCue = !!setShot && setShot !== this.previousSetShot;
+    this.previousSetShot = setShot;
+    if (snapCamera || cutOnCue || !this.initialized) {
       this.curPos.set(camX, camY, camZ);
       this.velPos.set(0, 0, 0);
       this.curLook.set(lookX, lookY, lookZ);

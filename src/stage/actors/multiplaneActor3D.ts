@@ -273,7 +273,7 @@ export class MultiplanePerformer3D implements StageActor3D {
       if (!np) continue;
       entry.group.position.set(np.localX, np.localY, 0);
       entry.group.scale.set(np.scaleX, np.scaleY, 1);
-      entry.group.rotation.set(0, 0, np.rotZ);
+      entry.group.rotation.set(0, 0, np.rotZ + (entry.spec.role === "head" ? inp.headRoll ?? 0 : 0));
       entry.group.visible = np.visible;
 
       if (entry.mat && entry.spec.publicSrc) {
@@ -300,7 +300,7 @@ export class MultiplanePerformer3D implements StageActor3D {
 
     const baseFloorY = inp.floorY ?? 0;
     const rigScale = inp.worldHeight / this.effectiveRigHeightPx;
-    const hopY = Math.max(0, inp.y - baseFloorY) + (pose.rootHopPx ?? 0) * rigScale;
+    const hopY = Math.max(0, inp.y - baseFloorY) + (inp.perched ? 0 : pose.rootHopPx ?? 0) * rigScale;
     const approxW = clamp(this.effectiveRigWidthPx * rigScale, 0.72, 2.05);
     this.group.position.set(inp.x, baseFloorY, inp.z);
     this.shadowMesh.renderOrder = baseOrder - 45;

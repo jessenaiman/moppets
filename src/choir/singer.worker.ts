@@ -1,23 +1,14 @@
 /**
- * A Web Worker hosting one singer: its own wasm engine instance renders ahead of the shared
- * timeline. Audio goes straight to the mixer worklet over a MessagePort; telemetry goes to the
- * main thread in batches. Rendering yields between hops so controls and seeks land promptly.
+ * A Web Worker hosting one CHIMERA stem (`SingerCore` or `CueCore`): its own wasm engine instance
+ * renders ahead of the shared timeline. Audio goes straight to the mixer worklet over a MessagePort;
+ * telemetry goes to the main thread in batches.
  */
 import { CueCore, SingerCore, type CueConfig, type EngineExports, type SingerConfig } from "./singerCore.ts";
 import type { MoppetArtic, MoppetSource } from "./voices.ts";
 import type { MixerIn } from "../worklet/mixerProtocol.ts";
-import type { Piece } from "./music.ts";
-import { renderAccompaniment } from "./bandSynth.ts";
-
-/** The backing band to render in this worker (band already resolved; see band.ts). */
-export interface Backing {
-  piece: Piece;
-  sampleRate: number;
-  frames: number;
-}
 
 export type ToSinger =
-  | { type: "init"; module: WebAssembly.Module | null; port: MessagePort; voiceIndex: number; config: SingerConfig | null; cue?: CueConfig; pluck?: Float32Array; backing?: Backing; paced: boolean; lookahead: number }
+  | { type: "init"; module: WebAssembly.Module | null; port: MessagePort; voiceIndex: number; config: SingerConfig | null; cue?: CueConfig; pluck?: Float32Array; paced: boolean; lookahead: number }
   | { type: "pace"; paced: boolean }
   | { type: "seek"; frame: number; generation: number }
   | { type: "source"; values: Partial<MoppetSource> }
@@ -84,7 +75,6 @@ function pump(): void {
   const stem = core ? core.stem : pluck;
   if (!stem) return;
   const limit = Math.min(rendered(), playhead + Math.round(SEND_AHEAD * sampleRate));
-  // audio-thread messages are not free: send in blocks, never a hop at a time
   while (limit - sent >= (limit >= frames ? 1 : 2048) && sent < limit) {
     const n = Math.min(4096, limit - sent);
     const pcm = stem.slice(sent, sent + n);
@@ -101,7 +91,6 @@ function work(): void {
       const target = paced ? Math.min(frames, playhead + Math.round(lookahead * sampleRate)) : frames;
       const t0 = performance.now();
       let did = 0;
-      // render up to 12 hops (~160 ms) per slice so multi-stem songs fill the mixer reserve with zero underruns
       for (let i = 0; i < 12 && core.rendered < target; i++) did += core.step();
       if (did) renderMs += performance.now() - t0;
       postTelemetry(core.rendered >= frames);
@@ -145,11 +134,6 @@ scope.onmessage = (e: MessageEvent<ToSinger>) => {
           frames = m.cue.frames;
           hop = m.cue.hop;
           sampleRate = m.cue.sampleRate;
-        } else if (m.backing) {
-          // the band renders here, off the main thread (a ballad's piano is a few hundred ms of work)
-          sampleRate = m.backing.sampleRate;
-          pluck = renderAccompaniment(m.backing.piece, sampleRate, m.backing.frames) ?? new Float32Array(m.backing.frames);
-          frames = pluck.length;
         } else {
           pluck = m.pluck!;
           frames = pluck.length;

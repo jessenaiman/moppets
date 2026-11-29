@@ -1,9 +1,6 @@
-/**
- * Single-Line Vintage Studio Header (Unified `Theater | Studio & MIDI` switcher + Song Picker +
- * New Song + Lyrics Mode + Stage World + Camera + MIDI + Keys Switch + Views Menu).
- */
+/** Shared controls for the stage, score and MIDI keyboard. */
 import { useEffect, useState } from "react";
-import { BookOpen, ChevronDown, ExternalLink, Film, Music2, Plus, Subtitles, Tv, Users } from "lucide-react";
+import { BookOpen, ChevronDown, ExternalLink, Film, Plus, Subtitles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,7 +22,6 @@ import { useAudio } from "../../audio/audio.ts";
 import { useMoppet } from "../../choir/store.ts";
 import {
   useStageView,
-  type AppViewMode,
   type StageCameraPreset,
   type StageCaptionMode,
 } from "../../stage/stageViewStore.ts";
@@ -58,7 +54,8 @@ export function VintageConsoleHeader({
   onToggleRecordClip,
   onExportFullSong,
   onDownloadSrt,
-  onSwitchView,
+  scoreOpen,
+  onToggleScore,
   canRecord,
   readerMode = false,
 }: {
@@ -71,7 +68,8 @@ export function VintageConsoleHeader({
   readonly onToggleRecordClip?: () => void;
   readonly onExportFullSong?: () => void;
   readonly onDownloadSrt?: () => void;
-  readonly onSwitchView?: (view: AppViewMode) => void;
+  readonly scoreOpen: boolean;
+  readonly onToggleScore: (next: boolean) => void;
   readonly canRecord?: boolean;
   readonly readerMode?: boolean;
 }) {
@@ -83,6 +81,7 @@ export function VintageConsoleHeader({
   const captionMode = useStageView((s) => s.captionMode);
   const setCaptionMode = useStageView((s) => s.setCaptionMode);
 
+  const titleCards = useStageView(s => s.titleCardsEnabled);
   const [newOpen, setNewOpen] = useState(false);
   const [viewsOpen, setViewsOpen] = useState(false);
 
@@ -93,7 +92,6 @@ export function VintageConsoleHeader({
   return (
     <header className="border-b border-[#2E2B26] bg-[#181614] px-3 py-2">
       <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-2">
-        {/* Left: Unified View Switcher (or Reader Nameplate) + Song Picker + New Draft */}
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {readerMode ? (
             <a
@@ -106,36 +104,7 @@ export function VintageConsoleHeader({
                 READER
               </span>
             </a>
-          ) : (
-            <div
-              role="tablist"
-              aria-label="Workspace view"
-              className="inline-flex items-center rounded-lg border border-[#443C30] bg-[#121110] p-0.5"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected="false"
-                data-testid="view-tab-theater"
-                onClick={() => onSwitchView?.("theater")}
-                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#C9C1B3] hover:text-[#F4EFE6] cursor-pointer"
-              >
-                <Tv className="size-3.5" />
-                Theater
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected="true"
-                data-testid="view-tab-studio"
-                onClick={() => onSwitchView?.("studio")}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#D9A75C] px-2.5 py-1.5 text-xs font-bold text-[#140F0D] shadow-sm cursor-pointer"
-              >
-                <Music2 className="size-3.5" />
-                Studio &amp; MIDI
-              </button>
-            </div>
-          )}
+          ) : null}
 
           <SongCommandPicker live compact variant="console" />
 
@@ -231,6 +200,7 @@ export function VintageConsoleHeader({
 
           <MidiConnectButton />
 
+          {!readerMode && <VintageToggleSwitch label="Score" checked={scoreOpen} onCheckedChange={onToggleScore} />}
           <VintageToggleSwitch
             label="Keys"
             checked={keyboardOpen}
@@ -258,25 +228,19 @@ export function VintageConsoleHeader({
               <div className="flex flex-col gap-0.5 text-xs">
                 {!readerMode && (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setViewsOpen(false);
-                        onSwitchView?.("theater");
-                      }}
-                      className="flex items-center justify-between rounded-md px-2.5 py-2 text-left text-[#F4EFE6] hover:bg-[#24211D] cursor-pointer"
-                    >
-                      <span className="inline-flex items-center gap-1.5">
-                        <Tv className="size-3.5 text-[#D9A75C]" />
-                        Switch to Theater
-                      </span>
-                    </button>
                     <a
                       href="?cast"
                       className="flex items-center justify-between rounded-md px-2.5 py-2 text-[#F4EFE6] no-underline hover:bg-[#24211D]"
                     >
                       <span>Cast Bibles</span>
                       <ExternalLink className="size-3.5 text-[#B7AEA0]" />
+                    </a>
+                    <a
+                      href="?inspector"
+                      className="flex items-center justify-between rounded-md px-2.5 py-2 text-[#F4EFE6] no-underline hover:bg-[#24211D]"
+                    >
+                      <span>3D Inspector</span>
+                      <ExternalLink className="size-3.5 text-[#D9A75C]" />
                     </a>
                     <a
                       href="?scale"
@@ -364,10 +328,18 @@ export function VintageConsoleHeader({
                     Cast Bible Audit
                   </span>
                 </button>
+                {!readerMode && canRecord && (
+                  <button type="button" aria-pressed={titleCards} disabled={recordingClip || exportingFullSong}
+                    onClick={() => useStageView.getState().setTitleCardsEnabled(!titleCards)}
+                    className="rounded-md px-2.5 py-2 text-left text-[#F4EFE6] hover:bg-[#24211D]">
+                    Title cards {titleCards ? "on" : "off"}
+                  </button>
+                )}
                 {canRecord && onExportFullSong && (
                   <button
                     type="button"
                     data-testid="export-full-song-button"
+                    disabled={recordingClip}
                     onClick={() => {
                       setViewsOpen(false);
                       onExportFullSong();
@@ -384,6 +356,7 @@ export function VintageConsoleHeader({
                   <button
                     type="button"
                     data-testid="record-clip-button"
+                    disabled={exportingFullSong}
                     onClick={() => {
                       setViewsOpen(false);
                       onToggleRecordClip();

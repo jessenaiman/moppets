@@ -467,6 +467,28 @@ function enforceMinimumShotHold(rawBlocks: ShotBlock[], totalBeats: number): Sho
   return blocks;
 }
 
+/** Named subjects in a song cue get the camera for the duration of that phrase. */
+function applyDirectedShots(blocks: ShotBlock[], piece: Piece, stageIds: readonly string[], voiceIds?: readonly string[]) {
+  const cues = (piece.cameraCues ?? []).filter(c => c.focus?.length).sort((a, b) => a.beat - b.beat);
+  if (!cues.length) return blocks;
+  for (const cue of cues) {
+    const indices = cue.focus!.map(id => resolveActorIndex(id, stageIds, voiceIds));
+    if (indices.some(i => i < 0)) continue;
+    const directed = { preset: cue.preset, focusActorIds: indices.map(i => stageIds[i]) };
+    const end = cue.beat + cue.beats;
+    blocks = blocks.flatMap(block => {
+      const from = Math.max(block.startBeat, cue.beat), to = Math.min(block.endBeat, end);
+      if (to <= from) return [block];
+      const result: ShotBlock[] = [];
+      if (from > block.startBeat) result.push({ ...block, endBeat: from });
+      result.push({ ...directed, startBeat: from, endBeat: to });
+      if (to < block.endBeat) result.push({ ...block, startBeat: to });
+      return result;
+    });
+  }
+  return mergeAdjacentIdentical(blocks);
+}
+
 /**
  * Pre-plan the ENTIRE song's camera direction ONCE per piece + stage cast (`S-50`):
  * - Ignores non-lyric `"oo"` / `"bom"` pads completely
@@ -486,7 +508,7 @@ export function planCompleteSongCamera(
 
   if (piece.kind === "school" || vocalSpans.length === 0) {
     return {
-      blocks: [{ startBeat: 0, endBeat: totalBeats, preset: "wide", focusActorIds: [] }],
+      blocks: applyDirectedShots([{ startBeat: 0, endBeat: totalBeats, preset: "wide", focusActorIds: [] }], piece, stageIds, voiceIds),
       vocalSpans,
       stageIds: [...stageIds],
       voiceIds: resolvedVoiceIds,
@@ -662,7 +684,7 @@ export function planCompleteSongCamera(
 
   const blocks = enforceMinimumShotHold(rawBlocks, totalBeats);
   return {
-    blocks,
+    blocks: applyDirectedShots(blocks, piece, stageIds, voiceIds),
     vocalSpans,
     stageIds: [...stageIds],
     voiceIds: resolvedVoiceIds,

@@ -1,5 +1,5 @@
 /**
- * Five transformative 3D Stage Worlds for Studio 404 (`S-54` / `S-61`):
+ * Live 3D Stage Worlds for Studio 404 (`S-54` / `S-61`):
  *  - `theater`: Studio 404 Broadcast Soundstage (bare concrete/hardwood, oak riser, CRT racks, 3D Fresnel shafts)
  *  - `caravan`: Meadow Caravan 3D (corrugated kraft wagon, rocking cardstock horse, sunset dome, scrolling hills)
  *  - `storybook`: Pop-Up Storybook 3D (curved open hardcover, vertex-curled page turns, folded cardstock gatehouse)
@@ -9,7 +9,7 @@
  * Pure and engine-free so UI, Three.js stage, and Web Audio acoustics share one source of truth.
  */
 
-export type StageWorldId = "theater" | "caravan" | "storybook" | "cosmic" | "playroom";
+export type StageWorldId = "theater" | "caravan" | "storybook" | "cosmic" | "playroom" | "canopy" | "makers-bridge";
 
 export interface StageLightingProfile {
   readonly keyColor: readonly [number, number, number];
@@ -64,6 +64,33 @@ export interface StageWorldSpec {
 }
 
 export const STAGE_WORLDS: Readonly<Record<StageWorldId, StageWorldSpec>> = {
+  "makers-bridge": {
+    id: "makers-bridge", label: "The Makers’ Bridge · LOC-10", shortLabel: "Makers’ Bridge",
+    tagline: "Cue’s zine press on a cable-spool table in the Studio 404 catwalk loft.",
+    acousticBadge: "Catwalk Loft · 0.72s",
+    lighting: {
+      keyColor: [1.07,0.95,0.80], keyStrength: 0.72, shadowTint: [0.24,0.23,0.25], shadowStrength: 0.32,
+      rimLeftColor: [1,0.78,0.45], rimRightColor: [0.75,0.86,1], rimStrength: 0.78,
+      ambientBounce: [0.22,0.16,0.13], crtGlowBoost: 1, spotColorHex: "#ffce87", accentColorHex: "#d8ac6c", backgroundHex: "#242827",
+    },
+    physics: { gravity: -16.5, jumpVelocity: 5.6, bounceRestitution: 0.68, propDrag: 0.92, propFloatStrength: 0 },
+    acoustics: { label: "Studio catwalk loft", rt60Sec: 0.72, wetMix: 0.14, preDelayMs: 15, dampHz: 4200,
+      warmthDb: 1, airDb: 0.4, slapbackMs: 29, slapbackGain: 0.08, stereoSpread: 0.72 },
+  },
+  canopy: {
+    id: "canopy", label: "Moonlit Canopy", shortLabel: "Canopy",
+    tagline: "A timber lookout above the pines, with twin songbird perches and fireflies.",
+    acousticBadge: "Open Forest · 0.42s",
+    lighting: {
+      keyColor: [0.80, 0.89, 1], keyStrength: 0.78, shadowTint: [0.08, 0.18, 0.25],
+      shadowStrength: 0.30, rimLeftColor: [0.62, 0.83, 1], rimRightColor: [1, 0.72, 0.39],
+      rimStrength: 0.78, ambientBounce: [0.12, 0.22, 0.20], crtGlowBoost: 0,
+      spotColorHex: "#ffce83", accentColorHex: "#9ccfd1", backgroundHex: "#182c43",
+    },
+    physics: { gravity: -16.5, jumpVelocity: 5.6, bounceRestitution: 0.65, propDrag: 0.92, propFloatStrength: 0 },
+    acoustics: { label: "Open Forest", rt60Sec: 0.42, wetMix: 0.12, preDelayMs: 22, dampHz: 3500,
+      warmthDb: 0.4, airDb: 0.8, slapbackMs: 68, slapbackGain: 0.05, stereoSpread: 0.8 },
+  },
   theater: {
     id: "theater",
     label: "Studio 404 Theater",
@@ -272,6 +299,8 @@ export const STAGE_WORLD_LIST: readonly StageWorldSpec[] = [
   STAGE_WORLDS.storybook,
   STAGE_WORLDS.cosmic,
   STAGE_WORLDS.playroom,
+  STAGE_WORLDS.canopy,
+  STAGE_WORLDS["makers-bridge"],
 ];
 
 export function isStageWorldId(id?: string | null): id is StageWorldId {
@@ -280,6 +309,8 @@ export function isStageWorldId(id?: string | null): id is StageWorldId {
     id === "caravan" ||
     id === "storybook" ||
     id === "cosmic" ||
+    id === "canopy" ||
+    id === "makers-bridge" ||
     id === "playroom"
   );
 }

@@ -992,11 +992,11 @@
       "bibleAudit": {
         "status": "verified-bible",
         "bibleFile": "Click.designcraft",
-        "bibleHeroSrc": "bibles/general/Click/img/staged_front_v3_rgba.png",
+        "bibleHeroSrc": "bibles/general/Click/img/found-earmuffs/hero.png",
         "bibleHeroUrl": "/cast/click/bible-hero.webp",
-        "stageModelSource": "bibles/general/Click/motion/.../{click-idle,click-drum-mp4,click_v3_performance}.webm",
+        "stageModelSource": "bibles/general/Click/motion/found-earmuffs/{count-and-sing,walk,box-drums-4k}.mp4",
         "animationTier": "bible-webm-atlas",
-        "notes": "Canon v3 quartz metronome drummer (v1 pyramid click_v1_sheet_loop excluded)."
+        "notes": "Found-earmuff design. Closed ear pads, short ribbed arm sleeves, two knob mallets. Use the new hero, turnaround and action plates in Click.designcraft."
       },
       "ikPoints": [
         {

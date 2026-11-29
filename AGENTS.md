@@ -35,6 +35,6 @@ Every line points to its source; when a link breaks or a source changes, fix the
 
 ## [Skills — install each exactly as its README says](https://github.com/img2threejs/img2threejs#quick-start)
 - img2threejs (image or GLB → Three.js characters): [README → Quick start](https://github.com/img2threejs/img2threejs#quick-start), [docs/INSTALL.md](https://github.com/img2threejs/img2threejs/blob/HEAD/docs/INSTALL.md).
-- img2threejs GLB-preserving character example (Man Robot): [showcase README](https://github.com/img2threejs/img2threejs-showcase#readme), [contract](https://github.com/img2threejs/img2threejs-showcase/blob/HEAD/pipelines/robot-showcase-contract.json).
+- img2threejs GLB-preserving character example (Man Robot): [showcase README](https://github.com/img2threejs/img2threejs-showcase#readme).
 - img2threejs GLB-reference prompts (build, polish, animation): [README → GLB-reference route](https://github.com/img2threejs/img2threejs#copy-paste-prompts-for-the-glb-reference-route).
 - video-shotcraft: [README → Install](https://github.com/Vincentwei1021/video-shotcraft#install).

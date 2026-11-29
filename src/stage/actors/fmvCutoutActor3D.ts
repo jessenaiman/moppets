@@ -396,6 +396,7 @@ export class AtlasPerformer3D implements StageActor3D {
       spotBias: clamp(inp.x / 3, -1, 1),
       hasCrtEyes: isTracker,
       hasAmberCrt: isFolio,
+      srgbOutput: effectiveAction === "boxes" || inp.rigPreference === "performance-atlas",
     });
     this.depthMat.uniforms.uMap.value = tex;
     this.depthMat.uniforms.uHasMap.value = tex ? 1 : 0;
@@ -404,7 +405,7 @@ export class AtlasPerformer3D implements StageActor3D {
     const motion = this.evaluateAtlasPoseMotion(inp);
     const order = zRenderOrder(inp.z);
     const baseFloorY = inp.floorY ?? 0;
-    const hopY = Math.max(0, inp.y - baseFloorY) + motion.hop;
+    const hopY = Math.max(0, inp.y - baseFloorY) + (inp.perched ? 0 : motion.hop);
     this.shadowMesh.renderOrder = order - 15;
     const shadowR = clamp(w * 0.34 * (1 - hopY * 0.25), 0.26, 0.72);
     this.shadowMesh.scale.set(shadowR * 2.1, shadowR * 1.32, 1);
@@ -424,7 +425,7 @@ export class AtlasPerformer3D implements StageActor3D {
     this.planeMesh.scale.set(w, h, 1);
     this.planeMesh.renderOrder = order;
 
-    const overlay = inp.manifest?.anicraftFaceOverlay;
+    const overlay = inp.rigPreference === "performance-atlas" ? undefined : inp.manifest?.anicraftFaceOverlay;
     const isDeck = inp.castId === "deck";
     const isClick = inp.castId === "click";
     const isLeadSinger = inp.castId === "leadsinger";

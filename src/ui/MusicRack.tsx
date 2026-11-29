@@ -229,12 +229,22 @@ function PartRack({
   const ensemblePlaying = useEnsemble((s) => s.status === "playing");
   const sounding = playing ?? ensemblePlaying;
   const anchors = useRef<ReturnType<typeof engrave>>([]);
+  const [fontsReady, setFontsReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    (document.fonts?.ready ?? Promise.resolve()).then(() => {
+      if (alive) setFontsReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   useEffect(() => {
     anchors.current =
-      paper.current && track?.events.length
+      fontsReady && paper.current && track?.events.length
         ? engrave(paper.current, piece, track, lines, inkTheme, zoom)
         : [];
-  }, [piece, track, lines, inkTheme, zoom]);
+  }, [piece, track, lines, inkTheme, zoom, fontsReady]);
   useEffect(() => {
     const points = anchors.current;
     const i = points.findIndex((p) => p.beat > beat);

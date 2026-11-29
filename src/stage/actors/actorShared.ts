@@ -15,7 +15,7 @@ import type { TabbyFacialState } from "../visemeMapper.ts";
 
 export type { VocalArticSample };
 
-export type RigPreference = "auto-3d" | "multiplane-first";
+export type RigPreference = "auto-3d" | "multiplane-first" | "performance-atlas";
 
 export interface PerformerUpdateInput {
   readonly key: string;
@@ -46,6 +46,9 @@ export interface PerformerUpdateInput {
   readonly actionClip: string | null;
   readonly actionElapsedSec?: number;
   readonly clipProgress01?: number;
+  readonly perched?: boolean;
+  readonly headYaw?: number;
+  readonly headRoll?: number;
   /** When true, skip GlbPerformer3D's sinusoidal idle/sing groove because caller supplies pose-to-pose groove. */
   readonly poseDrivenGroove?: boolean;
   readonly artic?: VocalArticSample;
@@ -173,7 +176,7 @@ export class SingerFloorRing3D {
 
   update(inp: PerformerUpdateInput, radius: number, baseOrder: number): void {
     const isRiserBand = inp.key.startsWith("riser:");
-    if (isRiserBand) {
+    if (isRiserBand || inp.worldId === "canopy") {
       this.group.visible = false;
       return;
     }

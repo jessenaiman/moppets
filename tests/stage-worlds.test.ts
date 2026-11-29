@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { CAST_MANIFEST } from "../src/choir/castManifest.ts";
-import { parseSongFile } from "../src/choir/songFile.ts";
-import { buildSong } from "../src/choir/songbook.ts";
+import { parseSongFile, printSongFile } from "../src/choir/songFile.ts";
+import { buildSong, SONGBOOK } from "../src/choir/songbook.ts";
 import { CaravanSetpiece3D, CARAVAN_DECK_BASE_Y, CARAVAN_SADDLE_BASE_Y } from "../src/stage/caravanSetpiece3D.ts";
 import { resolve3DClipName, sanitizeThreeAnimationClip } from "../src/stage/actors3D.ts";
 import { simulateStageAutopilot } from "../src/stage/stageAutopilot.ts";
@@ -14,16 +14,26 @@ import {
   STUDIO_RISER_CENTER_Z,
 } from "../src/stage/stageSurface.ts";
 import { isStageWorldId, resolveStageWorld, STAGE_WORLD_LIST } from "../src/stage/stageWorlds.ts";
+import { measures } from "../src/choir/meter.ts";
+import { CAST } from "../src/choir/voices.ts";
+import { buildVideoProject } from "../src/choir/videoProject.ts";
+import { planCompleteSongCamera, evaluatePlannedCamera } from "../src/stage/cinemaDirector.ts";
+import { canopyPerformance, tallyPerformanceCel } from "../src/stage/canopyPerformance.ts";
+import { canopySurface } from "../src/stage/worlds/canopyWorld3D.ts";
+import { CANOPY_PERCHES, getSongCastSpec, resolveRiserCastIds } from "../src/choir/songCasting.ts";
+import { defaultWorldForSong } from "../src/stage/stageGrooveAndFormation.ts";
 import { pageSurfaceY, StorybookSetpiece3D, STORYBOOK_WIDTH } from "../src/stage/storybookSetpiece3D.ts";
 
 describe("S-54 3D stage worlds & setpieces", () => {
-  test("STAGE_WORLD_LIST contains all 5 StageWorldId specs", () => {
+  test("STAGE_WORLD_LIST contains all StageWorldId specs", () => {
     expect(STAGE_WORLD_LIST.map((w) => w.id)).toEqual([
       "theater",
       "caravan",
       "storybook",
       "cosmic",
       "playroom",
+      "canopy",
+      "makers-bridge",
     ]);
     for (const spec of STAGE_WORLD_LIST) {
       expect(isStageWorldId(spec.id)).toBe(true);
@@ -32,6 +42,78 @@ describe("S-54 3D stage worlds & setpieces", () => {
     }
     expect(isStageWorldId("unknown")).toBe(false);
     expect(resolveStageWorld("unknown").id).toBe("theater");
+  });
+
+  test("Autocomplete loads its MIDI and preserves the opening interruption at the Makers’ Bridge", () => {
+    const piece = SONGBOOK.find(entry => entry.id === "autocomplete")!.make();
+    expect(piece.midiFile).toBe("songs/autocomplete.mid");
+    expect(piece.midiNotice).toBeUndefined();
+    expect(defaultWorldForSong("autocomplete")).toBe("makers-bridge");
+    const lines = buildVideoProject(piece, CAST).bubbles;
+    const setup = lines.find(line => line.text === "Hey folks, tell me how...")!;
+    const answer = lines.find(line => line.text === "boots get...")!;
+    expect(answer.startSec).toBeGreaterThan(setup.startSec);
+    expect(answer.startSec).toBeLessThan(setup.startSec + setup.durationSec);
+  });
+
+  test("Hoot places both birds on supported branches and assigns the keys and boxes", () => {
+    expect(defaultWorldForSong("tally-audition")).toBe("canopy");
+    const marks = getSongCastSpec("Hoot, Take 404")!.performerMarks!;
+    for (const [id, perch] of Object.entries(CANOPY_PERCHES)) {
+      expect(canopySurface(marks[id].baseX, marks[id].baseZ)).toMatchObject({ surfaceId: "perch", y: perch.topY });
+    }
+    expect(CANOPY_PERCHES.chip.topY).toBeGreaterThan(CANOPY_PERCHES.tally.topY);
+    expect(marks.click.instrument).toBe("boxes");
+    expect(marks.thrum.instrument).toBe("piano");
+    expect(canopySurface(marks.thrum.baseX, marks.thrum.baseZ).y).toBe(0);
+  });
+
+  test("Hoot plays the full owl take and seats Click with Thrum", () => {
+    const piece = SONGBOOK.find(entry => entry.id === "tally-audition")!.make();
+    const marks = getSongCastSpec(piece.title)!.performerMarks!;
+    expect(Math.abs(marks.click.baseX - marks.thrum.baseX)).toBeLessThan(2);
+    expect(resolveRiserCastIds(piece, piece.stage!)).not.toContain("clank");
+    const frames = Array.from({ length: 95 }, (_, i) => tallyPerformanceCel("chorus", (i + 0.25) / 12, 1)!);
+    expect(new Set(frames.map(cel => cel.atlasUrl + "/" + cel.frame)).size).toBe(95);
+    expect(tallyPerformanceCel("chorus", 8, 1)).toBeUndefined();
+    expect(tallyPerformanceCel("Finale", 12, 1)).toMatchObject({ frame: 14 });
+  });
+
+  test("Hoot camera directions survive editing and follow the singers on each chorus", () => {
+    const source = readFileSync(new URL("../songs/tally-audition.song", import.meta.url), "utf8");
+    const reopened = parseSongFile(printSongFile(parseSongFile(source)), "round-trip");
+    if (reopened.kind !== "song") throw new Error("expected a song");
+    const piece = buildSong(reopened.song);
+    const ids = [...piece.stage!, "clank"];
+    const plan = planCompleteSongCamera(piece, ids);
+    const at = (beat: number, follow = true) => evaluatePlannedCamera(plan, ids.map(() => 0.5), beat, follow, false);
+    for (const chorus of piece.sections!.filter(s => s.name === "chorus")) {
+      expect(at(chorus.beat + 4.99)).toMatchObject({ shotType: "two-shot", focusActorIds: ["tally", "chip"] });
+      expect(at(chorus.beat + 5)).toMatchObject({ shotType: "closeup", focusActorIds: ["thrum"] });
+      expect(at(chorus.beat + 1, false).shotType).toBe("wide");
+    }
+    const recount = piece.sections!.find(s => s.name === "recount bridge")!;
+    expect(at(recount.beat + 2).focusActorIds).toEqual(["thrum", "clank"]);
+    expect(canopyPerformance(recount.name, 0.5)).toMatchObject({ take: 404, reaction: null });
+    expect(canopyPerformance(recount.name, 1)).toMatchObject({ take: 402, reaction: "tilt" });
+    expect(canopyPerformance(recount.name, 18).take).toBe(403);
+  });
+
+  test("both chorus hoos are single five-beat MIDI notes tied across the bar in the score", () => {
+    const piece = SONGBOOK.find(entry => entry.id === "tally-audition")!.make();
+    expect(piece.midiFile).toBe("songs/tally-audition.mid");
+    expect(piece.midiNotice).toBeUndefined();
+    const bars = measures(piece);
+    const choruses = piece.sections!.filter(section => section.name === "chorus");
+    expect(choruses).toHaveLength(2);
+    for (const [id, pitch] of [["tally", 69], ["chip", 65]] as const) {
+      for (const chorus of choruses) {
+        const note = piece.tracks.find(track => track.id === id)!.events.find(e => e.beat === chorus.beat)!;
+        expect(note).toMatchObject({ midi: pitch, beats: 5 });
+        const startBar = bars.findIndex(b => b.start <= note.beat && b.end > note.beat);
+        expect(bars[startBar]!.end).toBeLessThan(note.beat + note.beats);
+      }
+    }
   });
 
   test("CaravanSetpiece3D grounds riders on wagon deck, horse saddle, and meadow floor", () => {

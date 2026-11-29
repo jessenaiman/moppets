@@ -247,6 +247,9 @@ export function TheaterView({
               <a className="hover:text-white hover:underline" href="?cast">
                 Cast
               </a>
+              <a className="hover:text-white hover:underline" href="?inspector">
+                Inspector
+              </a>
               <a className="hover:text-white hover:underline" href="?scale">
                 Size Chart
               </a>

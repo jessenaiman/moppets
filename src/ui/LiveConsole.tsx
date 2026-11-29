@@ -1,11 +1,4 @@
-/**
- * Unified Vintage Analog Studio Console:
- *  - Single-line `VintageConsoleHeader` (Studio 404 nameplate, Song Picker, New Song, World, Camera, MIDI, Keys, Views)
- *  - Desktop (`>= 1024px`) 5/7 split: 16:9 Live 3D Stage + Vintage Analog Control Deck on the left,
- *    Always-Visible Responsive Sheet Music (`abcjs`) on the right!
- *  - Mobile & Tablet (`< 1024px`): Responsive stack keeping Sheet Music ALWAYS visible!
- *  - Playable 2-octave Vintage Synth Keyboard (`ChimeraMidiKeys`) docked below.
- */
+/** Live stage, shared transport, and always-visible VexFlow sheet-music stand. */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +14,6 @@ import { useMoppet } from "../choir/store.ts";
 import { LEAD_IN } from "../choir/timeline.ts";
 import { unmuteVoices, voiceLevel } from "../choir/voiceLevels.ts";
 import { canRecordClip } from "../stage/recordClip.ts";
-import type { AppViewMode } from "../stage/stageViewStore.ts";
 import {
   CastPartsAuditPanel,
   buildFull21CastAuditSummary,
@@ -52,7 +44,6 @@ export function LiveConsole({
   onToggleRecordClip,
   onExportFullSong,
   onDownloadSrt,
-  onSwitchView,
   readerMode = false,
 }: {
   stageNode: ReactNode;
@@ -62,7 +53,6 @@ export function LiveConsole({
   onToggleRecordClip?: () => void;
   onExportFullSong?: () => void;
   onDownloadSrt?: () => void;
-  onSwitchView?: (view: AppViewMode) => void;
   readerMode?: boolean;
   onOpenCast?: () => void;
   onToggleKeyboardDrawer?: () => void;
@@ -79,6 +69,7 @@ export function LiveConsole({
   const [keyboardOpen, setKeyboardOpen] = useState<boolean>(() =>
     typeof window !== "undefined" ? window.innerWidth >= 768 : true,
   );
+  const [scoreOpen, setScoreOpen] = useState(true);
   const [bibleOpen, setBibleOpen] = useState(false);
   const [showAllBibles, setShowAllBibles] = useState(false);
   const [storyboardOpen, setStoryboardOpen] = useState(false);
@@ -111,6 +102,16 @@ export function LiveConsole({
   }, [auditSummary.items, voices]);
 
   // Reset transient solo or all-muted state when switching songs
+  useEffect(() => {
+    const world = lesson === "autocomplete" ? "makers-bridge" : lesson === "tally-audition" ? "canopy" : undefined;
+    if (readerMode || !world || new URLSearchParams(location.search).has("world")) return;
+    const previous = useAudio.getState().world;
+    useAudio.getState().setWorld(world);
+    return () => {
+      if (useAudio.getState().world === world) useAudio.getState().setWorld(previous);
+    };
+  }, [lesson, readerMode]);
+
   const previousLesson = useRef(lesson);
   useEffect(() => {
     if (previousLesson.current === lesson) return;
@@ -144,6 +145,8 @@ export function LiveConsole({
       data-testid="live-console"
     >
       <VintageConsoleHeader
+        scoreOpen={scoreOpen}
+        onToggleScore={setScoreOpen}
         keyboardOpen={keyboardOpen}
         onToggleKeyboard={setKeyboardOpen}
         onOpenBibleAudit={() => setBibleOpen(true)}
@@ -153,15 +156,13 @@ export function LiveConsole({
         onToggleRecordClip={onToggleRecordClip}
         onExportFullSong={onExportFullSong}
         onDownloadSrt={onDownloadSrt}
-        onSwitchView={onSwitchView}
         canRecord={!readerMode && canRecordClip()}
         readerMode={readerMode}
       />
 
       <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-3 p-3">
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-stretch">
-          {/* Left 5 cols: 16:9 Live Stage + Vintage Analog Control Deck + Scrolling MIDI Mini-Navigator */}
-          <div className="flex min-w-0 flex-col gap-3 lg:col-span-5">
+          <div className={`flex min-w-0 flex-col gap-3 ${scoreOpen ? "lg:col-span-6" : "lg:col-span-12 lg:mx-auto lg:w-full lg:max-w-[1100px]"}`}>
             <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#34302A] bg-[#0B0A09] shadow-lg">
               {stageNode}
             </div>
@@ -169,9 +170,8 @@ export function LiveConsole({
             <ScrollingMidiMiniNav />
           </div>
 
-          {/* Right 7 cols: Always-Visible Responsive Sheet Music Stand (internally scrollable, aligned with left console) */}
           <div
-            className={`relative flex h-[max(480px,80dvh)] min-w-0 flex-col lg:col-span-7 ${
+            className={`relative flex h-[max(480px,80dvh)] min-w-0 flex-col lg:col-span-6 ${scoreOpen ? "" : "hidden"} ${
               keyboardOpen
                 ? "lg:h-auto lg:min-h-[max(640px,80dvh)]"
                 : "lg:h-[calc(100dvh-88px)] lg:min-h-[680px]"

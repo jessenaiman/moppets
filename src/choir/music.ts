@@ -114,7 +114,7 @@ export interface Piece {
 }
 
 export type StageMoveTarget = "left" | "right" | "center" | "wide-left" | "wide-right" | "forward" | "back";
-export type StageActionKind = "move" | "jump" | "spin" | "dance" | "celebrate";
+export type StageActionKind = "move" | "jump" | "spin" | "dance" | "celebrate" | "stall";
 export type CinemaShotPreset = "wide" | "two-shot" | "closeup" | "reaction" | "low-angle";
 
 export interface StageBlockingCue {
@@ -130,6 +130,7 @@ export interface CinemaCameraCue {
   beats: number;
   who?: string;
   preset: CinemaShotPreset;
+  focus?: string[];
 }
 
 export function rng(seed: number): () => number {

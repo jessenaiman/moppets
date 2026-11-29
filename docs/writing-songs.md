@@ -2,19 +2,13 @@
 
 ## Edit the rehearsal MIDI
 
-Each fixed song has a standard multitrack MIDI file beside its lyric sheet. For example, open [Rock Royalty 404](../songs/rock-royalty-404.mid) in a DAW, edit it, save it under the same filename and reopen the rehearsal. The shared staff, MIDI lanes and CHIMERA performance read the same notes. The stock Jam Round also has a MIDI file. Variations generated with different round settings use the round generator.
+Each fixed song has a standard multitrack MIDI file (`songs/*.mid`) beside its lyric sheet. For example, open [Rock Royalty 404](../songs/rock-royalty-404.mid) in any external MIDI editor or DAW, edit it, save it under the same filename and reopen the rehearsal. The shared staff, MIDI lanes and CHIMERA performance read the same notes. The stock Jam Round also has a MIDI file. Variations generated with different round settings use the round generator.
 
 Keep vocal track names such as `tabby` and `gruff` and keep one note per written syllable. You can move or shorten notes, insert rests between them, transpose parts, change the conductor tempo, and add time-signature changes. A named `band …` track carries an instrument part. A `beatbox …` track carries timed hits for that CHIMERA sound. The lyric sheet supplies the words, stage directions and song sections. Rehearsal currently supports a single tempo per file.
 
 The rehearsal toolbar’s **More → Import .mid** (or **Load .MID** in the MIDI Navigator) auditions an edit in the current session. **Export .mid** downloads the current arrangement, and in `bun run dev` **Save .MID** writes directly to `songs/<slug>.mid`.
 
 In **Studio & MIDI → Choir**, choose **Add note**, select a voice, length and syllable, then click the staff at the desired pitch and beat. Placing a note inside a held note shortens the hold. **Undo add** restores it. **Expand score** opens the full-window stand. Switch to **Theater** in the same tab to hear the edit immediately. **Save .MID** keeps the added notes and their syllables for the next rehearsal.
-
-### Editing in SoundCraft (UI bridge & MCP)
-
-1. **One-click browser bridge (`bun run dev`):** In **Studio & MIDI → MIDI Navigator**, press **SoundCraft** to launch SoundCraft with the current song's multitrack `.mid` (via `tools/soundcraft-bridge.ts`), edit notes in SoundCraft, press **Pull Notes** to audition immediately through CHIMERA WASM, and press **Save .MID** to write back to `songs/<slug>.mid`.
-2. **Agent / CLI MCP server (`soundcraft-cli mcp`):** Configure `soundcraft-cli` as an MCP stdio server for headless MIDI edits (`soundcraft-cli mcp --automation-read-root <repo> --automation-write-root <repo>`) or attach to a running SoundCraft window (`soundcraft --control 0 -- songs/<slug>.mid`, then `soundcraft-cli mcp --connect <PORT>`). Use `file.import_midi`, MIDI clip editing commands, and `file.export_midi` while keeping vocal track names (`tabby`, `gruff`, etc.) and one note per syllable.
-
 
 Every song, skit and set of round words is a lead sheet in `songs/`: a small text file you can edit
 in any editor. The app, the tests and the video tools read these files; no code changes.
@@ -91,6 +85,8 @@ rest 4                                                      # everyone stops, th
 - **answers**: `+ who @beats: "words" = notes` on the next line sings with the line above, starting
   that many beats in (the "doo wah"s).
 
+A camera cue can name its subjects. For example, `cam two-shot tally+chip` holds the two birds in frame for the sung phrase, and `cam closeup thrum` follows Thrum at the keys. A named guest on the riser can share a two-shot with a singer.
+
 A sung question tilts the singer's head, an entrance nods, and everyone bows on the last chord,
 without being written.
 
@@ -122,7 +118,6 @@ appears in the round's Words menu. In `bun run dev`, "Write a new round" has Cla
 - `bun tools/choir-render.ts` renders the songs to WAV in `out/listen/`.
 - `bun tools/moppet-video.ts <id>` and `bun tools/moppet-edit.ts` make a video and FilmCraft and
   EffectCraft projects (see the README).
-- "Open in SoundCraft" moves notes. Words stay with notes in order, so keep one note per syllable.
 
 ## Arrangements in the catalog
 

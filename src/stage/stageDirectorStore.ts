@@ -129,14 +129,14 @@ export function defaultMoodForSection(sectionName: string | undefined, totalActo
 export function resolveActiveSceneForPiece(
   piece: Piece,
   beat: number,
-): { sceneIndex: number; sectionName: string } {
+): { sceneIndex: number; sectionName: string; startBeat: number } {
   const sections = (piece.sections ?? []).slice().sort((a, b) => a.beat - b.beat);
   if (sections.length === 0) {
-    return { sceneIndex: 1, sectionName: piece.title };
+    return { sceneIndex: 1, sectionName: piece.title, startBeat: 0 };
   }
   let idx = 0;
   for (let i = 0; i < sections.length; i++) {
     if (beat >= sections[i]!.beat - 0.05) idx = i;
   }
-  return { sceneIndex: idx + 1, sectionName: sections[idx]!.name };
+  return { sceneIndex: idx + 1, sectionName: sections[idx]!.name, startBeat: sections[idx]!.beat };
 }

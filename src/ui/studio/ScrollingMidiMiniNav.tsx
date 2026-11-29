@@ -8,7 +8,7 @@
  *   and a Full-Song Minimap Scrubber lens for instant one-click / drag navigation anywhere in the song.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Compass, ExternalLink, RefreshCw, Save, Upload } from "lucide-react";
+import { Check, Compass, Copy, Save, Upload } from "lucide-react";
 import { useAudio } from "../../audio/audio.ts";
 import { livePlaybackClock, play, seek, useEnsemble } from "../../choir/ensemble.ts";
 import { auditionNote } from "../../choir/live.ts";
@@ -19,16 +19,7 @@ import { midiBytes } from "../../choir/performanceMidi.ts";
 import { lessonSlug } from "../../choir/stageCast.ts";
 import { useMoppet } from "../../choir/store.ts";
 import { beatSeconds, LEAD_IN, pieceSeconds } from "../../choir/timeline.ts";
-import { buildPieceVoiceSpecs } from "./abcConverter.ts";
-
-let soundcraftPingPromise: Promise<boolean> | null = null;
-function hasSoundCraftBridge(): Promise<boolean> {
-  if (!import.meta.env.DEV) return Promise.resolve(false);
-  return (soundcraftPingPromise ??= fetch("/__soundcraft/ping").then(
-    (r) => r.status === 204,
-    () => false,
-  ));
-}
+import { buildPieceVoiceSpecs } from "./voiceSpecs.ts";
 
 interface MidiNavBar {
   readonly index: number;
@@ -66,60 +57,21 @@ export function ScrollingMidiMiniNav() {
   const startAudio = useAudio((s) => s.start);
 
   const [mode, setMode] = useState<"scroll" | "full">("scroll");
-  const [scLinked, setScLinked] = useState(false);
-  const [scOpened, setScOpened] = useState(false);
-  const [scBusy, setScBusy] = useState(false);
+  const [copiedPath, setCopiedPath] = useState(false);
   const [midiNotice, setMidiNotice] = useState("");
   const midiFileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    void hasSoundCraftBridge().then(setScLinked);
-  }, []);
+  const midiDiskPath = piece.midiFile ?? `songs/${lesson || lessonSlug(piece.title)}.mid`;
 
-  const openInSoundCraft = async () => {
-    setScBusy(true);
-    setMidiNotice("Opening SoundCraft…");
-    try {
-      const slug = lessonSlug(piece.title);
-      const r = await fetch(`/__soundcraft/open?name=${encodeURIComponent(slug)}`, {
-        method: "POST",
-        body: midiBytes(piece) as BlobPart,
-      });
-      if (!r.ok) throw new Error(await r.text());
-      setScOpened(true);
-      const msg = "Opened in SoundCraft — edit notes, then click Pull Notes & Save .MID.";
-      setMidiNotice(msg);
-      useEnsemble.setState({ message: msg });
-    } catch (e) {
-      const msg = `SoundCraft: ${e instanceof Error ? e.message : String(e)}`;
-      setMidiNotice(msg);
-      useEnsemble.setState({ message: msg });
-    } finally {
-      setScBusy(false);
-    }
-  };
-
-  const pullFromSoundCraft = async () => {
-    setScBusy(true);
-    setMidiNotice("Pulling edited MIDI from SoundCraft…");
-    try {
-      const r = await fetch("/__soundcraft/pull", { method: "POST" });
-      if (!r.ok) throw new Error(await r.text());
-      singMidi(new Uint8Array(await r.arrayBuffer()));
-      const msg = useMoppet.getState().status || "Loaded SoundCraft notes into CHIMERA.";
-      setMidiNotice(msg);
-      useEnsemble.setState({ message: msg });
-    } catch (e) {
-      const msg = `SoundCraft pull: ${e instanceof Error ? e.message : String(e)}`;
-      setMidiNotice(msg);
-      useEnsemble.setState({ message: msg });
-    } finally {
-      setScBusy(false);
-    }
+  const copyMidiPath = () => {
+    void navigator.clipboard?.writeText(midiDiskPath).then(() => {
+      setCopiedPath(true);
+      setTimeout(() => setCopiedPath(false), 1500);
+    });
   };
 
   const saveMidiToDisk = async () => {
-    const fileSlug = `${lesson || lessonSlug(piece.title)}.mid`;
+    const fileSlug = midiDiskPath.replace(/^songs\//, "");
     const bytes = midiBytes(piece);
     if (import.meta.env.DEV) {
       try {
@@ -152,7 +104,7 @@ export function ScrollingMidiMiniNav() {
   const loadMidiFile = async (f: File | undefined) => {
     if (!f) return;
     try {
-      singMidi(new Uint8Array(await f.arrayBuffer()));
+      singMidi(new Uint8Array(await f.arrayBuffer()), f.name);
       const msg = useMoppet.getState().status || `Loaded ${f.name}`;
       setMidiNotice(msg);
       useEnsemble.setState({ message: msg });
@@ -394,38 +346,20 @@ export function ScrollingMidiMiniNav() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {scLinked && (
-            <>
-              <button
-                type="button"
-                data-testid="open-soundcraft-button"
-                disabled={scBusy}
-                onClick={() => void openInSoundCraft()}
-                title="Open every vocal & band track in SoundCraft DAW for full MIDI piano-roll editing"
-                className="inline-flex items-center gap-1 rounded-md border border-[#D9A75C]/65 bg-[#241E15] px-2 py-0.5 text-xs font-semibold text-[#F4EFE6] hover:bg-[#32291C] disabled:opacity-50 cursor-pointer"
-              >
-                <ExternalLink className="size-3 text-[#D9A75C]" />
-                SoundCraft
-              </button>
-              {scOpened && (
-                <button
-                  type="button"
-                  data-testid="pull-soundcraft-button"
-                  disabled={scBusy}
-                  onClick={() => void pullFromSoundCraft()}
-                  title="Pull edited MIDI notes back from SoundCraft and sing them live with CHIMERA"
-                  className="inline-flex items-center gap-1 rounded-md border border-[#34D399]/65 bg-[#162922] px-2 py-0.5 text-xs font-semibold text-[#D8FFF3] hover:bg-[#1E382E] disabled:opacity-50 cursor-pointer"
-                >
-                  <RefreshCw className="size-3 text-[#34D399]" />
-                  Pull Notes
-                </button>
-              )}
-            </>
-          )}
+          <button
+            type="button"
+            data-testid="midi-file-path"
+            onClick={copyMidiPath}
+            title="Click to copy MIDI file path on disk"
+            className="inline-flex items-center gap-1 rounded border border-[#2E2A23] bg-[#100F0D] px-2 py-0.5 font-mono text-[11px] text-[#C9C1B3] hover:border-[#D9A75C] hover:text-[#F4EFE6] cursor-pointer"
+          >
+            {copiedPath ? <Check className="size-3 text-[#34D399]" /> : <Copy className="size-3 text-[#A79E90]" />}
+            {midiDiskPath}
+          </button>
           <button
             type="button"
             onClick={() => midiFileRef.current?.click()}
-            title="Import an edited .mid file and sing the song's lyrics on its notes"
+            title="Open any .mid file and map its channels to CHIMERA stems"
             className="inline-flex items-center gap-1 rounded-md border border-[#3B362E] bg-[#121110] px-2 py-0.5 text-xs font-semibold text-[#C9C1B3] hover:border-[#D9A75C] hover:text-[#F4EFE6] cursor-pointer"
           >
             <Upload className="size-3" />

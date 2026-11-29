@@ -99,7 +99,7 @@ const CAM_PRESETS = new Set<CinemaShotPreset>(["wide", "two-shot", "closeup", "r
 
 function parseStageDirectives(
   rest: string,
-  target: { do?: GestureName; react?: GestureName; take?: string; moves?: { action: StageActionKind; target?: StageMoveTarget; beats?: number }[]; cam?: CinemaShotPreset },
+  target: { do?: GestureName; react?: GestureName; take?: string; moves?: { action: StageActionKind; target?: StageMoveTarget; beats?: number }[]; cam?: CinemaShotPreset; camFocus?: string[] },
 ): void {
   for (const part of rest.split(";").map((p) => p.trim()).filter(Boolean)) {
     const [k, v, extra] = part.split(/\s+/);
@@ -109,18 +109,26 @@ function parseStageDirectives(
       target.take = v;
     } else if (k === "move" && v && MOVE_TARGETS.has(v as StageMoveTarget)) {
       (target.moves ??= []).push({ action: "move", target: v as StageMoveTarget, ...(extra ? { beats: num(extra) } : {}) });
-    } else if (k === "jump" || k === "spin" || k === "dance" || k === "celebrate") {
+    } else if (k === "jump" || k === "spin" || k === "dance" || k === "celebrate" || k === "stall") {
       (target.moves ??= []).push({ action: k, ...(v ? { beats: num(v) } : {}) });
     } else if (k === "cam" && v && CAM_PRESETS.has(v as CinemaShotPreset)) {
       target.cam = v as CinemaShotPreset;
+      if (extra) {
+        const ids = extra.split("+");
+        if (!ids.every(id => /^[a-z][a-z0-9-]*$/.test(id)) || ids.length !== (v === "two-shot" ? 2 : 1)
+            || v === "wide" || new Set(ids).size !== ids.length || part.split(/\s+/).length !== 3) {
+          throw new Error(`invalid camera subjects in "${part}"`);
+        }
+        target.camFocus = ids;
+      }
     } else {
-      throw new Error(`unknown "${part}" (do, react, take, move, jump, spin, dance, celebrate, or cam)`);
+      throw new Error(`unknown "${part}" (do, react, take, move, jump, spin, dance, celebrate, stall, or cam)`);
     }
   }
 }
 
 /** `"words" = notes | chords` or `"words" = tune`, then `; do x ; react y ; take z ; move ... ; jump ; cam ...`. */
-function parsePhrase(text: string, tunes: Map<string, { degrees: number[]; rhythm: number[]; chords?: [number, number][] }>): { words: string; degrees: number[]; rhythm: number[]; chords?: [number, number][]; do?: GestureName; react?: GestureName; take?: string; moves?: { action: StageActionKind; target?: StageMoveTarget; beats?: number }[]; cam?: CinemaShotPreset } {
+function parsePhrase(text: string, tunes: Map<string, { degrees: number[]; rhythm: number[]; chords?: [number, number][] }>): { words: string; degrees: number[]; rhythm: number[]; chords?: [number, number][]; do?: GestureName; react?: GestureName; take?: string; moves?: { action: StageActionKind; target?: StageMoveTarget; beats?: number }[]; cam?: CinemaShotPreset; camFocus?: string[] } {
   const m = /^"([^"]*)"\s*=\s*([^;]*)(.*)$/.exec(text.trim());
   if (!m) throw new Error(`expected "words" = notes`);
   const [, words, music, rest] = m;
@@ -239,7 +247,7 @@ export function parseSongFile(text: string, file = "song"): SongFile {
       if (answer) {
         if (!lastLine) throw new Error("an answer (+) needs a line above it");
         const p = parsePhrase(answer[3], tunes);
-        const w: Sung = { ...(answer[1] ? { who: answer[1] } : {}), words: p.words, degrees: p.degrees, rhythm: p.rhythm, ...(answer[2] !== undefined ? { offset: num(answer[2]) } : {}), ...(p.do ? { do: p.do } : {}), ...(p.react ? { react: p.react } : {}), ...(p.take ? { take: p.take } : {}), ...(p.moves?.length ? { moves: p.moves } : {}), ...(p.cam ? { cam: p.cam } : {}) };
+        const w: Sung = { ...(answer[1] ? { who: answer[1] } : {}), words: p.words, degrees: p.degrees, rhythm: p.rhythm, ...(answer[2] !== undefined ? { offset: num(answer[2]) } : {}), ...(p.do ? { do: p.do } : {}), ...(p.react ? { react: p.react } : {}), ...(p.take ? { take: p.take } : {}), ...(p.moves?.length ? { moves: p.moves } : {}), ...(p.cam ? { cam: p.cam, ...(p.camFocus ? { camFocus: p.camFocus } : {}) } : {}) };
         (lastLine.with ??= []).push(w);
         return;
       }
@@ -247,7 +255,7 @@ export function parseSongFile(text: string, file = "song"): SongFile {
       if (!sung) throw new Error(`expected [who:] "words" = notes | chords`);
       const p = parsePhrase(sung[2], tunes);
       if (!p.chords) throw new Error("a line needs its chords (| I 4, …) or a tune that has them");
-      const l: Line = { ...(sung[1] ? { who: sung[1] } : {}), words: p.words, ...(p.do ? { do: p.do } : {}), ...(p.react ? { react: p.react } : {}), ...(p.take ? { take: p.take } : {}), ...(p.moves?.length ? { moves: p.moves } : {}), ...(p.cam ? { cam: p.cam } : {}), degrees: p.degrees, rhythm: p.rhythm, chords: p.chords };
+      const l: Line = { ...(sung[1] ? { who: sung[1] } : {}), words: p.words, ...(p.do ? { do: p.do } : {}), ...(p.react ? { react: p.react } : {}), ...(p.take ? { take: p.take } : {}), ...(p.moves?.length ? { moves: p.moves } : {}), ...(p.cam ? { cam: p.cam, ...(p.camFocus ? { camFocus: p.camFocus } : {}) } : {}), degrees: p.degrees, rhythm: p.rhythm, chords: p.chords };
       section.lines.push(l);
       lastLine = l;
     } catch (e) {
@@ -309,8 +317,8 @@ export function parseSongFile(text: string, file = "song"): SongFile {
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(n).replace(/^0\./, ".").replace(/^-0\./, "-."));
 const notes = (s: { degrees: number[]; rhythm: number[] }) => s.degrees.map((d, i) => (s.rhythm[i] === 1 ? fmt(d) : `${fmt(d)}/${fmt(s.rhythm[i])}`)).join(" ");
 const chords = (c: [number, number][]) => c.map(([d, b]) => `${ROMAN[d]} ${fmt(b)}`).join(", ");
-const gestures = (s: { take?: string; do?: string; react?: string; moves?: { action: StageActionKind; target?: StageMoveTarget; beats?: number }[]; cam?: CinemaShotPreset }) =>
-  `${s.take ? ` ; take ${s.take}` : ""}${s.do ? ` ; do ${s.do}` : ""}${s.react ? ` ; react ${s.react}` : ""}${(s.moves ?? []).map((m) => ` ; ${m.action}${m.target ? ` ${m.target}` : ""}${m.beats !== undefined ? ` ${fmt(m.beats)}` : ""}`).join("")}${s.cam ? ` ; cam ${s.cam}` : ""}`;
+const gestures = (s: { take?: string; do?: string; react?: string; moves?: { action: StageActionKind; target?: StageMoveTarget; beats?: number }[]; cam?: CinemaShotPreset; camFocus?: string[] }) =>
+  `${s.take ? ` ; take ${s.take}` : ""}${s.do ? ` ; do ${s.do}` : ""}${s.react ? ` ; react ${s.react}` : ""}${(s.moves ?? []).map((m) => ` ; ${m.action}${m.target ? ` ${m.target}` : ""}${m.beats !== undefined ? ` ${fmt(m.beats)}` : ""}`).join("")}${s.cam ? ` ; cam ${s.cam}${s.camFocus ? " " + s.camFocus.join("+") : ""}` : ""}`;
 
 export function printSongFile(f: SongFile): string {
   if (f.kind === "skit") {

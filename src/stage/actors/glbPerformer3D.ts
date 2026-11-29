@@ -69,6 +69,8 @@ export class GlbPerformer3D implements StageActor3D {
   private readonly actions = new Map<string, THREE.AnimationAction>();
   private readonly morphMeshes: THREE.Mesh[] = [];
   private readonly screenDrivers: ScreenFaceDriver[] = [];
+  private lastHeadYaw = 0;
+  private readonly headBone: THREE.Object3D | null;
   private readonly jawBone: THREE.Object3D | null = null;
   private readonly jawRestX: number = 0;
   private readonly poseBones: GlbSecondaryPoseBones;
@@ -359,7 +361,7 @@ export class GlbPerformer3D implements StageActor3D {
       if (!mouthMount && lower === "tabby_mouth_mount") mouthMount = obj;
       if (!faceMount && lower === "moppet_face_mount") faceMount = obj;
     });
-    const headBone = root.getObjectByName("head") ?? null;
+    const headBone = this.headBone = root.getObjectByName("head") ?? null;
 
     this.jawBone = jawBone;
     this.jawRestX = jawBone ? (jawBone as THREE.Object3D).rotation.x : 0;
@@ -524,6 +526,8 @@ export class GlbPerformer3D implements StageActor3D {
   }
 
   update(inp: PerformerUpdateInput): void {
+    if (this.lastHeadYaw) this.headBone?.rotateY(-this.lastHeadYaw);
+    this.lastHeadYaw = 0;
     this.vfxHasClip = false;
     const rawClip = (inp.actionClip ?? "").trim().toLowerCase();
     const hasNativeClap = this.actions.has("clap");
@@ -621,6 +625,8 @@ export class GlbPerformer3D implements StageActor3D {
       chosen.time = tw;
 
       this.mixer.update(0);
+      this.lastHeadYaw = inp.headYaw ?? 0;
+      if (this.lastHeadYaw) this.headBone?.rotateY(this.lastHeadYaw);
       if (this.relaxArmsRad !== 0 && (resolvedClip === "idle" || resolvedClip === "sing")) {
         this.poseBones.upperArmL?.rotateX(this.relaxArmsRad);
         this.poseBones.upperArmR?.rotateX(this.relaxArmsRad);

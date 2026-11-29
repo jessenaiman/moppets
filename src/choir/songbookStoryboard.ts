@@ -173,6 +173,7 @@ const CAMERA_LENS_SPEC: Record<CinemaShotPreset, string> = {
 };
 
 const SET_ASSET_ON_SPEEDY: Readonly<Record<string, string>> = {
+  "makers-bridge": `${ASSETS_ROOT}/bibles/worlds/Studio 404 World/img/Loc10_MakersBridge_Var1_CatwalkAtelierWide_REC.jpg`,
   "bench-right": `${ASSETS_ROOT}/bibles/locations/Studio 404/img/plates/studio404_stage_right_bench.jpg`,
   "arena-lit": `${ASSETS_ROOT}/bibles/locations/Studio 404/img/candidates/Loc01_Studio404_StageWide_Empty_CANON.png`,
   "rhythm-riser": `${ASSETS_ROOT}/bibles/locations/Studio 404/img/plates/studio404_rhythm_riser_back.jpg`,
@@ -261,6 +262,16 @@ function curatedScenePrompts(
     };
   }
 
+  if (songId === "autocomplete") return {
+    imagePrompt: `Cue and the guest dictating "${linesText.slice(0, 90)}" at the zine press in the Makers’ Bridge, the riveted catwalk atelier high above Studio 404. Frame the cable-spool table and both faces.`,
+    motionPrompt: "Hold on the guest through the setup. Cue supplies the wrong word, then stays still for the correction.",
+  };
+  if (songId === "tally-audition") {
+    return {
+      imagePrompt: `Moonlit pine canopy above a river valley. Tally and Chip perch on forked boughs, Chip on the higher limb. Tally's narrow ticker curls out of the side of the head. Thrum plays keys beside Click on the packing boxes on one continuous deck under the swinging brass moon during "${linesText.slice(0, 90) || sceneTitle}".`,
+      motionPrompt: "Use a slow lateral camera drift through the needles. Follow the five-beat owl and bird harmony, the ticker feeding sideways, and the mallets rebounding off the cardboard box tops.",
+    };
+  }
   if (songId === "two-taps-for-a-stamp") {
     return {
       imagePrompt: `Warm tungsten-lit Studio 404 Post Bench (${locationLabel}) with timber desk lamp and broadcast mic at stage right: Clacker at the keys with a folded letter, Chip at the stamp counter trying to repeat the address, Tabby listening for the missing word, and Click at the suitcase kit.`,
@@ -437,10 +448,10 @@ export function compileIllustratedSongbook(lessonId: string): IllustratedSongboo
   const setManifest = CAST_MANIFEST.sets[setId];
   const locationRef: SongbookLocationRef = {
     setId,
-    label: setManifest?.label ?? "Studio 404 Stage Floor",
+    label: setId === "makers-bridge" ? "The Makers’ Bridge · LOC-10" : setId === "moonlit-canopy" ? "Moonlit Canopy" : setManifest?.label ?? "Studio 404 Stage Floor",
     plateUrl: getSetPlateUrl(setId) ?? "/cast/sets/studio404-floor.webp",
     locationBiblePath: `${ASSETS_ROOT}/bibles/locations/Studio 404/Studio 404.designcraft`,
-    setAssetPath: SET_ASSET_ON_SPEEDY[setId] ?? `${ASSETS_ROOT}/bibles/locations/Studio 404/img/candidates/Loc01_Studio404_StageWide_Empty_CANON.png`,
+    setAssetPath: setId === "moonlit-canopy" ? "public/cast/sets/canopy/valley.webp" : SET_ASSET_ON_SPEEDY[setId] ?? `${ASSETS_ROOT}/bibles/locations/Studio 404/img/candidates/Loc01_Studio404_StageWide_Empty_CANON.png`,
   };
 
   const propRefs = buildCuratedProps(entry.id);
@@ -562,7 +573,7 @@ export function compileIllustratedSongbook(lessonId: string): IllustratedSongboo
 
   const masterLookPrompt = [
     `Studio 404 Tactile Mixed-Media Stagecraft (${piece.title}, ${piece.key} ${piece.mode}, ${meterLabel}, ${piece.bpm} BPM).`,
-    `Set: ${locationRef.label} (${spec?.setId ?? setId}) lit by warm tungsten spots, crimson velour backdrop, wood floor grain, and 13-mesh broadcast mic prop.`,
+    setId === "makers-bridge" ? "Work at Cue’s zine press in LOC-10, the Makers’ Bridge. Steel grating and rope pulleys frame the cable-spool desks." : setId === "moonlit-canopy" ? "Set the band high in the moonlit pines above a misty river valley, with two branching wooden perches and a timber lookout." : `Set: ${locationRef.label} (${spec?.setId ?? setId}) lit by warm tungsten spots, crimson velour backdrop, wood floor grain, and 13-mesh broadcast mic prop.`,
     `Cast (${castRefs.length}): ${castNames}.`,
     `Continuity Laws: 36mm 4-lens kit (24mm wide / 50mm two-shot / 85mm closeup / 18mm low-angle), ~74% locked stop-motion tripod vs single-axis moves, 12fps on-twos replacement faces/takes, and F_start -> F_end relay discipline.`,
   ].join(" ");

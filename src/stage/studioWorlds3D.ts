@@ -13,8 +13,11 @@ import {
 import { createSoftGlowTexture } from "./stageTextures.ts";
 import type { StageWorldId } from "./stageWorlds.ts";
 import { StorybookSetpiece3D } from "./storybookSetpiece3D.ts";
+import { MakersBridgeWorld3D } from "./worlds/makersBridgeWorld3D.ts";
+import { CanopyWorld3D, canopySurface } from "./worlds/canopyWorld3D.ts";
 import { CosmicWorld3D } from "./worlds/cosmicWorld3D.ts";
 import { PlayroomWorld3D } from "./worlds/playroomWorld3D.ts";
+import { getSongCastSpec } from "../choir/songCasting.ts";
 import { TheaterWorld3D } from "./worlds/theaterWorld3D.ts";
 import {
   resolveWorldMoodLighting,
@@ -34,6 +37,8 @@ export class StudioWorldRig {
   readonly root = new THREE.Group();
   private readonly lightRig: WorldLightRig;
   private readonly theaterWorld: TheaterWorld3D;
+  private bridge?: MakersBridgeWorld3D;
+  private canopy?: CanopyWorld3D;
   private readonly cosmicWorld: CosmicWorld3D;
   private readonly playroomWorld: PlayroomWorld3D;
   private readonly caravanSetpiece = new CaravanSetpiece3D();
@@ -71,6 +76,7 @@ export class StudioWorldRig {
 
   /** Expose custom 3D heightfield surface sampler for `caravan` and `storybook`. */
   getCustomSurfaceSampler(worldId: StageWorldId): ((x: number, z: number) => SurfaceSample | null) | undefined {
+    if (worldId === "canopy") return canopySurface;
     if (worldId === "caravan") return (x, z) => this.caravanSetpiece.getSurfaceAt(x, z);
     if (worldId === "storybook") return (x, z) => this.storybookSetpiece.getSurfaceAt(x, z);
     return undefined;
@@ -104,6 +110,22 @@ export class StudioWorldRig {
     const mood = resolveWorldMoodLighting(worldId, lightingMood);
     this.lightRig.apply({ worldId, mood, lightingEnabled, actorX, actorY, voiceEnergy });
 
+    if (worldId === "makers-bridge" && !this.bridge) {
+      this.bridge = new MakersBridgeWorld3D();
+      this.root.add(this.bridge.group);
+    }
+    if (this.bridge) {
+      this.bridge.group.visible = worldId === "makers-bridge";
+      if (this.bridge.group.visible) this.bridge.update(params.pressElapsedSec);
+    }
+    if (worldId === "canopy" && !this.canopy) {
+      this.canopy = new CanopyWorld3D();
+      this.root.add(this.canopy.group);
+    }
+    if (this.canopy) {
+      this.canopy.setVisible(worldId === "canopy");
+      if (this.canopy.group.visible) this.canopy.update(timeSec, params.canopyTake);
+    }
     this.theaterWorld.group.visible = worldId === "theater";
     this.caravanSetpiece.group.visible = worldId === "caravan";
     this.storybookSetpiece.group.visible = worldId === "storybook";
@@ -114,6 +136,7 @@ export class StudioWorldRig {
 
     if (worldId === "theater") {
       this.theaterWorld.update({
+        broadcastMic: getSongCastSpec(songTitle)?.broadcastMic,
         showRiser, riserWidth, riserTopY, downstageCount, leftmostActorX,
         timeSec, voiceEnergy, lightingMood, lightingEnabled, beatPulse, actorX, actorZ, mood,
       });
@@ -136,6 +159,8 @@ export class StudioWorldRig {
 
   dispose(): void {
     this.scene.remove(this.root);
+    this.bridge?.dispose();
+    this.canopy?.dispose();
     this.theaterWorld.dispose();
     this.cosmicWorld.dispose();
     this.playroomWorld.dispose();

@@ -1,31 +1,38 @@
 /** Mix-bus arithmetic shared by the live mixer worklet and WAV export, so a download is what was heard. */
 import { VocalBus, vocalPans } from "./vocalBus.ts";
 import type { Piece } from "./music.ts";
-import { bandFor } from "./band.ts";
+import { accompanimentChannels } from "./band.ts";
 
-/** Is there an accompaniment stem: the band (band.ts), or the original pluck when a piece has no band. */
-const hasBand = (piece: Piece) => bandFor(piece).some((p) => p.notes.length > 0);
-export const hasAccompaniment = (piece: Piece) => hasBand(piece) || !!piece.pluck;
-/** The band sits cleanly under the voices so CHIMERA lyrics stay clear and upfront. */
+export const hasAccompaniment = (piece: Piece) => {
+  const ch = accompanimentChannels(piece);
+  return ch.vocalLanes.length > 0 || ch.drumNotes.length > 0;
+};
 export const BAND_LEVEL = 0.42;
 
 /** Direct healthy bus gain (no artificial -9 dB cut); the VocalBus peak limiter catches chorus peaks. */
 export const BUS_GAIN = 0.85;
-/** Stems beyond the singers and accompaniment: the beatbox, then each cameo creature, in spawn order. */
+/** Stems beyond the singers and MIDI accompaniment channels: the beatbox, then each cameo creature. */
 export function extraStems(piece: Piece): string[] {
   return [...(piece.beat ? ["beat"] : []), ...[...new Set((piece.cameos ?? []).map((c) => c.creature))]];
 }
 
-/** Each stem's level for a piece (voices by id, then the accompaniment), and where the introduction's chorus sits back. */
+function channelStemGains(piece: Piece): number[] {
+  const { vocalLanes, drumNotes } = accompanimentChannels(piece);
+  const scale = piece.title === "Found Things" ? 0.85 : 1;
+  const out = vocalLanes.map((l) => (l.gain * scale) / BUS_GAIN);
+  if (drumNotes.length > 0) out.push((0.48 * scale) / BUS_GAIN);
+  return out;
+}
+
+/** Each stem's level for a piece (voices by id, then MIDI accompaniment channels, then beat/creatures). */
 export function pieceGains(piece: Piece, sampleRate: number, chorusAtSeconds: number, levels: Record<string, number>): { gains: number[]; section?: GainSection } {
   const solo = piece.kind === "intro" || piece.kind === "solo" || piece.kind === "skit";
-  // Keep solo vocals and solo verses inside multi-track songs upfront while VocalBus limits chorus peaks.
   const activeVoices = Math.max(1, piece.tracks.filter((t) => t.events.length > 0).length);
   const ensembleScale = solo || activeVoices <= 1 ? 1.02 : activeVoices === 2 ? 0.88 : Math.max(0.62, 1.04 / Math.pow(activeVoices, 0.25));
   const level = (id: string) => ensembleScale * (levels[id] ?? 1);
   const gains = piece.tracks.map((t) => level(t.id));
-  const pluckGain = (hasBand(piece) ? BAND_LEVEL : 0.72) / BUS_GAIN;
-  if (hasAccompaniment(piece)) gains.push(piece.title === "Found Things" ? pluckGain * 0.85 : pluckGain);
+  const accGains = channelStemGains(piece);
+  gains.push(...accGains);
   const extras = extraStems(piece);
   for (const e of extras) gains.push(e === "beat" ? 0.8 : 0.4);
   const singers = piece.stage?.filter((id) => id !== "band");
@@ -34,7 +41,16 @@ export function pieceGains(piece: Piece, sampleRate: number, chorusAtSeconds: nu
     for (let i = 0; i < piece.tracks.length; i++) gains[i] *= 1.1;
   }
   let section: GainSection | undefined;
-  if (piece.kind === "intro") section = { frame: Math.floor((chorusAtSeconds - 0.25) * sampleRate), gains: [...piece.tracks.map((t) => 0.42 * (levels[t.id] ?? 1)), ...(hasAccompaniment(piece) ? [pluckGain] : []), ...extras.map((e) => (e === "beat" ? 0.8 : 0.4))] };
+  if (piece.kind === "intro") {
+    section = {
+      frame: Math.floor((chorusAtSeconds - 0.25) * sampleRate),
+      gains: [
+        ...piece.tracks.map((t) => 0.42 * (levels[t.id] ?? 1)),
+        ...accGains,
+        ...extras.map((e) => (e === "beat" ? 0.8 : 0.4)),
+      ],
+    };
+  }
   return { gains, section };
 }
 
@@ -43,7 +59,7 @@ export interface GainSection {
   frame: number;
   gains: number[];
 }
-/** Voices enter the stereo vocal strip. Instrumental, beat and cameo stems join at the limiter. */
+/** Voices enter the stereo vocal strip. Instrumental MIDI channels, beat and cameo stems join at the limiter. */
 export function mixStems(stems: readonly Float32Array[], gains: readonly number[], frames: number,
   voiceCount: number, rate: number, section?: GainSection, voiceLevels: readonly number[] = []) {
   const left = new Float32Array(frames), right = new Float32Array(frames), backing = new Float32Array(frames);

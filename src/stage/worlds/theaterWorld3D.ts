@@ -614,6 +614,7 @@ export class TheaterWorld3D {
   }
 
   update(params: {
+    broadcastMic?: { x: number; z: number; scale: number };
     showRiser: boolean;
     riserWidth: number;
     riserTopY?: number;
@@ -652,12 +653,13 @@ export class TheaterWorld3D {
     if (this.micRoot) {
       this.micRoot.visible = true;
       const wideEnsemble = (downstageCount ?? 1) >= 4 || (showRiser && riserWidth >= 4.4);
-      const micPos = resolveStudioMicPosition({
+      const micPos = params.broadcastMic ?? resolveStudioMicPosition({
         showRiser,
         riserWidth,
         downstageCount: downstageCount ?? 1,
         leftmostActorX: leftmostActorX ?? (wideEnsemble ? -1.9 : -1.4),
       });
+      this.micRoot.scale.setScalar(params.broadcastMic?.scale ?? 1);
       this.micRoot.position.set(micPos.x, 0, micPos.z);
       this.micRoot.rotation.y = wideEnsemble ? 0.46 : 0.36;
     }

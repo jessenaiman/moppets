@@ -21,7 +21,7 @@ export const STUDIO_RISER_CENTER_Z = -1.38;
 /** Half-depth of the upstage Studio 404 beveled oak riser deck (`1.44 * 0.5`). */
 export const STUDIO_RISER_HALF_D = 0.72;
 
-export type StageSurfaceId = "floor" | "riser" | "pad" | "xylo" | "disc" | "wagon" | "book";
+export type StageSurfaceId = "floor" | "riser" | "pad" | "xylo" | "disc" | "wagon" | "book" | "perch";
 
 export interface SurfaceSample {
   readonly y: number;

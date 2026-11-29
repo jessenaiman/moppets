@@ -27,6 +27,11 @@ export interface SongCastSpec {
   readonly voiceDisplayOverrides?: Readonly<Record<string, { name: string; role?: string }>>;
   readonly riserBand?: readonly string[];
   readonly setId?: string;
+  readonly broadcastMic?: { readonly x: number; readonly z: number; readonly scale: number };
+  readonly theaterPropMarks?: Readonly<Record<string, { readonly x: number; readonly z: number }>>;
+  readonly performerMarks?: Readonly<Record<string, {
+    baseX: number; baseZ: number; onRiser: boolean; topY?: number; sideTickerRig?: boolean; instrument?: "kit" | "piano" | "boxes"; heightScale?: number; modelUrl?: string;
+  }>>;
   readonly setCues?: readonly SetCue[];
   readonly timedTakes?: readonly TimedDirectedTake[];
   readonly extraRiserCast?: readonly string[];
@@ -34,7 +39,24 @@ export interface SongCastSpec {
 
 export const SPARE_PARTS_BAND: readonly string[] = ["click", "thrum", "clacker", "fuzz"];
 
+export const CANOPY_PERCHES = {
+  tally: { baseX: -0.40, baseZ: 0.40, topY: 0.40 },
+  chip: { baseX: -1.98, baseZ: 0.52, topY: 0.88 },
+} as const;
+
 export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {
+  "Autocomplete": { setId: "makers-bridge" },
+  "Still Loading": {
+    setId: "studio404-floor",
+    broadcastMic: { x: -0.19, z: 1.03, scale: 0.69 },
+    theaterPropMarks: {
+      "pad-center": { x: -0.66, z: 0.64 },
+      "pad-left": { x: -2, z: 0.16 },
+      "pad-right": { x: 2, z: 0.16 },
+      "chime-left": { x: -3.2, z: -1.65 },
+      "chime-right": { x: 3.2, z: -1.65 },
+    },
+  },
   "Ribbon and Felt": {
     riserBand: [],
     setId: "studio404-spotlight",
@@ -57,6 +79,12 @@ export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {
   },
   "Two Taps for a Stamp": {
     setId: "bench-right",
+    performerMarks: {
+      clacker: { baseX: -1.78, baseZ: -1.55, onRiser: true, instrument: "piano" },
+      click: { baseX: 1.78, baseZ: -1.55, onRiser: true, instrument: "kit" },
+      chip: { baseX: -0.64, baseZ: 0.6, onRiser: false },
+      tabby: { baseX: 0.73, baseZ: 0.6, onRiser: false },
+    },
   },
   "Zero Four Zero Four": {
     setId: "bench-right",
@@ -68,7 +96,13 @@ export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {
     setId: "bench-right",
   },
   "Hoot, Take 404": {
-    setId: "bench-right",
+    setId: "moonlit-canopy",
+    performerMarks: {
+      tally: { ...CANOPY_PERCHES.tally, onRiser: false, sideTickerRig: true },
+      thrum: { baseX: 1.3, baseZ: 0.28, onRiser: false, heightScale: 0.82, instrument: "piano", modelUrl: "/cast/sets/canopy/thrum-tape-echo.glb" },
+      chip: { ...CANOPY_PERCHES.chip, onRiser: false },
+      click: { baseX: 2.95, baseZ: 0.04, onRiser: false, instrument: "boxes" },
+    },
   },
   "Prince of Patchbays": {
     riserBand: ["click", "thrum", "clacker", "fuzz"],

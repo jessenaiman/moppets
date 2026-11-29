@@ -220,6 +220,8 @@ export function getCastCharacter(id: string): CastCharacterManifest | undefined 
 }
 
 const EXTRA_SET_PLATES: Readonly<Record<string, string>> = {
+  "makers-bridge": "/cast/sets/makers-bridge/atelier.webp",
+  "moonlit-canopy": "/cast/sets/canopy/valley.webp",
   "studio404-spotlight": "/cast/sets/studio404-spotlight.webp",
 };
 

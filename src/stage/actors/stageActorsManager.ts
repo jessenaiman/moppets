@@ -69,8 +69,8 @@ export class StageActorsManager {
 
       const m = inp.manifest;
       const wantsMultiplane =
-        Boolean(m?.multiplane) && (inp.rigPreference === "multiplane-first" || !m?.model3d);
-      const wantsGlb = Boolean(m?.model3d) && !wantsMultiplane;
+        inp.rigPreference !== "performance-atlas" && Boolean(m?.multiplane) && (inp.rigPreference === "multiplane-first" || !m?.model3d);
+      const wantsGlb = inp.rigPreference !== "performance-atlas" && Boolean(m?.model3d) && !wantsMultiplane;
 
       let chosenTier: "glb" | "multiplane" | "atlas" = "atlas";
       let specKey = `atlas:${inp.castId}`;

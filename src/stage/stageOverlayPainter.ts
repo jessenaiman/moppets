@@ -28,7 +28,6 @@ export interface ProjectedBubbleMember {
 }
 
 export interface ProjectedStageBubble {
-  readonly musical?: boolean;
   readonly id: string;
   readonly speaker: string;
   readonly speakerColors: readonly string[];
@@ -62,6 +61,7 @@ export interface StageFloatingNote {
 
 export interface StageOverlaySnapshot {
   readonly captionMode: StageCaptionMode;
+  readonly pressCaptions?: boolean;
   readonly timeSec: number;
   readonly animTimeSec: number;
   readonly bubbles: readonly ProjectedStageBubble[];
@@ -422,31 +422,6 @@ function paintConnectedStems(
   ctx.restore();
 }
 
-/** A small thought bubble with a dotted tail, colored for the individual backing singer. */
-function paintHum(ctx: CanvasRenderingContext2D, b: ProjectedStageBubble, W: number, H: number, time: number) {
-  const scale = clamp(W / 1000, 0.6, 1.65);
-  const size = Math.round(18 * scale);
-  const text = "♪ " + b.text.replace(/[!.…]+$/, "");
-  const h = 32 * scale;
-  ctx.save();
-  ctx.font = `italic 700 ${size}px "Instrument Sans", system-ui, sans-serif`;
-  const w = ctx.measureText(text).width + 24 * scale;
-  const cx = clamp(b.cx * W, w / 2 + 4, W - w / 2 - 4);
-  const cy = clamp(b.topY * H + h / 2 + Math.sin((time - b.startSec) * 5) * 1.5 * scale, h / 2 + 3, H - h / 2);
-  const member = b.members[0];
-  ctx.fillStyle = "#241d26"; ctx.strokeStyle = b.accent; ctx.lineWidth = 2 * scale;
-  if (member) for (const [t, radius] of [[0.32, 3.5], [0.64, 2]]) {
-    ctx.beginPath();
-    ctx.arc(cx + (member.sx * W - cx) * t, cy + h / 2 + (member.sy * H - cy - h / 2) * t, radius * scale, 0, 2 * Math.PI);
-    ctx.fill(); ctx.stroke();
-  }
-  roundedRectPath(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#fff5df"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(text, cx, cy + scale);
-  ctx.restore();
-}
-
 function paintBubbleCard(
   ctx: CanvasRenderingContext2D,
   bubble: ProjectedStageBubble,
@@ -454,6 +429,7 @@ function paintBubbleCard(
   H: number,
   timeSec: number,
   animTimeSec: number,
+  soloCaption: boolean,
 ): void {
   const scale = clamp(W / 1280, 0.56, 1.65);
   const headerFontPx = clamp(Math.round(13.5 * scale), 10, 24);
@@ -463,7 +439,8 @@ function paintBubbleCard(
   const padTop = Math.round(10 * scale);
   const padBot = Math.round(12 * scale);
   const headerGap = Math.round(6 * scale);
-  const maxBoxW = W * (bubble.isGroup ? 0.58 : 0.45);
+  const compactSolo = soloCaption && W < 520;
+  const maxBoxW = W * (compactSolo ? 0.84 : bubble.isGroup ? 0.58 : 0.45);
   const maxContentW = Math.max(120 * scale, maxBoxW - padX * 2);
 
   const phrase = phraseWordsAt(bubble.words, timeSec, bubble.isGroup ? 48 : 40);
@@ -491,7 +468,9 @@ function paintBubbleCard(
   const maxX = Math.max(minX, W - boxW - 16 * scale);
   const boxX = clamp(bubble.cx * W - boxW * 0.5, minX, maxX);
   const maxY = Math.max(16 * scale, H * 0.62 - boxH);
-  const boxY = clamp(bubble.topY * H, 14 * scale, maxY);
+  const headY = bubble.members[0]?.sy;
+  const clearance = compactSolo && headY !== undefined ? headY * H - boxH - 8 * scale : maxY;
+  const boxY = clamp(bubble.topY * H, 14 * scale, Math.min(maxY, clearance));
   const radius = Math.round(18 * scale);
 
   // 1. Draw connected curved stems underneath the bubble card so borders stay crisp
@@ -734,7 +713,6 @@ export function paintStageOverlay(
     return;
   }
   for (const b of snapshot.bubbles) {
-    if (b.musical) paintHum(ctx, b, W, H, snapshot.timeSec);
-    else paintBubbleCard(ctx, b, W, H, snapshot.timeSec, snapshot.animTimeSec);
+    paintBubbleCard(ctx, b, W, H, snapshot.timeSec, snapshot.animTimeSec, !!snapshot.pressCaptions && snapshot.bubbles.length === 1 && !b.isGroup);
   }
 }

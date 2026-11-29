@@ -27,10 +27,7 @@ for tests and the `chimera` CLI.
 
 ## What it does
 
-- **Moppets**: Studio 404 stage for Mop #1 (`Tabby`) singing editable `.song` + `.mid` lead sheets
-  live through the CHIMERA airway alongside a pure-JS backing band (`bass`, `keys`, `drums`),
-  2.5D-lit Canon v2 `#00FF00` 24 fps FMV `VideoTexture` clips, computer/MIDI keys, and `1280×720`
-  video recording.
+- **Moppets** — cast, songs, skits and MIDI scores; the rules are at [docs/writing-songs.md](docs/writing-songs.md) and [public/cast/manifest.json](public/cast/manifest.json), which describe how to write and edit songs, skits, MIDI files, and cast data.
 - **Play**: drag the tongue, lips and jaw in a live cutaway of the head; vowel pad, encoders,
   computer keyboard and Web MIDI.
 - **Speak**: English text (CMUdict with a letter-to-sound fallback), Turkish text (EN/TR) or
@@ -123,6 +120,8 @@ bun tools/musicxml-to-notes.ts score.mxl P1 --out p1.json   # a score's part →
 - [docs/hill-climb/](docs/hill-climb/): the rules and log for tuning the voice one measured
   step at a time.
 - [docs/rig.md](docs/rig.md): the body rig the 3D head can be worn on.
+- The rules are at [docs/plugin.md](docs/plugin.md), which describe how to use the CLAP/VST3/AU plugin and MIDI channel/note contract.
+- The rules are at [docs/writing-songs.md](docs/writing-songs.md), which describe how to write songs, skits, and MIDI scores.
 
 Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md). Agents: see [AGENTS.md](AGENTS.md).
 
