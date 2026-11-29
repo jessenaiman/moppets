@@ -1,84 +1,40 @@
-# CHIMERA
+# Agent index — read the linked source, never this file's summary ([README](README.md) first)
 
-A physical-modeling voice synthesizer: a Rust engine (wasm in an AudioWorklet, native for tests
-and the CLI) under a React UI. See the README.
+Every line points to its source; when a link breaks or a source changes, fix the link ([CONTRIBUTING](CONTRIBUTING.md)).
 
-## Working here
+## [Scope and contributing](README.md#vision--scope)
+- What is in and out of scope: [README → Vision & scope](README.md#vision--scope).
+- How to work, commit, write a PR, and what may never enter git: [CONTRIBUTING.md](CONTRIBUTING.md).
+- Copyright: [CONTRIBUTING → Nothing copyrighted](CONTRIBUTING.md#nothing-copyrighted); ignored paths: [.gitignore](.gitignore).
+- This repo's commands: the `scripts` block of [package.json](package.json).
+- Upstream engine commands (CLI, plugin builds): [README → Run it](README.md#run-it), [README → As a plugin](README.md#as-a-plugin).
+- Full doc list: [README → Docs](README.md#docs).
 
-- Do what was asked, the simplest way. Side work nobody asked for (experiments, tooling, paid
-  runs) is a proposal with its cost. If the work grows well past the estimate, stop and say so.
-- Weigh every feature against README → Vision & scope; anything outside it is a proposal with
-  its cost, not work to do.
-- Before repeating or reversing earlier work, read its history (`git log -- <path>`, `git log -S`).
-- Commit small. The subject names what changed and the trap, in searchable words; the body gives
-  the why, what you ruled out, what you ran (with numbers) and what you didn't test.
-- Keep each fixed bug's reproduction as a test.
-- PRs follow `CONTRIBUTING.md`: the body is written top-down, with evidence, and ends with the
-  model and harness that wrote it.
-- Code outranks this file: fix the file when they disagree. When something breaks unnoticed, add
-  a rule here, with a check.
+## [Engine](docs/rust-engine.md)
+- Engine contract, determinism, browser boundary, build: [docs/rust-engine.md](docs/rust-engine.md).
+- Acoustic model and references: [docs/architecture.md](docs/architecture.md).
+- Golden tests and re-blessing: [crates/chimera/tests/golden/README.md](crates/chimera/tests/golden/README.md).
+- Voice tuning rules and judges: [docs/hill-climb/README.md](docs/hill-climb/README.md); history: [docs/hill-climb/log.md](docs/hill-climb/log.md).
+- Low-sample-rate voice tests (`the_voice_holds_*`): [crates/chimera/tests/engine.rs](crates/chimera/tests/engine.rs).
+- Gesture wire layout, defined in two places with `LAYOUT_VERSION`: [crates/chimera-wasm/src/lib.rs](crates/chimera-wasm/src/lib.rs), [src/chimera/wasm/wire.ts](src/chimera/wasm/wire.ts).
+- Plugin (CLAP/VST3/AU, MIDI contract): [docs/plugin.md](docs/plugin.md).
+- Languages: [docs/language-front-ends.md](docs/language-front-ends.md), [docs/russian.md](docs/russian.md), [docs/turkish.md](docs/turkish.md).
+- Scoring against real voices: [docs/csd-comparison.md](docs/csd-comparison.md), [docs/speech-comparison.md](docs/speech-comparison.md).
 
-## Map
+## [UI](docs/ui-redesign.md)
+- Vector-display look, type, layout, testing: [docs/ui-redesign.md](docs/ui-redesign.md).
+- Layout checker and its usage (header comment): [tools/layout-lint.ts](tools/layout-lint.ts).
+- Body rig and playground: [docs/rig.md](docs/rig.md), [rig.html](rig.html).
 
-- `crates/chimera/`: the engine (no I/O). `crates/chimera-wasm/`: the browser's C ABI.
-  `crates/chimera-cli/`: `chimera render | compare csd | compare tsp | diagnose | calibrate`.
-  `crates/chimera-plugin/`: CLAP, VST3 and AU (`docs/plugin.md`).
-- `src/wasm/`: the UI's facade over the engine. `src/worklet/`: the AudioWorklet. `src/ui/`: React
-  and the canvas renderers. `src/song/`: Sing's tunes, fitting words to them, clip recording.
-- `src/moppets/`: Studio 404 stage (`MoppetStage3D.tsx`), `.song` + `.mid` lead-sheet planner &
-  editable words (`midiSong.ts`), pure-JS backing band (`bandSynth.ts`), CHIMERA vocal + band
-  playback (`player.ts`), Mop #1 Canon v2 `Tabby` (`tabby.ts`), and `1280×720` clip export
-  (`exportVideo.ts`). Assets live under `public/moppets/tabby/`.
-- `src/rig/`: a body the 3D head can be worn on (`docs/rig.md`); `rig.html` is its dev playground
-  (wireframe and nerve x-ray), and `tools/rig/gen-body.ts` makes its mesh
-  (`src/rig/body.rig.bin`: generated, never edited).
-- `tests/`: bun tests on the wasm build. `tools/`: e2e, layout lint, spectrogram, speech judges
-  (`asr/` Whisper, `tsp/` the real speakers' data).
-- `docs/`: architecture, the engine contract (`rust-engine.md`), the UI look, the singer and
-  speech judges, the hill-climb rules, and how a language plugs in (`language-front-ends.md`).
+## [Moppets](docs/writing-songs.md)
+- Songs, words, skits, MIDI editing: [docs/writing-songs.md](docs/writing-songs.md).
+- Cast data: [public/cast/manifest.json](public/cast/manifest.json), typed by [src/choir/castManifest.ts](src/choir/castManifest.ts).
+- Stage actor tiers (GLB / multiplane / atlas): [src/stage/actors/stageActorsManager.ts](src/stage/actors/stageActorsManager.ts).
+- Cast motion retargeting and its usage (docstring): [tools/retarget-kimodo-cast.py](tools/retarget-kimodo-cast.py).
+- Audio firewall check: [tools/verify-audio-firewall.ts](tools/verify-audio-firewall.ts).
 
-## Rules
-
-- **The engine's contract** (`docs/rust-engine.md`): transcendental math only through
-  `chimera::math`, no allocation while rendering, output independent of block size. `cargo test`
-  enforces each.
-- **The voice must hold at any device sample rate** (a Bluetooth headset runs the page at 16 kHz,
-  and an airway simulated too slowly goes NaN: silence, no error). Check:
-  `cargo test -p chimera --test engine the_voice_holds`.
-- **Any change to the sound or the plans fails the golden tests, by design.** Re-bless with
-  `CHIMERA_BLESS=1 cargo test --workspace --no-fail-fast`, run twice. Human-voice audio, plans
-  (including the beat sounds' gestures and the beat player), the tract geometry and the human
-  airway's transfer functions re-bless; see `crates/chimera/tests/golden/README.md` for the rest.
-- **`*.generated.json` tables are regenerated (`chimera calibrate`, `tools/gen-*`), never edited.**
-  Vowel calibration isn't bit-reproducible, so rerun it only when the formants should move.
-- **`src/wasm/chimera.wasm` is a gitignored build product.** After a Rust change, `bun test tests`
-  alone tests the old engine: use `bun run test`. Don't share a cargo `target/` between checkouts.
-- **Gesture records are defined twice**, in `crates/chimera-wasm/src/lib.rs` and
-  `src/wasm/wire.ts`. Change both and bump `LAYOUT_VERSION`.
-- **The wasm loads before the UI.** A module that calls the engine at import must not be reachable
-  from `src/main.tsx`'s static imports. Check: `bun tools/e2e.ts` against `bun run preview`.
-- **DOM content flows in `.screen-body`, never absolutely positioned.** Check: `bun run lint:layout`.
-- **On a phone, everything you touch comes before everything you only watch.** The head stays
-  first; a screen with nothing to touch (a chart, the tube, the folds) is `<Screen watch>` and goes
-  below the tab's controls in its phone layout. Check: `bun run lint:layout`.
-- **Text is readable: Hershey Medium, 11 px or larger, never in a line colour (`--blue-dim`,
-  `--blue-mid`, `--frame`) or dimmed by opacity** (`docs/ui-redesign.md` → Type). Check:
-  `bun run lint:layout` fails text under 11 px.
-- **Nothing copyrighted goes in git.** `public/shows/` is gitignored; never ship CSD audio or
-  anything derived from it.
-- **Voice tuning follows `docs/hill-climb/README.md`** and never edits its judges.
-- **Moppets audio & stage contract:** Route `.mid` + `.song` vocals directly through CHIMERA WASM
-  within calibrated `DEFAULT_SOURCE` bounds (`pressure: 6.6–8.4`, `brightness: 0.15–0.50`,
-  `tension: 0.36–0.68`, `glide >= 0.06`) and route the pure-JS band (`bandSynth.ts`) into the single
-  `AudioEngine.master` node (zero extra compressors, zero pre-bounced vocal caches, zero samples).
-  Follow Studio 404 World Bible v3 (`Zero Persian Rug Lock` bare concrete/hardwood stage floor,
-  non-contact frontline mic beside the wooden riser, Canon v2 `#00FF00` FMV `VideoTexture` streams,
-  zero placeholder primitive boxes/cones) and CHIMERA's Hershey vector-display UI (`>= 11px`).
-
-## Checks
-
-| When you touch | Run |
-|---|---|
-| `src/moppets/`, `src/ui/`, `src/audio/` | `bun run typecheck` and `bun run build` (no custom Playwright test scripts unless requested) |
-| `crates/chimera/` sound | re-bless goldens (above); `cargo run --release -q -p chimera --example bench` against the previous commit |
-| `src/rig/`, `src/ui/render/anatomy3d.ts`, `beams3d.ts` | `bun test tests/rig.test.ts`; look at `/rig.html` in `bun run dev` |
+## [Skills — install each exactly as its README says](https://github.com/img2threejs/img2threejs#quick-start)
+- img2threejs (image or GLB → Three.js characters): [README → Quick start](https://github.com/img2threejs/img2threejs#quick-start), [docs/INSTALL.md](https://github.com/img2threejs/img2threejs/blob/HEAD/docs/INSTALL.md).
+- img2threejs GLB-preserving character example (Man Robot): [showcase README](https://github.com/img2threejs/img2threejs-showcase#readme), [contract](https://github.com/img2threejs/img2threejs-showcase/blob/HEAD/pipelines/robot-showcase-contract.json).
+- img2threejs GLB-reference prompts (build, polish, animation): [README → GLB-reference route](https://github.com/img2threejs/img2threejs#copy-paste-prompts-for-the-glb-reference-route).
+- video-shotcraft: [README → Install](https://github.com/Vincentwei1021/video-shotcraft#install).
