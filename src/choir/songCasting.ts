@@ -57,13 +57,6 @@ export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {
   },
   "Two Taps for a Stamp": {
     setId: "bench-right",
-    timedTakes: [
-      { who: "cue", take: "letter", startSec: 2.275, durationSec: 4.0 },
-      { who: "chip", take: "stamp", startSec: 9.775, durationSec: 3.0 },
-      { who: "cue", take: "letter", startSec: 21.025, durationSec: 4.0 },
-      { who: "chip", take: "stamp", startSec: 30.4, durationSec: 3.0 },
-      { who: "cue", take: "letter", startSec: 37.9, durationSec: 4.0 },
-    ],
   },
   "Zero Four Zero Four": {
     setId: "bench-right",

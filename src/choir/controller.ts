@@ -1,8 +1,14 @@
 /**
- * CHIMERA MIDI & MPE Controller Router:
- * Connects `@chimera/ui/midi.ts` (noteOn/noteOff with MPE channel, bend, channel/poly pressure,
- * CC 74 slide, CC 7 singer gain, CC 21–28 encoders) directly to `LiveMoppetSinger` and
- * `stageActionBus` 3D character actions.
+ * CHIMERA MIDI & Novation Launchkey Mini MK3 Controller Router:
+ *  - Maps Launchkey Mini MK3 Top Row Pads (Drum Ch 10 notes [40..43, 48..51] & Session Ch 1/16 [96..103])
+ *    directly to the CURRENT SONG'S onstage singers in stage order (never random offstage voices!)
+ *  - Maps Bottom Row Pads (Drum [36..39, 44..47] & Session [112..119]) to Play/Pause, Solo, Mute, Save Mix,
+ *    and 4 live stage gestures (Sing, Clap, Jump, Cheer)
+ *  - Maps Track < / > (CC 103 / 102) and Scene Up/Down (CC 104 / 105) to cycle onstage singers,
+ *    and Play / Record buttons (CC 115 / CC 117) to Play/Pause and Save Mix
+ *  - Dual Launchkey Knob Bank (CC 21–28):
+ *      • `mixer` (default): Knobs 1–8 directly mix Onstage Singers 1–8 (0%–160%) & auto-select that singer
+ *      • `synth`: Knob 1 = Selected Singer Volume (0%–160%), Knobs 2–8 = CHIMERA vocal parameters (MIDI-learnable)
  */
 import { create } from "zustand";
 import { useAudio } from "../audio/audio.ts";
@@ -15,7 +21,7 @@ import {
   type MidiStatus,
 } from "../ui/midi.ts";
 import { MOPPET_STAGE_ACTIONS } from "./cast/moppet.ts";
-import { editVoice } from "./ensemble.ts";
+import { editVoice, inspect, play, setSoloMix, useEnsemble } from "./ensemble.ts";
 import {
   auditionNote,
   liveNoteOff,
@@ -30,9 +36,10 @@ import {
   useLive,
 } from "./live.ts";
 import { triggerCharacterAction } from "./stageActionBus.ts";
+import { stageVoicesForPiece } from "./stageCast.ts";
 import { useMoppet } from "./store.ts";
 import { studio404Name } from "./studio404.ts";
-import { setVoiceLevel } from "./voiceLevels.ts";
+import { MAX_VOICE_LEVEL, saveVoiceMix, setVoiceLevel, voiceLevel } from "./voiceLevels.ts";
 
 export const CONTROLS = [
   ["size", "Airway size: tiny → giant", 0.6, 1.6, 0.01, "×", "size"],
@@ -51,7 +58,44 @@ export const CONTROLS = [
 
 export type ControlKey = (typeof CONTROLS)[number][0];
 export type ControlGroup = (typeof CONTROLS)[number][6];
+export type LaunchkeyKnobMode = "mixer" | "synth";
+
 const byKey = new Map(CONTROLS.map((c) => [c[0] as ControlKey, c]));
+
+export interface OnstagePadSlot {
+  readonly padIndex: number;
+  readonly voiceIndex: number;
+  readonly id: string;
+  readonly name: string;
+  readonly color: string;
+}
+
+/**
+ * Resolve up to 8 onstage singers for the current piece in left-to-right stage order,
+ * mapped cleanly onto Launchkey Mini MK3 Top Row Pads 1–8 and Mixer Knobs 1–8.
+ */
+export function getOnstagePadSlots(): OnstagePadSlot[] {
+  const m = useMoppet.getState();
+  const stage = stageVoicesForPiece(m.piece, m.voices, m.studio404);
+  const seen = new Set<string>();
+  const out: OnstagePadSlot[] = [];
+
+  const pushVoice = (id: string, name: string, color: string) => {
+    if (seen.has(id) || out.length >= 8) return;
+    const voiceIndex = m.voices.findIndex((v) => v.id === id);
+    if (voiceIndex < 0) return;
+    seen.add(id);
+    out.push({ padIndex: out.length, voiceIndex, id, name, color });
+  };
+
+  for (const sv of stage) pushVoice(sv.id, sv.name, sv.color);
+  for (const tr of m.piece.tracks) {
+    if (out.length >= 8) break;
+    const v = m.voices.find((x) => x.id === tr.id);
+    if (v) pushVoice(v.id, m.studio404 ? studio404Name(v.id, v.name) : v.name, v.color);
+  }
+  return out;
+}
 
 export function applyControl(key: ControlKey, n: number): void {
   const c = byKey.get(key);
@@ -99,19 +143,35 @@ function rebuildLater(key: ControlKey, n: number): void {
   }, wait);
 }
 
+/** Synth-mode encoder map (Knob 1 / CC 21 is reserved for Selected Singer Volume in synth mode). */
 export const DEFAULT_MAP: Record<number, ControlKey> = {
-  21: "size",
-  22: "larynx",
-  23: "velum",
-  24: "tension",
-  25: "brightness",
-  26: "roughness",
-  27: "breathiness",
+  22: "brightness",
+  23: "tension",
+  24: "breathiness",
+  25: "roughness",
+  26: "larynx",
+  27: "size",
   28: "ventricular",
 };
 
+/** Launchkey Mini MK3 Drum Mode (Ch 10) physical top & bottom row pad note orders. */
+const LAUNCHKEY_DRUM_TOP_ROW = [40, 41, 42, 43, 48, 49, 50, 51] as const;
+const LAUNCHKEY_DRUM_BOT_ROW = [36, 37, 38, 39, 44, 45, 46, 47] as const;
+
+export const BOTTOM_PAD_LABELS = [
+  "Play / Pause",
+  "Solo",
+  "Mute",
+  "Save Mix",
+  "Sing",
+  "Clap",
+  "Jump",
+  "Cheer",
+] as const;
+
 export const ACTIONS = ["idle", "sing", "walk", "jump", "spin", "bow", "nod", "cheer"] as const;
-const MAP_STORAGE = "moppet-midi-map-v2";
+const MAP_STORAGE = "moppet-midi-map-v3";
+const KNOB_MODE_STORAGE = "moppet-lk-knob-mode-v1";
 
 function loadMap(): Record<number, ControlKey> {
   try {
@@ -133,10 +193,22 @@ function saveMap(map: Record<number, ControlKey>): void {
   }
 }
 
+function loadKnobMode(): LaunchkeyKnobMode {
+  try {
+    const raw = localStorage.getItem(KNOB_MODE_STORAGE);
+    if (raw === "mixer" || raw === "synth") return raw;
+  } catch {
+    // ignore
+  }
+  return "mixer";
+}
+
 interface ControllerState {
   gesture: { id: string; action: string; at: number } | null;
   bend: number;
   slide: number;
+  knobMode: LaunchkeyKnobMode;
+  setKnobMode: (mode: LaunchkeyKnobMode) => void;
   map: Record<number, ControlKey>;
   learning: ControlKey | null;
   last: string;
@@ -148,11 +220,27 @@ interface ControllerState {
 }
 
 const heldAuditions = new Map<number, AbortController>();
+const savedMuteLevels = new Map<string, number>();
 
 export const useController = create<ControllerState>((set, get) => ({
   gesture: null,
   bend: 0,
   slide: 0.5,
+  knobMode: loadKnobMode(),
+  setKnobMode: (knobMode) => {
+    try {
+      localStorage.setItem(KNOB_MODE_STORAGE, knobMode);
+    } catch {
+      /* ignore */
+    }
+    set({
+      knobMode,
+      last:
+        knobMode === "mixer"
+          ? "Launchkey Knobs 1–8 → Onstage Singer Volumes (0–160%)"
+          : "Launchkey Knobs 1–8 → Selected Singer Vol + CHIMERA Synth",
+    });
+  },
   map: loadMap(),
   learning: null,
   last: "",
@@ -160,7 +248,7 @@ export const useController = create<ControllerState>((set, get) => ({
   learn: (key) => set({ learning: get().learning === key ? null : key }),
   resetMap: () => {
     saveMap(DEFAULT_MAP);
-    set({ map: { ...DEFAULT_MAP }, learning: null, last: "Reset CC 21–28 encoders." });
+    set({ map: { ...DEFAULT_MAP }, learning: null, last: "Reset Launchkey CC 21–28 encoders." });
   },
   midi: { status: "off", inputs: [] },
   setMidi: (on) => {
@@ -179,11 +267,13 @@ export const useController = create<ControllerState>((set, get) => ({
       touchControl("key", n);
       if (offerStaffMidi(n, v)) return;
       const m = useMoppet.getState();
-      set({ last: `${m.voices[m.selected].name} · MIDI ${n} (vel ${v})` });
+      const cur = m.voices[m.selected];
+      const label = m.studio404 ? studio404Name(cur.id, cur.name) : cur.name;
+      set({ last: `${label} · MIDI ${n} (vel ${v})` });
       if (useLive.getState().mode === "off") {
         const ac = new AbortController();
         heldAuditions.set(n, ac);
-        void auditionNote(m.voices[m.selected], n, "la", 320, ac.signal);
+        void auditionNote(cur, n, "la", 320, ac.signal);
       } else {
         liveNoteOn(n, v, ch);
       }
@@ -211,22 +301,117 @@ export const ccFor = (map: Record<number, ControlKey>, key: ControlKey): number 
 export const touchControl = (what: "knob" | "pad" | "key", n: number) =>
   useController.setState({ touched: { what, n, at: performance.now() } });
 
+/** Step previous/next among the current song's onstage singers (for Launchkey Track < / >). */
+export function stepOnstageSinger(delta: 1 | -1): void {
+  const slots = getOnstagePadSlots();
+  if (!slots.length) return;
+  const m = useMoppet.getState();
+  const curId = m.voices[m.selected]?.id;
+  const curSlot = slots.findIndex((s) => s.id === curId);
+  const nextSlot = slots[(curSlot + delta + slots.length) % slots.length]!;
+  m.select(nextSlot.voiceIndex);
+  inspect(nextSlot.id);
+  touchControl("pad", nextSlot.padIndex);
+  useController.setState({
+    last: `Selected ${nextSlot.name} (${Math.round(voiceLevel(nextSlot.id) * 100)}%)`,
+  });
+}
+
+/**
+ * Trigger Launchkey Mini MK3 Pad `i`:
+ *  - Pads 0..7 (Top Row): Select Onstage Singer 1–8 (+ audition soft feedback if idle)
+ *  - Pads 8..15 (Bottom Row): Play/Pause, Solo, Mute, Save Mix, Sing, Clap, Jump, Cheer
+ */
 export function triggerPad(i: number): void {
   const m = useMoppet.getState();
   touchControl("pad", i);
-  if (i < 8 && m.voices[i]) {
-    m.select(i);
-    useController.setState({ last: `Selected ${m.voices[i].name}` });
+
+  if (i >= 0 && i < 8) {
+    const slots = getOnstagePadSlots();
+    const slot = slots[i];
+    if (slot) {
+      m.select(slot.voiceIndex);
+      inspect(slot.id);
+      const pct = Math.round(voiceLevel(slot.id) * 100);
+      useController.setState({ last: `Pad ${i + 1} → ${slot.name} (${pct}%)` });
+      return;
+    }
+    if (m.voices[i]) {
+      m.select(i);
+      inspect(m.voices[i].id);
+      const name = m.studio404 ? studio404Name(m.voices[i].id, m.voices[i].name) : m.voices[i].name;
+      useController.setState({ last: `Pad ${i + 1} → ${name}` });
+    }
     return;
   }
-  const action = ACTIONS[i - 8];
+
+  const cur = m.voices[m.selected];
+  const curName = m.studio404 ? studio404Name(cur.id, cur.name) : cur.name;
+
+  if (i === 8) {
+    void play(useAudio.getState().start);
+    useController.setState({ last: "Launchkey → Play / Pause" });
+    return;
+  }
+  if (i === 9) {
+    const nextSolo = !useEnsemble.getState().soloMix;
+    inspect(cur.id);
+    setSoloMix(nextSolo);
+    useController.setState({ last: nextSolo ? `Solo ON · ${curName}` : "Solo OFF" });
+    return;
+  }
+  if (i === 10) {
+    const curLvl = voiceLevel(cur.id);
+    if (curLvl <= 0.01) {
+      const prev = savedMuteLevels.get(cur.id);
+      setVoiceLevel(cur.id, prev && prev > 0.05 ? prev : 1);
+      useController.setState({ last: `Unmuted ${curName}` });
+    } else {
+      savedMuteLevels.set(cur.id, curLvl);
+      setVoiceLevel(cur.id, 0);
+      useController.setState({ last: `Muted ${curName}` });
+    }
+    return;
+  }
+  if (i === 11) {
+    const ids = getOnstagePadSlots().map((s) => s.id);
+    void saveVoiceMix(ids).then((res) => {
+      useController.setState({ last: res.message });
+      useEnsemble.setState({ message: res.message });
+    });
+    return;
+  }
+
+  const bottomActions = ["sing", "clap", "jump", "cheer"] as const;
+  const action = bottomActions[i - 12];
   if (!action) return;
-  const v = m.voices[m.selected];
-  triggerCharacterAction(v.id, action, { voiceId: v.id });
+  triggerCharacterAction(cur.id, action, { voiceId: cur.id });
+  if (action === "sing") {
+    const tr = m.piece.tracks.find((t) => t.id === cur.id);
+    const midi = tr?.events[0]?.midi ?? Math.round((cur.register[0] + cur.register[1]) / 2);
+    void useAudio.getState().start();
+    void auditionNote(cur, midi, "la", 380);
+  }
   useController.setState({
-    gesture: { id: v.id, action, at: performance.now() },
-    last: `${v.name} · ${action}`,
+    gesture: { id: cur.id, action, at: performance.now() },
+    last: `${curName} · ${action}`,
   });
+}
+
+function resolveLaunchkeyPadIndex(channel: number, note: number): number {
+  // Drum Mode (Ch 10 / 0-based 9): physical Top Row [40..43, 48..51] & Bottom Row [36..39, 44..47]
+  if (channel === 9) {
+    const topIdx = (LAUNCHKEY_DRUM_TOP_ROW as readonly number[]).indexOf(note);
+    if (topIdx >= 0) return topIdx;
+    const botIdx = (LAUNCHKEY_DRUM_BOT_ROW as readonly number[]).indexOf(note);
+    if (botIdx >= 0) return 8 + botIdx;
+  }
+  // Session Mode (DAW Port Ch 1 / Ch 16): Top Row 96..103, Bottom Row 112..119
+  if (channel === 0 || channel === 15) {
+    if (note >= 96 && note <= 103) return note - 96;
+    if (note >= 112 && note <= 119) return 8 + (note - 112);
+  }
+  return -1;
 }
 
 export function handleControl(c: MidiControl): boolean {
@@ -251,23 +436,51 @@ export function handleControl(c: MidiControl): boolean {
     return true;
   }
   if (c.kind === "note") {
-    // MIDI channel 10 (0-based 9) notes 36..51 trigger cast selection (0..7) & 3D stage actions (8..15)
-    if (c.channel === 9 && c.number >= 36 && c.number < 52) {
-      if (c.value > 0) triggerPad(c.number - 36);
+    const padIdx = resolveLaunchkeyPadIndex(c.channel, c.number);
+    if (padIdx >= 0) {
+      if (c.value > 0) triggerPad(padIdx);
       return true;
     }
     return false;
   }
   if (c.kind === "cc") {
+    // Launchkey Mini MK3 hardware navigation & transport buttons
+    if (!ctl.learning && c.value > 0) {
+      if (c.number === 102 || c.number === 105) {
+        stepOnstageSinger(1);
+        return true;
+      }
+      if (c.number === 103 || c.number === 104) {
+        stepOnstageSinger(-1);
+        return true;
+      }
+      if (c.number === 115) {
+        void play(useAudio.getState().start);
+        useController.setState({ last: "Launchkey ▶ Play / Pause" });
+        return true;
+      }
+      if (c.number === 117) {
+        const ids = getOnstagePadSlots().map((s) => s.id);
+        void saveVoiceMix(ids).then((res) => {
+          useController.setState({ last: res.message });
+          useEnsemble.setState({ message: res.message });
+        });
+        return true;
+      }
+    }
+
+    // Standard Volume CC 7 → Selected Singer Volume (0%–160%)
     if (!ctl.learning && c.number === 7) {
       const m = useMoppet.getState();
       const singer = m.voices[m.selected];
-      const value = c.value / 127;
+      const value = (c.value / 127) * MAX_VOICE_LEVEL;
       setVoiceLevel(singer.id, value);
       const name = m.studio404 ? studio404Name(singer.id, singer.name) : singer.name;
       useController.setState({ last: `${name} volume · ${Math.round(value * 100)}%` });
       return true;
     }
+
+    // CC 74 (MPE Slide) or CC 1 (Mod strip)
     if (!ctl.learning && (c.number === 74 || c.number === 1)) {
       const norm = c.value / 127;
       setLiveSlide(norm, c.channel);
@@ -277,10 +490,14 @@ export function handleControl(c: MidiControl): boolean {
       });
       return true;
     }
+
+    // Puppet mouth mode overrides CC 21..28
     if (!ctl.learning && useLive.getState().mode === "puppet" && c.number >= 21 && c.number < 21 + MOUTH.length) {
       moveMouth(MOUTH[c.number - 21][0], c.value / 127);
       return true;
     }
+
+    // MIDI Learn
     if (ctl.learning) {
       const map = { ...ctl.map };
       for (const k of Object.keys(map)) if (map[Number(k)] === ctl.learning) delete map[Number(k)];
@@ -289,6 +506,38 @@ export function handleControl(c: MidiControl): boolean {
       useController.setState({ map, learning: null, last: `CC ${c.number} → ${byKey.get(ctl.learning)![1]}` });
       return true;
     }
+
+    // Launchkey Mini MK3 8 Rotary Knobs (CC 21–28)
+    if (c.number >= 21 && c.number <= 28) {
+      const knobIdx = c.number - 21;
+      if (ctl.knobMode === "mixer") {
+        const slots = getOnstagePadSlots();
+        const slot = slots[knobIdx];
+        if (slot) {
+          const m = useMoppet.getState();
+          if (m.selected !== slot.voiceIndex) {
+            m.select(slot.voiceIndex);
+            inspect(slot.id);
+          }
+          const value = (c.value / 127) * MAX_VOICE_LEVEL;
+          setVoiceLevel(slot.id, value);
+          useController.setState({
+            last: `Knob ${knobIdx + 1} · ${slot.name} ${Math.round(value * 100)}%`,
+          });
+          return true;
+        }
+      } else if (c.number === 21) {
+        // Synth mode Knob 1 (CC 21) = Selected Singer Volume (0%–160%)
+        const m = useMoppet.getState();
+        const singer = m.voices[m.selected];
+        const value = (c.value / 127) * MAX_VOICE_LEVEL;
+        setVoiceLevel(singer.id, value);
+        const name = m.studio404 ? studio404Name(singer.id, singer.name) : singer.name;
+        useController.setState({ last: `Knob 1 · ${name} Vol ${Math.round(value * 100)}%` });
+        return true;
+      }
+    }
+
     const key = ctl.map[c.number];
     if (!key) return false;
     const [, label, min, max, step] = byKey.get(key)!;

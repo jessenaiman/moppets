@@ -13,7 +13,7 @@ export const gruff = new MoppetCharacter({
   vibrato: 14,
   register: [45, 62],
   octave: -12,
-  level: 0.92,
+  level: 0.94,
   lyrics: introLyrics("gruff"),
   prop: "dial",
   seat: 2,

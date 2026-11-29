@@ -14,6 +14,7 @@ export const folio = new MoppetCharacter({
   vibrato: 10,
   register: [54, 69],
   octave: -12,
+  level: 0.95,
   lyrics: introLyrics("folio"),
   prop: "typewriter",
   pad: "oo",

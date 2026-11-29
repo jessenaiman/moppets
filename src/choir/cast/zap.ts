@@ -14,6 +14,7 @@ export const zap = new MoppetCharacter({
   vibrato: 10,
   register: [60, 75],
   octave: 0,
+  level: 1.95,
   lyrics: introLyrics("zap"),
   prop: "led",
   pad: "oo",

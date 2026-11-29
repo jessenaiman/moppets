@@ -19,9 +19,9 @@ export function extraStems(piece: Piece): string[] {
 /** Each stem's level for a piece (voices by id, then the accompaniment), and where the introduction's chorus sits back. */
 export function pieceGains(piece: Piece, sampleRate: number, chorusAtSeconds: number, levels: Record<string, number>): { gains: number[]; section?: GainSection } {
   const solo = piece.kind === "intro" || piece.kind === "solo" || piece.kind === "skit";
-  // Keep solo vocals upfront while giving multi-singer ensembles clean headroom before VocalBus limiting.
+  // Keep solo vocals and solo verses inside multi-track songs upfront while VocalBus limits chorus peaks.
   const activeVoices = Math.max(1, piece.tracks.filter((t) => t.events.length > 0).length);
-  const ensembleScale = solo || activeVoices <= 1 ? 1.02 : activeVoices === 2 ? 0.8 : Math.max(0.38, 0.9 / Math.sqrt(activeVoices));
+  const ensembleScale = solo || activeVoices <= 1 ? 1.02 : activeVoices === 2 ? 0.88 : Math.max(0.62, 1.04 / Math.pow(activeVoices, 0.25));
   const level = (id: string) => ensembleScale * (levels[id] ?? 1);
   const gains = piece.tracks.map((t) => level(t.id));
   const pluckGain = (hasBand(piece) ? BAND_LEVEL : 0.72) / BUS_GAIN;

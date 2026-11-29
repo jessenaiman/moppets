@@ -1,9 +1,13 @@
+import { useMoppet } from "../choir/store";
+import { createPostBenchInstruments } from "./postBenchInstruments";
+import { bandEnabled, bandFor } from "../choir/band";
+import { voiceLevel } from "../choir/voiceLevels";
 /**
  * Live Three.js 2.5D / 3D Stage (`MoppetPanel` / `LiveConsole` / `ScreeningRoom`):
  *  - Persistent native `THREE.WebGLRenderer` with `RoomEnvironment` PMREM PBR IBL, `PCFSoftShadowMap`,
  *    and `ACESFilmicToneMapping` (zero React-Three-Fiber reconciliation overhead, never remounts on playback).
- *  - Pure 16:9 unobstructed cinema viewport wired to `useStageView` (`./stageViewStore.ts`) and bottom-chin
- *    `StageCaptionsOverlay`.
+ *  - Unified 60fps Canvas 2D overlay (`stageOverlayPainter.ts`) for 3D-anchored rising colored notes,
+ *    connected multi-singer rainbow speech bubbles, and 100% WYSIWYG 1080p YouTube video export.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -46,17 +50,18 @@ import {
   planCompleteSongCamera,
   type CompleteSongCameraPlan,
 } from "./cinemaDirector.ts";
-import { stageCanvasRegistry } from "./recordClip.ts";
+import { resolveStageVoiceColor } from "../choir/voiceColors.ts";
+import { recordingStageClip, stageCanvasRegistry, stageRenderFrameRegistry } from "./recordClip.ts";
 import { simulateStageAutopilot } from "./stageAutopilot.ts";
 import { evaluateActorBlocking } from "./stageBlocking.ts";
 import {
-  activePhraseStartForBubble,
-  activeWordIndexForBubble,
-  EMPTY_CAPTION_STATE,
-  StageCaptionsOverlay,
-  type CaptionViewState,
-  type StageSubtitleLine,
-} from "./StageCaptionsOverlay.tsx";
+  paintStageOverlay,
+  stageOverlayRegistry,
+  type ProjectedBubbleMember,
+  type ProjectedStageBubble,
+  type StageFloatingNote,
+  type StageOverlaySnapshot,
+} from "./stageOverlayPainter.ts";
 import {
   defaultMoodForSection,
   resolveActiveSceneForPiece,
@@ -82,7 +87,7 @@ import {
   type StageSurfaceContext,
 } from "./stageSurface.ts";
 import { loadStageTexture } from "./stageTextures.ts";
-import { useStageView } from "./stageViewStore.ts";
+import { useStageView, type StageCaptionMode } from "./stageViewStore.ts";
 import { isStageWorldId, type StageWorldId } from "./stageWorlds.ts";
 import {
   STUDIO_RISER_TALL_TOP_Y,
@@ -125,10 +130,12 @@ interface StageLiveState {
   cameraMode: CameraMode;
   rigPreference: RigPreference;
   variableStageEnabled: boolean;
+  captionMode: StageCaptionMode;
   songId: string;
   project: ReturnType<typeof buildVideoProject>;
   autopilot: ReturnType<typeof simulateStageAutopilot>;
   cameraPlan: CompleteSongCameraPlan;
+  instrumentBeats: { click: number[]; clacker: number[] };
 }
 
 export const LiveStage3D: React.FC<LiveStage3DProps> = ({
@@ -147,6 +154,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
   const cameraMode = useStageView((s) => s.cameraMode);
   const rigPreference = useStageView((s) => s.rigPreference);
   const variableStageEnabled = useStageView((s) => s.variableStageEnabled);
+  const captionMode = useStageView((s) => s.captionMode);
   const resetOrbitTick = useStageView((s) => s.resetOrbitTick);
 
   const resolvedSongId = useMemo(
@@ -176,8 +184,6 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           ? autoSongWorld
           : worldId;
 
-  const [captionState, setCaptionState] = useState<CaptionViewState>(EMPTY_CAPTION_STATE);
-
   const manualWorldSongRef = useRef<string | null>(manualWorldSong);
   const prevSongIdRef = useRef<string>(resolvedSongId);
   const prevAudioWorldRef = useRef<StageWorldId>(worldId);
@@ -197,6 +203,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
   }, [resolvedSongId, worldId]);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
   const orbitRef = useRef<OrbitOffset>({ azimuth: 0, polar: 0, zoom: 1 });
   const dragRef = useRef<{ active: boolean; x: number; y: number }>({ active: false, x: 0, y: 0 });
   const expressionsRef = useRef<Map<string, Expression>>(new Map());
@@ -226,6 +233,14 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     };
   }, [piece, voices, studio404]);
 
+  const instrumentBeats = useMemo(() => {
+    const band = bandFor(piece);
+    const drums = band.find(part => part.id === "drums")?.notes ?? [];
+    const accents = drums.filter(n => [35, 36, 37, 38, 39, 40].includes(n.midi));
+    const keys = band.find(part => part.id === "keys")?.notes ?? [];
+    const onsets = (notes: readonly { beat: number }[]) => [...new Set(notes.map(n => n.beat))].sort((a, b) => a - b);
+    return { click: onsets(accents.length ? accents : drums), clacker: onsets(keys) };
+  }, [piece]);
   const cameraPlan = useMemo(
     () =>
       planCompleteSongCamera(
@@ -305,10 +320,11 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     cameraMode,
     rigPreference,
     variableStageEnabled,
+    captionMode,
     songId: resolvedSongId,
     project,
     autopilot,
-    cameraPlan,
+    cameraPlan, instrumentBeats,
   });
   liveRef.current = {
     piece,
@@ -324,10 +340,11 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     cameraMode,
     rigPreference,
     variableStageEnabled,
+    captionMode,
     songId: resolvedSongId,
     project,
     autopilot,
-    cameraPlan,
+    cameraPlan, instrumentBeats,
   };
 
   // Mount ONE persistent Three.js WebGLRenderer + RoomEnvironment IBL + StudioWorldRig + StageActorsManager
@@ -366,6 +383,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
 
     const worldRig = new StudioWorldRig(scene);
     const actorsMgr = new StageActorsManager(scene);
+    let postBench: ReturnType<typeof createPostBenchInstruments> | undefined;
 
     let width = Math.max(320, container.clientWidth || 1280);
     let height = Math.max(180, container.clientHeight || 720);
@@ -425,14 +443,34 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     let lastPieceRef: Piece | null = null;
     let lastScoreTimeSec = -1;
     let lastValidEnsTimeSec = 0;
-    let lastCaptionSig = "";
-    let lastCaptionBubbles: readonly VideoBubbleClip[] | null = null;
+    let lastRecordingActive = false;
+    let noteTick = 0;
+    const floatingNotes: StageFloatingNote[] = [];
+    const bubbleMotion = new Map<string, { cx: number; topY: number }>();
+    const projHeadVec = new THREE.Vector3();
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const hashNote = (seed: number) => {
+      const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+      return x - Math.floor(x);
+    };
 
-    const renderLoop = (now: number) => {
-      raf = requestAnimationFrame(renderLoop);
+    const renderOneFrame = (now: number) => {
       const busNow = typeof performance !== "undefined" ? performance.now() : now;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
       lastNow = now;
+
+      // Boost WebGL backing store to native 1920px width during 1080p YouTube recording without shifting layout
+      const recOn = recordingStageClip.on;
+      if (recOn !== lastRecordingActive) {
+        lastRecordingActive = recOn;
+        const baseDpr = Math.min(2, window.devicePixelRatio || 1);
+        const recDpr = recOn ? Math.min(3, Math.max(baseDpr, 1920 / Math.max(320, width))) : baseDpr;
+        renderer.setPixelRatio(recDpr);
+        renderer.setSize(width, height, false);
+      }
 
       const s = liveRef.current;
       const pieceChanged = s.piece !== lastPieceRef;
@@ -440,6 +478,8 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         lastPieceRef = s.piece;
         lastScoreTimeSec = -1;
         lastValidEnsTimeSec = 0;
+        floatingNotes.length = 0;
+        bubbleMotion.clear();
       }
 
       const wallSec = now / 1000;
@@ -559,6 +599,9 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           : null;
 
       const performerInputs: PerformerUpdateInput[] = [];
+      if (s.songId === "two-taps-for-a-stamp") postBench ??= createPostBenchInstruments(scene);
+      else if (postBench) { postBench.dispose(); postBench = undefined; }
+      if (postBench) postBench.play(livePerforming && scoreTimeSec >= LEAD_IN && !ens.soloMix ? scoreBeat : -1, bandFor(s.piece));
 
       for (let i = 0; i < total; i++) {
         const { voice, idx } = castEntries[i];
@@ -577,7 +620,10 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           (effectiveWorldId === "storybook" && total === 1
             ? { baseX: -0.55, baseZ: 0.48, onRiser: false }
             : resolveDownstageFormationSlot(i, total, riserCount));
-        const { baseX, baseZ, onRiser } = slot;
+        const atInstrument = postBench && (ident.artKey === "clacker" || ident.artKey === "click");
+        const { baseX, baseZ, onRiser } = atInstrument
+          ? { baseX: ident.artKey === "clacker" ? -1.78 : 1.78, baseZ: -1.55, onRiser: true }
+          : postBench ? { baseX: ident.artKey === "chip" ? -0.64 : 0.73, baseZ: 0.6, onRiser: false } : slot;
 
         const blocking = evaluateActorBlocking(
           s.piece,
@@ -613,6 +659,26 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         let stretchY = blocking.stretchY;
         let leanRad = -(blocking.leanDeg * Math.PI) / 180;
 
+        let keyStrokeSec: number | undefined;
+        if ((ident.artKey === "click" || ident.artKey === "clacker") && livePerforming && scoreTimeSec >= LEAD_IN && bandEnabled() && !ens.soloMix) {
+          // Drive each player from the corresponding backing MIDI, including authored rests.
+          const beats = s.instrumentBeats[ident.artKey];
+          let lo = 0, hi = beats.length;
+          while (lo < hi) {
+            const mid = (lo + hi) >>> 1;
+            if (beats[mid] <= scoreBeat) lo = mid + 1;
+            else hi = mid;
+          }
+          const hit = beats[lo - 1];
+          if (hit !== undefined && scoreBeat - hit < 0.5) {
+            const stroke = (1 - 2 * (scoreBeat - hit)) ** 2;
+            if (ident.artKey === "clacker") keyStrokeSec = (scoreBeat - hit) * beatSeconds(s.piece);
+            leanRad += (Math.floor(hit) % 2 ? -1 : 1) * stroke * (ident.artKey === "click" ? 0.13 : 0.065);
+            squashX *= 1 + stroke * 0.05;
+            stretchY *= 1 - stroke * 0.05;
+          }
+        }
+
         if (total === 1 && livePerforming && apFrame) {
           wx =
             effectiveWorldId === "caravan"
@@ -637,13 +703,16 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           expressionsRef.current.set(voice.id, expr);
         }
         expr.update(null, dt);
-        const rotY = expr.tilt * 0.45;
+        const rotY = expr.tilt * 0.45 + blocking.turnRad;
         leanRad += expr.tilt * 0.25;
 
         const bs = beatSeconds(s.piece);
         const busTake = getActiveBusTake(ident.artKey, busNow, bus.takes);
         const scoreTake = resolveActiveDirectedTake(s.piece, voice.id, ident.artKey, scoreBeat, scoreTimeSec, bs, LEAD_IN);
-        const activeTake = busTake ?? scoreTake ?? undefined;
+        const keyTake = !singing && keyStrokeSec !== undefined && manifest?.clips.performance
+          ? { clipKey: "performance", elapsedSec: keyStrokeSec, durationSec: manifest.clips.performance.frames / manifest.clips.performance.fps }
+          : undefined;
+        const activeTake = busTake ?? scoreTake ?? keyTake;
         const busGag = getActiveBusGag(ident.artKey, busNow, bus.gags);
         const gagActive =
           busGag || resolveMultiplaneGagActive(s.piece, voice.id, ident.artKey, scoreBeat, scoreTimeSec, bs, LEAD_IN);
@@ -887,6 +956,11 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         const rz = resolvedXZ[idx].z;
         const surf = getSurfaceSampleAt(rx, rz, surfaceCtx);
         const floorY = surf.y;
+        if (postBench && idx < total) {
+          const who = performerInputs[idx].castId;
+          const instrument = who === "click" ? postBench.kit : who === "clacker" ? postBench.piano : undefined;
+          if (instrument) instrument.position.set(rx, floorY, rz + (who === "clacker" ? 0.52 : 0.39));
+        }
         const wy = floorY + actorHopYs[idx];
         performerInputs[idx] = { ...performerInputs[idx], x: rx, y: wy, z: rz, floorY };
         if (idx < total) {
@@ -985,7 +1059,50 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       });
 
       actorsMgr.syncAll(performerInputs);
+      renderer.render(scene, camera);
+      camera.updateMatrixWorld();
 
+      // Project any 3D world point onto normalized 0..1 screen space using the rendered camera
+      const projectHeadToScreen = (id: string, fallbackX: number): { sx: number; sy: number } => {
+        if (actorsMgr.getHeadWorldPos(id, projHeadVec)) {
+          projHeadVec.project(camera);
+          if (Number.isFinite(projHeadVec.x) && Number.isFinite(projHeadVec.y) && projHeadVec.z < 1.05) {
+            return {
+              sx: clamp((projHeadVec.x + 1) * 0.5, 0.06, 0.94),
+              sy: clamp((1 - projHeadVec.y) * 0.5, 0.14, 0.88),
+            };
+          }
+        }
+        return { sx: clamp(fallbackX, 0.1, 0.9), sy: 0.42 };
+      };
+
+      // 1. Update 3D-anchored rising musical notes directly from each active singer's projected head
+      if (!reducedMotion && s.piece.kind !== "skit") {
+        for (let i = 0; i < total; i++) {
+          const pin = performerInputs[i];
+          if (!pin || !pin.singing || pin.level < 0.05) continue;
+          noteTick += 1;
+          if (hashNote(noteTick + animTimeSec * 13) > dt * (1.2 + 4.4 * pin.level)) continue;
+          const head = projectHeadToScreen(pin.key, actorXNorms[i] ?? 0.5);
+          floatingNotes.push({
+            x: clamp(head.sx + (hashNote(noteTick + 5) - 0.5) * 0.045, 0.05, 0.95),
+            y: clamp(head.sy + 0.03, 0.14, 0.82),
+            age: 0,
+            life: 1.45 + hashNote(noteTick + 11) * 0.65,
+            seed: hashNote(noteTick + 19) * 6 + i,
+            color: pin.accentColor,
+            double: hashNote(noteTick + 29) < 0.36,
+          });
+        }
+      }
+      for (let i = floatingNotes.length - 1; i >= 0; i--) {
+        const n = floatingNotes[i]!;
+        n.age += dt;
+        n.y -= dt * 0.135;
+        if (n.age > n.life || n.y < 0.04) floatingNotes.splice(i, 1);
+      }
+
+      // 2. Resolve 3D-projected floating & connected group speech bubbles
       const activeBubbles: VideoBubbleClip[] = [];
       for (const b of s.project.bubbles) {
         const endSec = b.startSec + Math.max(0.8, b.durationSec);
@@ -994,43 +1111,176 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         }
       }
 
-      if (activeBubbles.length === 0) {
-        if (lastCaptionSig !== "" || lastCaptionBubbles !== s.project.bubbles) {
-          lastCaptionSig = "";
-          lastCaptionBubbles = s.project.bubbles;
-          setCaptionState(EMPTY_CAPTION_STATE);
-        }
-      } else {
-        const sig = activeBubbles
-          .map(
-            (b) =>
-              `${b.id}:${activeWordIndexForBubble(b, scoreTimeSec)}:${activePhraseStartForBubble(b, scoreTimeSec)}`,
-          )
-          .join("|");
-        if (sig !== lastCaptionSig || s.project.bubbles !== lastCaptionBubbles) {
-          lastCaptionSig = sig;
-          lastCaptionBubbles = s.project.bubbles;
-          const nextLines: StageSubtitleLine[] = activeBubbles.map((b) => ({
-            key: b.id,
-            speaker: b.speaker,
-            speakerColors: b.speakerColors,
-            text: b.text,
-            accent: b.color,
-            start: b.startSec,
-            end: b.startSec + Math.max(0.8, b.durationSec),
-            words: (b.words ?? []).map((w) => ({ text: w.text, start: w.startSec, end: w.endSec })),
-          }));
-          setCaptionState({ lines: nextLines, timeSec: scoreTimeSec });
+      if (s.captionMode === "bubbles" && livePerforming) {
+        for (const hum of s.project.hums ?? []) {
+          if (scoreTimeSec < hum.startSec || scoreTimeSec >= hum.startSec + hum.durationSec) continue;
+          if (voiceLevel(hum.speakerId) <= 0 || (ens.soloMix && useMoppet.getState().voices[useMoppet.getState().selected]?.id !== hum.speakerId)) continue;
+          const sameWords = activeBubbles.findIndex(b => b.speakerIds.includes(hum.speakerId) && b.text === hum.text);
+          if (sameWords >= 0) activeBubbles.splice(sameWords, 1);
+          if (!activeBubbles.some(b => b.speakerIds.includes(hum.speakerId))) activeBubbles.push(hum);
         }
       }
 
-      renderer.render(scene, camera);
+      interface WorkingBubble {
+        readonly bubble: VideoBubbleClip;
+        readonly isGroup: boolean;
+        readonly members: ProjectedBubbleMember[];
+        readonly anchorSx: number;
+        readonly minSy: number;
+        readonly estW: number;
+        readonly estH: number;
+        cx: number;
+        topY: number;
+      }
+
+      const working: WorkingBubble[] = activeBubbles.map((b) => {
+        const ids = b.speakerIds && b.speakerIds.length > 0 ? b.speakerIds : [b.speakerId];
+        const members: ProjectedBubbleMember[] = ids.map((sid, mi) => {
+          const fallbackIdx = voiceIds.indexOf(sid);
+          const fallbackX = fallbackIdx >= 0 ? (actorXNorms[fallbackIdx] ?? b.x) : b.x;
+          const pos = projectHeadToScreen(sid, fallbackX);
+          const color =
+            b.speakerColors?.[mi] ??
+            (fallbackIdx >= 0 ? performerInputs[fallbackIdx]?.accentColor : undefined) ??
+            resolveStageVoiceColor(sid, mi, b.color);
+          return { id: sid, color, sx: pos.sx, sy: pos.sy };
+        });
+
+        let sumSx = 0;
+        let minSy = Infinity;
+        for (const m of members) {
+          sumSx += m.sx;
+          if (m.sy < minSy) minSy = m.sy;
+        }
+        const anchorSx = members.length > 0 ? sumSx / members.length : b.x;
+        const isGroup = Boolean(b.isGroup || members.length >= 2);
+        const estW = b.musical ? 0.13 : clamp(0.15 + Math.min(46, b.text.length) * 0.0082, 0.2, isGroup ? 0.56 : 0.44);
+        const estH = b.musical ? 0.065 : b.text.length > 34 ? 0.145 : 0.11;
+        const halfW = estW * 0.5;
+        const minCx = Math.max(0.14, halfW + 0.025);
+        const maxCx = Math.min(0.86, 1 - halfW - 0.025);
+        const cx = minCx <= maxCx ? clamp(anchorSx, minCx, maxCx) : 0.5;
+        const stemGap = isGroup ? 0.08 : 0.055;
+        const maxTop = Math.min(0.46, Math.max(0.04, minSy - stemGap - estH));
+        const topY = clamp(minSy - stemGap - estH, 0.035, maxTop);
+
+        return { bubble: b, isGroup, members, anchorSx, minSy, estW, estH, cx, topY };
+      });
+
+      // Lightweight 2D non-overlap relaxation for simultaneous duets/rounds/call-and-response
+      if (working.length >= 2) {
+        working.sort((a, b) => a.anchorSx - b.anchorSx || a.bubble.startSec - b.bubble.startSec);
+        const padX = 0.02;
+        const padY = 0.02;
+        for (let iter = 0; iter < 4; iter++) {
+          for (let i = 0; i < working.length; i++) {
+            for (let j = i + 1; j < working.length; j++) {
+              const a = working[i]!;
+              const b = working[j]!;
+              const reqX = (a.estW + b.estW) * 0.5 + padX;
+              const ovX = reqX - Math.abs(b.cx - a.cx);
+              const reqY = (a.estH + b.estH) * 0.5 + padY;
+              const ovY = reqY - Math.abs(b.topY + b.estH * 0.5 - (a.topY + a.estH * 0.5));
+              if (ovX <= 0 || ovY <= 0) continue;
+
+              if (Math.abs(a.anchorSx - b.anchorSx) > 0.04) {
+                const dir = a.cx <= b.cx ? -1 : 1;
+                const nudge = ovX * 0.52;
+                a.cx = clamp(a.cx + dir * nudge, a.estW * 0.5 + 0.02, 1 - a.estW * 0.5 - 0.02);
+                b.cx = clamp(b.cx - dir * nudge, b.estW * 0.5 + 0.02, 1 - b.estW * 0.5 - 0.02);
+              }
+              const remOvX = reqX - Math.abs(b.cx - a.cx);
+              const remOvY = reqY - Math.abs(b.topY + b.estH * 0.5 - (a.topY + a.estH * 0.5));
+              if (remOvX > 0 && remOvY > 0) {
+                const lift = a.minSy <= b.minSy ? a : b;
+                const stay = lift === a ? b : a;
+                const lifted = lift.topY - remOvY - 0.005;
+                if (lifted >= 0.03) {
+                  lift.topY = lifted;
+                } else {
+                  lift.topY = 0.03;
+                  stay.topY = clamp(lift.topY + lift.estH + padY, 0.03, Math.max(0.03, 0.52 - stay.estH));
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const dampAlpha = 1 - Math.exp(-14 * dt);
+      const activeIdsSet = new Set<string>();
+      const projectedBubbles: ProjectedStageBubble[] = working.map((w) => {
+        activeIdsSet.add(w.bubble.id);
+        let m = bubbleMotion.get(w.bubble.id);
+        if (!m || snapCamera) {
+          m = { cx: w.cx, topY: w.topY };
+          bubbleMotion.set(w.bubble.id, m);
+        } else {
+          m.cx += (w.cx - m.cx) * dampAlpha;
+          m.topY += (w.topY - m.topY) * dampAlpha;
+        }
+        const b = w.bubble;
+        const memberColors = w.members.map((mem) => mem.color);
+        return {
+          id: b.id, musical: b.musical,
+          speaker: b.speaker,
+          speakerColors: memberColors.length ? memberColors : b.speakerColors ?? [b.color],
+          isGroup: w.isGroup,
+          accent: memberColors[0] ?? b.color,
+          text: b.text,
+          startSec: b.startSec,
+          endSec: b.startSec + Math.max(0.8, b.durationSec),
+          words: (b.words ?? []).map((wd) => ({ text: wd.text, startSec: wd.startSec, endSec: wd.endSec })),
+          cx: m.cx,
+          topY: m.topY,
+          estWidth: w.estW,
+          members: w.members,
+        };
+      });
+      for (const key of bubbleMotion.keys()) {
+        if (!activeIdsSet.has(key)) bubbleMotion.delete(key);
+      }
+
+      const snapshot: StageOverlaySnapshot = {
+        captionMode: s.captionMode,
+        timeSec: scoreTimeSec,
+        animTimeSec: wallSec,
+        bubbles: projectedBubbles,
+        notes: floatingNotes,
+      };
+      stageOverlayRegistry.current = snapshot;
+
+      const ovCanvas = overlayCanvasRef.current;
+      if (ovCanvas && width > 2 && height > 2) {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const pw = Math.round(width * dpr);
+        const ph = Math.round(height * dpr);
+        if (ovCanvas.width !== pw || ovCanvas.height !== ph) {
+          ovCanvas.width = pw;
+          ovCanvas.height = ph;
+        }
+        const ovCtx = ovCanvas.getContext("2d");
+        if (ovCtx) {
+          ovCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ovCtx.clearRect(0, 0, width, height);
+          paintStageOverlay(ovCtx, width, height, snapshot);
+        }
+      }
     };
 
+    const renderLoop = (now: number) => {
+      raf = requestAnimationFrame(renderLoop);
+      renderOneFrame(now);
+    };
+    const renderSync = () => renderOneFrame(performance.now());
+    stageRenderFrameRegistry.current = renderSync;
     raf = requestAnimationFrame(renderLoop);
 
     return () => {
       cancelAnimationFrame(raf);
+      if (stageRenderFrameRegistry.current === renderSync) {
+        stageRenderFrameRegistry.current = null;
+      }
       ro.disconnect();
       dom.removeEventListener("pointerdown", onPointerDown);
       dom.removeEventListener("pointermove", onPointerMove);
@@ -1041,6 +1291,8 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       if (stageCanvasRegistry.current === renderer.domElement) {
         stageCanvasRegistry.current = null;
       }
+      stageOverlayRegistry.current = null;
+      postBench?.dispose();
       actorsMgr.dispose();
       worldRig.dispose();
       envRT.dispose();
@@ -1061,9 +1313,19 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       }}
     >
       <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
-      {captionState.lines.length > 0 && (
-        <StageCaptionsOverlay lines={captionState.lines} time={captionState.timeSec} />
-      )}
+      <canvas
+        ref={overlayCanvasRef}
+        data-layout="overlay"
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          pointerEvents: "none",
+          zIndex: 25,
+        }}
+      />
     </div>
   );
 };

@@ -3,11 +3,18 @@
  * Includes left Pitch & Slide wheels, single-line Syllable Prompt, mode selector, and Oct -/+.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Save, Sliders, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAudio } from "../audio/audio.ts";
-import { touchControl, useController } from "../choir/controller.ts";
+import {
+  BOTTOM_PAD_LABELS,
+  getOnstagePadSlots,
+  touchControl,
+  triggerPad,
+  useController,
+  type LaunchkeyKnobMode,
+} from "../choir/controller.ts";
 import { useEnsemble } from "../choir/ensemble.ts";
 import {
   auditionNote,
@@ -22,6 +29,7 @@ import { noteName } from "../choir/music.ts";
 import { useMoppet } from "../choir/store.ts";
 import { studio404Name } from "../choir/studio404.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";
+import { saveVoiceMix, useVoiceLevels } from "../choir/voiceLevels.ts";
 import type { MoppetVoice } from "../choir/voices.ts";
 import { midiSupported } from "./midi.ts";
 
@@ -191,7 +199,18 @@ export function ChimeraMidiKeys({
   const liveLast = useLive((s) => s.last);
   const bend = useController((s) => s.bend);
   const slide = useController((s) => s.slide);
+  const knobMode = useController((s) => s.knobMode);
+  const setKnobMode = useController((s) => s.setKnobMode);
+  const midiLast = useController((s) => s.last);
+  const midiState = useController((s) => s.midi);
+  const voiceLevelsMap = useVoiceLevels((s) => s.levels);
   const stageTime = useEnsemble((s) => s.time);
+
+  const padSlots = useMemo(
+    () => getOnstagePadSlots(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [piece, voices, studio404],
+  );
 
   const octaveRef = useRef(0);
   const [octave, setOctave] = useState(0);
@@ -371,6 +390,89 @@ export function ChimeraMidiKeys({
         </div>
       </div>
 
+      {/* Launchkey Mini MK3 Live Pad & Mixer Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#322E28] bg-[#121110] px-2.5 py-2">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          <span className="inline-flex items-center gap-1.5 pr-1 text-[11px] font-bold tracking-wider uppercase text-[#D9A75C]">
+            <Sliders className="size-3" />
+            Launchkey Pads 1–8
+          </span>
+          {padSlots.map((slot) => {
+            const isSel = slot.voiceIndex === selected;
+            const pct = Math.round((voiceLevelsMap[slot.id] ?? 1) * 100);
+            return (
+              <button
+                key={slot.id}
+                type="button"
+                onClick={() => triggerPad(slot.padIndex)}
+                title={`Pad ${slot.padIndex + 1} / Knob ${slot.padIndex + 1} (CC ${21 + slot.padIndex}): ${slot.name} (${pct}%)`}
+                style={{
+                  borderColor: isSel ? slot.color : `${slot.color}55`,
+                  backgroundColor: isSel ? `${slot.color}28` : "#181614",
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-semibold text-[#F4EFE6] transition-colors cursor-pointer"
+              >
+                <span className="font-mono text-[10px] text-[#B7AEA0]">{slot.padIndex + 1}</span>
+                <span className="size-2 rounded-full" style={{ backgroundColor: slot.color }} />
+                <span>{slot.name}</span>
+                <span className="font-mono text-[10px] text-[#D9A75C]">{pct}%</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <ToggleGroup
+            type="single"
+            value={knobMode}
+            onValueChange={(val) => {
+              if (val === "mixer" || val === "synth") setKnobMode(val as LaunchkeyKnobMode);
+            }}
+            size="sm"
+            aria-label="Launchkey Knobs 1–8 mode"
+            className="rounded-md border border-[#322E28] bg-[#0D0C0A] p-0.5"
+          >
+            <ToggleGroupItem
+              value="mixer"
+              title="Knobs 1–8 (CC 21–28) mix Onstage Singer Volumes 1–8"
+              className="h-6 px-2 text-[11px] text-[#B7AEA0] data-[state=on]:bg-[#34D399] data-[state=on]:text-[#041A12]"
+            >
+              Knobs: Mixer
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="synth"
+              title="Knob 1 = Singer Vol, Knobs 2–8 = CHIMERA Synth"
+              className="h-6 px-2 text-[11px] text-[#B7AEA0] data-[state=on]:bg-[#D9A75C] data-[state=on]:text-[#140F0D]"
+            >
+              Knobs: Synth
+            </ToggleGroupItem>
+          </ToggleGroup>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => {
+              void saveVoiceMix(padSlots.map((s) => s.id)).then((res) => {
+                useController.setState({ last: res.message });
+                useEnsemble.setState({ message: res.message });
+              });
+            }}
+            title={`Save Mix (also Launchkey Bottom Pad 4 / Record button). Bottom row: ${BOTTOM_PAD_LABELS.join(" · ")}`}
+            className="h-7 border-[#D9A75C]/60 bg-[#241E15] text-xs font-semibold text-[#F4EFE6] hover:bg-[#32291C]"
+          >
+            <Save className="size-3 text-[#D9A75C]" data-icon="inline-start" />
+            Save Mix
+          </Button>
+
+          {(midiLast || midiState.status === "on") && (
+            <span className="font-mono text-[11px] text-[#9decd5]">
+              {midiLast || `Connected: ${midiState.inputs[0] ?? "MIDI"}`}
+            </span>
+          )}
+        </div>
+      </div>
+
       {/* Pitch & Slide Wheels + 2-Octave Ivory & Ebony Manual */}
       <div className="flex items-stretch gap-3">
         <div className="flex items-center gap-2.5 rounded-lg border border-[#322E28] bg-[#121110] px-3 py-2">
@@ -419,7 +521,7 @@ export function ChimeraMidiKeys({
                   key={m}
                   type="button"
                   aria-label={`Key ${label}${keyCap ? ` (${keyCap})` : ""}`}
-                  style={{ touchAction: "none" }}
+                  style={{ touchAction: "none", color: active ? "#1A140B" : "#1C1814" }}
                   onPointerDown={(e) => {
                     try {
                       e.currentTarget.setPointerCapture(e.pointerId);
@@ -432,16 +534,16 @@ export function ChimeraMidiKeys({
                   className={`relative flex flex-1 flex-col items-center justify-end border-r border-[#C9BEA8] pb-1.5 text-xs font-bold cursor-pointer transition-colors ${
                     active
                       ? "bg-[#D9A75C] text-[#1A140B]"
-                      : "bg-[#FAF5E8] text-[#2A241D] hover:bg-white"
+                      : "bg-[#FAF5E8] text-[#1C1814] hover:bg-white"
                   }`}
                 >
                   {keyCap && (
-                    <span className="pointer-events-none mb-0.5 text-xs font-semibold opacity-75">
+                    <span className="pointer-events-none mb-0.5 text-xs font-bold">
                       {keyCap}
                     </span>
                   )}
                   {m % 12 === 0 && (
-                    <span className="pointer-events-none text-xs font-semibold opacity-70">{label}</span>
+                    <span className="pointer-events-none text-[11px] font-semibold text-[#5C4E3C]">{label}</span>
                   )}
                 </button>
               );

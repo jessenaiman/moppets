@@ -14,6 +14,7 @@ export const tally = new MoppetCharacter({
   vibrato: 16,
   register: [60, 77],
   octave: 0,
+  level: 0.99,
   lyrics: introLyrics("tally"),
   prop: "led",
   pad: "oo",

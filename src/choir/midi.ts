@@ -1,14 +1,28 @@
 import type {MeterChange} from "./meter";
 /** Multitrack standard MIDI export of a choir score (ported from Studio 404's school.js). */
-import type { Piece } from "./music.ts";
+import type { Piece, Track } from "./music.ts";
 import { BAND_SETUP, bandFor, type BandId, type BandPart } from "./band.ts";
 
 export const PPQ = 480;
+const addedLyricsMarker = "CHIMERA additional vocal notes";
 
 function variable(n: number): number[] {
   const bytes = [n & 127];
   while ((n >>= 7)) bytes.unshift((n & 127) | 128);
   return bytes;
+}
+
+/** Give staff-entered syllables lyric lines too, so captions and stage cues follow the new notes. */
+export function withAddedLyrics(track: Track): Track {
+  const field = track.lines && !track.phrases ? "lines" : "phrases";
+  const words = [...(track[field] ?? [])];
+  const events = track.events.map(e => {
+    if (!e.added) return e;
+    let line = words.indexOf(e.text);
+    if (line < 0) line = words.push(e.text) - 1;
+    return { ...e, line };
+  });
+  return { ...track, events, [field]: words };
 }
 
 /** Format 1: a tempo track, then one track per singer (one channel each). */
@@ -25,8 +39,8 @@ export function midiBytes(piece: Piece): Uint8Array {
   }
   const tracks=[chunk("MTrk",[...conductor,0,255,47,0])];
   // the singers on channels 1.., then the band's parts on their General MIDI channels and programs
-  const parts: { name: string; channel: number; program?: number; notes: { beat: number; beats: number; midi: number; vel: number }[] }[] = [
-    ...piece.tracks.map((t, i) => ({ name: t.id, channel: t.channel ?? i, program: t.program, notes: t.events.map((e) => ({ ...e, vel: e.vel ?? 85 })) })),
+  const parts: { name: string; channel: number; program?: number; notes: { beat: number; beats: number; midi: number; vel: number; lyric?: string }[] }[] = [
+    ...piece.tracks.map((t, i) => ({ name: t.id, channel: t.channel ?? i, program: t.program, notes: t.events.map((e) => ({ ...e, vel: e.vel ?? 85, lyric: e.added ? e.text : undefined })) })),
     ...[...new Set(piece.beat?.notes?.map(n=>n.id))].map(id=>({name:"beatbox "+id,channel:9,notes:piece.beat!.notes!.filter(n=>n.id===id)})),
     ...bandFor(piece).map((b) => ({ name: `band ${b.id}`, channel: b.channel, program: b.id === "drums" ? undefined : b.program, notes: b.notes })),
   ];
@@ -34,6 +48,10 @@ export function midiBytes(piece: Piece): Uint8Array {
     const i = track.channel;
     const events: { tick: number; data: number[] }[] = [];
     for (const e of track.notes) {
+      if (e.lyric) {
+        const word = encoder.encode(e.lyric);
+        events.push({ tick: Math.round(e.beat * PPQ), data: [0xff, 5, ...variable(word.length), ...word] });
+      }
       events.push({ tick: Math.round(e.beat * PPQ), data: [0x90 + i, e.midi, e.vel] }, { tick: Math.round((e.beat + e.beats) * PPQ), data: [0x80 + i, e.midi, 0] });
     }
     // note-offs (0x80) sort before note-ons (0x90) at the same tick, so repeated pitches re-strike
@@ -41,6 +59,10 @@ export function midiBytes(piece: Piece): Uint8Array {
     let tick = 0;
     const name = encoder.encode(track.name);
     const body = [0, 255, 3, name.length, ...name, ...(track.program !== undefined ? [0, 0xc0 + i, track.program] : [])];
+    if (track.notes.some(n => n.lyric)) {
+      const marker = encoder.encode(addedLyricsMarker);
+      body.push(0, 0xff, 1, ...variable(marker.length), ...marker);
+    }
     for (const e of events) {
       body.push(...variable(e.tick - tick), ...e.data);
       tick = e.tick;
@@ -56,7 +78,7 @@ export interface MidiTrackIn {
   name: string;
   channel?: number;
   program?: number;
-  notes: { beat: number; beats: number; midi: number; vel?: number }[];
+  notes: { beat: number; beats: number; midi: number; vel?: number; lyric?: string }[];
 }
 
 /** Read a standard MIDI file (format 0 or 1): each track's notes, and the first tempo. */
@@ -80,6 +102,8 @@ export function parseMidi(bytes: Uint8Array): { bpm: number | null; tracks: Midi
     let p = at + 8, tick = 0, status = 0, name = "";
     let channel: number | undefined, program: number | undefined;
     const open = new Map<number, number[]>(), notes: MidiTrackIn["notes"] = [];
+    const lyrics = new Map<number, string>();
+    let addedLyrics = false;
     const varlen = () => {
       let n = 0, b: number;
       do (b = bytes[p++]), (n = (n << 7) | (b & 127));
@@ -94,6 +118,8 @@ export function parseMidi(bytes: Uint8Array): { bpm: number | null; tracks: Midi
       if (s === 0xff) {
         const type = bytes[p++], n = varlen();
         if(type===0x58 && n===4 && bytes[p]>0 && bytes[p+1]<=5)signatures.set(tick/division,bytes[p]+"/"+(2**bytes[p+1]));
+        if (type === 1 && new TextDecoder().decode(bytes.subarray(p, p + n)) === addedLyricsMarker) addedLyrics = true;
+        if (type === 5) lyrics.set(tick, new TextDecoder().decode(bytes.subarray(p, p + n)));
         if (type === 3 && !name) name = new TextDecoder().decode(bytes.subarray(p, p + n));
         if (type === 0x51 && n === 3) {
           const micros = (bytes[p] << 16) | (bytes[p+1] << 8) | bytes[p+2];
@@ -123,6 +149,10 @@ export function parseMidi(bytes: Uint8Array): { bpm: number | null; tracks: Midi
           notes.push({ beat: start / division, beats: (tick - start) / division, midi: a, vel: on % 128 });
         }
       }
+    }
+    for (const note of addedLyrics ? notes : []) {
+      const lyric = lyrics.get(Math.round(note.beat * division));
+      if (lyric) note.lyric = lyric;
     }
     notes.sort((x, y) => x.beat - y.beat || y.midi - x.midi);
     tracks.push({ name, channel, program, notes });
@@ -163,15 +193,30 @@ export function scoreFromMidi(piece: Piece, file: ReturnType<typeof parseMidi>):
   const tracks = piece.tracks.map((t, i) => {
     const m = named ? withNotes.find((x) => normName(x.name) === t.id) : withNotes[i];
     if (!m) return t;
-    if (m.notes.length !== t.events.length) {
-      kept.push(`${t.id} (${m.notes.length} notes for ${t.events.length} syllables)`);
+    const base = t.events.filter(e => !e.added);
+    // Ordinary DAW lyrics can also be present on a complete one-to-one score.
+    // Treat lyric-bearing notes as additions only when all sheet notes still align.
+    const hasExtras = m.notes.length > base.length && m.notes.filter(n => !n.lyric).length === base.length;
+    if (!hasExtras && m.notes.length !== base.length) {
+      kept.push(`${t.id} (${m.notes.length} notes for ${base.length} syllables)`);
       return t;
     }
-    const same = m.notes.every((n, k) => n.midi === t.events[k].midi && Math.abs(n.beat - t.events[k].beat) < 1e-3 && Math.abs(n.beats - t.events[k].beats) < 1e-3 && (n.vel ?? 85) === (t.events[k].vel ?? 85));
+    const same = m.notes.length === t.events.length && m.notes.every((n, k) => {
+      const e = t.events[k];
+      return (!e.added || n.lyric === e.text) && Boolean(e.added) === Boolean(hasExtras && n.lyric)
+        && n.midi === e.midi && Math.abs(n.beat - e.beat) < 1e-3 && Math.abs(n.beats - e.beats) < 1e-3
+        && (n.vel ?? 85) === (e.vel ?? 85);
+    });
     const routingChanged = (m.channel ?? i) !== (t.channel ?? i) || m.program !== t.program;
     if (same && !routingChanged) return t;
     changed.push(t.id);
-    return { ...t, channel:m.channel, program:m.program, events: m.notes.map((n, k) => ({ ...t.events[k], beat: n.beat, beats: n.beats, midi: n.midi, vel: n.vel, src: undefined })) };
+    let next = 0;
+    const events = m.notes.map(n => {
+      const syllable = hasExtras && n.lyric ? { added: true, text: n.lyric } : base[next++];
+      return { ...syllable, beat: n.beat, beats: n.beats, midi: n.midi, vel: n.vel, src: undefined };
+    });
+    const imported = { ...t, channel: m.channel, program: m.program, events };
+    return hasExtras ? withAddedLyrics(imported) : imported;
   });
   const end = Math.max(piece.beats, ...tracks.flatMap(t=>t.events.map(n=>n.beat+n.beats)), ...band.flatMap(t=>t.notes.map(n=>n.beat+n.beats)), ...hits.map(n=>n.beat+n.beats));
   if(drums.length && JSON.stringify(piece.beat?.notes)!==JSON.stringify(hits)) changed.push("beatbox");

@@ -14,6 +14,7 @@ export const hertz = new MoppetCharacter({
   vibrato: 18,
   register: [48, 64],
   octave: -12,
+  level: 1.48,
   lyrics: introLyrics("hertz"),
   prop: "scope",
   pad: "oo",

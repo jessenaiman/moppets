@@ -14,6 +14,7 @@ export const chip = new MoppetCharacter({
   vibrato: 16,
   register: [60, 76],
   octave: 0,
+  level: 0.98,
   lyrics: introLyrics("chip"),
   prop: "led",
   pad: "oo",

@@ -14,7 +14,7 @@ export const watt = new MoppetCharacter({
   vibrato: 12,
   register: [55, 72],
   octave: 0,
-  level: 1.04,
+  level: 0.88,
   lyrics: introLyrics("watt"),
   prop: "led",
   pad: "oo",

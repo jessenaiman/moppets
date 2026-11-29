@@ -6,7 +6,14 @@ Each fixed song has a standard multitrack MIDI file beside its lyric sheet. For 
 
 Keep vocal track names such as `tabby` and `gruff` and keep one note per written syllable. You can move or shorten notes, insert rests between them, transpose parts, change the conductor tempo, and add time-signature changes. A named `band …` track carries an instrument part. A `beatbox …` track carries timed hits for that CHIMERA sound. The lyric sheet supplies the words, stage directions and song sections. Rehearsal currently supports a single tempo per file.
 
-The rehearsal toolbar’s **More → Import .mid** auditions an edit in the current session. **Export .mid** downloads the current arrangement, including changes made on the score. Replace the matching file in `songs/` to keep a DAW or rehearsal edit for subsequent sessions.
+The rehearsal toolbar’s **More → Import .mid** (or **Load .MID** in the MIDI Navigator) auditions an edit in the current session. **Export .mid** downloads the current arrangement, and in `bun run dev` **Save .MID** writes directly to `songs/<slug>.mid`.
+
+In **Studio & MIDI → Choir**, choose **Add note**, select a voice, length and syllable, then click the staff at the desired pitch and beat. Placing a note inside a held note shortens the hold. **Undo add** restores it. **Expand score** opens the full-window stand. Switch to **Theater** in the same tab to hear the edit immediately. **Save .MID** keeps the added notes and their syllables for the next rehearsal.
+
+### Editing in SoundCraft (UI bridge & MCP)
+
+1. **One-click browser bridge (`bun run dev`):** In **Studio & MIDI → MIDI Navigator**, press **SoundCraft** to launch SoundCraft with the current song's multitrack `.mid` (via `tools/soundcraft-bridge.ts`), edit notes in SoundCraft, press **Pull Notes** to audition immediately through CHIMERA WASM, and press **Save .MID** to write back to `songs/<slug>.mid`.
+2. **Agent / CLI MCP server (`soundcraft-cli mcp`):** Configure `soundcraft-cli` as an MCP stdio server for headless MIDI edits (`soundcraft-cli mcp --automation-read-root <repo> --automation-write-root <repo>`) or attach to a running SoundCraft window (`soundcraft --control 0 -- songs/<slug>.mid`, then `soundcraft-cli mcp --connect <PORT>`). Use `file.import_midi`, MIDI clip editing commands, and `file.export_midi` while keeping vocal track names (`tabby`, `gruff`, etc.) and one note per syllable.
 
 
 Every song, skit and set of round words is a lead sheet in `songs/`: a small text file you can edit

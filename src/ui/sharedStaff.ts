@@ -136,6 +136,9 @@ export function beatX(axis: BeatAxis[], beat: number): number {
 
 export interface EngravedSystem {
   axis: BeatAxis[];
+  bottomLineY: number;
+  lineSpacing: number;
+  clef: "treble" | "bass";
   cursor: SVGLineElement;
   cursorCap: SVGPolygonElement;
   noteFocusBox: SVGRectElement;
@@ -155,10 +158,14 @@ export function engraveSystem(
   first: number,
   systemId: string,
   width: number,
+  clef = clefForVoice(events.map(e => e.pitch)),
+  alignedAxis?: BeatAxis[],
 ): EngravedSystem {
   root.replaceChildren();
   const renderer = new Renderer(root, Renderer.Backends.SVG);
   renderer.resize(width, 148);
+  root.style.width = "100%";
+  root.style.height = "auto";
   const svg = root.querySelector("svg")!;
   const defs = document.createElementNS(ns, "defs");
   svg.prepend(defs);
@@ -167,23 +174,16 @@ export function engraveSystem(
   svg.insertBefore(bgGroup, defs.nextSibling);
 
   const ctx = renderer.getContext();
-  const clef = clefForVoice(events.map((e) => e.pitch));
   const signature = vexKeySignature(piece.key, piece.mode);
   const barWidth = width / bars.length;
   const axis: BeatAxis[] = [];
   const barHighlights: { rect: SVGRectElement; start: number; end: number }[] = [];
   const soundingHeads: { group: SVGElement; from: number; to: number; cx: number; cy: number }[] = [];
   const lyricItems: { el: SVGTextElement; from: number; to: number }[] = [];
-  const lyrics = new Map<
-    number,
-    { x: number; word: string; color: string; rank: number; from: number; to: number }
-  >();
+  const lyrics: { tick: number; x: number; word: string; color: string; pad: boolean; from: number; to: number }[] = [];
+  let bottomLineY = 0, lineSpacing = 10;
   const previous = new Map<EventRef, { note: StaveNote; head: number }>();
-  const hasChords = piece.chords.some(
-    (ch) => bars.length > 0 && ch.beat >= bars[0]!.start - 0.01 && ch.beat < bars.at(-1)!.end - 0.01,
-  );
-  let highest = hasChords ? -10 : 6,
-    lowest = 89;
+  let highest = 12, lowest = 74;
 
   for (const [b, bar] of bars.entries()) {
     const left = b * barWidth,
@@ -203,7 +203,9 @@ export function engraveSystem(
     bgGroup.append(barRect);
     barHighlights.push({ rect: barRect, start: bar.start, end: bar.end });
 
-    const stave = new Stave(left, 8, barWidth);
+    const stave = new Stave(left, -10, barWidth);
+    bottomLineY = stave.getYForLine(4);
+    lineSpacing = stave.getSpacingBetweenLines();
     if (!b) stave.addClef(clef, "small").addKeySignature(signature);
     if (bar.printMeter) stave.addTimeSignature(bar.signature);
     stave.setContext(ctx).draw();
@@ -223,8 +225,13 @@ export function engraveSystem(
         }
         const heads = [...byPitch].sort(([a], [b]) => a - b).map(([pitch, refs]) => ({ pitch, refs }));
         for (let at = from; at < to;) {
-          const [beats, code] = lengths.find(([n]) => n * PPQ <= to - at) ?? lengths.at(-1)!;
-          const ticks = Math.min(to - at, Math.round(beats * PPQ));
+          const remaining = to - at;
+          // MIDI note releases need not fall on a notation grid (e.g. 1.6 beats).
+          // Print a nearby conventional value in one glyph; retain exact MIDI timing.
+          const expressive = remaining % (PPQ / 16) !== 0;
+          const nearby = expressive && lengths.find(([n]) => Math.abs(n * PPQ - remaining) <= PPQ / 8);
+          const [beats, code] = nearby || lengths.find(([n]) => n * PPQ <= remaining) || lengths.at(-1)!;
+          const ticks = nearby ? remaining : Math.min(remaining, Math.round(beats * PPQ));
           const durationOverride = new Fraction(ticks, 4 * PPQ);
           if (!refs.length && (laneIndex > 0 || within.some((e) => e.start < at + ticks && e.end > at))) {
             notes.push(new GhostNote({ duration: code, durationOverride }));
@@ -296,7 +303,7 @@ export function engraveSystem(
       });
     const formatter = new Formatter().joinVoices(voices);
     formatter.format(voices, Math.max(16, left + barWidth - stave.getNoteStartX() - 14));
-    const barAxis = { start: bar.start, end: bar.end, from: stave.getNoteStartX() + 13, to: left + barWidth - 5 };
+    const barAxis = alignedAxis?.[b] ?? { start: bar.start, end: bar.end, from: stave.getNoteStartX() + 13, to: left + barWidth - 5 };
     axis.push(barAxis);
     for (const w of written) {
       w.note.setStave(stave);
@@ -307,9 +314,9 @@ export function engraveSystem(
     beams.forEach((beam) => beam.setContext(ctx).draw());
 
     // Chord symbols cleanly above the bar & measure number
-    for (const ch of piece.chords) {
+    for (const ch of alignedAxis ? [] : piece.chords) {
       if (ch.beat >= bar.start - 0.01 && ch.beat < bar.end - 0.01 && ch.name) {
-        const cx = Math.max(left + 26, beatX([barAxis], ch.beat));
+        const cx = Math.max(left + 38, beatX([barAxis], ch.beat));
         letter(svg, cx, 1, ch.name, 11.5, "#8C4A1C", {
           "font-weight": "700",
           "data-chord": "true",
@@ -360,46 +367,44 @@ export function engraveSystem(
           previous.set(e, { note: w.note, head: i });
           const part = parts[e.part],
             word = part.words[e.index];
-          const rank = e.part + (part.events[e.index].line === undefined ? parts.length : 0);
-          if (e.start === w.tick && word && rank < (lyrics.get(w.tick)?.rank ?? Infinity))
-            lyrics.set(w.tick, {
-              x,
-              word: word.split(/\s+/).slice(0, 2).join(" "),
-              color: part.color,
-              rank,
+          if (e.start === w.tick && word)
+            lyrics.push({
+              tick: w.tick, x, word, color: part.color,
+              pad: part.events[e.index].line === undefined && !part.events[e.index].added && Boolean(part.events[e.index].text.match(/^(oo|ah|mm|bom|doo)$/i)),
               from: e.start / PPQ,
               to: e.end / PPQ,
             });
         }
       });
     }
-    letter(svg, left + 10, 17, String(first + b + 1), 11, "#786146", {
+    if (!alignedAxis) letter(svg, left + 10, 17, String(first + b + 1), 11, "#786146", {
       "font-weight": "600",
       "data-barnum": "true",
     });
   }
 
-  const top = Math.min(-2, highest - 10),
-    baseline = lowest + 18;
-  const rowEnds = [-Infinity, -Infinity];
-  let usedSecondRow = false;
-  for (const [, l] of [...lyrics].sort(([a], [b]) => a - b)) {
-    const labelWidth = Math.max(10, l.word.length * 6.8);
-    const half = labelWidth / 2;
-    let rowIdx = 0;
-    if (l.x - half < rowEnds[0] + 4) {
-      rowIdx = l.x - half >= rowEnds[1] + 4 ? 1 : rowEnds[0] <= rowEnds[1] ? 0 : 1;
-    }
-    if (rowIdx === 1) usedSecondRow = true;
-    const textEl = letter(svg, l.x, baseline + rowIdx * 13.5, l.word, 11.8, l.color, {
-      "font-weight": "500",
-      class: "choir-lyric-word",
+  const headingY = Math.min(1, highest - 8);
+  for (const label of svg.querySelectorAll("[data-chord], [data-barnum]")) label.setAttribute("y", String(headingY));
+  const top = alignedAxis ? highest - 5 : headingY - 13;
+  const baseline = lowest + 14;
+  const rowEnds: number[] = [];
+  const sungTicks = new Set(lyrics.filter(l => !l.pad).map(l => l.tick));
+  const seen = new Set<string>();
+  for (const l of lyrics.sort((a, b) => a.tick - b.tick)) {
+    const key = l.tick + ":" + l.word.toLowerCase();
+    if (seen.has(key) || (l.pad && sungTicks.has(l.tick))) continue;
+    seen.add(key);
+    const half = Math.max(5, l.word.length * 3.4);
+    const x = Math.max(half, Math.min(width - half, l.x));
+    let row = rowEnds.findIndex(right => x - half >= right + 2);
+    if (row < 0) row = rowEnds.length;
+    const el = letter(svg, x, baseline + row * 13, l.word, 11.8, l.color, {
+      "font-weight": "500", class: "choir-lyric-word",
     });
-    lyricItems.push({ el: textEl, from: l.from, to: l.to });
-    rowEnds[rowIdx] = l.x + half;
+    lyricItems.push({ el, from: l.from, to: l.to });
+    rowEnds[row] = x + half;
   }
-
-  const height = baseline + (usedSecondRow ? 24 : 12) - top;
+  const height = baseline + Math.max(0, rowEnds.length - 1) * 13 + 5 - top;
   const bottomY = top + height - 3;
 
   // Size all bar highlight rects to span the full system height cleanly
@@ -411,6 +416,7 @@ export function engraveSystem(
   svg.setAttribute("viewBox", `0 ${top} ${width} ${height}`);
   svg.setAttribute("width", "100%");
   svg.setAttribute("height", String(height));
+  svg.style.width = "100%";
   svg.style.height = "auto";
   svg.style.display = "block";
   svg.style.overflow = "visible";
@@ -430,7 +436,7 @@ export function engraveSystem(
   // Smooth Playhead Cursor Line + Diamond Cap
   const cursor = document.createElementNS(ns, "line");
   cursor.setAttribute("y1", String(top + 4));
-  cursor.setAttribute("y2", String(baseline + (usedSecondRow ? 18 : 6)));
+  cursor.setAttribute("y2", String(bottomY));
   cursor.setAttribute("stroke", "#0D9488");
   cursor.setAttribute("stroke-width", "2");
   cursor.setAttribute("data-cursor", "true");
@@ -446,7 +452,7 @@ export function engraveSystem(
   svg.append(cursorCap);
 
   return {
-    axis,
+    axis, bottomLineY, lineSpacing, clef,
     cursor,
     cursorCap,
     noteFocusBox,

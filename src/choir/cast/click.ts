@@ -13,6 +13,7 @@ export const click = new MoppetCharacter({
   vibrato: 4,
   register: [58, 76],
   octave: 0,
+  level: 0.85,
   lyrics: [
     "Quartz clock ticks on the suitcase snare",
     "Count four beats in the warm booth air",

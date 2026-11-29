@@ -13,7 +13,7 @@ import { shownWords } from "./captions.ts";
 import { sungSyllables } from "./plan.ts";
 import { midiToScaleDegree, shiftMidiByScaleSteps } from "./staffMath.ts";
 import { withSongMidi } from "./songMidi.ts";
-import { parseMidi, scoreFromMidi } from "./midi.ts";
+import { parseMidi, scoreFromMidi, withAddedLyrics } from "./midi.ts";
 import { setBandEnabled } from "./band.ts";
 import { makeSkit, SKITS, skitProblems, type Skit, type SkitId } from "./skits.ts";
 import { inspect, loadPiece, setVoicesProvider } from "./ensemble.ts";
@@ -113,7 +113,7 @@ interface MoppetState {
   loadPreset: (file: File) => Promise<void>;
   /** sing the current score on a MIDI file's notes (edited in SoundCraft, say); words stay */
   singMidi: (bytes: Uint8Array) => void;
-  /** step-edit one melody note's MIDI pitch on a track and re-load the piece */
+  addScoreNote: (trackId: string, beat: number, midi: number, length: number, lyric: string) => { index: number; undo: () => void } | { error: string };
   editNotePitch: (trackId: string, eventIndex: number, midi: number) => void;
   /** shift one track note by `steps` scale degrees (writing back to the lead sheet when applicable); returns new MIDI pitch */
   shiftTrackNote: (trackId: string, eventIndex: number, steps: number) => number | null;
@@ -553,6 +553,36 @@ export const useMoppet = create<MoppetState>((set, get) => {
     const msg = [changed.length ? `Singing your notes for ${changed.map(name).join(", ")}.` : "No notes moved.", kept.length ? `Kept the old notes for ${kept.map((k) => k.replace(/^\w+/, name)).join("; ")}: each syllable needs one note.` : ""];
     set({ piece, baseBpm, status: msg.filter(Boolean).join(" ") });
     loadPiece(piece);
+  },
+  addScoreNote: (trackId, beat, midi, length, lyric) => {
+    const cur = get().piece;
+    const track = cur.tracks.find(t => t.id === trackId);
+    if (!track || !Number.isFinite(beat) || beat < 0 || beat >= cur.beats ||
+        !Number.isInteger(midi) || midi < 0 || midi > 127 || !Number.isFinite(length) || length <= 0)
+      return { error: "Choose a position on the staff." };
+    const text = lyric.trim();
+    const syllables = sungSyllables(text);
+    if (syllables.length !== 1 || syllables[0].melisma)
+      return { error: "Enter one sung syllable for this note." };
+    const events = track.events.slice();
+    const following = events.findIndex(e => e.beat >= beat - 1e-6);
+    const index = following < 0 ? events.length : following;
+    const next = events[index];
+    if (next && Math.abs(next.beat - beat) < 1e-6)
+      return { error: "This voice already starts a note here. Choose another beat or voice." };
+    const previous = events[index - 1];
+    if (previous && previous.beat + previous.beats > beat)
+      events[index - 1] = { ...previous, beats: beat - previous.beat };
+    const beats = Math.min(length, (next?.beat ?? cur.beats) - beat);
+    events.splice(index, 0, { beat, beats, midi, text, added: true });
+    const piece = { ...cur, tracks: cur.tracks.map(t => t === track ? withAddedLyrics({ ...t, events }) : t) };
+    set({ piece });
+    loadPiece(piece);
+    return { index, undo: () => {
+      if (get().piece !== piece) return;
+      set({ piece: cur });
+      loadPiece(cur);
+    } };
   },
   editNotePitch: (trackId, eventIndex, midi) => {
     const cur = get().piece;

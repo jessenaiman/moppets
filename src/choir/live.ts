@@ -36,7 +36,7 @@ import { sungSyllables } from "./plan.ts";
 import { poseFromArtic, SILENT_POSE, type Pose } from "./pose.ts";
 import { midiToHz } from "./singerCore.ts";
 import { useVoiceLevels, voiceLevel } from "./voiceLevels.ts";
-import type { MoppetVoice } from "./voices.ts";
+import { MIX_LEVEL, type MoppetVoice } from "./voices.ts";
 
 export type LiveMode = "off" | "puppet" | "words" | "edit";
 
@@ -156,8 +156,9 @@ class LiveMoppetSinger {
 
   updateVolume(): void {
     if (this.volumeNode && this.voice) {
+      const calibrated = (MIX_LEVEL[this.voice.id] ?? 1) * voiceLevel(this.voice.id);
       this.volumeNode.gain.setTargetAtTime(
-        voiceLevel(this.voice.id),
+        calibrated,
         this.volumeNode.context.currentTime,
         0.01,
       );

@@ -6,7 +6,7 @@
  *  - Mobile & Tablet (`< 1024px`): Responsive stack keeping Sheet Music ALWAYS visible!
  *  - Playable 2-octave Vintage Synth Keyboard (`ChimeraMidiKeys`) docked below.
  */
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,6 +21,7 @@ import { useMoppet } from "../choir/store.ts";
 import { LEAD_IN } from "../choir/timeline.ts";
 import { unmuteVoices, voiceLevel } from "../choir/voiceLevels.ts";
 import { canRecordClip } from "../stage/recordClip.ts";
+import type { AppViewMode } from "../stage/stageViewStore.ts";
 import {
   CastPartsAuditPanel,
   buildFull21CastAuditSummary,
@@ -47,13 +48,21 @@ export function LiveConsole({
   stageNode,
   controllerNode,
   recordingClip = false,
+  exportingFullSong = false,
   onToggleRecordClip,
+  onExportFullSong,
+  onDownloadSrt,
+  onSwitchView,
   readerMode = false,
 }: {
   stageNode: ReactNode;
   controllerNode?: ReactNode;
   recordingClip?: boolean;
+  exportingFullSong?: boolean;
   onToggleRecordClip?: () => void;
+  onExportFullSong?: () => void;
+  onDownloadSrt?: () => void;
+  onSwitchView?: (view: AppViewMode) => void;
   readerMode?: boolean;
   onOpenCast?: () => void;
   onToggleKeyboardDrawer?: () => void;
@@ -102,7 +111,10 @@ export function LiveConsole({
   }, [auditSummary.items, voices]);
 
   // Reset transient solo or all-muted state when switching songs
+  const previousLesson = useRef(lesson);
   useEffect(() => {
+    if (previousLesson.current === lesson) return;
+    previousLesson.current = lesson;
     setSoloMix(false);
     const singingIds = consoleCast.filter((c) => c.hasAudioTrack).map((c) => c.voiceId);
     const checkIds = singingIds.length > 0 ? singingIds : consoleCast.map((c) => c.voiceId);
@@ -137,7 +149,11 @@ export function LiveConsole({
         onOpenBibleAudit={() => setBibleOpen(true)}
         onOpenStoryboard={() => setStoryboardOpen(true)}
         recordingClip={recordingClip}
+        exportingFullSong={exportingFullSong}
         onToggleRecordClip={onToggleRecordClip}
+        onExportFullSong={onExportFullSong}
+        onDownloadSrt={onDownloadSrt}
+        onSwitchView={onSwitchView}
         canRecord={!readerMode && canRecordClip()}
         readerMode={readerMode}
       />
@@ -155,13 +171,15 @@ export function LiveConsole({
 
           {/* Right 7 cols: Always-Visible Responsive Sheet Music Stand (internally scrollable, aligned with left console) */}
           <div
-            className={`flex h-[480px] min-w-0 flex-col lg:col-span-7 ${
+            className={`relative flex h-[max(480px,80dvh)] min-w-0 flex-col lg:col-span-7 ${
               keyboardOpen
-                ? "lg:h-[calc(100dvh-236px)] lg:min-h-[640px] lg:max-h-[820px]"
+                ? "lg:h-auto lg:min-h-[max(640px,80dvh)]"
                 : "lg:h-[calc(100dvh-88px)] lg:min-h-[680px]"
             }`}
           >
-            <ResponsiveSheetMusic />
+            <div className="absolute inset-0 flex flex-col">
+              <ResponsiveSheetMusic />
+            </div>
           </div>
         </div>
 

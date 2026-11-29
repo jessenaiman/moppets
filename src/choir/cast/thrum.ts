@@ -13,6 +13,7 @@ export const thrum = new MoppetCharacter({
   vibrato: 12,
   register: [39, 55],
   octave: -12,
+  level: 0.78,
   lyrics: [
     "Orange loop feeds back to my chest",
     "Warm V U eyes glow through the test",

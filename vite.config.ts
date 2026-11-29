@@ -37,6 +37,7 @@ export default defineConfig({
         reader: fileURLToPath(new URL("./reader.html", import.meta.url)),
         rig: fileURLToPath(new URL("./rig.html", import.meta.url)),
         vfx: fileURLToPath(new URL("./vfx.html", import.meta.url)),
+        procedural: fileURLToPath(new URL("./procedural.html", import.meta.url)),
       },
     },
   },

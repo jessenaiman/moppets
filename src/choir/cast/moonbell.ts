@@ -13,6 +13,7 @@ export const moonbell = new MoppetCharacter({
   vibrato: 26,
   register: [60, 75],
   octave: 0,
+  level: 1.02,
   lyrics: [
     "Soft pale glow fills the quiet night",
     "Follow spot drifts left then goes right",

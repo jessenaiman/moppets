@@ -38,6 +38,8 @@ export interface ScoreEvent {
   beats: number;
   midi: number;
   text: string;
+  /** Extra sung note entered on the staff, stored with its own MIDI lyric. */
+  added?: boolean;
   strong?: boolean;
   vel?: number;
   /** lyric line this note belongs to (a key into the track's `phrases`) */
@@ -112,7 +114,7 @@ export interface Piece {
 }
 
 export type StageMoveTarget = "left" | "right" | "center" | "wide-left" | "wide-right" | "forward" | "back";
-export type StageActionKind = "move" | "jump" | "dance" | "celebrate";
+export type StageActionKind = "move" | "jump" | "spin" | "dance" | "celebrate";
 export type CinemaShotPreset = "wide" | "two-shot" | "closeup" | "reaction" | "low-angle";
 
 export interface StageBlockingCue {

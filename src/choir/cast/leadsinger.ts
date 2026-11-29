@@ -13,7 +13,7 @@ export const leadsinger = new MoppetCharacter({
   vibrato: 22,
   register: [55, 74],
   octave: 0,
-  level: 1.05,
+  level: 0.71,
   lyrics: [
     "Red deck spins in my open chest",
     "Chrome cans shine when I sing my best",

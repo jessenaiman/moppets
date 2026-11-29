@@ -14,6 +14,7 @@ export const ozzi = new MoppetCharacter({
   vibrato: 24,
   register: [48, 66],
   octave: -12,
+  level: 0.81,
   lyrics: introLyrics("ozzi"),
   prop: "scope",
   pad: "oo",

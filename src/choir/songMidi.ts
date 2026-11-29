@@ -19,6 +19,11 @@ function bundledScores(): Record<string, string> {
 const sources = bundledScores();
 const parsed = new Map<string, ReturnType<typeof parseMidi>>();
 
+/** The dev server saved this file. Use the same score when the song is reopened in this tab. */
+export function rememberSavedMidi(id: string, bytes: Uint8Array) {
+  parsed.set(id, parseMidi(bytes));
+}
+
 function readSongScore(id: string) {
   let score = parsed.get(id);
   if (!score) {
@@ -55,9 +60,12 @@ export function withSongMidi(id: string, sheet: Piece, originalSheet?: Piece): P
         const draft = sheet.tracks[i],
           original = originalSheet.tracks.find((t) => t.id === track.id);
         if (!original || original.events.length !== draft.events.length) return draft;
+        let sheetIndex = 0;
         return {
           ...track,
-          events: track.events.map((n, j) => {
+          events: track.events.map((n) => {
+            if (n.added) return n;
+            const j = sheetIndex++;
             const a = original.events[j],
               b = draft.events[j];
             return {

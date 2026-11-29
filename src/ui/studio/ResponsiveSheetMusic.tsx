@@ -9,7 +9,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import abcjs from "abcjs";
-import { LocateFixed, Moon, Pencil, Sun } from "lucide-react";
+import { Expand, LocateFixed, Minimize, Moon, Pencil, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -89,8 +89,18 @@ export function ResponsiveSheetMusic() {
   const [visibleVoiceIds, setVisibleVoiceIds] = useState<string[] | "all">("all");
   const [scoreLayout, setScoreLayout] = useState<"abc-parts" | "grouped-choir">("grouped-choir");
   const [surface, setSurface] = useState<"paper" | "dark">("paper");
-  const [zoom, setZoom] = useState<100 | 125>(100);
+  const [standZoom, setStandZoom] = useState(100);
+  const [expandedZoom, setExpandedZoom] = useState(80);
   const [follow, setFollow] = useState(true);
+  const [expanded, setExpanded] = useState(false);
+  const zoom = expanded ? expandedZoom : standZoom;
+  const setZoom = expanded ? setExpandedZoom : setStandZoom;
+  useEffect(() => {
+    if (!expanded) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setExpanded(false); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [expanded]);
   const [editOpen, setEditOpen] = useState(false);
   const [containerWidth, setContainerWidth] = useState(720);
 
@@ -419,7 +429,7 @@ export function ResponsiveSheetMusic() {
       ref={hostRef}
       aria-label="Sheet music stand"
       data-testid="responsive-sheet-music"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#34302A] bg-[#161513] shadow-lg"
+      className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#34302A] bg-[#161513] shadow-lg ${expanded ? "fixed inset-1 z-50" : ""}`}
     >
       {/* Conductor's Stand Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-[#2E2B26] bg-[#1D1B18] px-3 py-1.5">
@@ -433,6 +443,10 @@ export function ResponsiveSheetMusic() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
+          <Button type="button" size="sm" variant="outline" aria-pressed={expanded} onClick={() => setExpanded(!expanded)}
+            className="h-7 border-[#3B362E] bg-[#121110] px-2 text-xs text-[#F4EFE6]">
+            {expanded ? <Minimize size={14}/> : <Expand size={14}/>} {expanded ? "Restore stand" : "Expand score"}
+          </Button>
           {/* Live Auto-Follow Toggle ("Following Along") */}
           <button
             type="button"
@@ -490,24 +504,18 @@ export function ResponsiveSheetMusic() {
             type="single"
             value={String(zoom)}
             onValueChange={(val) => {
-              if (val === "100" || val === "125") setZoom(Number(val) as 100 | 125);
+              if (val) setZoom(Number(val));
             }}
             size="sm"
             aria-label="Score zoom"
             className="rounded-lg border border-[#3B362E] bg-[#121110] p-0.5"
           >
-            <ToggleGroupItem
-              value="100"
-              className="h-6 px-1.5 text-xs font-semibold text-[#B7AEA0] data-[state=on]:bg-[#2A2621] data-[state=on]:text-[#F4EFE6]"
-            >
-              100%
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="125"
-              className="h-6 px-1.5 text-xs font-semibold text-[#B7AEA0] data-[state=on]:bg-[#2A2621] data-[state=on]:text-[#F4EFE6]"
-            >
-              125%
-            </ToggleGroupItem>
+            {[80, 100, 125].map(percent => (
+              <ToggleGroupItem key={percent} value={String(percent)}
+                className="h-6 px-1.5 text-xs font-semibold text-[#B7AEA0] data-[state=on]:bg-[#2A2621] data-[state=on]:text-[#F4EFE6]">
+                {percent}%
+              </ToggleGroupItem>
+            ))}
           </ToggleGroup>
 
           <ToggleGroup
@@ -660,6 +668,9 @@ export function ResponsiveSheetMusic() {
             inkTheme={surface}
             zoom={zoom}
             visibleVoiceIds={visibleVoiceIds}
+            onRevealVoice={id => {
+              if (visibleVoiceIds !== "all" && !visibleVoiceIds.includes(id)) setVisibleVoiceIds([id]);
+            }}
             follow={follow}
             onFollowChange={setFollow}
             onPart={() => setScoreLayout("abc-parts")}

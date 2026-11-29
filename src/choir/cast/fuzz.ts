@@ -13,6 +13,7 @@ export const fuzz = new MoppetCharacter({
   vibrato: 18,
   register: [44, 62],
   octave: -12,
+  level: 0.84,
   lyrics: [
     "Twin warm tubes glow bright up on ten",
     "Yardstick neck rings out loud again",

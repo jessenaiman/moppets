@@ -14,7 +14,7 @@ export const neon = new MoppetCharacter({
   vibrato: 16,
   register: [54, 72],
   octave: -12,
-  level: 0.98,
+  level: 1.16,
   lyrics: introLyrics("neon"),
   prop: "lamps",
   pad: "oo",

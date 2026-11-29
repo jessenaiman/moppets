@@ -13,7 +13,7 @@ export const tabby = new MoppetCharacter({
   source: { tension: 0.52, roughness: 0.03, brightness: 0.32, pressure: 7.3, glide: 0.06, drift: 4.5, vibratoRate: 6.1 },
   vibrato: 28,
   register: [60, 75],
-  level: 1.1,
+  level: 0.8,
   lyrics: introLyrics("tabby"),
   prop: "scope",
   seat: 4,

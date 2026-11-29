@@ -14,6 +14,7 @@ export const deck = new MoppetCharacter({
   vibrato: 8,
   register: [42, 58],
   octave: -12,
+  level: 0.69,
   lyrics: introLyrics("deck"),
   prop: "reels",
   pad: "bom",

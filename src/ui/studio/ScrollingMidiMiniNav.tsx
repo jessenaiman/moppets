@@ -8,15 +8,27 @@
  *   and a Full-Song Minimap Scrubber lens for instant one-click / drag navigation anywhere in the song.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Compass } from "lucide-react";
+import { Compass, ExternalLink, RefreshCw, Save, Upload } from "lucide-react";
 import { useAudio } from "../../audio/audio.ts";
 import { livePlaybackClock, play, seek, useEnsemble } from "../../choir/ensemble.ts";
 import { auditionNote } from "../../choir/live.ts";
 import { measures } from "../../choir/meter.ts";
 import { noteName } from "../../choir/music.ts";
+import { rememberSavedMidi } from "../../choir/songMidi.ts";
+import { midiBytes } from "../../choir/performanceMidi.ts";
+import { lessonSlug } from "../../choir/stageCast.ts";
 import { useMoppet } from "../../choir/store.ts";
 import { beatSeconds, LEAD_IN, pieceSeconds } from "../../choir/timeline.ts";
 import { buildPieceVoiceSpecs } from "./abcConverter.ts";
+
+let soundcraftPingPromise: Promise<boolean> | null = null;
+function hasSoundCraftBridge(): Promise<boolean> {
+  if (!import.meta.env.DEV) return Promise.resolve(false);
+  return (soundcraftPingPromise ??= fetch("/__soundcraft/ping").then(
+    (r) => r.status === 204,
+    () => false,
+  ));
+}
 
 interface MidiNavBar {
   readonly index: number;
@@ -44,14 +56,112 @@ const fmtClock = (sec: number): string => {
 
 export function ScrollingMidiMiniNav() {
   const piece = useMoppet((s) => s.piece);
+  const lesson = useMoppet((s) => s.lesson);
   const voices = useMoppet((s) => s.voices);
   const studio404 = useMoppet((s) => s.studio404);
   const select = useMoppet((s) => s.select);
+  const singMidi = useMoppet((s) => s.singMidi);
   const loopRange = useEnsemble((s) => s.loopRange);
   const status = useEnsemble((s) => s.status);
   const startAudio = useAudio((s) => s.start);
 
   const [mode, setMode] = useState<"scroll" | "full">("scroll");
+  const [scLinked, setScLinked] = useState(false);
+  const [scOpened, setScOpened] = useState(false);
+  const [scBusy, setScBusy] = useState(false);
+  const [midiNotice, setMidiNotice] = useState("");
+  const midiFileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void hasSoundCraftBridge().then(setScLinked);
+  }, []);
+
+  const openInSoundCraft = async () => {
+    setScBusy(true);
+    setMidiNotice("Opening SoundCraft…");
+    try {
+      const slug = lessonSlug(piece.title);
+      const r = await fetch(`/__soundcraft/open?name=${encodeURIComponent(slug)}`, {
+        method: "POST",
+        body: midiBytes(piece) as BlobPart,
+      });
+      if (!r.ok) throw new Error(await r.text());
+      setScOpened(true);
+      const msg = "Opened in SoundCraft — edit notes, then click Pull Notes & Save .MID.";
+      setMidiNotice(msg);
+      useEnsemble.setState({ message: msg });
+    } catch (e) {
+      const msg = `SoundCraft: ${e instanceof Error ? e.message : String(e)}`;
+      setMidiNotice(msg);
+      useEnsemble.setState({ message: msg });
+    } finally {
+      setScBusy(false);
+    }
+  };
+
+  const pullFromSoundCraft = async () => {
+    setScBusy(true);
+    setMidiNotice("Pulling edited MIDI from SoundCraft…");
+    try {
+      const r = await fetch("/__soundcraft/pull", { method: "POST" });
+      if (!r.ok) throw new Error(await r.text());
+      singMidi(new Uint8Array(await r.arrayBuffer()));
+      const msg = useMoppet.getState().status || "Loaded SoundCraft notes into CHIMERA.";
+      setMidiNotice(msg);
+      useEnsemble.setState({ message: msg });
+    } catch (e) {
+      const msg = `SoundCraft pull: ${e instanceof Error ? e.message : String(e)}`;
+      setMidiNotice(msg);
+      useEnsemble.setState({ message: msg });
+    } finally {
+      setScBusy(false);
+    }
+  };
+
+  const saveMidiToDisk = async () => {
+    const fileSlug = `${lesson || lessonSlug(piece.title)}.mid`;
+    const bytes = midiBytes(piece);
+    if (import.meta.env.DEV) {
+      try {
+        const r = await fetch(`/__songs/save-midi?file=${encodeURIComponent(fileSlug)}`, {
+          method: "POST",
+          body: bytes as BlobPart,
+        });
+        if (r.ok) {
+          rememberSavedMidi(fileSlug.slice(0, -4), bytes);
+          const msg = await r.text();
+          setMidiNotice(msg);
+          useEnsemble.setState({ message: msg });
+          return;
+        }
+      } catch {
+        // fall through to download
+      }
+    }
+    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "audio/midi" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileSlug;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const msg = `Downloaded ${fileSlug}`;
+    setMidiNotice(msg);
+    useEnsemble.setState({ message: msg });
+  };
+
+  const loadMidiFile = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      singMidi(new Uint8Array(await f.arrayBuffer()));
+      const msg = useMoppet.getState().status || `Loaded ${f.name}`;
+      setMidiNotice(msg);
+      useEnsemble.setState({ message: msg });
+    } catch (e) {
+      const msg = `${f.name}: ${e instanceof Error ? e.message : String(e)}`;
+      setMidiNotice(msg);
+      useEnsemble.setState({ message: msg });
+    }
+  };
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
@@ -283,33 +393,98 @@ export function ScrollingMidiMiniNav() {
           </span>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-[#34302A] bg-[#11100E] p-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {scLinked && (
+            <>
+              <button
+                type="button"
+                data-testid="open-soundcraft-button"
+                disabled={scBusy}
+                onClick={() => void openInSoundCraft()}
+                title="Open every vocal & band track in SoundCraft DAW for full MIDI piano-roll editing"
+                className="inline-flex items-center gap-1 rounded-md border border-[#D9A75C]/65 bg-[#241E15] px-2 py-0.5 text-xs font-semibold text-[#F4EFE6] hover:bg-[#32291C] disabled:opacity-50 cursor-pointer"
+              >
+                <ExternalLink className="size-3 text-[#D9A75C]" />
+                SoundCraft
+              </button>
+              {scOpened && (
+                <button
+                  type="button"
+                  data-testid="pull-soundcraft-button"
+                  disabled={scBusy}
+                  onClick={() => void pullFromSoundCraft()}
+                  title="Pull edited MIDI notes back from SoundCraft and sing them live with CHIMERA"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#34D399]/65 bg-[#162922] px-2 py-0.5 text-xs font-semibold text-[#D8FFF3] hover:bg-[#1E382E] disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw className="size-3 text-[#34D399]" />
+                  Pull Notes
+                </button>
+              )}
+            </>
+          )}
           <button
             type="button"
-            aria-pressed={mode === "scroll"}
-            onClick={() => setMode("scroll")}
-            className={`rounded px-2 py-0.5 text-xs font-semibold cursor-pointer transition-colors ${
-              mode === "scroll"
-                ? "bg-[#2B261F] text-[#F4EFE6] shadow-2xs"
-                : "text-[#A79E90] hover:text-[#F4EFE6]"
-            }`}
+            onClick={() => midiFileRef.current?.click()}
+            title="Import an edited .mid file and sing the song's lyrics on its notes"
+            className="inline-flex items-center gap-1 rounded-md border border-[#3B362E] bg-[#121110] px-2 py-0.5 text-xs font-semibold text-[#C9C1B3] hover:border-[#D9A75C] hover:text-[#F4EFE6] cursor-pointer"
           >
-            Scrolling
+            <Upload className="size-3" />
+            Load .MID
           </button>
           <button
             type="button"
-            aria-pressed={mode === "full"}
-            onClick={() => setMode("full")}
-            className={`rounded px-2 py-0.5 text-xs font-semibold cursor-pointer transition-colors ${
-              mode === "full"
-                ? "bg-[#2B261F] text-[#F4EFE6] shadow-2xs"
-                : "text-[#A79E90] hover:text-[#F4EFE6]"
-            }`}
+            data-testid="save-midi-button"
+            onClick={() => void saveMidiToDisk()}
+            title={import.meta.env.DEV ? "Save current MIDI directly to songs/" : "Download .mid file"}
+            className="inline-flex items-center gap-1 rounded-md border border-[#3B362E] bg-[#121110] px-2 py-0.5 text-xs font-semibold text-[#C9C1B3] hover:border-[#34D399] hover:text-[#F4EFE6] cursor-pointer"
           >
-            Full Map
+            <Save className="size-3" />
+            Save .MID
           </button>
+          <input
+            ref={midiFileRef}
+            type="file"
+            accept=".mid,.midi,audio/midi"
+            hidden
+            onChange={(e) => {
+              void loadMidiFile(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+
+          <div className="flex items-center gap-1 rounded-lg border border-[#34302A] bg-[#11100E] p-0.5">
+            <button
+              type="button"
+              aria-pressed={mode === "scroll"}
+              onClick={() => setMode("scroll")}
+              className={`rounded px-2 py-0.5 text-xs font-semibold cursor-pointer transition-colors ${
+                mode === "scroll"
+                  ? "bg-[#2B261F] text-[#F4EFE6] shadow-2xs"
+                  : "text-[#A79E90] hover:text-[#F4EFE6]"
+              }`}
+            >
+              Scrolling
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === "full"}
+              onClick={() => setMode("full")}
+              className={`rounded px-2 py-0.5 text-xs font-semibold cursor-pointer transition-colors ${
+                mode === "full"
+                  ? "bg-[#2B261F] text-[#F4EFE6] shadow-2xs"
+                  : "text-[#A79E90] hover:text-[#F4EFE6]"
+              }`}
+            >
+              Full Map
+            </button>
+          </div>
         </div>
       </div>
+      {midiNotice && (
+        <p role="status" className="truncate font-mono text-[11px] text-[#9decd5]">
+          {midiNotice}
+        </p>
+      )}
 
       {/* Horizontally Scrolling Multi-Voice Pitched MIDI Tape */}
       <div

@@ -9,7 +9,9 @@ import { inPlugin } from "../audio/pluginBridge.ts";
 export type MidiStatus = "off" | "connecting" | "on" | "unsupported" | "denied";
 
 export interface MidiHandlers {
-  noteOn: (note: number, velocity: number) => void;
+  noteOn: (note: number, velocity: number, channel: number) => void;
+  /** Let an instrument claim controller and pad messages before melodic note ownership. */
+  consumeMessage?: (data: Uint8Array) => boolean;
   noteOff: (note: number) => void;
   /** names of the connected inputs (on every change) */
   inputs: (names: string[]) => void;
@@ -27,12 +29,12 @@ let generation = 0;
 const owners = new Map<number, Set<string>>();
 const SEP = "\u0000";
 
-function press(owner: string, note: number, velocity: number): void {
+function press(owner: string, note: number, velocity: number, channel: number): void {
   let set = owners.get(note);
   if (!set) owners.set(note, (set = new Set()));
   const first = set.size === 0;
   set.add(owner);
-  if (first) handlers?.noteOn(note, velocity);
+  if (first) handlers?.noteOn(note, velocity, channel);
 }
 
 function lift(owner: string, note: number): void {
@@ -57,10 +59,10 @@ function attach(a: MIDIAccess): void {
     names.push(input.name || "MIDI keyboard");
     input.onmidimessage = (e: MIDIMessageEvent) => {
       const d = e.data;
-      if (!d || d.length < 2) return;
+      if (!d || d.length < 2 || handlers?.consumeMessage?.(d)) return;
       const kind = d[0] & 0xf0;
       const owner = input.id + SEP + (d[0] & 0x0f);
-      if (kind === 0x90 && d.length > 2 && d[2] > 0) press(owner, d[1], d[2]);
+      if (kind === 0x90 && d.length > 2 && d[2] > 0) press(owner, d[1], d[2], d[0] & 0x0f);
       else if (kind === 0x80 || kind === 0x90) lift(owner, d[1]);
       else if (kind === 0xb0 && (d[1] === 123 || d[1] === 120)) liftWhere((o) => o === owner); // all notes / sound off
     };

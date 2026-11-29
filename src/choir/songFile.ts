@@ -109,12 +109,12 @@ function parseStageDirectives(
       target.take = v;
     } else if (k === "move" && v && MOVE_TARGETS.has(v as StageMoveTarget)) {
       (target.moves ??= []).push({ action: "move", target: v as StageMoveTarget, ...(extra ? { beats: num(extra) } : {}) });
-    } else if (k === "jump" || k === "dance" || k === "celebrate") {
+    } else if (k === "jump" || k === "spin" || k === "dance" || k === "celebrate") {
       (target.moves ??= []).push({ action: k, ...(v ? { beats: num(v) } : {}) });
     } else if (k === "cam" && v && CAM_PRESETS.has(v as CinemaShotPreset)) {
       target.cam = v as CinemaShotPreset;
     } else {
-      throw new Error(`unknown "${part}" (do, react, take, move, jump, dance, celebrate, or cam)`);
+      throw new Error(`unknown "${part}" (do, react, take, move, jump, spin, dance, celebrate, or cam)`);
     }
   }
 }

@@ -14,7 +14,7 @@ export const cue = new MoppetCharacter({
   vibrato: 8,
   register: [60, 77],
   octave: 0,
-  level: 0.96,
+  level: 1.44,
   lyrics: introLyrics("cue"),
   prop: "typewriter",
   pad: "oo",

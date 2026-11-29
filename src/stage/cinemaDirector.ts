@@ -1,3 +1,4 @@
+import { cameraTransition } from "./cameraTransitions.js";
 import { isPadOnlyText } from "../choir/bubbles.ts";
 import { shownWords } from "../choir/captions.ts";
 import { canonicalCastId } from "../choir/castManifest.ts";
@@ -45,12 +46,6 @@ export interface CinemaCameraState {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const lerp = (a: number, b: number, t: number) => a + (b - a) * clamp(t, 0, 1);
-const smoothstep = (t: number) => {
-  const c = clamp(t, 0, 1);
-  return c * c * (3 - 2 * c);
-};
-
 function resolveActorIndex(
   actorId: string,
   stageIds: readonly string[],
@@ -674,25 +669,6 @@ export function planCompleteSongCamera(
   };
 }
 
-function presetZoomAndY(
-  preset: CinemaShotPreset,
-  castCount: number,
-): { zoom: number; yNorm: number; haze: number; vignette: number } {
-  switch (preset) {
-    case "closeup":
-      return { zoom: castCount <= 1 ? 1.12 : 1.28, yNorm: castCount <= 1 ? -0.015 : 0.02, haze: 0.42, vignette: 0.48 };
-    case "two-shot":
-      return { zoom: 1.14, yNorm: 0.01, haze: 0.28, vignette: 0.34 };
-    case "reaction":
-      return { zoom: castCount <= 1 ? 1.1 : 1.24, yNorm: castCount <= 1 ? -0.01 : 0.015, haze: 0.4, vignette: 0.44 };
-    case "low-angle":
-      return { zoom: castCount <= 1 ? 1.08 : 1.16, yNorm: -0.025, haze: 0.32, vignette: 0.38 };
-    case "wide":
-    default:
-      return { zoom: 1.0, yNorm: 0, haze: 0.18, vignette: 0.24 };
-  }
-}
-
 /**
  * Evaluate a pre-planned `CompleteSongCameraPlan` at `beat` with zero per-frame allocations
  * and zero RMS audio-energy hijacking.
@@ -725,10 +701,7 @@ export function evaluatePlannedCamera(
 
   const cur = blocks[idx];
   const prev = idx > 0 ? blocks[idx - 1] : cur;
-  const blend = smoothstep((beat - cur.startBeat) / 1.4);
-
-  const curStyle = presetZoomAndY(cur.preset, plan.stageIds.length);
-  const prevStyle = presetZoomAndY(prev.preset, plan.stageIds.length);
+  const look = cameraTransition(prev.preset, cur.preset, plan.stageIds.length <= 1, beat - cur.startBeat);
 
   let targetFocusX = 0.5;
   if (cur.preset !== "wide" && cur.focusActorIds.length > 0) {
@@ -744,7 +717,7 @@ export function evaluatePlannedCamera(
     if (count > 0) targetFocusX = sumX / count;
   }
 
-  const zoom = lerp(prevStyle.zoom, curStyle.zoom, blend);
+  const { zoom } = look;
   const maxPanFraction = zoom <= 1.01 ? 0.02 : ((zoom - 1) / (2 * zoom)) * 0.85;
   const clampedFocusX = clamp(targetFocusX, 0.5 - maxPanFraction, 0.5 + maxPanFraction);
   const spotXNorm = clamp((targetFocusX - 0.5) * 0.85, -0.4, 0.4);
@@ -752,12 +725,9 @@ export function evaluatePlannedCamera(
   return {
     shotType: cur.preset,
     focusActorIds: cur.focusActorIds,
-    zoom,
+    ...look,
     focusXNorm: clampedFocusX,
-    focusYNorm: lerp(prevStyle.yNorm, curStyle.yNorm, blend),
     spotXNorm,
-    depthHaze: lerp(prevStyle.haze, curStyle.haze, blend),
-    vignette: lerp(prevStyle.vignette, curStyle.vignette, blend),
   };
 }
 

@@ -24,7 +24,7 @@ export const DCBOOK_PATH = `${ASSETS_ROOT}/projects/Studio 404 Stage Studies/Stu
 
 export interface PilotConfig {
   readonly id: string;
-  readonly archetype: "Solo" | "Duet / Trio" | "Skit";
+  readonly archetype: "Solo" | "Duet / Trio" | "Quartet" | "Skit";
   readonly pilotSlug: string;
   readonly designcraftPath: string;
   readonly exportsDir: string;
@@ -42,7 +42,7 @@ export const PILOT_SONGBOOK_CONFIGS: Readonly<Record<string, PilotConfig>> = {
   },
   "two-taps-for-a-stamp": {
     id: "two-taps-for-a-stamp",
-    archetype: "Duet / Trio",
+    archetype: "Quartet",
     pilotSlug: "two-taps-for-a-stamp",
     designcraftPath: `${ASSETS_ROOT}/projects/Studio 404 Stage Studies/two-taps-for-a-stamp/storyboard.designcraft`,
     exportsDir: `${ASSETS_ROOT}/projects/Studio 404 Stage Studies/two-taps-for-a-stamp/exports`,
@@ -263,8 +263,8 @@ function curatedScenePrompts(
 
   if (songId === "two-taps-for-a-stamp") {
     return {
-      imagePrompt: `Warm tungsten-lit Studio 404 Post Bench (${locationLabel}) with timber desk lamp and broadcast mic at stage right: brass-hooded Cue holding a crisp folded paper letter, PCB-winged Chip inspecting the letter weight beside a chunky brass stamp, felt-jacketed Tabby listening intently with ears perked over the acoustic beat.`,
-      motionPrompt: `6/8 waltz sway at 12fps on-twos: Chip delivers two crisp downward rubber-stamp taps on the desk, Cue raises the folded square envelope across the center sightline as Tabby steps left and sings the punchline overlap cleanly before Cue drops his shoulders in shock.`,
+      imagePrompt: `Warm tungsten-lit Studio 404 Post Bench (${locationLabel}) with timber desk lamp and broadcast mic at stage right: Clacker at the keys with a folded letter, Chip at the stamp counter trying to repeat the address, Tabby listening for the missing word, and Click at the suitcase kit.`,
+      motionPrompt: `Click marks the 6/8 pulse and Clacker plays the keyboard. Chip copies Clacker’s phrase, freezes for the missing word, then picks up the tune mid-sentence. Tabby catches the omission.`,
     };
   }
 
@@ -313,10 +313,9 @@ function buildCuratedProps(songId: string): SongbookPropRef[] {
     return [
       baseMic,
       {
-        name: "Folded One-Word Envelope",
-        anchorTag: "@Prop_Cue_FoldedEnvelope",
-        description: "Creased cream paper letter held in Cue's brown felt mitt (`cue_mitt_letter_v2.png`).",
-        imageUrl: "/cast/cue/bible-hero.webp",
+        name: "Folded Secret Note",
+        anchorTag: "@Prop_FoldedEnvelope",
+        description: "Clacker’s folded note with Tabby’s name on the envelope.",
         bibleDocPath: `${ASSETS_ROOT}/bibles/general/Cue/Cue.designcraft`,
         assetPath: `${ASSETS_ROOT}/bibles/general/Cue/img/cue_mitt_letter_v2.png`,
       },

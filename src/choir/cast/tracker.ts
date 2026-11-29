@@ -14,6 +14,7 @@ export const tracker = new MoppetCharacter({
   vibrato: 11,
   register: [38, 53],
   octave: -12,
+  level: 0.75,
   lyrics: introLyrics("tracker"),
   prop: "reels",
   pad: "oo",

@@ -38,6 +38,7 @@ export type VideoBubbleClip = {
   speakerNames: readonly string[];
   speakerColors: readonly string[];
   isGroup: boolean;
+  musical?: boolean;
   text: string;
   startSec: number;
   durationSec: number;
@@ -76,6 +77,7 @@ export type MoppetVideoProps = {
   intro: TitleCardConfig;
   outro: TitleCardConfig;
   bubbles: VideoBubbleClip[];
+  hums?: VideoBubbleClip[];
   bpm: number;
   piece?: Piece;
   /** Selected 3D Three.js Stage World + matching acoustic space (`theater` | `cosmic` | `playroom`). */
@@ -174,6 +176,28 @@ export function buildVideoProject(
   };
 
   // Build speech bubble clips using bubbles.ts pass & karaoke word-span helpers
+  // Wordless notes get a separate visual track: never merge identical backing
+  // vocals across singers or turn them into spoken subtitles.
+  const hums: VideoBubbleClip[] = [];
+  const isHum = (text: string) => /^(?:w?oo+h?|oh+|a+h+|h?m+|hum+|bom|doo+|da+|la+)[!?.…]*$/i.test(text.trim());
+  if (piece.kind !== "skit") for (const t of piece.tracks) {
+    let previous: VideoBubbleClip | undefined;
+    const info = infoFor(t.id);
+    for (const e of t.events) {
+      const word = (e.line === undefined ? e.text : (t.phrases ?? t.lines)?.[e.line] ?? e.text).trim();
+      if (!isHum(word)) { previous = undefined; continue; }
+      const start = LEAD_IN + e.beat * bs;
+      const duration = e.beats * bs;
+      if (previous && previous.text === word && Math.abs(start - previous.startSec - previous.durationSec) < 0.002) {
+        previous.durationSec = start + duration - previous.startSec;
+      } else {
+        previous = { id: `hum-${t.id}-${e.beat}`, speakerId: t.id, speakerIds: [t.id], speaker: info.name,
+          speakerNames: [info.name], speakerColors: [info.color], isGroup: false, musical: true, text: word,
+          startSec: start, durationSec: duration, x: xFor(t.id), y: 0.1, fg: "#fff8eb", bg: "#211923", color: info.color, tail: "down" };
+        hums.push(previous);
+      }
+    }
+  }
   const raw: RawClip[] = [];
   if (piece.kind === "skit") {
     for (const t of piece.tracks) {
@@ -325,7 +349,7 @@ export function buildVideoProject(
       accent: "#e3bd7f",
       bg: "#160a0d",
     },
-    bubbles,
+    bubbles, hums,
     bpm: piece.bpm,
     piece,
   };

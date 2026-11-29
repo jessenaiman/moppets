@@ -13,6 +13,7 @@ export const clank = new MoppetCharacter({
   vibrato: 0,
   register: [38, 50],
   octave: -24,
+  level: 0.86,
   lyrics: introLyrics("clank"),
   prop: "lamps",
   pad: "bom",

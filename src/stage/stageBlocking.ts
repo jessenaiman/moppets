@@ -16,6 +16,7 @@ export interface BlockingPose {
   stretchY: number;
   /** Body lean in degrees (+ leans right). */
   leanDeg: number;
+  turnRad: number;
   /** Normalized walk stride cycle (radians) while relocating. */
   walkPhase: number;
   isWalking: boolean;
@@ -104,7 +105,7 @@ export function evaluateActorBlocking(
   let hopNorm = 0;
   let squashX = 1;
   let stretchY = 1;
-  let leanDeg = 0;
+  let leanDeg = 0, turnRad = 0;
   let walkPhase = 0;
   let isWalking = false;
   let isJumping = false;
@@ -164,7 +165,11 @@ export function evaluateActorBlocking(
     if (beat < cue.beat || beat > cue.beat + span) continue;
     const u = clamp((beat - cue.beat) / span, 0, 1);
 
-    if (cue.action === "jump") {
+    if (cue.action === "spin") {
+      // Turn in the airborne portion of a paired jump; land facing the audience.
+      const air = clamp((u - 0.18) / 0.6, 0, 1);
+      turnRad += 2 * Math.PI * air * air * (3 - 2 * air);
+    } else if (cue.action === "jump") {
       isJumping = true;
       preferredClip = "jump";
       if (u < 0.18) {
@@ -240,7 +245,7 @@ export function evaluateActorBlocking(
     squashX: clamp(squashX, 0.82, 1.2),
     stretchY: clamp(stretchY, 0.82, 1.2),
     leanDeg: clamp(leanDeg, -18, 18),
-    walkPhase,
+    turnRad, walkPhase,
     isWalking,
     isJumping,
     isDancing,

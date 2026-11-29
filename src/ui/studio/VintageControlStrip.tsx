@@ -5,8 +5,8 @@
  *  - Compact Performer selector pills (`Solo` / `Mute`) + 4 vintage broadcast action buttons (`Sing`, `Clap`, `Step`, `FX`)
  *  - Presets & Export (`WAV` / `MIDI` / `Reset`) popover so power tools stay cleanly accessible
  */
-import { useEffect, useState } from "react";
-import { Download, Footprints, Hand, Music, Pause, Play, RotateCcw, Sliders, Sparkles, Square } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Download, Footprints, Hand, Music, Pause, Play, RotateCcw, Save, Sliders, Sparkles, Square, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAudio } from "../../audio/audio.ts";
@@ -32,7 +32,14 @@ import { triggerCharacterAction } from "../../choir/stageActionBus.ts";
 import { useMoppet, type TempoScale } from "../../choir/store.ts";
 import { studio404Name } from "../../choir/studio404.ts";
 import { beatSeconds, LEAD_IN, pieceSeconds } from "../../choir/timeline.ts";
-import { setVoiceLevel, useVoiceLevels } from "../../choir/voiceLevels.ts";
+import {
+  loadVoiceMix,
+  MAX_VOICE_LEVEL,
+  resetVoiceLevels,
+  saveVoiceMix,
+  setVoiceLevel,
+  useVoiceLevels,
+} from "../../choir/voiceLevels.ts";
 import type { CastAuditItem } from "../CastPartsAuditPanel.tsx";
 import { VintageRotaryKnob, VintageToggleSwitch, VintageVuMeter } from "./VintageKnobs.tsx";
 
@@ -86,7 +93,9 @@ export function VintageControlStrip({
   const [savedMutes, setSavedMutes] = useState<Record<string, number>>({});
   const [soloId, setSoloId] = useState<string | null>(null);
   const [wavBusy, setWavBusy] = useState(false);
+  const [savingMix, setSavingMix] = useState(false);
   const [singingIds, setSingingIds] = useState<Record<string, boolean>>({});
+  const mixFileRef = useRef<HTMLInputElement>(null);
 
   const curVoice = voices[selected] ?? voices[0];
   const curName = studio404 ? studio404Name(curVoice.id, curVoice.name) : curVoice.name;
@@ -286,6 +295,58 @@ export function VintageControlStrip({
                     <Download data-icon="inline-start" />
                     MIDI
                   </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    disabled={savingMix}
+                    onClick={() => {
+                      setSavingMix(true);
+                      void saveVoiceMix(cast.map((c) => c.voiceId))
+                        .then((res) => useEnsemble.setState({ message: res.message }))
+                        .finally(() => setSavingMix(false));
+                    }}
+                    className="border-[#D9A75C]/65 bg-[#241E15] text-[#F4EFE6]"
+                  >
+                    <Save data-icon="inline-start" />
+                    {savingMix ? "Saving…" : "Save Mix"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => mixFileRef.current?.click()}
+                    className="border-[#3B362E] bg-[#121110] text-[#F4EFE6]"
+                  >
+                    <Upload data-icon="inline-start" />
+                    Load Mix
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => {
+                      resetVoiceLevels();
+                      useEnsemble.setState({ message: "Reset character volume trims to calibrated defaults." });
+                    }}
+                    className="border-[#3B362E] bg-[#121110] text-[#F4EFE6]"
+                  >
+                    Reset Mix
+                  </Button>
+                  <input
+                    ref={mixFileRef}
+                    type="file"
+                    accept=".json,application/json"
+                    hidden
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!f) return;
+                      void loadVoiceMix(f)
+                        .then((msg) => useEnsemble.setState({ message: msg }))
+                        .catch((err) => useEnsemble.setState({ message: err instanceof Error ? err.message : String(err) }));
+                    }}
+                  />
                 </div>
               </div>
             </PopoverContent>
@@ -323,7 +384,7 @@ export function VintageControlStrip({
           label="Singer Vol"
           value={singerGain}
           min={0}
-          max={1}
+          max={MAX_VOICE_LEVEL}
           step={0.02}
           defaultValue={1}
           accent="#34D399"
@@ -457,6 +518,28 @@ export function VintageControlStrip({
               }
             }}
           />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="save-mix-button"
+            disabled={savingMix}
+            onClick={() => {
+              setSavingMix(true);
+              void saveVoiceMix(cast.map((c) => c.voiceId))
+                .then((res) => useEnsemble.setState({ message: res.message }))
+                .finally(() => setSavingMix(false));
+            }}
+            title={
+              import.meta.env.DEV
+                ? "Save your current per-character volume adjustments directly into src/choir/cast/ & browser storage"
+                : "Save character volumes to browser storage and download studio404-voice-mix.json"
+            }
+            className="h-9 border-[#D9A75C]/65 bg-[#241E15] text-xs font-semibold text-[#F4EFE6] hover:border-[#D9A75C] hover:bg-[#32291C] hover:text-[#F4EFE6]"
+          >
+            <Save className="text-[#D9A75C]" data-icon="inline-start" />
+            {savingMix ? "Saving…" : "Save Mix"}
+          </Button>
           {ACTION_BUTTONS.map(({ key, label, Icon }) => (
             <Button
               key={key}

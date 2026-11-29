@@ -10,6 +10,7 @@ import { useMoppet } from "../choir/store";
 import { resolvePerformerIdentity } from "../choir/performer";
 import { resolveVoiceColorPair } from "../choir/voiceColors.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline";
+import { clefForVoice, keySigAccidentals, vexKeySignature } from "../choir/staffMath";
 import { trackSyllables } from "./StaffEditor";
 import {
   beatX,
@@ -28,6 +29,7 @@ export type RackProps = {
   inkTheme?: ScoreInkTheme;
   zoom?: number;
   visibleVoiceIds?: readonly string[] | "all";
+  onRevealVoice?: (id: string) => void;
   embedded?: boolean;
   follow?: boolean;
   onFollowChange?: (next: boolean) => void;
@@ -450,36 +452,41 @@ const StaffSystem = memo(function StaffSystem({
   activeBeat: number | null;
   sounding: boolean;
   onAxis: (first: number, axis: BeatAxis[]) => void;
-  onRegisterDrawing: (sysIndex: number, drawing: EngravedSystem | null) => void;
+  onRegisterDrawing: (sysIndex: number, drawings: EngravedSystem[] | null) => void;
 }) {
   const paper = useRef<HTMLDivElement>(null),
-    drawing = useRef<EngravedSystem | null>(null);
+    drawings = useRef<EngravedSystem[]>([]);
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   useLayoutEffect(() => {
     if (!paper.current) return;
-    const engraved = engraveSystem(
-      paper.current,
-      piece,
-      parts,
-      events,
-      system.bars,
-      system.first,
-      "choir-" + id,
-      renderWidth,
-    );
-    drawing.current = engraved;
+    paper.current.replaceChildren();
+    const clefs = parts.map(part => clefForVoice(part.events.map(e => e.midi)));
+    const start = system.bars[0].start * PPQ, end = system.bars.at(-1)!.end * PPQ;
+    const local = events.filter(e => e.start < end && e.end > start);
+    const activeClefs = new Set(local.map(e => clefs[e.part]));
+    if (!activeClefs.size) activeClefs.add(clefs[0] ?? "treble");
+    const staves: EngravedSystem[] = [];
+    for (const clef of ["treble", "bass"] as const) {
+      if (!activeClefs.has(clef)) continue;
+      const host = document.createElement("div");
+      host.dataset.clef = clef;
+      host.setAttribute("aria-label", clef === "bass" ? "Bass staff" : "Treble staff");
+      paper.current.append(host);
+      const engraved = engraveSystem(host, piece, parts, local.filter(e => clefs[e.part] === clef),
+        system.bars, system.first, `choir-${id}-${clef}`, renderWidth, clef, staves[0]?.axis);
+      staves.push(engraved);
+    }
+    drawings.current = staves;
     applyScoreInk(paper.current, inkTheme);
-    onAxis(system.first, engraved.axis);
-    onRegisterDrawing(sysIndex, engraved);
+    onAxis(system.first, staves[0].axis);
+    onRegisterDrawing(sysIndex, staves);
     return () => {
       onRegisterDrawing(sysIndex, null);
     };
   }, [sysIndex, piece, parts, events, system, id, renderWidth, inkTheme, onAxis, onRegisterDrawing]);
 
   useLayoutEffect(() => {
-    const d = drawing.current;
-    if (!d) return;
-    updateEngravedSystemAtBeat(d, activeBeat, sounding);
+    for (const d of drawings.current) updateEngravedSystemAtBeat(d, activeBeat, sounding);
   }, [activeBeat, sounding, parts, system, renderWidth]);
 
   return (
@@ -491,7 +498,7 @@ const StaffSystem = memo(function StaffSystem({
       role="group"
       aria-label={`Vocal notation, bars ${system.first + 1}–${system.first + system.bars.length}`}
       style={{ width: displayWidth, maxWidth: "100%" }}
-      className={`choir-system-row shrink-0 border-b px-2 py-2 transition-colors ${
+      className={`choir-system-row shrink-0 border-b py-0.5 transition-colors ${
         inkTheme === "dark" ? "border-[#2A2621] bg-[#141311]" : "border-[#E5DCC8] bg-[#FAF5E8]"
       }`}
     />
@@ -610,6 +617,7 @@ export function ChoirScore({
   inkTheme = "paper",
   zoom = 100,
   visibleVoiceIds = "all",
+  onRevealVoice,
   embedded = false,
   follow,
   onFollowChange,
@@ -652,6 +660,7 @@ export function ChoirScore({
       inkTheme={inkTheme}
       zoom={zoom}
       visibleVoiceIds={visibleVoiceIds}
+      onRevealVoice={onRevealVoice}
       embedded={embedded}
       externalFollow={follow}
       onExternalFollowChange={onFollowChange}
@@ -672,6 +681,7 @@ function ChoirNotationScore({
   inkTheme,
   zoom,
   visibleVoiceIds = "all",
+  onRevealVoice,
   embedded = false,
   externalFollow,
   onExternalFollowChange,
@@ -688,6 +698,7 @@ function ChoirNotationScore({
   inkTheme: ScoreInkTheme;
   zoom: number;
   visibleVoiceIds?: readonly string[] | "all";
+  onRevealVoice?: (id: string) => void;
   embedded?: boolean;
   externalFollow?: boolean;
   onExternalFollowChange?: (next: boolean) => void;
@@ -729,10 +740,17 @@ function ChoirNotationScore({
     const filtered = allParts.filter((p) => visibleVoiceIds.includes(p.id));
     return filtered.length > 0 ? filtered : allParts;
   }, [allParts, visibleVoiceIds]);
+  const [entering, setEntering] = useState(false);
+  const [length, setLength] = useState(1);
+  const [lyric, setLyric] = useState("la");
+  const [feedback, setFeedback] = useState("");
+  const lastAdd = useRef<{ piece: Piece; undo: () => void } | null>(null);
+  const selectedVoice = useMoppet(s => s.voices[s.selected]?.id);
+  const entryPart = parts.find(p => p.id === selectedVoice) ?? parts[0];
   const events = useMemo(() => indexParts(parts), [parts]);
   const bars = useMemo(() => measures(piece), [piece]);
   const root = useRef<HTMLDivElement>(null);
-  const drawingsRef = useRef<Map<number, EngravedSystem>>(new Map());
+  const drawingsRef = useRef<Map<number, EngravedSystem[]>>(new Map());
   const rafSysRef = useRef<number>(-1);
   const handScrolling = useRef(false);
   const [width, setWidth] = useState(740);
@@ -752,7 +770,7 @@ function ChoirNotationScore({
   const [browsing, setBrowsing] = useState(0);
   const [axes, setAxes] = useState<Record<number, BeatAxis[]>>({});
   const onAxis = useCallback((first: number, axis: BeatAxis[]) => setAxes((old) => ({ ...old, [first]: axis })), []);
-  const onRegisterDrawing = useCallback((sysIndex: number, d: EngravedSystem | null) => {
+  const onRegisterDrawing = useCallback((sysIndex: number, d: EngravedSystem[] | null) => {
     if (d) drawingsRef.current.set(sysIndex, d);
     else drawingsRef.current.delete(sysIndex);
   }, []);
@@ -763,7 +781,7 @@ function ChoirNotationScore({
 
   const [selection, setSelection] = useState<{
     piece: Piece;
-    refs: { part: number; index: number }[];
+    refs: { voiceId: string; index: number }[];
     selected: number;
   } | null>(null);
 
@@ -778,8 +796,8 @@ function ChoirNotationScore({
   }, []);
 
   // Responsive bar wrapping: 2 bars on mobile/zoomed, 3 on medium, 4 on wide — zero right-edge clipping!
-  const effectiveColsWidth = Math.round(width / Math.max(1, zoom / 100));
-  const count = effectiveColsWidth < 520 ? 2 : effectiveColsWidth < 780 ? 3 : 4;
+  const effectiveColsWidth = Math.round(width / (zoom / 100));
+  const count = Math.max(1, Math.min(8, Math.floor(effectiveColsWidth / 185)));
   const renderWidth = effectiveColsWidth;
   const displayWidth = width;
 
@@ -797,6 +815,8 @@ function ChoirNotationScore({
 
   useEffect(() => {
     setBrowsing(0);
+    setEntering(false);
+    setFeedback("");
     setFollow(true);
     setSelection(null);
     rafSysRef.current = -1;
@@ -837,12 +857,9 @@ function ChoirNotationScore({
       const isSounding =
         (clock.status === "playing" || clock.status === "buffering") && liveSec >= LEAD_IN - 0.02;
 
-      for (const [idx, d] of drawingsRef.current.entries()) {
-        if (idx === activeSys && isLive) {
-          updateEngravedSystemAtBeat(d, liveBeat, isSounding);
-        } else {
-          updateEngravedSystemAtBeat(d, null, false);
-        }
+      for (const [idx, staves] of drawingsRef.current) {
+        const active = idx === activeSys && isLive;
+        for (const d of staves) updateEngravedSystemAtBeat(d, active ? liveBeat : null, active && isSounding);
       }
 
       const el = root.current;
@@ -891,12 +908,40 @@ function ChoirNotationScore({
     }
   }
   function pick(refs: { part: number; index: number }[]) {
-    if (refs.length) setSelection({ piece, refs, selected: 0 });
+    if (refs.length) setSelection({ piece, refs: refs.map(r => ({ voiceId: parts[r.part].id, index: r.index })), selected: 0 });
   }
   const pickSet = selection?.piece === piece ? selection : null;
   const ref = pickSet?.refs[pickSet.selected];
-  const part = ref && parts[ref.part],
+  const part = ref && parts.find(p => p.id === ref.voiceId),
     note = ref && part?.events[ref.index];
+  function placeNote(target: Element, clientX: number, clientY: number) {
+    const row = target.closest<HTMLElement>("[data-sys-index]");
+    const staff = target.closest<HTMLElement>("[data-clef]");
+    const svg = staff?.querySelector("svg");
+    const matrix = svg?.getScreenCTM();
+    const drawing = row && drawingsRef.current.get(Number(row.dataset.sysIndex))?.find(d => d.clef === staff?.dataset.clef);
+    if (!drawing || !matrix || !entryPart) return;
+    const pos = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
+    const axis = drawing.axis.find(a => pos.x <= a.to) ?? drawing.axis.at(-1);
+    if (!axis) return;
+    const fraction = (pos.x - axis.from) / (axis.to - axis.from);
+    const grid = Math.min(length, 0.5);
+    const offset = Math.round(Math.max(0, fraction) * (axis.end - axis.start) / grid) * grid;
+    const at = axis.start + Math.min(offset, Math.max(0, axis.end - axis.start - grid));
+    // Bottom line is E4 in treble or G2 in bass. Each half-space moves one letter.
+    const bottom = drawing.clef === "treble" ? 4 * 7 + 2 : 2 * 7 + 4;
+    const step = bottom + Math.round((drawing.bottomLineY - pos.y) * 2 / drawing.lineSpacing);
+    const letter = ((step % 7) + 7) % 7;
+    const signature = keySigAccidentals(vexKeySignature(piece.key, piece.mode));
+    const midi = (Math.floor(step / 7) + 1) * 12 + [0, 2, 4, 5, 7, 9, 11][letter] + signature["cdefgab"[letter]];
+    const store = useMoppet.getState();
+    const result = store.addScoreNote(entryPart.id, at, midi, length, lyric);
+    if ("error" in result) { setFeedback(result.error); return; }
+    const updated = useMoppet.getState().piece;
+    lastAdd.current = { piece: updated, undo: result.undo };
+    setSelection({ piece: updated, refs: [{ voiceId: entryPart.id, index: result.index }], selected: 0 });
+    setFeedback(`${entryPart.name} · ${noteName(midi, piece.key, piece.mode)} · ${lyric.trim()}`);
+  }
   const isDark = inkTheme === "dark";
   const button = `inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold cursor-pointer transition-colors ${
     isDark
@@ -943,6 +988,29 @@ function ChoirNotationScore({
               : "border-[#DFD4BF] bg-[#FAF5E8] text-[#1E1914]"
           }`}
         >
+          {!hasExplicitTime && (
+            <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-current/15 px-2 py-1 text-xs">
+              <button type="button" className={button} aria-pressed={entering} disabled={!ready}
+                onClick={() => { setEntering(!entering); setFeedback(""); }}>
+                <Plus size={14} />{entering ? "Done adding" : "Add note"}
+              </button>
+              {entering && <>
+                <label>Voice <select aria-label="Note voice" value={entryPart?.id ?? ""} className="rounded border bg-inherit px-1"
+                  onChange={e => { useMoppet.getState().select(voices.findIndex(v => v.id === e.target.value)); onRevealVoice?.(e.target.value); setFeedback(""); }}>
+                  {allParts.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select></label>
+                <label>Length <select aria-label="Note length" value={length} onChange={e => setLength(Number(e.target.value))} className="rounded border bg-inherit px-1">
+                  <option value={0.25}>1/16</option><option value={0.5}>1/8</option><option value={1}>1/4</option><option value={2}>1/2</option>
+                </select></label>
+                <label>Syllable <input aria-label="Note syllable" value={lyric} maxLength={40} className="w-16 rounded border bg-transparent px-1"
+                  onChange={e => setLyric(e.target.value)} /></label>
+                {lastAdd.current?.piece === piece && <button type="button" className={button} onClick={() => {
+                  lastAdd.current?.undo(); lastAdd.current = null; setSelection(null); setFeedback("Note removed.");
+                }}>Undo add</button>}
+                <span role="status">{feedback || "Click the staff to place a note. Clicking inside a held note shortens it."}</span>
+              </>}
+            </div>
+          )}
           {piece.midiNotice && (
             <p role="status" className="m-0 bg-[#F5B851]/20 px-3 py-1.5 text-xs font-medium text-[#F5B851]">
               {piece.midiNotice}
@@ -967,7 +1035,7 @@ function ChoirNotationScore({
             ref={root}
             aria-label="Entire choir score"
             tabIndex={0}
-            className="relative min-h-[8rem] flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-2.5 py-2"
+            className={`relative min-h-[8rem] flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-1 py-1 ${entering ? "cursor-crosshair" : ""}`}
             onWheel={browsePaper}
             onTouchMove={browsePaper}
             onPointerDown={(e) => {
@@ -988,6 +1056,10 @@ function ChoirNotationScore({
               }
             }}
             onClick={(e) => {
+              if (entering) {
+                placeNote(e.target as Element, e.clientX, e.clientY);
+                return;
+              }
               const refs = (e.target as Element).closest("[data-refs]")?.getAttribute("data-refs");
               if (refs)
                 pick(
@@ -1048,7 +1120,7 @@ function ChoirNotationScore({
                 >
                   {pickSet.refs.map((r, i) => (
                     <option key={i} value={i}>
-                      {parts[r.part].name}
+                      {allParts.find(p => p.id === r.voiceId)?.name}
                     </option>
                   ))}
                 </select>

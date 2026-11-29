@@ -13,6 +13,7 @@ export const clacker = new MoppetCharacter({
   vibrato: 6,
   register: [52, 70],
   octave: 0,
+  level: 0.76,
   lyrics: [
     "Keys click clean on my olive chest",
     "Pitch wheel spins while the band takes rest",
