@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>VexFlow score</title>
+  </head>
+  <body>
+    <div id="output"></div>
+    <script src="https://cdn.jsdelivr.net/npm/vexflow@5.11.0/build/cjs/vexflow-bravura.js"></script>
+    <script>
+      // Wait for the bundled Bravura and Academico faces before laying out the first measure.
+      document.fonts.ready.then(() => {
+        const ink = '#0B7A5E'; // Tabby's score ink (src/choir/voiceColors.ts, "paper")
+        const score = VexFlow.EasyScore.create({ renderer: { elementId: 'output', width: 320, height: 160 } });
+        const notes = score.notes('C4/w');
+        notes.forEach((n) => n.setStyle({ fillStyle: ink, strokeStyle: ink }));
+        score.system({ width: 300 }).addStave({ voices: [score.voice(notes)] }).addClef('treble').setStyle({ fillStyle: ink, strokeStyle: ink });
+        score.draw();
+      });
+    </script>
+  </body>
+</html>

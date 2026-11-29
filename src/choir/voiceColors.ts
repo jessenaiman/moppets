@@ -2,7 +2,7 @@
  * Single source of truth for per-singer visual identity colors across the entire app:
  *  - 3D stage floor spotlight rings & 3D-anchored rising musical notes
  *  - Connected 3D speech bubbles, curved singer stems & rainbow group borders
- *  - Sheet Music (`ChoirScore` / `abcjs`), Scrolling MIDI Navigator & Cast Selector pills
+ *  - Sheet Music (`ChoirScore`), Scrolling MIDI Navigator & Cast Selector pills
  *
  * Every Studio 404 character gets a distinct, high-contrast vivid `stageColor` (for dark stages,
  * bubbles, MIDI bars, and dark score mode) plus an ink-safe `paperColor` (for ivory sheet music).

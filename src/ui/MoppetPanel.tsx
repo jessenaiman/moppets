@@ -1,3 +1,4 @@
+import { castCanopyStage } from "../stage/canopyPerformance";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { audio, useAudio } from "../audio/audio.ts";
 import { livePlaybackClock, play, pose, seek, stop, useEnsemble, useTelemetry, ensembleDebug } from "../choir/ensemble.ts";
@@ -51,6 +52,11 @@ export function Stage({ cameraFollow }: { cameraFollow: boolean }) {
   const lesson = useMoppet((s) => s.lesson);
   const status = useEnsemble((s) => s.status);
 
+  const stageCasting = useMemo(() => castCanopyStage(piece), [piece]);
+  const actorByVoice = useMemo(() => new Map(
+    [...stageCasting.sourceVoices].map(([actor, voice]) => [voice, actor]),
+  ), [stageCasting]);
+
   const voices = useMemo(
     () =>
       library.filter(
@@ -58,9 +64,9 @@ export function Stage({ cameraFollow }: { cameraFollow: boolean }) {
           introIds.includes(v.id) ||
           v.id === selectedVoice.id ||
           piece.tracks.some((t) => t.id === v.id) ||
-          piece.stage?.includes(v.id),
+          stageCasting.piece.stage?.includes(v.id),
       ),
-    [library, selectedVoice, piece],
+    [library, selectedVoice, piece, stageCasting],
   );
   const selected = voices.indexOf(selectedVoice);
 
@@ -105,7 +111,11 @@ export function Stage({ cameraFollow }: { cameraFollow: boolean }) {
                   (m.piece.kind === "skit" ||
                     track?.events.some((ev) => ev.line !== undefined && beat >= ev.beat - 0.15 && beat < ev.beat + ev.beats + 0.25)),
               );
-        if (hasLyric) active.push(m.studio404 ? studio404Name(v.id, v.name) : v.name);
+        if (hasLyric) {
+          const actor = actorByVoice.get(v.id);
+          const performer = actor ? voices.find(candidate => candidate.id === actor) ?? v : v;
+          active.push(m.studio404 ? studio404Name(performer.id, performer.name) : performer.name);
+        }
       });
 
       const liveActive = performing || Boolean(lp);
@@ -135,7 +145,7 @@ export function Stage({ cameraFollow }: { cameraFollow: boolean }) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [voices, selected]);
+  }, [voices, selected, actorByVoice]);
 
   return (
     <div

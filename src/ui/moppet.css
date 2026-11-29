@@ -1227,7 +1227,7 @@
 .vs-midi .rocker-switch {display:inline-flex}
 .vs-midi .organ-stop .pad-led {background:var(--pad-color);box-shadow:0 0 4px var(--pad-color)}
 
-/* Vintage Studio 404 Console Theme & abcjs Sheet Stand */
+/* Vintage Studio 404 Console Theme */
 .live-console-theme {
   color-scheme: dark;
   background-color: #121316;
@@ -1269,47 +1269,6 @@
   aspect-ratio: 16 / 9;
 }
 
-/* abcjs Responsive Sheet Music Stand */
-.studio-abc-stand svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-width: 100%;
-}
-.studio-abc-stand .abcjs-note {
-  cursor: pointer;
-}
-.studio-abc-stand .abcjs-lyric {
-  font-family: "Geist Variable", "Instrument Sans", system-ui, sans-serif;
-  font-weight: 500;
-}
-.studio-abc-stand .abcjs-chord {
-  font-family: "Geist Variable", "Instrument Sans", system-ui, sans-serif;
-  font-weight: 700;
-}
-.studio-abc-stand[data-surface="paper"] .abcjs-chord {
-  fill: #8C4A1C;
-}
-.studio-abc-stand[data-surface="dark"] .abcjs-chord {
-  fill: #D9A75C;
-}
-.studio-abc-stand .studio-abc-active,
-.studio-abc-stand .studio-abc-active path,
-.studio-abc-stand .studio-abc-active ellipse,
-.studio-abc-stand .studio-abc-active text {
-  fill: #C27816 !important;
-  stroke: #C27816 !important;
-}
-.studio-abc-stand[data-surface="dark"] .studio-abc-active,
-.studio-abc-stand[data-surface="dark"] .studio-abc-active path,
-.studio-abc-stand[data-surface="dark"] .studio-abc-active ellipse,
-.studio-abc-stand[data-surface="dark"] .studio-abc-active text {
-  fill: #F5B851 !important;
-  stroke: #F5B851 !important;
-}
-.studio-abc-stand .studio-abc-bar-active {
-  fill: #D9A75C;
-}
 .studio-midi-nav-note[data-sounding="true"] {
   opacity: 1 !important;
   transform: scaleY(1.65);

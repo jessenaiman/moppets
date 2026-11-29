@@ -1,59 +1,41 @@
 title: Two Taps for a Stamp
 id: two-taps-for-a-stamp
 tab: Post Office · Two Taps
-about: Clacker sings the letter from the keys, Click keeps time, and Chip promises to remember the whole letter on his 1.44-meg drive. Saving the stamp costs him a word; saving the word costs him the address.
-lead: clacker
-stage: clacker, chip, tabby, click
+about: Cue has a secret to send. Chip weighs the letter. Tabby gets the message before the letter leaves Cue's hand.
+lead: cue
+stage: cue, chip, tabby
 key: F major
 meter: 6/8
 bpm: 96
-registers: clacker 0
 backing:
 bass: none
 finale: "Hush" on 0
 
-tune knock = 0/.5 0/1.5 4/.5 2/.5 0/3 | I 3, I 3
+tune knock = 0/.5 0/.5 4/1 2/.5 0/.5 | I 3
 tune wing = 2/.5 2/.5 5/1 4/.5 2/.5 | IV 3
 
 [the envelope]
-clacker: "I wrote a note and folded it small" = 0/.5 2/1 2/.5 4/.5 3/.5 2/.5 1/.5 0/.5 2/1.5 | I 3, VI 3 ; do nod ; cam wide
-  + tabby @4.5: "So small!" = 4/.5 2/1 ; jump 1.5
-chip: "That's a lot of words, but I can do it!" = 4/.5 4/.5 2/1 4/.5 5/1.5 2/.5 4/.5 5/1 4/1.5 1/1.5 | II 3, IV 3, V 3 ; do nod ; move right 4 ; cam closeup
-chip: "One point four four megs of room!" = 0/1 0/.5 2/.5 4/1 5/1 4/.5 7/1.5 | II 3, V 3 ; do cheer ; cam closeup
-
-clacker: "Dear Tabby, keep my secret safe." = 4/.5 5/.5 4/.5 2/1.5 4/.5 5/.5 4/.5 0/1.5 | I 3, V 3 ; do nod ; cam two-shot
-chip: "Dear Tabby," = 4/.5 5/.5 4/.5 | I 1.5 ; do nod ; cam closeup
-rest 1.5
-chip: "my secret safe." = 4/.5 5/.5 4/.5 0/1.5 | V 3 ; do tilt
-tabby: "You skipped keep." = 2/.5 2/1 0/1.5 | IV 3 ; cam reaction
-chip: "The stamp moved in. The word moved out!" = 2/.5 4/1 2/.5 5/1 4/.5 7/1 5/.5 7/1 | II 3, V 3 ; take stamp ; cam closeup
+cue: "I wrote one word and folded it small" = 0/.5 2/1 2/.5 4/.5 3/.5 2/.5 1/.5 0/.5 2/1.5 | I 3, VI 3 ; do nod ; move left 4 ; cam wide
+  + tabby @4.5: "So small!" = 4/.5 2/1
+chip: "Which slot takes a word that weighs this much" = 4/.5 4/.5 2/.5 4/.5 5/1 5/.5 4/.5 2/.5 1/1.5 | II 3, V 3 ; do tilt ; move right 4 ; cam closeup
 
 [postage]
-chip: "Two taps for a stamp" = knock ; take stamp ; jump 1.5 ; cam low-angle
-clacker: "One fold for a wing" = wing ; do nod ; cam two-shot
-tabby: "Pass this note from string to string" = 5/.5 4/.5 2/1 3/.5 2/.5 1/1 0/2 | IV 3, I 3 ; do laugh ; move right 4 ; dance 6 ; jump 3 ; spin 3 ; cam wide
+chip: "Two taps for a stamp" = knock ; do gasp ; jump 1.5 ; cam low-angle
+cue: "One fold for a wing" = wing ; do nod ; move center 3 ; cam two-shot
+tabby: "Pass this note from string to string" = 5/.5 4/.5 2/1 3/.5 2/.5 1/1 0/2 | IV 3, I 3 ; do laugh ; move right 4 ; dance 6 ; cam wide
   + chip @4: "Tap tap!" = 4 4/1
 
 [the delivery]
 tabby: "Mine says hush. Does yours say hush" = 4/.5 2/.5 0/2 4/.5 4/.5 2/.5 0/1.5 | I 3, VI 3 ; do laugh ; move left 4 ; cam reaction
-clacker: "How did you read it?" = 2/.5 3/.5 4/.5 5/1.5 4/1.5 | II 3, II 1.5 ; do gasp ; cam closeup
-rest 1.5
-clacker: "It's still in my hand!" = 4/1 5/1.5 4/.5 2/.5 1/2.5 | IV 3, V 3 ; do tilt ; cam two-shot
-rest 2.5
-tabby: "You sang it." = 4/.5 2/1.5 0/.5 | I 2.5 ; do nod ; cam closeup
+cue: "How did you read it? It's still in my hand" = 2/.5 3/.5 4/.5 5/.5 4/.5 4/.5 5/.5 4/.5 2/.5 1/1.5 | II 3, V 3 ; do gasp ; jump 1.5 ; cam closeup
 rest 1
+tabby: "You sang it" = 4/.5 2/1 0/1.5 | I 3 ; take bow ; move center 3 ; cam two-shot
+rest 2
 chip: "Next time send the tune" = 0/.5 2/.5 4/1 5/.5 4/.5 | V 3 ; do shrug ; move center 3 ; cam reaction
 
 [repeat postage]
 
 [the reply]
-clacker: "Keep the stamp. I'll sing" = 2/.5 2/.5 4/1 1/.5 0/.5 | I 3 ; do bow ; celebrate 3 ; cam wide
+cue: "Keep the stamp. I'll sing" = 2/.5 2/.5 4/1 1/.5 0/.5 | I 3 ; do bow ; celebrate 3 ; cam wide
   + chip @2: "Hush" = 0/1 ; celebrate 1
   + tabby @2: "Hush!" = 4/1 ; do bow ; celebrate 1
-
-chip: "I saved the word! Who gets the note?" = 0/.5 2/1 2/.5 4/1 4/.5 5/1 4/.5 2/1 | II 3, V 3 ; do cheer ; cam two-shot
-rest 1.5
-tabby: "Tabby." = 2/.5 0/1 | I 1.5 ; do nod ; cam reaction
-rest 1.5
-chip: "There goes keep." = 2/.5 1/.5 0/2 | I 3 ; do shrug ; cam closeup
-rest 1.5

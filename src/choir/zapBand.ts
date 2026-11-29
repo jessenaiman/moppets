@@ -28,53 +28,50 @@ export const XYLOPHONE_RUN: readonly XylophoneStep[] = (() => {
     steps.push({ offset, duration, buttonIndex: Math.max(0, Math.min(buttons.length - 1, buttonIndex)), vel });
   };
 
-  // Bars 1-2 (0..8): Rapid ascending 28-button glissando hitting every key 0..27 + top flourish
-  for (let i = 0; i < 28; i++) {
-    push(i * 0.25, 0.24, i, 92 + Math.round((i / 27) * 28));
+  // Bars 1-2 (0..8): Clean eighth-note ascending 28-button bell sweep + top flourish
+  for (let i = 0; i < 14; i++) {
+    const btn = Math.min(27, i * 2);
+    push(i * 0.5, 0.44, btn, 92 + Math.round((i / 13) * 26));
   }
-  push(7.0, 0.22, 26, 108);
-  push(7.25, 0.22, 27, 114);
-  push(7.5, 0.22, 25, 106);
-  push(7.75, 0.22, 27, 118);
+  push(7.0, 0.44, 25, 110);
+  push(7.5, 0.46, 27, 118);
 
   // Bars 3-4 (8..16): Bouncing showtune C-major xylophone melody & D-pad call/response
   const bar34: readonly [number, number, number, number][] = [
-    [8.0, 0.4, 8, 104],
-    [8.5, 0.4, 12, 100],
-    [9.0, 0.4, 15, 108],
-    [9.5, 0.4, 20, 112],
-    [10.0, 0.4, 24, 116],
-    [10.5, 0.4, 27, 120],
-    [11.0, 0.4, 24, 108],
-    [11.5, 0.4, 20, 102],
-    [12.0, 0.35, 13, 116],
-    [12.5, 0.35, 15, 110],
-    [13.0, 0.35, 17, 112],
-    [13.5, 0.35, 27, 122],
-    [14.0, 0.35, 5, 108],
-    [14.5, 0.35, 3, 104],
-    [15.0, 0.35, 7, 108],
-    [15.5, 0.35, 1, 116],
+    [8.0, 0.44, 8, 104],
+    [8.5, 0.44, 12, 100],
+    [9.0, 0.44, 15, 108],
+    [9.5, 0.44, 20, 112],
+    [10.0, 0.44, 24, 116],
+    [10.5, 0.44, 27, 120],
+    [11.0, 0.44, 24, 108],
+    [11.5, 0.44, 20, 102],
+    [12.0, 0.42, 13, 116],
+    [12.5, 0.42, 15, 110],
+    [13.0, 0.42, 17, 112],
+    [13.5, 0.42, 27, 122],
+    [14.0, 0.42, 5, 108],
+    [14.5, 0.42, 3, 104],
+    [15.0, 0.42, 7, 108],
+    [15.5, 0.42, 1, 116],
   ];
   for (const [o, d, b, v] of bar34) push(o, d, b, v);
 
-  // Bars 5-6 (16..24): Rapid descending cascade 27..0 + D-pad compass spin
-  for (let i = 0; i < 28; i++) {
-    push(16 + i * 0.25, 0.24, 27 - i, 118 - Math.round((i / 27) * 24));
+  // Bars 5-6 (16..24): Clean eighth-note descending cascade 27..0 + D-pad compass spin
+  for (let i = 0; i < 14; i++) {
+    const btn = Math.max(0, 27 - i * 2);
+    push(16 + i * 0.5, 0.44, btn, 116 - Math.round((i / 13) * 22));
   }
-  push(23.0, 0.22, 3, 106);
-  push(23.25, 0.22, 6, 110);
-  push(23.5, 0.22, 7, 112);
-  push(23.75, 0.22, 4, 116);
+  push(23.0, 0.44, 3, 108);
+  push(23.5, 0.46, 7, 114);
 
-  // Bars 7-8 (24..32): Rocket sweep 0..27 + sparkling C-major finale build
-  for (let i = 0; i < 28; i++) {
-    push(24 + i * 0.25, 0.24, i, 96 + Math.round((i / 27) * 30));
+  // Bars 7-8 (24..32): Clean eighth-note rocket sweep 0..27 + sparkling C-major finale build
+  for (let i = 0; i < 14; i++) {
+    const btn = Math.min(27, i * 2);
+    push(24 + i * 0.5, 0.44, btn, 96 + Math.round((i / 13) * 28));
   }
-  push(31.0, 0.24, 8, 112);
-  push(31.25, 0.24, 12, 116);
-  push(31.5, 0.24, 20, 120);
-  push(31.75, 0.3, 27, 126);
+  push(31.0, 0.44, 20, 116);
+  push(31.5, 0.48, 27, 124);
 
   return steps;
 })();

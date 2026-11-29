@@ -1,0 +1,160 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Found Things grand staff</title>
+    <style>
+      body { margin: 0; padding: 0; background: #FAF5E8; }
+      #output svg { display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="output"></div>
+    <script src="https://cdn.jsdelivr.net/npm/vexflow@5.11.0/build/cjs/vexflow-bravura.js"></script>
+    <script>
+      // Found Things chorus as one braced grand staff, voices colour-coded by singer.
+      // Notes: songs/found.song [chorus, choir], verbatim. Degree 0 = D4 (src/choir/music.ts:149).
+      // Octaves as the app places them (src/choir/songbook.ts:230, registers in src/choir/cast/*.ts):
+      //   Chip and Tabby sound as written (treble staff, Chip stems up, Tabby stems down);
+      //   Gruff sounds an octave lower (bass staff).
+      // Ink: src/choir/voiceColors.ts "paper".
+      document.fonts.ready.then(() => {
+        const { Factory, Beam, Accidental } = VexFlow;
+
+        const CHORUS = `"We are the found things put to use" = 4/.5 4/.5 5 7 7 5 4 2/2 | I 4, V 4
+  + chip: "We are the found things put to use" = 6/.5 6/.5 7 9 9 7 6 4/2
+  + gruff: "We are the found things put to use" = 2/.5 2/.5 3 5 5 3 2 0/2
+"Built from the bits that you let loose" = 2 2/.5 4/.5 5 5 4 2 1/2 | VI 4, V 4
+  + chip: "Built from the bits that you let loose" = 4 4/.5 6/.5 7 7 6 4 3/2
+  + gruff: "Built from the bits that you let loose" = 0 0/.5 2/.5 3 3 2 0 -1/2
+"Thank you for all you left behind" = 4/.5 4/.5 5 7 8 7 5 4/2 | IV 4, I 4
+  + chip: "Thank you for all you left behind" = 6/.5 6/.5 7 9 10 9 7 6/2
+  + gruff: "Thank you for all you left behind" = 2/.5 2/.5 3 5 6 5 3 2/2
+"At four oh four we all belong" = 4 5/.5 4/.5 2 1 2 1 0/2 | II 4, V 2, I 2
+  + chip: "At four oh four we all belong" = 6 7/.5 6/.5 4 3 4 3 2/2
+  + gruff: "At four oh four we all belong" = 2 3/.5 2/.5 0 -1 0 -1 0/2`;
+
+        const VOICES = [
+          { who: 'chip',  name: 'Chip',  ink: '#8F6A00', staff: 'treble', stem: 'up',   octave: 0 },
+          { who: 'choir', name: 'Tabby', ink: '#0B7A5E', staff: 'treble', stem: 'down', octave: 0, lead: true },
+          { who: 'gruff', name: 'Gruff', ink: '#A8560F', staff: 'bass',   stem: 'up',   octave: -1 },
+        ];
+
+        const LETTERS = ['d', 'e', 'f#', 'g', 'a', 'b', 'c#'];
+        const pitch = (d, shift) => { const i = ((d % 7) + 7) % 7, o = Math.floor(d / 7); return LETTERS[i] + (4 + shift + o + (i === 6 ? 1 : 0)); };
+        const DUR = { 0.5: '8', 1: 'q', 1.5: 'q.', 2: 'h', 3: 'h.', 4: 'w' };
+        const CHORD = { I: 'D', II: 'Em', III: 'F#m', IV: 'G', V: 'A', VI: 'Bm' };
+        const SYLLABLES = { behind: ['be-', 'hind'], belong: ['be-', 'long'] };
+        const KEY_SHARPS = new Set(['f', 'c']);
+
+        // parse
+        const lines = []; let cur = null;
+        CHORUS.split('\n').forEach((raw) => {
+          const m = raw.match(/^\s*(?:\+\s*(\w+):\s*)?"([^"]+)"\s*=\s*([^|;]+)(?:\|([^;]+))?/);
+          if (!m) return;
+          const [, who = 'choir', words, notes, chords] = m;
+          const events = notes.trim().split(/\s+/).map((t) => { const [d, b = '1'] = t.split('/'); return { deg: +d, beats: +b }; });
+          const syl = words.replace(/[.,]/g, '').split(/\s+/).flatMap((w) => SYLLABLES[w.toLowerCase()] || [w]);
+          events.forEach((e, i) => (e.text = syl[i] || ''));
+          if (who === 'choir') {
+            cur = { parts: {}, chords: chords ? chords.split(',').map((c) => { const [r, b] = c.trim().split(/\s+/); return { name: CHORD[r], beats: +b }; }) : [] };
+            lines.push(cur);
+          }
+          cur.parts[who] = events;
+        });
+
+        // bars of 4/4
+        const bars = Object.fromEntries(VOICES.map((v) => [v.who, []]));
+        const barChords = [];
+        lines.forEach((line) => {
+          VOICES.forEach((v) => {
+            let bar = [], t = 0;
+            line.parts[v.who].forEach((e) => { bar.push(e); t += e.beats; if (t >= 4) { bars[v.who].push(bar); bar = []; t = 0; } });
+          });
+          let t = 0, list = [];
+          line.chords.forEach((c) => { list.push({ name: c.name, at: t % 4 }); t += c.beats; if (t % 4 === 0) { barChords.push(list); list = []; } });
+        });
+
+        const NB = bars.choir.length, PER_ROW = 4, ROWS = NB / PER_ROW;
+        const W = 1060, LEFT = 20, FIRST_EXTRA = 90, ROW_H = 300;
+        const factory = new Factory({ renderer: { elementId: 'output', width: W, height: ROWS * ROW_H + 30 } });
+        const score = factory.EasyScore();
+        score.set({ time: '4/4' });
+
+        const beams = [], lyrics = [], chordMarks = [], rows = [];
+        for (let r = 0; r < ROWS; r++) {
+          rows[r] = { treble: [], bass: [] };
+          const idx = [0, 1, 2, 3].map((i) => r * PER_ROW + i);
+          const weights = idx.map((i) => Math.max(3, ...VOICES.map((v) => bars[v.who][i].length)));
+          const unit = (W - LEFT - 12 - FIRST_EXTRA) / weights.reduce((a, b) => a + b, 0);
+          let x = LEFT;
+          idx.forEach((bi, k) => {
+            const width = weights[k] * unit + (k === 0 ? FIRST_EXTRA : 0);
+            const system = factory.System({ x, y: 40 + r * ROW_H, width, spaceBetweenStaves: 9 });
+            const staffVoices = { treble: [], bass: [] };
+            VOICES.forEach((v) => {
+              const evs = bars[v.who][bi];
+              const notes = score.notes(evs.map((e) => pitch(e.deg, v.octave) + '/' + DUR[e.beats]).join(', '), { clef: v.staff, stem: v.stem });
+              let beat = 0;
+              notes.forEach((n, i) => {
+                // the D-major key signature already sharps F and C
+                n.modifiers = n.modifiers.filter((m) => !(m instanceof Accidental && m.type === '#' && KEY_SHARPS.has(n.getKeys()[m.getIndex()][0])));
+                n.setStyle({ fillStyle: v.ink, strokeStyle: v.ink });
+                if (v.lead) lyrics.push({ row: r, n, text: evs[i].text });
+                if (v.who === 'chip') (barChords[bi] || []).filter((c) => c.at === beat).forEach((c) => chordMarks.push({ row: r, n, name: c.name }));
+                beat += evs[i].beats;
+              });
+              Beam.generateBeams(notes, { maintainStemDirections: true }).forEach((b) => beams.push([b, v.ink]));
+              staffVoices[v.staff].push(score.voice(notes));
+            });
+            const treble = system.addStave({ voices: staffVoices.treble });
+            const bass = system.addStave({ voices: staffVoices.bass });
+            if (k === 0) {
+              treble.addClef('treble').addKeySignature('D').addTimeSignature('4/4');
+              bass.addClef('bass').addKeySignature('D').addTimeSignature('4/4');
+              system.addConnector('brace');
+              system.addConnector('singleLeft');
+            }
+            treble.setMeasure(bi + 1);
+            system.addConnector(bi === NB - 1 ? 'boldDoubleRight' : 'singleRight');
+            rows[r].treble.push(treble); rows[r].bass.push(bass);
+            x += width;
+          });
+        }
+
+        factory.draw();
+        const ctx = factory.getContext();
+        beams.forEach(([b, ink]) => { ctx.save(); ctx.setFillStyle(ink); ctx.setStrokeStyle(ink); b.setContext(ctx).draw(); ctx.restore(); });
+
+        const lead = VOICES.find((v) => v.lead);
+        for (let r = 0; r < ROWS; r++) {
+          // one lyric line between the staves, in the lead's ink (everyone sings the same words here)
+          const bassTop = rows[r].bass[0].getYForLine(0);
+          let below = rows[r].treble[0].getYForLine(4) + 20;
+          lyrics.filter((l) => l.row === r).forEach(({ n }) => { const bb = n.getBoundingBox(); if (bb) below = Math.max(below, bb.getY() + bb.getH() + 14); });
+          const base = Math.min(below, bassTop - 8);
+          ctx.save();
+          ctx.setFillStyle(lead.ink);
+          ctx.setFont("Georgia, 'Noto Serif', serif", 13, 'bold');
+          lyrics.filter((l) => l.row === r && l.text).forEach(({ n, text }) => {
+            const cx = n.getAbsoluteX() + n.getGlyphWidth() / 2;
+            ctx.fillText(text, cx - ctx.measureText(text).width / 2, base);
+          });
+          ctx.restore();
+          // chord symbols above the treble staff, clear of the highest note
+          let top = rows[r].treble[0].getYForLine(0) - 16;
+          chordMarks.filter((c) => c.row === r).forEach(({ n }) => { const bb = n.getBoundingBox(); if (bb) top = Math.min(top, bb.getY() - 12); });
+          ctx.save();
+          ctx.setFillStyle('#2A2118');
+          ctx.setFont("Georgia, 'Noto Serif', serif", 14, 'bold');
+          chordMarks.filter((c) => c.row === r).forEach(({ n, name }) => ctx.fillText(name, n.getAbsoluteX() - 2, top));
+          ctx.restore();
+        }
+
+        const svg = document.querySelector('#output svg');
+        const bb = svg.getBBox();
+        svg.setAttribute('height', Math.ceil(bb.y + bb.height + 12));
+      });
+    </script>
+  </body>
+</html>

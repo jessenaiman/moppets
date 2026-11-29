@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Found Things score colours</title>
+<!-- Colour-coded choir score prototype (VexFlow 5). Started from https://jsfiddle.net/ck6erLhm/ -->
+<style>
+body { margin: 0; padding: 24px; background: #161513; font-family: Inter, system-ui, sans-serif; }
+.sheet { background: #FAF5E8; color: #2A2118; border-radius: 12px; padding: 24px 28px 28px; max-width: 1120px; box-shadow: 0 0 0 1px #D8CDB5; }
+header { text-align: center; margin-bottom: 8px; }
+h1 { font-family: Georgia, "Noto Serif", serif; font-weight: 400; font-size: 30px; margin: 0; }
+header p { font-family: Georgia, "Noto Serif", serif; color: #6B5A48; font-size: 13px; margin: 4px 0 12px; }
+#legend { list-style: none; display: flex; gap: 8px; justify-content: center; padding: 0; margin: 0; }
+#legend li { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 10px 3px 8px; border-radius: 999px; background: #EFE6D2; }
+#legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+#output svg { display: block; margin: 0 auto; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <h1>Found Things</h1>
+    <p>Chorus · Tabby leads the choir, Chip above, Gruff below · D major · 92 BPM · from songs/found.song</p>
+    <ul id="legend"></ul>
+  </header>
+  <div id="output"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/vexflow@5.11.0/build/cjs/vexflow-bravura.js"></script>
+<script>
+// ?view=score (whole choir) | part&who=choir|chip|gruff (one singer) ; ?bare=1 hides the header for image export
+const Q = new URLSearchParams(location.search);
+if (Q.get("bare")) {
+  document.querySelector("header").style.display = "none";
+  document.body.style.cssText = "margin:0;padding:0;background:#FAF5E8";
+  document.querySelector(".sheet").style.cssText = "border-radius:0;box-shadow:none;padding:0;max-width:none";
+}
+document.fonts.ready.then(() => {
+// Studio 404 colour-coded choir score, engraved with VexFlow 5 from the real song file.
+// Notes: songs/found.song [chorus, choir], pasted verbatim. Degrees: 0 = tonic D4 (src/choir/music.ts:149).
+// Colours: src/choir/voiceColors.ts. "paper" inks the score, "stage" is the singer's pill colour.
+const { Factory, Beam } = VexFlow;
+
+const CHORUS = `"We are the found things put to use" = 4/.5 4/.5 5 7 7 5 4 2/2 | I 4, V 4 ; do cheer ; dance 6 ; cam wide
+  + chip: "We are the found things put to use" = 6/.5 6/.5 7 9 9 7 6 4/2 ; take action
+  + gruff: "We are the found things put to use" = 2/.5 2/.5 3 5 5 3 2 0/2 ; move center 4
+"Built from the bits that you let loose" = 2 2/.5 4/.5 5 5 4 2 1/2 | VI 4, V 4 ; move center 4 ; cam two-shot
+  + chip: "Built from the bits that you let loose" = 4 4/.5 6/.5 7 7 6 4 3/2 ; move left 4
+  + gruff: "Built from the bits that you let loose" = 0 0/.5 2/.5 3 3 2 0 -1/2 ; dance 4
+"Thank you for all you left behind" = 4/.5 4/.5 5 7 8 7 5 4/2 | IV 4, I 4 ; jump 1.5 ; cam low-angle
+  + chip: "Thank you for all you left behind" = 6/.5 6/.5 7 9 10 9 7 6/2 ; take stamp
+  + gruff: "Thank you for all you left behind" = 2/.5 2/.5 3 5 6 5 3 2/2 ; move left 4
+"At four oh four we all belong" = 4 5/.5 4/.5 2 1 2 1 0/2 | II 4, V 2, I 2 ; do bow ; celebrate 4 ; cam wide
+  + chip: "At four oh four we all belong" = 6 7/.5 6/.5 4 3 4 3 2/2 ; move center 4
+  + gruff: "At four oh four we all belong" = 2 3/.5 2/.5 0 -1 0 -1 0/2 ; celebrate 4`;
+
+// top to bottom by pitch; "choir" is the song's lead (lead: tabby)
+const PARTS = [
+  { who: "chip",  name: "CHIP",  paper: "#8F6A00", stage: "#FFD43B" },
+  { who: "choir", name: "TABBY", paper: "#0B7A5E", stage: "#2EE6B8", lead: true },
+  { who: "gruff", name: "GRUFF", paper: "#A8560F", stage: "#FF9F43" },
+];
+
+if (Q.get("view") === "part") { const keep = Q.get("who") || "choir"; PARTS.splice(0, PARTS.length, ...PARTS.filter(p => p.who === keep)); }
+
+const LETTERS = ["d", "e", "f#", "g", "a", "b", "c#"];           // D major from the tonic
+const pitch = d => { const i = ((d % 7) + 7) % 7, o = Math.floor(d / 7); return LETTERS[i] + (4 + o + (i === 6 ? 1 : 0)); };
+const DUR = { 0.5: "8", 1: "q", 1.5: "q.", 2: "h", 3: "h.", 4: "w" };
+const CHORD = { I: "D", II: "Em", III: "F#m", IV: "G", V: "A", VI: "Bm", VII: "C#dim" };
+const SYLLABLES = { behind: ["be-", "hind"], belong: ["be-", "long"] };
+const KEY_SHARPS = new Set(["f", "c"]);
+
+// ---- parse the song text ----
+const lines = []; let cur = null;
+CHORUS.split("\n").forEach(raw => {
+  const m = raw.match(/^\s*(?:\+\s*(\w+):\s*)?"([^"]+)"\s*=\s*([^|;]+)(?:\|([^;]+))?/);
+  if (!m) return;
+  const [, who = "choir", words, notes, chords] = m;
+  const events = notes.trim().split(/\s+/).map(t => { const [d, b = "1"] = t.split("/"); return { deg: +d, beats: +b }; });
+  const syl = words.replace(/[.,]/g, "").split(/\s+/).flatMap(w => SYLLABLES[w.toLowerCase()] || [w]);
+  events.forEach((e, i) => (e.text = syl[i] || ""));
+  if (who === "choir") {
+    cur = { parts: {}, chords: chords ? chords.split(",").map(c => { const [r, b] = c.trim().split(/\s+/); return { name: CHORD[r], beats: +b }; }) : [] };
+    lines.push(cur);
+  }
+  cur.parts[who] = events;
+});
+
+// ---- cut lines into 4/4 bars ----
+const bars = Object.fromEntries(PARTS.map(p => [p.who, []]));
+const barChords = [];
+lines.forEach(line => {
+  PARTS.forEach(p => {
+    let bar = [], t = 0;
+    line.parts[p.who].forEach(e => { bar.push(e); t += e.beats; if (t >= 4) { bars[p.who].push(bar); bar = []; t = 0; } });
+    if (bar.length) bars[p.who].push(bar);
+  });
+  let t = 0, list = [];
+  line.chords.forEach(c => { list.push({ name: c.name, at: t % 4 }); t += c.beats; if (t % 4 === 0) { barChords.push(list); list = []; } });
+  if (list.length) barChords.push(list);
+});
+
+document.getElementById("legend").innerHTML = PARTS
+  .map(p => '<li style="color:' + p.paper + '"><i style="background:' + p.stage + '"></i>' + p.name + (p.lead ? " · lead" : "") + "</li>").join("");
+
+// ---- engrave ----
+const NB = bars.choir.length, PER_ROW = 4, ROWS = Math.ceil(NB / PER_ROW);
+const W = 1060, LEFT = 70, FIRST_EXTRA = 100, ROW_H = PARTS.length === 1 ? 190 : 410;
+const factory = new Factory({ renderer: { elementId: "output", width: W, height: ROWS * ROW_H + 40 } });
+const score = factory.EasyScore();
+score.set({ time: "4/4" });
+const ink = (el, colour) => el.setStyle({ fillStyle: colour, strokeStyle: colour });
+
+const beams = [], lyric = [], rowStaves = [], chordMarks = [];
+for (let r = 0; r < ROWS; r++) {
+  rowStaves[r] = Object.fromEntries(PARTS.map(p => [p.who, []]));
+  const idx = [...Array(PER_ROW).keys()].map(i => r * PER_ROW + i).filter(i => i < NB);
+  const weights = idx.map(i => Math.max(3, ...PARTS.map(p => bars[p.who][i].length)));
+  const unit = (W - LEFT - 12 - FIRST_EXTRA) / weights.reduce((a, b) => a + b, 0);
+  let x = LEFT;
+  idx.forEach((bi, k) => {
+    const width = weights[k] * unit + (k === 0 ? FIRST_EXTRA : 0);
+    const system = factory.System({ x, y: 30 + r * ROW_H, width, spaceBetweenStaves: 10 });
+    PARTS.forEach((p, pi) => {
+      const evs = bars[p.who][bi];
+      const notes = score.notes(evs.map(e => pitch(e.deg) + "/" + DUR[e.beats]).join(", "), { clef: "treble", stem: "auto" });
+      let beat = 0;
+      notes.forEach((n, i) => {
+        // the key signature already sharps F and C
+        n.modifiers = n.modifiers.filter(m => !(m instanceof VexFlow.Accidental && m.type === "#" && KEY_SHARPS.has(n.getKeys()[m.getIndex()][0])));
+        ink(n, p.paper);
+        lyric.push({ row: r, who: p.who, n, text: evs[i].text });
+        if (pi === 0) (barChords[bi] || []).filter(c => c.at === beat).forEach(c => chordMarks.push({ row: r, n, name: c.name }));
+        beat += evs[i].beats;
+      });
+      Beam.generateBeams(notes).forEach(b => beams.push([b, p.paper]));
+      const stave = system.addStave({ voices: [score.voice(notes)] });
+      stave.setStyle({ strokeStyle: p.paper + "88", fillStyle: p.paper });
+      if (pi === 0) stave.setMeasure(bi + 1);
+      if (k === 0) stave.addClef("treble").addKeySignature("D").addTimeSignature("4/4");
+      rowStaves[r][p.who].push({ stave, notes });
+    });
+    if (k === 0) { if (PARTS.length > 1) system.addConnector("bracket"); system.addConnector("singleLeft"); }
+    system.addConnector(bi === NB - 1 ? "boldDoubleRight" : "singleRight");
+    x += width;
+  });
+}
+
+factory.draw();
+const ctx = factory.getContext();
+beams.forEach(([b, colour]) => { ctx.save(); ctx.setFillStyle(colour); ctx.setStrokeStyle(colour); b.setContext(ctx).draw(); ctx.restore(); });
+
+for (let r = 0; r < ROWS; r++) {
+  // lyrics: one baseline per singer per row, under that singer's lowest note
+  PARTS.forEach(p => {
+    let base = 0;
+    rowStaves[r][p.who].forEach(({ stave, notes }) => {
+      base = Math.max(base, stave.getYForLine(4) + 22);
+      notes.forEach(n => { const bb = n.getBoundingBox(); if (bb) base = Math.max(base, bb.getY() + bb.getH() + 14); });
+    });
+    ctx.save();
+    ctx.setFillStyle(p.paper);
+    ctx.setFont("Georgia, 'Noto Serif', serif", 12, p.lead ? "bold" : "normal");
+    lyric.filter(l => l.row === r && l.who === p.who && l.text).forEach(({ n, text }) => {
+      const cx = n.getAbsoluteX() + n.getGlyphWidth() / 2;
+      ctx.fillText(text, cx - ctx.measureText(text).width / 2, base);
+    });
+    ctx.restore();
+    const first = rowStaves[r][p.who][0].stave;
+    ctx.save();
+    ctx.setFillStyle(p.paper);
+    ctx.setFont("Inter, system-ui, sans-serif", 11, "bold");
+    ctx.fillText(p.name, 4, first.getYForLine(2) + 4);
+    ctx.restore();
+  });
+  // chord symbols above the top singer, clear of the highest note in the row
+  let top = Infinity;
+  rowStaves[r][PARTS[0].who].forEach(({ stave, notes }) => {
+    top = Math.min(top, stave.getYForLine(0) - 16);
+    notes.forEach(n => { const bb = n.getBoundingBox(); if (bb) top = Math.min(top, bb.getY() - 10); });
+  });
+  ctx.save();
+  ctx.setFillStyle("#2A2118");
+  ctx.setFont("Georgia, 'Noto Serif', serif", 14, "bold");
+  chordMarks.filter(c => c.row === r).forEach(({ n, name }) => ctx.fillText(name, n.getAbsoluteX() - 2, top));
+  ctx.restore();
+}
+
+const svg = document.querySelector("#output svg");
+const bb = svg.getBBox();
+svg.setAttribute("height", Math.ceil(bb.y + bb.height + 10));
+});
+</script>
+</body>
+</html>

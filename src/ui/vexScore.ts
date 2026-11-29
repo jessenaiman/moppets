@@ -1,0 +1,1306 @@
+/**
+ * Native VexFlow 5.11.0 Score Engine (`EasyScore.compose`, `Sheet`, `ContinuousLayout`,
+ * `PercussionMap`, `Publication`, `ScoreNavigation`).
+ *
+ * Replaces hand-rolled staff/lyric/chord layout with VexFlow 5.11.0's built-in composition,
+ * `SystemTextLanes` (`textLanes: "system"`), multimeasure rests (`compressRests: true`),
+ * rehearsal marks (`boundaries`), drum-set `PercussionMap` + sticking, condensed choir staves,
+ * extracted single-singer parts, and `ScoreNavigation` hit-testing.
+ */
+import {
+  Annotation,
+  BarlineType,
+  EasyScore,
+  PercussionMap,
+  Publication,
+  ScoreNavigation,
+  StaveNote,
+  StemmableNote,
+  type CommitHook,
+  type ContinuousBoundary,
+  type ContinuousSpan,
+  type EasyScoreComposition,
+  type EasyScoreCompositionSpec,
+  type EasyScoreContent,
+  type EasyScoreMeasureSpec,
+  type EasyScoreStaveSpec,
+  type EasyScoreVoiceSpec,
+  type PercussionInstrument,
+  type StickingAssignment,
+} from "vexflow";
+
+interface LeadMark {
+  note: string;
+  text: string;
+}
+interface LyricMark extends LeadMark {
+  elideWith?: string;
+  hyphenAfter?: boolean;
+  extendTo?: string;
+}
+import { accompanimentChannels, bandFor, CRASH, HAT, KICK, OPEN_HAT, SIDE_STICK, SNARE } from "../choir/band.ts";
+import { measures } from "../choir/meter.ts";
+import type { Piece, ScoreEvent, Track } from "../choir/music.ts";
+import { resolvePerformerIdentity } from "../choir/performer.ts";
+import { sungSyllables } from "../choir/plan.ts";
+import { clefForVoice, vexKeySignature } from "../choir/staffMath.ts";
+import { resolveVoiceColorPair } from "../choir/voiceColors.ts";
+import type { MoppetVoice } from "../choir/voices.ts";
+
+export type ScoreInkTheme = "paper" | "dark";
+export type ScoreLayoutMode = "condensed" | "open";
+
+export interface VexSingerPart {
+  id: string;
+  name: string;
+  clef: "treble" | "bass";
+  color: string;
+  track: Track;
+  syllables: { text: string; hyphenAfter: boolean; melisma: boolean }[];
+}
+
+export interface NoteMeta {
+  id: string;
+  voiceId: string;
+  voiceName: string;
+  eventIndex: number;
+  beat: number;
+  endBeat: number;
+  midi: number;
+  syllable: string;
+  color: string;
+  isBand?: boolean;
+}
+
+export interface RenderedRowCursor {
+  rowIndex: number;
+  firstMeasure: number;
+  lastMeasure: number;
+  startBeat: number;
+  endBeat: number;
+  yTop: number;
+  yBottom: number;
+  anchors: { beat: number; x: number }[];
+  barBoxes: { startBeat: number; endBeat: number; x: number; width: number; rect: SVGRectElement }[];
+  cursorLine: SVGLineElement;
+  cursorCap: SVGPolygonElement;
+  focusBox: SVGRectElement;
+}
+
+export interface RenderedVexScore {
+  svg: SVGSVGElement;
+  composition: EasyScoreComposition;
+  navigation: ScoreNavigation;
+  noteMeta: Map<string, NoteMeta>;
+  soundingNotes: {
+    id: string;
+    meta: NoteMeta;
+    el: SVGGElement;
+    cx: number;
+    cy: number;
+    rowIndex: number;
+  }[];
+  lyricEls: { fromBeat: number; toBeat: number; el: SVGElement }[];
+  rows: RenderedRowCursor[];
+  updateAtBeat: (beat: number | null, sounding: boolean) => number;
+}
+
+/** Quantization step in quarter-note beats: 1/16th of a beat = 64th note (exact binary fraction). */
+const STEP = 0.0625;
+const DUR_TABLE: readonly { beats: number; dur: string; dots: number; token: string; restToken: string }[] = [
+  { beats: 4, dur: "w", dots: 0, token: "w", restToken: "w/r" },
+  { beats: 3, dur: "h", dots: 1, token: "h.", restToken: "h/r." },
+  { beats: 2, dur: "h", dots: 0, token: "h", restToken: "h/r" },
+  { beats: 1.5, dur: "q", dots: 1, token: "q.", restToken: "q/r." },
+  { beats: 1, dur: "q", dots: 0, token: "q", restToken: "q/r" },
+  { beats: 0.75, dur: "8", dots: 1, token: "8.", restToken: "8/r." },
+  { beats: 0.5, dur: "8", dots: 0, token: "8", restToken: "8/r" },
+  { beats: 0.375, dur: "16", dots: 1, token: "16.", restToken: "16/r." },
+  { beats: 0.25, dur: "16", dots: 0, token: "16", restToken: "16/r" },
+  { beats: 0.125, dur: "32", dots: 0, token: "32", restToken: "32/r" },
+  { beats: 0.0625, dur: "64", dots: 0, token: "64", restToken: "64/r" },
+];
+
+const SHARP_SPELLING = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
+const FLAT_SPELLING = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"] as const;
+const FLAT_KEYS = new Set(["F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb", "Dm", "Gm", "Cm", "Fm", "Bbm", "Ebm", "Abm"]);
+
+const STUDIO_DRUM_KIT: readonly PercussionInstrument[] = [
+  { id: "kick", label: "Kick", line: 1.5, stem: "down" },
+  { id: "tom", label: "Tom", line: 2.5, stem: "up" },
+  { id: "snare", label: "Snare", line: 3.5, stem: "up" },
+  { id: "rim", label: "Rimshot", line: 3.5, head: "cross", stem: "up" },
+  { id: "hat", label: "Closed hi-hat", line: 5.5, head: "cross", stem: "up" },
+  { id: "openHat", label: "Open hi-hat", line: 5.5, head: "circle-cross", stem: "up" },
+  { id: "crash", label: "Crash", line: 6.0, head: "cross", stem: "up" },
+];
+const PERCUSSION_MAP = new PercussionMap(STUDIO_DRUM_KIT);
+
+function snapBeat(x: number): number {
+  return Math.round(x / STEP) * STEP;
+}
+
+function decomposeBeats(totalBeats: number): typeof DUR_TABLE[number][] {
+  let rem = Math.max(0, Math.round(totalBeats / STEP));
+  const out: typeof DUR_TABLE[number][] = [];
+  for (const entry of DUR_TABLE) {
+    const units = Math.round(entry.beats / STEP);
+    while (rem >= units) {
+      out.push(entry);
+      rem -= units;
+    }
+  }
+  return out;
+}
+
+function midiToEasyPitch(midi: number, useFlats: boolean): string {
+  const m = Math.max(24, Math.min(96, Math.round(midi)));
+  const pc = ((m % 12) + 12) % 12;
+  const oct = Math.floor(m / 12) - 1;
+  const name = (useFlats ? FLAT_SPELLING : SHARP_SPELLING)[pc]!;
+  return `${name}${oct}`;
+}
+
+function extractTrackSyllables(track: Track): { text: string; hyphenAfter: boolean; melisma: boolean }[] {
+  const byLine = new Map<number, { text: string; hyphenAfter: boolean; melisma: boolean }[]>();
+  const seen = new Map<number, number>();
+
+  return track.events.map((e) => {
+    if (e.line === undefined) {
+      const raw = (e.text ?? "").trim();
+      return { text: raw, hyphenAfter: false, melisma: raw === "–" || raw === "_" };
+    }
+    if (track.lines && !track.phrases) {
+      const words = track.lines[e.line]?.split(/\s+/) ?? [];
+      const k = seen.get(e.line) ?? 0;
+      seen.set(e.line, k + 1);
+      const raw = words[k] ?? "";
+      return { text: raw, hyphenAfter: false, melisma: false };
+    }
+    if (!track.phrases) {
+      return { text: (e.text ?? "").trim(), hyphenAfter: false, melisma: false };
+    }
+    if (!byLine.has(e.line)) {
+      try {
+        const syls = sungSyllables(track.phrases[e.line] ?? "");
+        byLine.set(
+          e.line,
+          syls.map((s, idx) => {
+            const next = syls[idx + 1];
+            const isMel = Boolean(s.melisma);
+            return {
+              text: isMel ? "" : s.text,
+              hyphenAfter: !isMel && !s.wordEnd && Boolean(next && !next.melisma),
+              melisma: isMel,
+            };
+          }),
+        );
+      } catch {
+        byLine.set(e.line, []);
+      }
+    }
+    const k = seen.get(e.line) ?? 0;
+    seen.set(e.line, k + 1);
+    const list = byLine.get(e.line)!;
+    if (!list.length) return { text: (e.text ?? "").trim(), hyphenAfter: false, melisma: false };
+    return list[k % list.length]!;
+  });
+}
+
+export function buildSingerParts(
+  piece: Piece,
+  voices: readonly MoppetVoice[],
+  studio404: boolean,
+  inkTheme: ScoreInkTheme,
+  lyricsReady: boolean,
+): VexSingerPart[] {
+  return piece.tracks
+    .filter((t) => t.events.length > 0)
+    .map((t, idx) => {
+      const v = voices.find((x) => x.id === t.id);
+      const ident = v ? resolvePerformerIdentity(v, studio404, piece.title) : null;
+      const colors = resolveVoiceColorPair(ident?.artKey ?? t.id, idx, ident?.color);
+      const midis = t.events.map((e) => e.midi);
+      return {
+        id: t.id,
+        name: ident?.name ?? t.id,
+        clef: clefForVoice(midis, v?.register),
+        color: inkTheme === "dark" ? colors.stage : colors.paper,
+        track: t,
+        syllables: lyricsReady
+          ? extractTrackSyllables(t)
+          : t.events.map((e) => ({ text: e.text || "", hyphenAfter: false, melisma: false })),
+      };
+    });
+}
+
+interface BuiltVoiceBar {
+  voiceSpec: EasyScoreVoiceSpec;
+  syllables: LyricMark[];
+  firstItemId?: string;
+  hasSoundingNotes: boolean;
+}
+
+function buildMonophonicMeasureVoice(
+  partId: string,
+  events: readonly ScoreEvent[],
+  syllables: readonly { text: string; hyphenAfter: boolean; melisma: boolean }[],
+  barStart: number,
+  barEnd: number,
+  clef: "treble" | "bass",
+  useFlats: boolean,
+  useSkipForRests: boolean,
+  stem: "auto" | "up" | "down",
+  color: string,
+  voiceName: string,
+  noteMeta: Map<string, NoteMeta>,
+  noteColorById: Map<string, string>,
+  ties: ContinuousSpan[],
+  prevTailByEvent: Map<number, string>,
+  isBand = false,
+): BuiltVoiceBar {
+  const barLen = snapBeat(barEnd - barStart);
+  const restPitch = clef === "bass" ? "D3" : "B4";
+
+  // Slice events overlapping [barStart, barEnd), enforcing monophony inside the bar
+  const slices: {
+    evIndex: number;
+    ev: ScoreEvent;
+    relStart: number;
+    relEnd: number;
+    startsInBar: boolean;
+    continuesPastBar: boolean;
+  }[] = [];
+
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i]!;
+    const evStart = snapBeat(ev.beat);
+    const evEnd = Math.max(evStart + STEP, snapBeat(ev.beat + ev.beats));
+    if (evEnd <= barStart + 1e-6 || evStart >= barEnd - 1e-6) continue;
+    const relStart = Math.max(0, snapBeat(evStart - barStart));
+    const relEnd = Math.min(barLen, snapBeat(evEnd - barStart));
+    if (relEnd - relStart < STEP - 1e-6) continue;
+    const prev = slices[slices.length - 1];
+    if (prev && relStart < prev.relEnd) {
+      prev.relEnd = relStart;
+      if (prev.relEnd - prev.relStart < STEP - 1e-6) slices.pop();
+    }
+    slices.push({
+      evIndex: i,
+      ev,
+      relStart,
+      relEnd,
+      startsInBar: evStart >= barStart - 1e-6,
+      continuesPastBar: evEnd > barEnd + 1e-6,
+    });
+  }
+
+  const items: EasyScoreContent[] = [];
+  const barSyllables: LyricMark[] = [];
+  let cursor = 0;
+  let firstItemId: string | undefined;
+  let seq = 0;
+
+  const pushRestRange = (durBeats: number) => {
+    for (const d of decomposeBeats(durBeats)) {
+      const id = `r_${partId}_${Math.round(barStart * 16)}_${seq++}`;
+      if (!firstItemId && !useSkipForRests) firstItemId = id;
+      if (useSkipForRests) {
+        items.push({ skip: { duration: d.dur, dots: d.dots }, id });
+      } else {
+        items.push(`${restPitch}/${d.restToken}[id="${id}"]`);
+      }
+    }
+  };
+
+  for (const s of slices) {
+    if (s.relStart > cursor + 1e-6) {
+      pushRestRange(s.relStart - cursor);
+      cursor = s.relStart;
+    }
+    const durs = decomposeBeats(s.relEnd - s.relStart);
+    if (!durs.length) continue;
+    const pitch = midiToEasyPitch(s.ev.midi, useFlats);
+    const subIds: string[] = [];
+
+    durs.forEach((d, subIdx) => {
+      const id = `n_${partId}_${s.evIndex}_${Math.round((barStart + cursor) * 16)}_${subIdx}`;
+      if (!firstItemId) firstItemId = id;
+      subIds.push(id);
+      items.push(`${pitch}/${d.token}[id="${id}"]`);
+      noteColorById.set(id, color);
+      const subStart = barStart + cursor;
+      cursor = snapBeat(cursor + d.beats);
+      const sylInfo = syllables[s.evIndex];
+      noteMeta.set(id, {
+        id,
+        voiceId: partId,
+        voiceName,
+        eventIndex: s.evIndex,
+        beat: s.ev.beat,
+        endBeat: s.ev.beat + s.ev.beats,
+        midi: s.ev.midi,
+        syllable: sylInfo?.text || s.ev.text || "oo",
+        color,
+        isBand,
+      });
+    });
+
+    // Connect incoming cross-bar tie
+    const incoming = prevTailByEvent.get(s.evIndex);
+    if (incoming && subIds[0]) {
+      ties.push({ kind: "tie", id: `tie_${incoming}_${subIds[0]}`, from: incoming, to: subIds[0] });
+    }
+    // Connect internal split sub-notes within the bar
+    for (let k = 0; k < subIds.length - 1; k++) {
+      ties.push({ kind: "tie", id: `tie_${subIds[k]}_${subIds[k + 1]}`, from: subIds[k]!, to: subIds[k + 1]! });
+    }
+    if (s.continuesPastBar && subIds.length) {
+      prevTailByEvent.set(s.evIndex, subIds[subIds.length - 1]!);
+    } else {
+      prevTailByEvent.delete(s.evIndex);
+    }
+
+    // Add lyric syllable on the attack note (if it starts in this bar and carries text)
+    if (s.startsInBar && !isBand && subIds[0]) {
+      const syl = syllables[s.evIndex];
+      const clean = syl?.text?.trim() ?? "";
+      if (clean && !syl?.melisma) {
+        const mark: LyricMark = { note: subIds[0], text: clean };
+        if (syl?.hyphenAfter) mark.hyphenAfter = true;
+        barSyllables.push(mark);
+      }
+    }
+  }
+
+  if (barLen > cursor + 1e-6) {
+    pushRestRange(barLen - cursor);
+  }
+
+  return {
+    voiceSpec: { notes: items, stem, autoBeam: true },
+    syllables: barSyllables,
+    firstItemId,
+    hasSoundingNotes: slices.length > 0,
+  };
+}
+
+function buildChordedBandMeasureVoice(
+  bandId: string,
+  notes: readonly { beat: number; beats: number; midi: number }[],
+  barStart: number,
+  barEnd: number,
+  clef: "treble" | "bass",
+  useFlats: boolean,
+  color: string,
+  noteColorById: Map<string, string>,
+): EasyScoreVoiceSpec {
+  const barLen = snapBeat(barEnd - barStart);
+  const restPitch = clef === "bass" ? "D3" : "B4";
+
+  // Group simultaneous attacks into chords
+  const byStart = new Map<number, { midis: number[]; relEnd: number }>();
+  for (const n of notes) {
+    const s = snapBeat(n.beat);
+    const e = Math.max(s + STEP, snapBeat(n.beat + n.beats));
+    if (e <= barStart + 1e-6 || s >= barEnd - 1e-6) continue;
+    const relStart = Math.max(0, snapBeat(s - barStart));
+    const relEnd = Math.min(barLen, snapBeat(e - barStart));
+    if (relEnd - relStart < STEP - 1e-6) continue;
+    const key = Math.round(relStart / STEP);
+    const cur = byStart.get(key);
+    if (cur) {
+      if (!cur.midis.includes(n.midi)) cur.midis.push(n.midi);
+      cur.relEnd = Math.min(cur.relEnd, relEnd);
+    } else {
+      byStart.set(key, { midis: [n.midi], relEnd });
+    }
+  }
+
+  const attacks = [...byStart.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([k, v]) => ({ relStart: k * STEP, relEnd: v.relEnd, midis: v.midis.sort((a, b) => a - b).slice(0, 4) }));
+
+  for (let i = 0; i < attacks.length - 1; i++) {
+    if (attacks[i]!.relEnd > attacks[i + 1]!.relStart) {
+      attacks[i]!.relEnd = attacks[i + 1]!.relStart;
+    }
+  }
+
+  const items: EasyScoreContent[] = [];
+  let cursor = 0;
+  let seq = 0;
+
+  const pushRests = (durBeats: number) => {
+    for (const d of decomposeBeats(durBeats)) {
+      items.push(`${restPitch}/${d.restToken}[id="br_${bandId}_${Math.round(barStart * 16)}_${seq++}"]`);
+    }
+  };
+
+  for (const att of attacks) {
+    if (att.relEnd - att.relStart < STEP - 1e-6) continue;
+    if (att.relStart > cursor + 1e-6) {
+      pushRests(att.relStart - cursor);
+      cursor = att.relStart;
+    }
+    for (const d of decomposeBeats(att.relEnd - att.relStart)) {
+      const id = `bn_${bandId}_${Math.round((barStart + cursor) * 16)}_${seq++}`;
+      const pitches = att.midis.map((m) => midiToEasyPitch(m, useFlats));
+      const expr = pitches.length === 1 ? `${pitches[0]}/${d.token}[id="${id}"]` : `(${pitches.join(" ")})/${d.token}[id="${id}"]`;
+      items.push(expr);
+      noteColorById.set(id, color);
+      cursor = snapBeat(cursor + d.beats);
+    }
+  }
+
+  if (barLen > cursor + 1e-6) pushRests(barLen - cursor);
+  return { notes: items, stem: "auto", autoBeam: true };
+}
+
+function gmToKitId(midi: number): string | null {
+  if (midi === 35 || midi === KICK) return "kick";
+  if (midi === SIDE_STICK || midi === 39) return "rim";
+  if (midi === SNARE || midi === 40) return "snare";
+  if (midi === OPEN_HAT) return "openHat";
+  if (midi === CRASH || midi === 52 || midi === 55 || midi === 57) return "crash";
+  if (midi === 41 || midi === 43 || midi === 45 || midi === 47 || midi === 48 || midi === 50) return "tom";
+  if (midi === HAT || midi === 44 || midi === 51 || midi === 53 || midi === 59) return "hat";
+  return null;
+}
+
+function buildDrumMeasureVoice(
+  drumHits: readonly { beat: number; kitIds: string[] }[],
+  barStart: number,
+  barEnd: number,
+  color: string,
+  noteColorById: Map<string, string>,
+  stickingIds: { id: string; hand: "R" | "L" }[],
+): EasyScoreVoiceSpec {
+  const barLen = snapBeat(barEnd - barStart);
+  const inBar = drumHits
+    .filter((h) => h.beat >= barStart - 1e-6 && h.beat < barEnd - 1e-6)
+    .map((h) => ({ relStart: Math.max(0, snapBeat(h.beat - barStart)), kitIds: h.kitIds }))
+    .sort((a, b) => a.relStart - b.relStart);
+
+  const items: EasyScoreContent[] = [];
+  let cursor = 0;
+  let seq = 0;
+
+  const pushRests = (durBeats: number) => {
+    for (const d of decomposeBeats(durBeats)) {
+      items.push(`B4/${d.restToken}[id="dr_r_${Math.round(barStart * 16)}_${seq++}"]`);
+    }
+  };
+
+  for (let i = 0; i < inBar.length; i++) {
+    const cur = inBar[i]!;
+    if (cur.relStart > cursor + 1e-6) {
+      pushRests(cur.relStart - cursor);
+      cursor = cur.relStart;
+    }
+    const nextStart = i + 1 < inBar.length ? inBar[i + 1]!.relStart : barLen;
+    const hitDur = Math.min(0.5, Math.max(STEP, snapBeat(nextStart - cursor)));
+    const durs = decomposeBeats(hitDur);
+    if (durs[0]) {
+      const id = `dr_${Math.round((barStart + cursor) * 16)}_${seq++}`;
+      const struct = PERCUSSION_MAP.note(cur.kitIds, durs[0].dur);
+      if (durs[0].dots > 0) struct.dots = durs[0].dots;
+      items.push({ note: struct, id });
+      noteColorById.set(id, color);
+      const stepIdx = Math.round((barStart + cursor) * 4);
+      stickingIds.push({ id, hand: stepIdx % 2 === 0 ? "R" : "L" });
+      cursor = snapBeat(cursor + durs[0].beats);
+      for (const restD of durs.slice(1)) {
+        items.push(`B4/${restD.restToken}[id="dr_r_${Math.round(barStart * 16)}_${seq++}"]`);
+        cursor = snapBeat(cursor + restD.beats);
+      }
+    }
+  }
+
+  if (barLen > cursor + 1e-6) pushRests(barLen - cursor);
+  return { notes: items, stem: "auto", autoBeam: true };
+}
+
+export interface BuildScoreOptions {
+  voices: readonly MoppetVoice[];
+  studio404: boolean;
+  inkTheme: ScoreInkTheme;
+  lyricsReady: boolean;
+  visibleVoiceIds: readonly string[] | "all";
+  layoutMode: ScoreLayoutMode;
+  showBand: boolean;
+}
+
+export interface BuiltScoreBundle {
+  spec: EasyScoreCompositionSpec;
+  noteMeta: Map<string, NoteMeta>;
+  noteColorById: Map<string, string>;
+  verseColors: Map<string, string>;
+  stickingIds: { id: string; hand: "R" | "L" }[];
+  bars: ReturnType<typeof measures>;
+  commitHook: CommitHook;
+}
+
+export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions): BuiltScoreBundle {
+  const allParts = buildSingerParts(piece, opts.voices, opts.studio404, opts.inkTheme, opts.lyricsReady);
+  const selectedParts =
+    opts.visibleVoiceIds === "all"
+      ? allParts
+      : allParts.filter((p) => opts.visibleVoiceIds.includes(p.id));
+  const activeParts = selectedParts.length > 0 ? selectedParts : allParts;
+
+  const bars = measures(piece);
+  const keySig = vexKeySignature(piece.key, piece.mode);
+  const useFlats = FLAT_KEYS.has(keySig);
+  const noteMeta = new Map<string, NoteMeta>();
+  const noteColorById = new Map<string, string>();
+  const verseColors = new Map<string, string>();
+  const spans: ContinuousSpan[] = [];
+  const stickingIds: { id: string; hand: "R" | "L" }[] = [];
+
+  for (const p of activeParts) verseColors.set(p.id, p.color);
+
+  // Decide staff grouping:
+  // - Extracted part (single singer) or Open Choir mode -> 1 staff per singer
+  // - Condensed Grand/Choir mode (Option A default when viewing multi-voice choir) -> Braced Treble + Bass shared staves
+  const useCondensed = opts.layoutMode === "condensed" && opts.visibleVoiceIds === "all" && activeParts.length > 1;
+
+  const staffGroups: {
+    id: string;
+    name: string;
+    shortName: string;
+    clef: "treble" | "bass";
+    members: VexSingerPart[];
+  }[] = [];
+
+  if (useCondensed) {
+    const trebleMembers = activeParts.filter((p) => p.clef === "treble");
+    const bassMembers = activeParts.filter((p) => p.clef === "bass");
+    if (trebleMembers.length > 0) {
+      staffGroups.push({
+        id: "choir-treble",
+        name: trebleMembers.length === 1 ? trebleMembers[0]!.name : "Treble",
+        shortName: "Tr.",
+        clef: "treble",
+        members: trebleMembers.slice(0, 4),
+      });
+    }
+    if (bassMembers.length > 0) {
+      staffGroups.push({
+        id: "choir-bass",
+        name: bassMembers.length === 1 ? bassMembers[0]!.name : "Bass",
+        shortName: "Bs.",
+        clef: "bass",
+        members: bassMembers.slice(0, 4),
+      });
+    }
+  } else {
+    for (const p of activeParts) {
+      staffGroups.push({
+        id: p.id,
+        name: p.name,
+        shortName: p.name.slice(0, 4),
+        clef: p.clef,
+        members: [p],
+      });
+    }
+  }
+
+  // Fallback empty staff if a piece has 0 vocal events
+  if (staffGroups.length === 0) {
+    staffGroups.push({ id: "lead", name: "Lead", shortName: "Ld.", clef: "treble", members: [] });
+  }
+
+  const staves: EasyScoreStaveSpec[] = [];
+  const prevTails = new Map<string, Map<number, string>>();
+
+  staffGroups.forEach((group, groupIdx) => {
+    const groupMeasures: EasyScoreMeasureSpec[] = bars.map((bar, bIdx) => {
+      const timeSig = bar.signature;
+      const spanBeats = snapBeat(bar.end - bar.start);
+      const [num, den] = timeSig.split("/").map(Number);
+      const meterBeats = (num! * 4) / den!;
+      const spanOverride =
+        Math.abs(spanBeats - meterBeats) > 1e-4 ? `${Math.round(spanBeats * 16)}/64` : undefined;
+
+      if (group.members.length === 0) {
+        const restItems = decomposeBeats(spanBeats).map(
+          (d, k) => `B4/${d.restToken}[id="empty_${bIdx}_${k}"]`,
+        );
+        return {
+          ...(bIdx === 0 ? { clef: group.clef, key: keySig, time: timeSig, showTimeSignature: true } : bar.printMeter ? { time: timeSig, showTimeSignature: true } : {}),
+          ...(spanOverride ? { span: spanOverride } : {}),
+          ...(bIdx === bars.length - 1 ? { endBarline: BarlineType.END } : {}),
+          voices: [{ notes: restItems }],
+        };
+      }
+
+      // Check if ANY member on this staff has sounding notes in this bar
+      const anyActiveInBar = group.members.some((m) =>
+        m.track.events.some((ev) => snapBeat(ev.beat + ev.beats) > bar.start + 1e-6 && snapBeat(ev.beat) < bar.end - 1e-6),
+      );
+
+      const builtVoices: BuiltVoiceBar[] = group.members.map((m, mIdx) => {
+        let tailMap = prevTails.get(m.id);
+        if (!tailMap) {
+          tailMap = new Map();
+          prevTails.set(m.id, tailMap);
+        }
+        const stemDir: "auto" | "up" | "down" =
+          group.members.length === 1 ? "auto" : mIdx === 0 ? "up" : mIdx === group.members.length - 1 ? "down" : "auto";
+        // When another voice on this shared staff is singing, silent voices use invisible skips;
+        // when the whole staff rests, voice 0 draws real rests and voices 1..N use skips so `compressRests` works cleanly!
+        const useSkip = anyActiveInBar
+          ? !m.track.events.some((ev) => snapBeat(ev.beat + ev.beats) > bar.start + 1e-6 && snapBeat(ev.beat) < bar.end - 1e-6)
+          : mIdx > 0;
+
+        return buildMonophonicMeasureVoice(
+          m.id,
+          m.track.events,
+          m.syllables,
+          bar.start,
+          bar.end,
+          group.clef,
+          useFlats,
+          useSkip,
+          stemDir,
+          m.color,
+          m.name,
+          noteMeta,
+          noteColorById,
+          spans,
+          tailMap,
+        );
+      });
+
+      // Chord symbols on the top staff (`groupIdx === 0`), anchored to the nearest note/rest on voice 0
+      const chordMarks: LeadMark[] = [];
+      if (groupIdx === 0 && piece.chords.length > 0) {
+        const barChords = piece.chords.filter(
+          (c) => c.beat >= bar.start - 1e-6 && c.beat < bar.end - 1e-6 && c.name,
+        );
+        // Collect timed items with IDs on voice 0 and their beat offsets
+        const v0Items = builtVoices[0]?.voiceSpec.notes;
+        const anchorCandidates: { id: string; relBeat: number }[] = [];
+        if (Array.isArray(v0Items)) {
+          let rel = 0;
+          for (const it of v0Items) {
+            if (typeof it === "string") {
+              const idMatch = /\[id="([^"]+)"\]/.exec(it);
+              const durMatch = /\/([whq0-9]+)(?:\/r)?(\.*)/.exec(it);
+              if (idMatch?.[1]) anchorCandidates.push({ id: idMatch[1], relBeat: rel });
+              if (durMatch) {
+                const tok = durMatch[1]! + (durMatch[2] ?? "");
+                const dEntry = DUR_TABLE.find((x) => x.token === tok);
+                if (dEntry) rel = snapBeat(rel + dEntry.beats);
+              }
+            }
+          }
+        }
+        const usedAnchors = new Set<string>();
+        for (const c of barChords) {
+          const targetRel = Math.max(0, c.beat - bar.start);
+          const best = anchorCandidates
+            .filter((a) => !usedAnchors.has(a.id))
+            .sort((a, b) => Math.abs(a.relBeat - targetRel) - Math.abs(b.relBeat - targetRel))[0];
+          if (best) {
+            usedAnchors.add(best.id);
+            chordMarks.push({ note: best.id, text: c.name });
+          }
+        }
+      }
+
+      const verses = builtVoices
+        .map((bv, idx) => ({
+          id: group.members[idx]!.id,
+          syllables: bv.syllables,
+        }))
+        .filter((v) => v.syllables.length > 0);
+
+      return {
+        ...(bIdx === 0
+          ? {
+              instrument: { name: group.name, shortName: group.shortName },
+              clef: group.clef,
+              key: keySig,
+              time: timeSig,
+              showTimeSignature: true,
+            }
+          : bar.printMeter
+            ? { time: timeSig, showTimeSignature: true }
+            : {}),
+        ...(spanOverride ? { span: spanOverride } : {}),
+        ...(bIdx === bars.length - 1 ? { endBarline: BarlineType.END } : {}),
+        ...(chordMarks.length ? { chords: chordMarks } : {}),
+        ...(verses.length ? { verses } : {}),
+        voices: builtVoices.map((bv) => bv.voiceSpec),
+      };
+    });
+
+    staves.push({
+      id: group.id,
+      name: group.name,
+      shortName: group.shortName,
+      clef: group.clef,
+      key: keySig,
+      time: bars[0]?.signature ?? "4/4",
+      showTimeSignature: true,
+      measures: groupMeasures,
+    });
+  });
+
+  // Optional Band Staves (Keys, Guitar, Xylophone, Bass, and PercussionMap Drums)
+  const bandStaveIds: string[] = [];
+  if (opts.showBand) {
+    const bandParts = bandFor(piece);
+    const bandInk = opts.inkTheme === "dark" ? "#94A3B8" : "#5C5142";
+    const drumInk = opts.inkTheme === "dark" ? "#F5B851" : "#7A4E1D";
+
+    for (const bp of bandParts) {
+      if (bp.id === "drums" || !bp.notes.length) continue;
+      const clef: "treble" | "bass" = bp.id === "bass" ? "bass" : "treble";
+      const label =
+        bp.id === "bass" ? "Bass" : bp.id === "keys" ? "Keys" : bp.id === "guitar" ? "Guitar" : bp.id === "xylophone" ? "Bells" : "Synth";
+      const staveId = `band-${bp.id}`;
+      bandStaveIds.push(staveId);
+
+      const bMeasures: EasyScoreMeasureSpec[] = bars.map((bar, bIdx) => {
+        const timeSig = bar.signature;
+        const spanBeats = snapBeat(bar.end - bar.start);
+        const [num, den] = timeSig.split("/").map(Number);
+        const meterBeats = (num! * 4) / den!;
+        const spanOverride =
+          Math.abs(spanBeats - meterBeats) > 1e-4 ? `${Math.round(spanBeats * 16)}/64` : undefined;
+
+        return {
+          ...(bIdx === 0
+            ? {
+                instrument: { name: label, shortName: label.slice(0, 3) + "." },
+                clef,
+                key: keySig,
+                time: timeSig,
+                showTimeSignature: true,
+              }
+            : bar.printMeter
+              ? { time: timeSig, showTimeSignature: true }
+              : {}),
+          ...(spanOverride ? { span: spanOverride } : {}),
+          ...(bIdx === bars.length - 1 ? { endBarline: BarlineType.END } : {}),
+          voices: [buildChordedBandMeasureVoice(bp.id, bp.notes, bar.start, bar.end, clef, useFlats, bandInk, noteColorById)],
+        };
+      });
+
+      staves.push({
+        id: staveId,
+        name: label,
+        shortName: label.slice(0, 3) + ".",
+        clef,
+        key: keySig,
+        time: bars[0]?.signature ?? "4/4",
+        showTimeSignature: true,
+        measures: bMeasures,
+      });
+    }
+
+    // Drum-set staff via VexFlow 5.11.0 `PercussionMap` + `addStickingLine`
+    const drumRaw = bandParts.find((b) => b.id === "drums")?.notes ?? [];
+    const accDrums = accompanimentChannels(piece).drumNotes;
+    const hitMap = new Map<number, Set<string>>();
+    if (drumRaw.length > 0) {
+      for (const n of drumRaw) {
+        const kid = gmToKitId(n.midi);
+        if (!kid) continue;
+        const key = Math.round(snapBeat(n.beat) / STEP);
+        const set = hitMap.get(key) ?? new Set<string>();
+        set.add(kid);
+        hitMap.set(key, set);
+      }
+    } else if (accDrums.length > 0) {
+      for (const n of accDrums) {
+        const kid = gmToKitId(n.midi);
+        if (!kid) continue;
+        const key = Math.round(snapBeat(n.beat) / STEP);
+        const set = hitMap.get(key) ?? new Set<string>();
+        set.add(kid);
+        hitMap.set(key, set);
+      }
+    }
+    if (hitMap.size > 0) {
+      const drumHits = [...hitMap.entries()].map(([k, set]) => ({
+        beat: k * STEP,
+        kitIds: [...set].slice(0, 3),
+      }));
+      const staveId = "band-drums";
+      bandStaveIds.push(staveId);
+      const dMeasures: EasyScoreMeasureSpec[] = bars.map((bar, bIdx) => {
+        const timeSig = bar.signature;
+        const spanBeats = snapBeat(bar.end - bar.start);
+        const [num, den] = timeSig.split("/").map(Number);
+        const meterBeats = (num! * 4) / den!;
+        const spanOverride =
+          Math.abs(spanBeats - meterBeats) > 1e-4 ? `${Math.round(spanBeats * 16)}/64` : undefined;
+
+        return {
+          ...(bIdx === 0
+            ? {
+                instrument: { name: "Drums", shortName: "Dr." },
+                clef: "percussion",
+                key: "C",
+                time: timeSig,
+                showTimeSignature: true,
+              }
+            : bar.printMeter
+              ? { time: timeSig, showTimeSignature: true }
+              : {}),
+          ...(spanOverride ? { span: spanOverride } : {}),
+          ...(bIdx === bars.length - 1 ? { endBarline: BarlineType.END } : {}),
+          voices: [buildDrumMeasureVoice(drumHits, bar.start, bar.end, drumInk, noteColorById, stickingIds)],
+        };
+      });
+      staves.push({
+        id: staveId,
+        name: "Drums",
+        shortName: "Dr.",
+        clef: "percussion",
+        key: "C",
+        time: bars[0]?.signature ?? "4/4",
+        showTimeSignature: true,
+        measures: dMeasures,
+      });
+    }
+  }
+
+  // Rehearsal marks (`boundaries`) from `[section]` headers
+  const boundaries: ContinuousBoundary[] = [];
+  const usedBoundaryMeasures = new Set<number>();
+  for (const sec of piece.sections ?? []) {
+    const barIdx = bars.findIndex((b) => sec.beat >= b.start - 1e-4 && sec.beat < b.end - 1e-4);
+    if (barIdx >= 0 && !usedBoundaryMeasures.has(barIdx + 1)) {
+      usedBoundaryMeasures.add(barIdx + 1);
+      boundaries.push({ measure: barIdx + 1, rehearsal: ` ${sec.name} ` });
+    }
+  }
+
+  // Braces & brackets
+  const groups: { first: string; last: string; type: "brace" | "bracket"; barlines?: boolean }[] = [];
+  if (staffGroups.length >= 2) {
+    groups.push({
+      first: staffGroups[0]!.id,
+      last: staffGroups[staffGroups.length - 1]!.id,
+      type: useCondensed ? "brace" : "bracket",
+      barlines: true,
+    });
+  }
+  if (bandStaveIds.length >= 2) {
+    groups.push({
+      first: bandStaveIds[0]!,
+      last: bandStaveIds[bandStaveIds.length - 1]!,
+      type: "bracket",
+      barlines: true,
+    });
+  }
+
+  const commitHook: CommitHook = (_options, note) => {
+    const id = note.getAttribute("id");
+    const col = id ? noteColorById.get(id) : undefined;
+    if (col) {
+      note.setStyle({ fillStyle: col, strokeStyle: col });
+      for (const mod of note.getModifiers()) {
+        mod.setStyle({ fillStyle: col, strokeStyle: col });
+      }
+    }
+  };
+
+  const spec: EasyScoreCompositionSpec = {
+    staves,
+    stemPolicy: "active-voices",
+    accidentals: "key-aware",
+    signatures: "changes",
+    engraving: {
+      prepareNote: commitHook,
+      place: (comp) => {
+        // Color beams & verse lyric annotations by owning singer color
+        for (const mNotes of comp.notes) {
+          for (const sVoices of mNotes) {
+            for (const vNotes of sVoices) {
+              let beamStyled = new Set<unknown>();
+              for (const tick of vNotes) {
+                if (!(tick instanceof StemmableNote)) continue;
+                const id = tick.getAttribute("id");
+                const col = id ? noteColorById.get(id) : undefined;
+                if (!col) continue;
+                const beam = tick.getBeam();
+                if (beam && !beamStyled.has(beam)) {
+                  beam.setStyle({ fillStyle: col, strokeStyle: col });
+                  beamStyled.add(beam);
+                }
+                for (const mod of tick.getModifiers()) {
+                  if (mod instanceof Annotation) {
+                    const vJust = (mod as unknown as { textJustificationVertical?: number }).textJustificationVertical;
+                    const isChord = vJust === 1;
+                    if (isChord) {
+                      const chordCol = opts.inkTheme === "dark" ? "#D9A75C" : "#2A2118";
+                      mod.setStyle({ fillStyle: chordCol, strokeStyle: chordCol });
+                    } else {
+                      mod.setStyle({ fillStyle: col, strokeStyle: col });
+                    }
+                  } else {
+                    mod.setStyle({ fillStyle: col, strokeStyle: col });
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+    },
+    sheet: {
+      x: 10,
+      y: 18,
+      rowGap: 26,
+      measureGap: 0,
+      measurePadding: 8,
+      justify: true,
+    },
+    continuous: {
+      textLanes: "system",
+      verticalSpacing: "profile",
+      mode: "balanced",
+      compressRests: true,
+      measureNumbers: true,
+      courtesy: true,
+      ...(boundaries.length ? { boundaries } : {}),
+      ...(spans.length ? { spans } : {}),
+      ...(groups.length ? { groups } : {}),
+    },
+  };
+
+  return { spec, noteMeta, noteColorById, verseColors, stickingIds, bars, commitHook };
+}
+
+function applyDarkSurfaceInk(svg: SVGSVGElement): void {
+  svg.querySelectorAll<SVGElement>("path, rect, line, polygon, text, circle, ellipse").forEach((el) => {
+    if (el.dataset.overlay) return;
+    const fill = el.getAttribute("fill")?.toLowerCase();
+    const stroke = el.getAttribute("stroke")?.toLowerCase();
+    const isStaveLine =
+      el.closest(".vf-stave") !== null &&
+      !el.closest(".vf-clef, .vf-keysignature, .vf-timesignature, .vf-stavenote, .vf-annotation");
+    if (fill === "black" || fill === "#000" || fill === "#000000") {
+      el.setAttribute("fill", "#F0E9DC");
+    } else if (fill === "#536c60" || fill === "#786146" || fill === "#999999") {
+      el.setAttribute("fill", "#A79E90");
+    }
+    if (stroke === "black" || stroke === "#000" || stroke === "#000000") {
+      el.setAttribute("stroke", isStaveLine ? "#3E382F" : "#F0E9DC");
+    } else if (stroke === "#999999" || stroke === "#999") {
+      el.setAttribute("stroke", "#3E382F");
+    }
+  });
+}
+
+export function renderVexScoreSheet(
+  host: HTMLDivElement,
+  piece: Piece,
+  width: number,
+  opts: BuildScoreOptions,
+): RenderedVexScore {
+  host.replaceChildren();
+  const safeWidth = Math.max(320, Math.floor(width));
+  const bundle = buildPieceCompositionSpec(piece, opts);
+
+  const easyScore = EasyScore.create(
+    { renderer: { elementId: host as unknown as string, width: safeWidth, height: 320 } },
+    { throwOnError: true },
+  );
+
+  const composition = easyScore.compose(bundle.spec);
+
+  // Attach drum sticking (`R` / `L`) when drum hits exist
+  if (bundle.stickingIds.length > 0) {
+    const assignments: StickingAssignment[] = [];
+    for (const s of bundle.stickingIds) {
+      const el = composition.getElement(s.id);
+      if (el instanceof StaveNote) assignments.push({ note: el, hand: s.hand });
+    }
+    if (assignments.length > 0) {
+      composition.sheet.addStickingLine(assignments);
+    }
+  }
+
+  composition.sheet.setWidth(Math.max(280, safeWidth - 20));
+  composition.sheet.format();
+  const totalHeight = Math.max(180, Math.ceil(composition.sheet.getHeight() + 28));
+  easyScore.factory.getContext().resize(safeWidth, totalHeight);
+  easyScore.draw();
+
+  const svg = host.querySelector("svg")!;
+  svg.style.display = "block";
+  svg.style.maxWidth = "100%";
+  svg.style.height = "auto";
+  svg.setAttribute("viewBox", `0 0 ${safeWidth} ${totalHeight}`);
+
+  if (opts.inkTheme === "dark") {
+    applyDarkSurfaceInk(svg);
+  }
+
+  const navigation = new ScoreNavigation(composition, bundle.spec.staves);
+
+  // Build row geometry & playhead overlays from `ContinuousLayout.rows` / `Sheet.getRows()`
+  const ns = "http://www.w3.org/2000/svg";
+  const underLayer = document.createElementNS(ns, "g");
+  underLayer.dataset.overlay = "under";
+  svg.insertBefore(underLayer, svg.firstChild);
+
+  const overLayer = document.createElementNS(ns, "g");
+  overLayer.dataset.overlay = "over";
+  svg.appendChild(overLayer);
+
+  const continuous = composition.sheet.getContinuousLayout();
+  const rawRows = continuous ? continuous.rows : composition.sheet.getRows();
+
+  const rows: RenderedRowCursor[] = rawRows.map((row, rIdx) => {
+    const rowMeasures: number[] =
+      "measures" in row && Array.isArray(row.measures)
+        ? row.measures
+        : row.systems.map((_, idx) => idx + 1);
+    const firstM = rowMeasures[0] ?? 1;
+    const lastM = rowMeasures[rowMeasures.length - 1] ?? firstM;
+    const startBeat = bundle.bars[firstM - 1]?.start ?? 0;
+    const endBeat = bundle.bars[lastM - 1]?.end ?? startBeat + 4;
+
+    // Stave vertical bounds across this row
+    let yTop = row.y + 8;
+    let yBottom = row.y + row.height - 6;
+    const stavesInFirst = row.systems[0]?.getStaves() ?? [];
+    if (stavesInFirst.length > 0) {
+      yTop = stavesInFirst[0]!.getYForLine(0) - 8;
+      yBottom = stavesInFirst[stavesInFirst.length - 1]!.getYForLine(4) + 10;
+    }
+
+    const barBoxes: RenderedRowCursor["barBoxes"] = [];
+    const anchors: { beat: number; x: number }[] = [];
+
+    row.systems.forEach((sys, sIdx) => {
+      const mNum = rowMeasures[sIdx];
+      const bar = mNum ? bundle.bars[mNum - 1] : undefined;
+      const topStave = sys.getStaves()[0];
+      if (!bar || !topStave) return;
+      const bx = topStave.getX();
+      const bw = topStave.getWidth();
+      const noteStartX = Math.max(bx + 6, topStave.getNoteStartX());
+
+      const rect = document.createElementNS(ns, "rect");
+      rect.dataset.overlay = "bar";
+      rect.setAttribute("x", bx.toFixed(1));
+      rect.setAttribute("y", yTop.toFixed(1));
+      rect.setAttribute("width", bw.toFixed(1));
+      rect.setAttribute("height", Math.max(24, yBottom - yTop).toFixed(1));
+      rect.setAttribute("rx", "4");
+      rect.setAttribute(
+        "fill",
+        opts.inkTheme === "dark" ? "rgba(245, 184, 81, 0.07)" : "rgba(217, 155, 56, 0.11)",
+      );
+      rect.style.display = "none";
+      rect.style.pointerEvents = "none";
+      underLayer.appendChild(rect);
+
+      barBoxes.push({ startBeat: bar.start, endBeat: bar.end, x: bx, width: bw, rect });
+      anchors.push({ beat: bar.start, x: noteStartX });
+      anchors.push({ beat: bar.end, x: bx + bw - 4 });
+    });
+
+    const focusBox = document.createElementNS(ns, "rect");
+    focusBox.dataset.overlay = "focus";
+    focusBox.setAttribute("rx", "7");
+    focusBox.setAttribute("fill", opts.inkTheme === "dark" ? "rgba(245, 184, 81, 0.16)" : "rgba(217, 155, 56, 0.18)");
+    focusBox.setAttribute("stroke", opts.inkTheme === "dark" ? "#F5B851" : "#D98A26");
+    focusBox.setAttribute("stroke-width", "1.6");
+    focusBox.style.display = "none";
+    focusBox.style.pointerEvents = "none";
+    underLayer.appendChild(focusBox);
+
+    const cursorLine = document.createElementNS(ns, "line");
+    cursorLine.dataset.overlay = "cursor";
+    cursorLine.setAttribute("y1", yTop.toFixed(1));
+    cursorLine.setAttribute("y2", yBottom.toFixed(1));
+    cursorLine.setAttribute("stroke", opts.inkTheme === "dark" ? "#34D399" : "#0D9488");
+    cursorLine.setAttribute("stroke-width", "2.2");
+    cursorLine.style.display = "none";
+    cursorLine.style.pointerEvents = "none";
+    overLayer.appendChild(cursorLine);
+
+    const cursorCap = document.createElementNS(ns, "polygon");
+    cursorCap.dataset.overlay = "cap";
+    cursorCap.setAttribute("fill", opts.inkTheme === "dark" ? "#F5B851" : "#D98A26");
+    cursorCap.style.display = "none";
+    cursorCap.style.pointerEvents = "none";
+    overLayer.appendChild(cursorCap);
+
+    return {
+      rowIndex: rIdx,
+      firstMeasure: firstM,
+      lastMeasure: lastM,
+      startBeat,
+      endBeat,
+      yTop,
+      yBottom,
+      anchors,
+      barBoxes,
+      cursorLine,
+      cursorCap,
+      focusBox,
+    };
+  });
+
+  // Index interactive SVG note groups & refine per-row beat->X anchors using real notehead positions
+  const soundingNotes: RenderedVexScore["soundingNotes"] = [];
+  for (const [id, meta] of bundle.noteMeta) {
+    const noteObj = composition.getElement(id);
+    if (!(noteObj instanceof StaveNote) || noteObj.isRest()) continue;
+    const svgGroup =
+      svg.querySelector<SVGGElement>(`[id="vf-${id}"], [id="${id}"]`) ??
+      (noteObj.getSVGElement() as SVGGElement | undefined);
+    if (!svgGroup) continue;
+
+    svgGroup.dataset.noteId = id;
+    svgGroup.style.cursor = "pointer";
+    svgGroup.setAttribute("role", "button");
+    svgGroup.setAttribute("tabIndex", "0");
+    svgGroup.setAttribute(
+      "aria-label",
+      `${meta.voiceName} · ${meta.syllable} · MIDI ${meta.midi}`,
+    );
+
+    const cx = noteObj.getNoteHeadBeginX() + noteObj.getGlyphWidth() * 0.5;
+    const ys = noteObj.getYs();
+    const cy = ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0;
+    const rowIdx = rows.findIndex((r) => cy >= r.yTop - 40 && cy <= r.yBottom + 40);
+    const resolvedRow = rowIdx >= 0 ? rowIdx : Math.max(0, rows.findIndex((r) => meta.beat >= r.startBeat - 1e-4 && meta.beat < r.endBeat));
+
+    if (resolvedRow >= 0 && rows[resolvedRow]) {
+      rows[resolvedRow]!.anchors.push({ beat: meta.beat, x: cx });
+    }
+    soundingNotes.push({ id, meta, el: svgGroup, cx, cy, rowIndex: Math.max(0, resolvedRow) });
+  }
+
+  // Sort & deduplicate beat->X anchors per row for monotonic playhead interpolation
+  for (const r of rows) {
+    r.anchors.sort((a, b) => a.beat - b.beat || a.x - b.x);
+    const dedup: { beat: number; x: number }[] = [];
+    for (const a of r.anchors) {
+      const prev = dedup[dedup.length - 1];
+      if (prev && Math.abs(prev.beat - a.beat) < 1e-3) continue;
+      if (prev && a.x < prev.x) continue;
+      dedup.push(a);
+    }
+    r.anchors = dedup;
+  }
+
+  const interpolateRowX = (r: RenderedRowCursor, beat: number): number => {
+    const pts = r.anchors;
+    if (!pts.length) return 24;
+    if (beat <= pts[0]!.beat) return pts[0]!.x;
+    if (beat >= pts[pts.length - 1]!.beat) return pts[pts.length - 1]!.x;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i]!, b = pts[i + 1]!;
+      if (beat >= a.beat && beat <= b.beat) {
+        const t = (beat - a.beat) / Math.max(1e-6, b.beat - a.beat);
+        return a.x + t * (b.x - a.x);
+      }
+    }
+    return pts[pts.length - 1]!.x;
+  };
+
+  const updateAtBeat = (beat: number | null, sounding: boolean): number => {
+    let activeRowIdx = -1;
+    if (beat !== null && beat >= 0) {
+      activeRowIdx = rows.findIndex((r) => beat >= r.startBeat - 1e-4 && beat < r.endBeat);
+      if (activeRowIdx < 0 && rows.length > 0 && beat >= rows[rows.length - 1]!.startBeat) {
+        activeRowIdx = rows.length - 1;
+      }
+    }
+
+    let minCx = Infinity, minCy = Infinity, maxCx = -Infinity, maxCy = -Infinity;
+    let hasActiveHead = false;
+
+    for (const sn of soundingNotes) {
+      const on =
+        sounding &&
+        beat !== null &&
+        !sn.meta.isBand &&
+        beat >= sn.meta.beat - 0.01 &&
+        beat < sn.meta.endBeat;
+      sn.el.classList.toggle("choir-note-sounding", on);
+      if (on && sn.rowIndex === activeRowIdx) {
+        minCx = Math.min(minCx, sn.cx);
+        minCy = Math.min(minCy, sn.cy);
+        maxCx = Math.max(maxCx, sn.cx);
+        maxCy = Math.max(maxCy, sn.cy);
+        hasActiveHead = true;
+      }
+    }
+
+    for (const r of rows) {
+      const isRowActive = r.rowIndex === activeRowIdx && beat !== null;
+      for (const bb of r.barBoxes) {
+        const inBar = isRowActive && beat >= bb.startBeat - 1e-4 && beat < bb.endBeat;
+        bb.rect.style.display = inBar ? "" : "none";
+      }
+      if (isRowActive && hasActiveHead && Number.isFinite(minCx)) {
+        r.focusBox.setAttribute("x", (minCx - 13).toFixed(1));
+        r.focusBox.setAttribute("y", (minCy - 13).toFixed(1));
+        r.focusBox.setAttribute("width", Math.max(26, maxCx - minCx + 26).toFixed(1));
+        r.focusBox.setAttribute("height", Math.max(26, maxCy - minCy + 26).toFixed(1));
+        r.focusBox.style.display = "";
+      } else {
+        r.focusBox.style.display = "none";
+      }
+
+      if (isRowActive) {
+        const x = interpolateRowX(r, beat);
+        const xs = x.toFixed(2);
+        r.cursorLine.setAttribute("x1", xs);
+        r.cursorLine.setAttribute("x2", xs);
+        r.cursorLine.style.display = "";
+        const cy = r.yTop;
+        r.cursorCap.setAttribute(
+          "points",
+          `${(x - 4.5).toFixed(2)},${cy.toFixed(2)} ${xs},${(cy - 4.5).toFixed(2)} ${(x + 4.5).toFixed(2)},${cy.toFixed(2)} ${xs},${(cy + 4.5).toFixed(2)}`,
+        );
+        r.cursorCap.style.display = "";
+      } else {
+        r.cursorLine.style.display = "none";
+        r.cursorCap.style.display = "none";
+      }
+    }
+
+    return activeRowIdx;
+  };
+
+  return {
+    svg,
+    composition,
+    navigation,
+    noteMeta: bundle.noteMeta,
+    soundingNotes,
+    lyricEls: [],
+    rows,
+    updateAtBeat,
+  };
+}
+
+/** Render a print-ready `Publication` (`Letter` pages) in a new window or return standalone SVG markup. */
+export function buildPublicationPages(piece: Piece, opts: BuildScoreOptions) {
+  const bundle = buildPieceCompositionSpec(piece, { ...opts, inkTheme: "paper" });
+  const offscreen = document.createElement("div");
+  const meter = piece.meter?.trim() || "4/4";
+  const pub = new Publication(bundle.spec);
+  return pub.render(offscreen, {
+    paper: "Letter",
+    title: piece.title,
+    subtitle: `${piece.key} ${piece.mode} · ${meter} · ${Math.round(piece.bpm)} BPM`,
+    pageNumbers: true,
+    noteHooks: [bundle.commitHook],
+  });
+}

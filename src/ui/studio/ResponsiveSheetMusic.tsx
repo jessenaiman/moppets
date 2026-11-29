@@ -1,19 +1,20 @@
 /**
- * Always-Visible Responsive Sheet Music Stand (VexFlow):
- * - Restores our approved Broadcast Conductor Desk manuscript styling (warm framed ivory page,
- *   rounded amber active-note highlight box, measure wash, chord labels, and gliding 60fps playhead).
- * - Preserves 100% of `ChoirScore`'s per-character color coding & grouped choir voice lanes.
- * - Live Auto-Follow (`Following` toggle, active by default) smoothly scrolls VexFlow staves
- *   (and spoken skit scripts) in real time as the song plays, pausing politely on manual
- *   wheel/touch scroll and jumping right back to the playhead on click.
+ * Always-Visible Responsive Sheet Music Stand powered by VexFlow 5.11.0 (`compose`, `Sheet`,
+ * `ContinuousLayout`, `PercussionMap`, `Publication`, `ScoreNavigation`):
+ * - Condensed Grand/Choir Score by default (`stemPolicy: 'active-voices'`, braced staves, aligned `textLanes: 'system'`),
+ *   toggleable to Open Choir staves (`Open`) and full Band staves (`+ Band` with `PercussionMap` drum notation).
+ * - Clicking any singer pill extracts their individual part (`compressRests: true` multimeasure rests).
+ * - Direct `.song` editing via `Edit <file>.song` or clicking any note on the staff (`-`/`+`, `ArrowUp`/`ArrowDown`).
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Expand, LocateFixed, Minimize, Moon, Music2, Pencil, RotateCcw, Save, Sun } from "lucide-react";
+import { Drum, Expand, Layers, LocateFixed, Minimize, Moon, Music2, Pencil, Printer, RotateCcw, Save, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { hasAccompaniment } from "../../choir/mix.ts";
 import { useEnsemble } from "../../choir/ensemble.ts";
 import { currentFile, useMoppet } from "../../choir/store.ts";
-import { ChoirScore, SpokenSkitScript } from "../ChoirScore.tsx";
+import { ChoirScore, SpokenSkitScript, type ScoreLayoutMode } from "../ChoirScore.tsx";
+import { buildPublicationPages } from "../vexScore.ts";
 import { buildPieceVoiceSpecs, type PieceVoiceSpec } from "./voiceSpecs.ts";
 
 const SongFileEditor = lazy(() =>
@@ -35,6 +36,8 @@ export function ResponsiveSheetMusic() {
   const ensembleStatus = useEnsemble((s) => s.status);
 
   const [visibleVoiceIds, setVisibleVoiceIds] = useState<string[] | "all">("all");
+  const [layoutMode, setLayoutMode] = useState<ScoreLayoutMode>("condensed");
+  const [showBand, setShowBand] = useState(false);
   const [surface, setSurface] = useState<"paper" | "dark">("paper");
   const [standZoom, setStandZoom] = useState(100);
   const [expandedZoom, setExpandedZoom] = useState(80);
@@ -43,9 +46,12 @@ export function ResponsiveSheetMusic() {
   const [editMode, setEditMode] = useState(false);
   const zoom = expanded ? expandedZoom : standZoom;
   const setZoom = expanded ? setExpandedZoom : setStandZoom;
+
   useEffect(() => {
     if (!expanded) return;
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setExpanded(false); };
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExpanded(false);
+    };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [expanded]);
@@ -60,7 +66,6 @@ export function ResponsiveSheetMusic() {
     [piece, voices, studio404],
   );
 
-  // Group voices cleanly (Round Groups 1..3, or Lead / Treble / Bass)
   const groupedVoices = useMemo(() => {
     const groups = new Map<string, PieceVoiceSpec[]>();
     for (const sp of allVoiceSpecs) {
@@ -71,7 +76,8 @@ export function ResponsiveSheetMusic() {
     return [...groups.entries()];
   }, [allVoiceSpecs]);
 
-  // Reset filter & re-engage Follow when switching songs or starting playback
+  const pieceHasBand = useMemo(() => hasAccompaniment(piece), [piece]);
+
   useEffect(() => {
     setVisibleVoiceIds("all");
     setFollow(true);
@@ -113,6 +119,31 @@ export function ResponsiveSheetMusic() {
     }
   };
 
+  const handleDownloadPublicationSvg = () => {
+    try {
+      const result = buildPublicationPages(piece, {
+        voices,
+        studio404,
+        inkTheme: "paper",
+        lyricsReady: true,
+        visibleVoiceIds,
+        layoutMode,
+        showBand,
+      });
+      if (!result.pages.length) return;
+      const svgMarkup = result.toSVG(1);
+      const blob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${piece.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-score.svg`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      console.error("Publication SVG export failed:", err);
+    }
+  };
+
   const meterLabel = piece.meter?.trim() || "4/4";
 
   return (
@@ -133,11 +164,65 @@ export function ResponsiveSheetMusic() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
-          <Button type="button" size="sm" variant="outline" aria-pressed={expanded} onClick={() => setExpanded(!expanded)}
-            className="h-7 border-[#3B362E] bg-[#121110] px-2 text-xs text-[#F4EFE6]">
-            {expanded ? <Minimize size={14}/> : <Expand size={14}/>} {expanded ? "Restore stand" : "Expand score"}
+          {!editMode && piece.kind !== "skit" && allVoiceSpecs.length > 1 && visibleVoiceIds === "all" && (
+            <button
+              type="button"
+              aria-pressed={layoutMode === "open"}
+              onClick={() => setLayoutMode((m) => (m === "condensed" ? "open" : "condensed"))}
+              title="Switch between Condensed Grand/Choir staves and Open separate singer staves"
+              className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-xs font-semibold cursor-pointer ${
+                layoutMode === "open"
+                  ? "border-[#D9A75C] bg-[#282015] text-[#F5B851]"
+                  : "border-[#3B362E] bg-[#121110] text-[#F4EFE6] hover:border-[#D9A75C]"
+              }`}
+            >
+              <Layers className="size-3.5" />
+              {layoutMode === "condensed" ? "Condensed" : "Open Staves"}
+            </button>
+          )}
+
+          {!editMode && piece.kind !== "skit" && pieceHasBand && (
+            <button
+              type="button"
+              aria-pressed={showBand}
+              onClick={() => setShowBand((v) => !v)}
+              title="Toggle MIDI Band staves (Keys, Bass, PercussionMap Drum-set)"
+              className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-xs font-semibold cursor-pointer ${
+                showBand
+                  ? "border-[#34D399]/80 bg-[#152821] text-[#34D399]"
+                  : "border-[#3B362E] bg-[#121110] text-[#B7AEA0] hover:text-[#F4EFE6]"
+              }`}
+            >
+              <Drum className="size-3.5" />
+              + Band
+            </button>
+          )}
+
+          {!editMode && piece.kind !== "skit" && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleDownloadPublicationSvg}
+              title="Export VexFlow 5.11.0 Publication SVG"
+              className="h-7 border-[#3B362E] bg-[#121110] px-2 text-xs text-[#B7AEA0] hover:text-[#F4EFE6]"
+            >
+              <Printer className="size-3.5" />
+              SVG
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-pressed={expanded}
+            onClick={() => setExpanded(!expanded)}
+            className="h-7 border-[#3B362E] bg-[#121110] px-2 text-xs text-[#F4EFE6]"
+          >
+            {expanded ? <Minimize size={14} /> : <Expand size={14} />} {expanded ? "Restore" : "Expand"}
           </Button>
-          {/* Live Auto-Follow Toggle ("Following Along") */}
+
           <button
             type="button"
             data-testid="score-follow-toggle"
@@ -150,7 +235,7 @@ export function ResponsiveSheetMusic() {
             }
             className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-xs font-semibold cursor-pointer transition-colors ${
               follow
-                ? "border-[#34D399]/80 bg-[#152821] text-[#34D399] shadow-[0_0_10px_rgba(52,211,153,0.16)]"
+                ? "border-[#34D399]/80 bg-[#152821] text-[#34D399]"
                 : "border-[#D9A75C] bg-[#282015] text-[#F5B851] hover:bg-[#33281A]"
             }`}
           >
@@ -158,7 +243,6 @@ export function ResponsiveSheetMusic() {
             {follow ? "Following" : "Follow"}
           </button>
 
-          {/* Zoom 80% / 100% / 125% */}
           <ToggleGroup
             type="single"
             value={String(zoom)}
@@ -169,9 +253,12 @@ export function ResponsiveSheetMusic() {
             aria-label="Score zoom"
             className="rounded-lg border border-[#3B362E] bg-[#121110] p-0.5"
           >
-            {[80, 100, 125].map(percent => (
-              <ToggleGroupItem key={percent} value={String(percent)}
-                className="h-6 px-1.5 text-xs font-semibold text-[#B7AEA0] data-[state=on]:bg-[#2A2621] data-[state=on]:text-[#F4EFE6]">
+            {[80, 100, 125].map((percent) => (
+              <ToggleGroupItem
+                key={percent}
+                value={String(percent)}
+                className="h-6 px-1.5 text-xs font-semibold text-[#B7AEA0] data-[state=on]:bg-[#2A2621] data-[state=on]:text-[#F4EFE6]"
+              >
                 {percent}%
               </ToggleGroupItem>
             ))}
@@ -258,10 +345,10 @@ export function ResponsiveSheetMusic() {
         </div>
       </div>
 
-      {/* Color-Coded Voice Grouping Bar */}
+      {/* Color-Coded Voice Grouping & Extracted Part Pills */}
       {!editMode && piece.kind !== "skit" && allVoiceSpecs.length > 0 && (
         <div
-          aria-label="Singer colors and voice groups"
+          aria-label="Singer colors and extracted parts"
           className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b px-3 py-1.5 text-xs ${
             isPaper
               ? "border-[#DFD4BF] bg-[#F2EBD9] text-[#2A2118]"
@@ -294,7 +381,7 @@ export function ResponsiveSheetMusic() {
                 <button
                   type="button"
                   onClick={() => toggleGroupPill(groupSpecs)}
-                  title={`Focus ${groupName} group`}
+                  title={`Extract ${groupName} staves`}
                   className={`text-xs font-semibold cursor-pointer hover:underline ${
                     isPaper ? "text-[#6E5A44]" : "text-[#A79E90]"
                   }`}
@@ -304,8 +391,7 @@ export function ResponsiveSheetMusic() {
               )}
               {groupSpecs.map((sp) => {
                 const color = isPaper ? sp.paperColor : sp.darkColor;
-                const active =
-                  visibleVoiceIds === "all" || visibleVoiceIds.includes(sp.id);
+                const active = visibleVoiceIds === "all" || visibleVoiceIds.includes(sp.id);
                 const isolated =
                   Array.isArray(visibleVoiceIds) &&
                   visibleVoiceIds.length === 1 &&
@@ -316,7 +402,7 @@ export function ResponsiveSheetMusic() {
                     type="button"
                     aria-pressed={isolated}
                     onClick={() => toggleVoicePill(sp.id)}
-                    title={isolated ? "Click to show all voices" : `Focus ${sp.name}'s staff`}
+                    title={isolated ? "Click to show full choir score" : `Extract ${sp.name}'s part`}
                     className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold cursor-pointer transition-opacity ${
                       isolated
                         ? isPaper
@@ -337,7 +423,7 @@ export function ResponsiveSheetMusic() {
         </div>
       )}
 
-      {/* Inline Song File / Staff Editor OR Engraved Color-Coded Sheet Music (VexFlow) */}
+      {/* Inline `.song` Editor OR Native VexFlow 5.11.0 Sheet */}
       {editMode ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <Suspense fallback={<p className="p-4 text-xs text-[#B7AEA0]">Loading song editor…</p>}>
@@ -365,7 +451,9 @@ export function ResponsiveSheetMusic() {
             inkTheme={surface}
             zoom={zoom}
             visibleVoiceIds={visibleVoiceIds}
-            onRevealVoice={id => {
+            layoutMode={layoutMode}
+            showBand={showBand}
+            onRevealVoice={(id) => {
               if (visibleVoiceIds !== "all" && !visibleVoiceIds.includes(id)) setVisibleVoiceIds([id]);
             }}
             follow={follow}

@@ -97,7 +97,9 @@ export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {
   },
   "Hoot, Take 404": {
     setId: "moonlit-canopy",
+    extraRiserCast: ["clank"],
     performerMarks: {
+      clank: { baseX: -3.02, baseZ: -0.65, onRiser: false },
       tally: { ...CANOPY_PERCHES.tally, onRiser: false, sideTickerRig: true },
       thrum: { baseX: 1.3, baseZ: 0.28, onRiser: false, heightScale: 0.82, instrument: "piano", modelUrl: "/cast/sets/canopy/thrum-tape-echo.glb" },
       chip: { ...CANOPY_PERCHES.chip, onRiser: false },

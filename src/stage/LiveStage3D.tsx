@@ -1,6 +1,6 @@
 import { useMoppet } from "../choir/store";
 import { guestAtPress } from "./worlds/makersBridgeWorld3D";
-import { canopyPerformance, tallyPerformanceCel, tallyPerformanceSheets } from "./canopyPerformance";
+import { castCanopyStage, canopyPerformance, tallyPerformanceCel, tallyPerformanceSheets } from "./canopyPerformance";
 import { createPackingBoxDrums } from "./worlds/packingBoxDrums";
 import { createPostBenchInstruments } from "./postBenchInstruments";
 import { bandEnabled, bandFor } from "../choir/band";
@@ -122,6 +122,8 @@ export interface LiveStage3DProps {
 
 interface StageLiveState {
   piece: Piece;
+  sourceVoices: ReadonlyMap<string, string | null>;
+  band: ReturnType<typeof bandFor>;
   voices: readonly MoppetVoice[];
   studio404: boolean;
   beat: number;
@@ -153,7 +155,7 @@ function lastOnsetIndex(beats: readonly number[], beat: number): number {
 }
 
 export const LiveStage3D: React.FC<LiveStage3DProps> = ({
-  piece,
+  piece: score,
   voices,
   studio404,
   beat,
@@ -164,6 +166,8 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
   cameraFollow,
   songId,
 }) => {
+  const { piece, sourceVoices } = useMemo(() => castCanopyStage(score), [score]);
+  const band = useMemo(() => bandFor(score), [score]);
   const worldId = useAudio((s) => s.world);
   const cameraMode = useStageView((s) => s.cameraMode);
   const rigPreference = useStageView((s) => s.rigPreference);
@@ -251,13 +255,12 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
   }, [piece, voices, studio404]);
 
   const instrumentBeats = useMemo(() => {
-    const band = bandFor(piece);
     const drums = band.find(part => part.id === "drums")?.notes ?? [];
     const accents = drums.filter(n => [35, 36, 37, 38, 39, 40].includes(n.midi));
     const keys = band.find(part => part.id === "keys")?.notes ?? [];
     const onsets = (notes: readonly { beat: number }[]) => [...new Set(notes.map(n => n.beat))].sort((a, b) => a - b);
     return { click: onsets(accents.length ? accents : drums), clacker: onsets(keys) };
-  }, [piece]);
+  }, [band]);
   const cameraPlan = useMemo(
     () =>
       planCompleteSongCamera(
@@ -325,7 +328,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
   }, [piece, voices, studio404]);
 
   const liveRef = useRef<StageLiveState>({
-    piece,
+    piece, sourceVoices, band,
     voices,
     studio404,
     beat,
@@ -345,7 +348,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     cameraPlan, instrumentBeats,
   });
   liveRef.current = {
-    piece,
+    piece, sourceVoices, band,
     voices,
     studio404,
     beat,
@@ -633,14 +636,17 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         postBench ??= createPostBenchInstruments(scene);
         postBench.piano.visible = downstageArtKeys.some(id => marks[id]?.instrument === "piano");
         postBench.kit.visible = downstageArtKeys.some(id => marks[id]?.instrument === "kit");
-        postBench.play(bandPlaying ? scoreBeat : -1, bandFor(s.piece), marks.thrum?.instrument === "piano");
+        postBench.play(bandPlaying ? scoreBeat : -1, s.band, marks.thrum?.instrument === "piano");
       } else if (postBench) { postBench.dispose(); postBench = undefined; }
 
       for (let i = 0; i < total; i++) {
         const { voice, idx } = castEntries[i];
         const ident = downstageIdents[i];
         const manifest = getCastCharacter(ident.artKey);
-        const pose = ensActive ? sampleEnsemblePose(voice.id) : s.poses?.[idx];
+        const source = s.sourceVoices.get(voice.id);
+        const sourceIndex = source ? s.voices.findIndex(v => v.id === source) : idx;
+        const pose = source === null ? undefined
+          : ensActive ? sampleEnsemblePose(source ?? voice.id) : s.poses?.[sourceIndex];
         const artic = poseToVocalArtic(pose);
 
         const singing = Boolean(pose?.singing);
@@ -1229,7 +1235,8 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       if (s.captionMode === "bubbles" && livePerforming && !pressGuest) {
         for (const hum of s.project.hums ?? []) {
           if (scoreTimeSec < hum.startSec || scoreTimeSec >= hum.startSec + hum.durationSec) continue;
-          if (voiceLevel(hum.speakerId) <= 0 || (ens.soloMix && useMoppet.getState().voices[useMoppet.getState().selected]?.id !== hum.speakerId)) continue;
+          const source = s.sourceVoices.get(hum.speakerId) ?? hum.speakerId;
+          if (voiceLevel(source) <= 0 || (ens.soloMix && useMoppet.getState().voices[useMoppet.getState().selected]?.id !== source)) continue;
           if (!activeBubbles.some(b => b.speakerIds.includes(hum.speakerId))) activeBubbles.push(hum);
         }
       }

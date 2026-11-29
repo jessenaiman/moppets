@@ -14,7 +14,7 @@ finale: "Whoa" on 7
 [saddle up]
 neon: "Grab the reins and hop right on!" = 0/.5 2/.5 4 4 5 4 2/3 | I 4, IV 4 ; do nod ; move left 4 ; jump 1.5 ; cam wide
   + tabby @6: "Clip clop!" = 5 7 ; jump 1.5
-tabby: "Climb the roof and sing along!" = 4/.5 5/.5 7 5 4 2 0/3 | V 4, I 4 ; do laugh ; move right 4 ; jump 1.5 ; cam two-shot
+tabby: "Climb the roof and sing along!" = 4/.5 5/.5 7 5 4 2 4/3 | V 4, I 4 ; do laugh ; move right 4 ; jump 1.5 ; cam two-shot
 cue: "Hold the map the wrong way up" = 2/.5 4/.5 5 5 4 2 1/3 | II 4, V 4 ; do tilt ; take cast ; move left 4 ; cam reaction
 gruff: "Wheels roll fast so mind your cup!" = 0/.5 2/.5 4 2 1 -1 0/3 | IV 4, I 4 ; do shrug ; take toaster-shrug ; move right 4 ; cam closeup
 
