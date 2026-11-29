@@ -563,17 +563,20 @@ function buildCombinedClefMeasure(
     else rawLanes.push([span]);
   }
 
-  // Order lanes so melodic/lexical upper lines take Lane 0 (stems UP) and lower/pad harmonies take Lane 1+ (stems DOWN)
+  // Order lanes so primary melodic/lexical lines starting earliest take Lane 0 (stems UP)
   const laneStats = rawLanes.map((lane) => {
     const allRefs = lane.flatMap((s) => s.refs);
     const hasLyrics = allRefs.some((r) => r.ev.line !== undefined);
+    const earliest = lane[0]?.relStart ?? barLen;
+    const totalBeats = lane.reduce((sum, s) => sum + (s.relEnd - s.relStart), 0);
     const meanPitch = allRefs.reduce((sum, r) => sum + r.ev.midi, 0) / Math.max(1, allRefs.length);
-    return { lane, hasLyrics, meanPitch, noteCount: lane.length };
+    return { lane, hasLyrics, earliest, totalBeats, meanPitch };
   });
   laneStats.sort(
     (a, b) =>
       Number(b.hasLyrics) - Number(a.hasLyrics) ||
-      b.noteCount - a.noteCount ||
+      a.earliest - b.earliest ||
+      b.totalBeats - a.totalBeats ||
       b.meanPitch - a.meanPitch,
   );
   const lanes = laneStats.map((x) => x.lane);
@@ -583,24 +586,29 @@ function buildCombinedClefMeasure(
     const items: EasyScoreContent[] = [];
     let cursor = 0;
     let firstItemId: string | undefined;
-    const useSkip = laneIdx > 0;
     const stemDir: "auto" | "up" | "down" = lanes.length === 1 ? "auto" : laneIdx === 0 ? "up" : "down";
 
-    const pushGap = (durBeats: number) => {
+    const pushGap = (fromRel: number, durBeats: number) => {
+      let subAt = fromRel;
       for (const d of decomposeBeats(durBeats)) {
+        const subEnd = snapBeat(subAt + d.beats);
+        const otherSounding =
+          laneIdx > 0 ||
+          within.some((w) => w.relStart < subEnd - 1e-6 && w.relEnd > subAt + 1e-6);
         const id = `gr_${staffId}_${laneIdx}_${Math.round(barStart * 16)}_${seq++}`;
-        if (!firstItemId && !useSkip) firstItemId = id;
-        if (useSkip) {
+        if (!firstItemId && !otherSounding) firstItemId = id;
+        if (otherSounding) {
           items.push({ skip: { duration: d.dur, dots: d.dots }, id });
         } else {
           items.push(`${restPitch}/${d.restToken}[id="${id}"]`);
         }
+        subAt = subEnd;
       }
     };
 
     for (const span of lane) {
       if (span.relStart > cursor + 1e-6) {
-        pushGap(span.relStart - cursor);
+        pushGap(cursor, span.relStart - cursor);
         cursor = span.relStart;
       }
       const durs = decomposeBeats(span.relEnd - span.relStart);
@@ -715,7 +723,7 @@ function buildCombinedClefMeasure(
       }
     }
 
-    if (barLen > cursor + 1e-6) pushGap(barLen - cursor);
+    if (barLen > cursor + 1e-6) pushGap(cursor, barLen - cursor);
 
     return {
       voiceSpec: { notes: items, stem: stemDir, autoBeam: true },
@@ -1240,7 +1248,7 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
     const barIdx = bars.findIndex((b) => sec.beat >= b.start - 1e-4 && sec.beat < b.end - 1e-4);
     if (barIdx >= 0 && !usedBoundaryMeasures.has(barIdx + 1)) {
       usedBoundaryMeasures.add(barIdx + 1);
-      boundaries.push({ measure: barIdx + 1, rehearsal: ` ${sec.name} ` });
+      boundaries.push({ measure: barIdx + 1, rehearsal: sec.name.trim() });
     }
   }
 

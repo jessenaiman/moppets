@@ -603,10 +603,10 @@ export class CaravanSetpiece3D {
     } else if (total === 4) {
       // Dedicated non-occluding 4-rider formation (`neon`, `tabby`, `cue`, `gruff`)
       downstage.push(
-        { baseX: -0.18, baseZ: 0.26, onRiser: false },
-        { baseX: -1.25, baseZ: -0.26, onRiser: false },
-        { baseX: 0.88, baseZ: 0.16, onRiser: false },
-        { baseX: -2.18, baseZ: 0.12, onRiser: false },
+        { baseX: 0.14, baseZ: 0.28, onRiser: false },
+        { baseX: -0.82, baseZ: 0.22, onRiser: false },
+        { baseX: 1.04, baseZ: 0.14, onRiser: false },
+        { baseX: -2.08, baseZ: -0.22, onRiser: false },
       );
     } else {
       const frontCount = Math.ceil(total * 0.55);
