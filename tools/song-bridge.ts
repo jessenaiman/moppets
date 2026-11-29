@@ -8,7 +8,9 @@
  * suppressed (preventing audio interruption); external edits still reload normally.
  * Only `vite` dev serves these; static builds download files cleanly instead.
  */
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { createWriteStream, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
 import { parseSongFile } from "../src/choir/songFile.ts";
@@ -142,6 +144,164 @@ export function songBridge(): Plugin {
         req.pipe(ws);
         ws.on("finish", () => reply(200, `out/export/${name}`));
         ws.on("error", (e) => reply(500, e instanceof Error ? e.message : String(e)));
+      });
+
+      const videoSessions = new Map<
+        string,
+        {
+          proc: ChildProcessWithoutNullStreams;
+          wavPath: string;
+          outName: string;
+          stderr: string[];
+          exited: Promise<{ code: number | null; signal: NodeJS.Signals | null }>;
+        }
+      >();
+
+      server.middlewares.use("/__export/save-wav", (req, res) => {
+        const reply = (code: number, msg: string) => (
+          (res.statusCode = code),
+          res.setHeader("content-type", "text/plain"),
+          res.end(msg)
+        );
+        if (req.method !== "POST") return reply(405, "POST only");
+        const url = new URL(req.url ?? "/", "http://x");
+        const name = (url.searchParams.get("file") ?? "").trim();
+        if (!/^[a-z0-9._-]+\.wav$/i.test(name)) return reply(400, "Invalid WAV filename");
+        mkdirSync(EXPORT_DIR, { recursive: true });
+        const ws = createWriteStream(`${EXPORT_DIR}/${name}`);
+        req.pipe(ws);
+        ws.on("finish", () => reply(200, `out/export/${name}`));
+        ws.on("error", (e) => reply(500, e instanceof Error ? e.message : String(e)));
+      });
+
+      server.middlewares.use("/__export/video-start", (req, res) => {
+        const replyJson = (code: number, obj: unknown) => {
+          res.statusCode = code;
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify(obj));
+        };
+        if (req.method !== "POST") return replyJson(405, { error: "POST only" });
+        const url = new URL(req.url ?? "/", "http://x");
+        const file = (url.searchParams.get("file") ?? "").trim();
+        const wav = (url.searchParams.get("wav") ?? "").trim();
+        const rawFps = Number(url.searchParams.get("fps") ?? "30");
+        const fps = Number.isFinite(rawFps) && rawFps > 0 && rawFps <= 60 ? rawFps : 30;
+        if (!/^[a-z0-9._-]+\.mp4$/i.test(file) || !/^[a-z0-9._-]+\.wav$/i.test(wav)) {
+          return replyJson(400, { error: "Invalid mp4 or wav filename" });
+        }
+        mkdirSync(EXPORT_DIR, { recursive: true });
+        const wavPath = `${EXPORT_DIR}/${wav}`;
+        const outPath = `${EXPORT_DIR}/${file}`;
+        if (!existsSync(wavPath)) return replyJson(404, { error: "Missing wav file" });
+
+        const stderr: string[] = [];
+        const proc = spawn("/usr/bin/ffmpeg", [
+          "-y",
+          "-f",
+          "image2pipe",
+          "-vcodec",
+          "mjpeg",
+          "-r",
+          String(fps),
+          "-i",
+          "-",
+          "-i",
+          wavPath,
+          "-c:v",
+          "libx264",
+          "-preset",
+          "medium",
+          "-crf",
+          "17",
+          "-pix_fmt",
+          "yuv420p",
+          "-r",
+          String(fps),
+          "-c:a",
+          "aac",
+          "-b:a",
+          "192k",
+          "-movflags",
+          "+faststart",
+          outPath,
+        ]);
+        proc.stderr.on("data", (d: Buffer) => {
+          stderr.push(d.toString("utf8"));
+          if (stderr.length > 40) stderr.shift();
+        });
+        const exited = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) => {
+          proc.on("close", (code, signal) => resolve({ code, signal }));
+        });
+        const sessionId = randomUUID();
+        videoSessions.set(sessionId, { proc, wavPath, outName: file, stderr, exited });
+        replyJson(200, { sessionId });
+      });
+
+      server.middlewares.use("/__export/video-frame", (req, res) => {
+        if (req.method !== "POST") {
+          res.statusCode = 405;
+          res.end("POST only");
+          return;
+        }
+        const url = new URL(req.url ?? "/", "http://x");
+        const sid = url.searchParams.get("session") ?? "";
+        const entry = videoSessions.get(sid);
+        if (!entry) {
+          res.statusCode = 404;
+          res.end("Unknown export session");
+          return;
+        }
+        const chunks: Buffer[] = [];
+        req.on("data", (c: Buffer) => chunks.push(c));
+        req.on("end", () => {
+          const buf = Buffer.concat(chunks);
+          if (entry.proc.stdin.destroyed) {
+            res.statusCode = 500;
+            res.end(`FFmpeg stdin closed: ${entry.stderr.join("")}`);
+            return;
+          }
+          const ok = entry.proc.stdin.write(buf);
+          if (ok) {
+            res.statusCode = 200;
+            res.end("ok");
+          } else {
+            entry.proc.stdin.once("drain", () => {
+              res.statusCode = 200;
+              res.end("ok");
+            });
+          }
+        });
+      });
+
+      server.middlewares.use("/__export/video-finish", async (req, res) => {
+        const replyJson = (code: number, obj: unknown) => {
+          res.statusCode = code;
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify(obj));
+        };
+        if (req.method !== "POST") return replyJson(405, { error: "POST only" });
+        const url = new URL(req.url ?? "/", "http://x");
+        const sid = url.searchParams.get("session") ?? "";
+        const entry = videoSessions.get(sid);
+        if (!entry) return replyJson(404, { error: "Unknown export session" });
+        videoSessions.delete(sid);
+        try {
+          entry.proc.stdin.end();
+          const { code, signal } = await entry.exited;
+          try {
+            if (existsSync(entry.wavPath)) unlinkSync(entry.wavPath);
+          } catch {
+            // ignore temp cleanup failure
+          }
+          if (code !== 0) {
+            return replyJson(500, {
+              error: `ffmpeg exited ${code ?? signal}: ${entry.stderr.join("")}`,
+            });
+          }
+          replyJson(200, { ok: true, path: `out/export/${entry.outName}` });
+        } catch (e) {
+          replyJson(500, { error: e instanceof Error ? e.message : String(e) });
+        }
       });
     },
   };

@@ -19,7 +19,7 @@ import { Expression } from "@chimera/ui/render/expression.ts";
 import { useAudio } from "../audio/audio.ts";
 import { canonicalCastId, getCastCharacter } from "../choir/castManifest.ts";
 import type { Actor } from "../choir/choreo.ts";
-import { beatboxPose, pose as sampleEnsemblePose, useEnsemble } from "../choir/ensemble.ts";
+import { beatboxPose, livePlaybackClock, pose as sampleEnsemblePose, useEnsemble } from "../choir/ensemble.ts";
 import type { Piece } from "../choir/music.ts";
 import {
   performerAtlasUrls,
@@ -56,6 +56,7 @@ import {
 } from "./cinemaDirector.ts";
 import { resolveStageVoiceColor } from "../choir/voiceColors.ts";
 import { recordingStageClip, stageCanvasRegistry, stageRenderFrameRegistry } from "./recordClip.ts";
+import { stageOfflineSteppingRegistry } from "./offlineExport.ts";
 import { simulateStageAutopilot } from "./stageAutopilot.ts";
 import { evaluateActorBlocking, evaluateWalkOnIntro } from "./stageBlocking.ts";
 import {
@@ -408,11 +409,14 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     let boxDrums: ReturnType<typeof createPackingBoxDrums> | undefined;
     let postBench: ReturnType<typeof createPostBenchInstruments> | undefined;
 
+    let offlineStageSize: { width: number; height: number } | null = null;
+    let offlineClockOverride: { timeSec: number; dtSec: number } | null = null;
     let width = Math.max(320, container.clientWidth || 1280);
     let height = Math.max(180, container.clientHeight || 720);
     renderer.setSize(width, height, false);
 
     const ro = new ResizeObserver(() => {
+      if (offlineStageSize) return;
       width = Math.max(320, container.clientWidth || 1280);
       height = Math.max(180, container.clientHeight || 720);
       renderer.setSize(width, height, false);
@@ -481,8 +485,9 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     };
 
     const renderOneFrame = (now: number) => {
-      const busNow = typeof performance !== "undefined" ? performance.now() : now;
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      const offline = offlineClockOverride;
+      const busNow = offline ? offline.timeSec * 1000 : typeof performance !== "undefined" ? performance.now() : now;
+      const dt = offline ? offline.dtSec : Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
       lastNow = now;
 
       // Boost WebGL backing store to native 1920px width during 1080p YouTube recording without shifting layout
@@ -505,14 +510,19 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         bubbleMotion.clear();
       }
 
-      const wallSec = now / 1000;
+      const wallSec = offline ? offline.timeSec : now / 1000;
       const ens = useEnsemble.getState();
-      const ensActive =
-        ens.status === "playing" || ens.status === "buffering" || ens.status === "paused";
+      const ensActive = offline
+        ? true
+        : ens.status === "playing" || ens.status === "buffering" || ens.status === "paused";
 
       let liveTimeSec: number;
       let livePerforming: boolean;
-      if (ensActive) {
+      if (offline) {
+        const ext = livePlaybackClock();
+        liveTimeSec = Math.max(0, ext.timeSec);
+        livePerforming = liveTimeSec > 0.005;
+      } else if (ensActive) {
         if (ens.time > 0.005) {
           lastValidEnsTimeSec = ens.time;
           liveTimeSec = ens.time;
@@ -1459,11 +1469,53 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     };
 
     const renderLoop = (now: number) => {
+      if (offlineStageSize) {
+        raf = 0;
+        return;
+      }
       raf = requestAnimationFrame(renderLoop);
       renderOneFrame(now);
     };
     const renderSync = () => renderOneFrame(performance.now());
     stageRenderFrameRegistry.current = renderSync;
+    stageOfflineSteppingRegistry.current = {
+      begin(size) {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+        offlineStageSize = { width: size.width, height: size.height };
+        width = size.width;
+        height = size.height;
+        lastScoreTimeSec = -1;
+        lastValidEnsTimeSec = 0;
+        lastNow = 0;
+        renderer.setPixelRatio(1);
+        renderer.setSize(width, height, false);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+      },
+      stepFrame(timeSec, dtSec) {
+        offlineClockOverride = { timeSec, dtSec };
+        try {
+          renderOneFrame(timeSec * 1000);
+        } finally {
+          offlineClockOverride = null;
+        }
+      },
+      end() {
+        offlineStageSize = null;
+        offlineClockOverride = null;
+        width = Math.max(320, container.clientWidth || 1280);
+        height = Math.max(180, container.clientHeight || 720);
+        renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+        renderer.setSize(width, height, false);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        lastNow = performance.now();
+        if (!raf) raf = requestAnimationFrame(renderLoop);
+      },
+    };
     raf = requestAnimationFrame(renderLoop);
 
     return () => {
@@ -1471,6 +1523,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       if (stageRenderFrameRegistry.current === renderSync) {
         stageRenderFrameRegistry.current = null;
       }
+      stageOfflineSteppingRegistry.current = null;
       ro.disconnect();
       dom.removeEventListener("pointerdown", onPointerDown);
       dom.removeEventListener("pointermove", onPointerMove);

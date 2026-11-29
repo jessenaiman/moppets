@@ -878,8 +878,10 @@ export function poseAt(id: string, seconds: number): Pose {
 
 export function pose(id: string): Pose {
   const s = session;
+  if (!s) return SILENT_POSE;
+  if (externalDriver) return poseAt(id, externalDriver.getTime());
   const st = get().status;
-  if (!s || (st !== "playing" && st !== "buffering" && st !== "paused")) return SILENT_POSE;
+  if (st !== "playing" && st !== "buffering" && st !== "paused") return SILENT_POSE;
   return s.poseForVoice(id, Math.floor(audibleFrame() / s.hop));
 }
 
@@ -985,14 +987,14 @@ function dryMixCacheKey(p: Piece, vs: MoppetVoice[]): string {
  * needed!) and return both Float32 stereo dry stems and encoded 16-bit WAV bytes.
  * Dry mixes are LRU-cached per piece+voices so interactive preview & world switches are instant.
  */
-export async function exportWav(_start?: () => Promise<void>, only?: number) {
+export async function exportWav(_start?: () => Promise<void>, only?: number, skipCache = false) {
   await g2p.load();
   if (!piece) throw new Error("no piece");
   const requested = piece;
   const voices = voicesProvider();
   const cacheKey = dryMixCacheKey(requested, voices);
 
-  if (only === undefined) {
+  if (only === undefined && !skipCache) {
     const hit = dryMixCache.get(cacheKey);
     if (hit) {
       dryMixCache.delete(cacheKey);

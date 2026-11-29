@@ -21,6 +21,7 @@ import {
   stageCanvasRegistry,
 } from "../stage/recordClip.ts";
 import { downloadSrt } from "../stage/srtExport.ts";
+import { exportDeterministicStageVideo } from "../stage/offlineExport.ts";
 import { useStageView } from "../stage/stageViewStore.ts";
 import { resolveStageWorld } from "../stage/stageWorlds.ts";
 import { LiveConsole } from "./LiveConsole.tsx";
@@ -292,25 +293,7 @@ function RehearsalDesk() {
   }, [recordingClip, exportingFullSong, ensembleStatus, piece.title]);
 
   const handleExportFullSong = useCallback(async () => {
-    // Allow stopping early and saving immediately if clicked while recording
-    if (exportingFullSong && clipRecorderRef.current) {
-      clearIntroTimer();
-      fullSongArmedRef.current = false;
-      const active = clipRecorderRef.current;
-      clipRecorderRef.current = null;
-      setExportingFullSong(false);
-      stop();
-      try {
-        const file = await active.stop(`${lessonSlug(piece.title)}-1080p`);
-        download(file, file.name);
-        const msg = `Saved ${file.name}`;
-        useEnsemble.setState({ message: msg });
-      } catch (err) {
-        const msg = `Export error: ${err instanceof Error ? err.message : String(err)}`;
-        useEnsemble.setState({ message: msg });
-      }
-      return;
-    }
+    if (exportingFullSong) return;
 
     if (recordingClip && clipRecorderRef.current) {
       clipRecorderRef.current.cancel();
@@ -319,65 +302,39 @@ function RehearsalDesk() {
     }
 
     try {
-      await startAudio();
-      const stream = audio.recordStream();
-      if (!stream) throw new Error("Audio stream unavailable for YouTube video export.");
-
-      // Rewind cleanly to 0:00 before rolling 1080p capture
-      stop();
       clearIntroTimer();
+      fullSongArmedRef.current = false;
       fullSongFinishingRef.current = false;
-
-      const useCards = useStageView.getState().titleCardsEnabled;
-      const onstageCast = stageVoicesForPiece(piece, voices, studio404).map((sv) => ({
-        name: sv.name,
-        color: sv.color,
-      }));
-      const worldSpec = resolveStageWorld(worldId);
-
-      const clip = new StageClip(() => stageCanvasRegistry.current, stream, {
-        resolution: "1080p",
-        burnOverlay: true,
-        titleCards: useCards
-          ? {
-              title: piece.title,
-              subtitle: "STUDIO 404 · THE MOPPETS",
-              worldLabel: worldSpec.label,
-              cast: onstageCast,
-              introSec: DEFAULT_INTRO_CARD_SEC,
-              outroSec: DEFAULT_OUTRO_CARD_SEC,
-            }
-          : null,
-      });
-
-      clipRecorderRef.current = clip;
+      stop();
       setExportingFullSong(true);
 
-      const beginLiveSong = () => {
-        if (clipRecorderRef.current !== clip) return;
-        clip.enterLive(0.55);
-        fullSongArmedRef.current = true;
-        const msg = `Recording 1080p full song “${piece.title}”… auto-saves at end.`;
-        useEnsemble.setState({ message: msg });
-        void play(startAudio, 0);
-      };
+      const useCards = useStageView.getState().titleCardsEnabled;
+      const onstageCast = stageVoicesForPiece(piece, voices, studio404).map((sv) => sv.name);
+      const worldSpec = resolveStageWorld(worldId);
 
-      if (useCards) {
-        const msg = `Recording 1080p Intro Card (${DEFAULT_INTRO_CARD_SEC.toFixed(1)}s)…`;
-        useEnsemble.setState({ message: msg });
-        introTimerRef.current = setTimeout(() => {
-          introTimerRef.current = null;
-          beginLiveSong();
-        }, Math.round(DEFAULT_INTRO_CARD_SEC * 1000));
-      } else {
-        beginLiveSong();
-      }
+      const res = await exportDeterministicStageVideo({
+        fileBase: `${lessonSlug(piece.title)}-1080p`,
+        titleCards: useCards,
+        titleMeta: {
+          eyebrow: "THE MOPPETS",
+          title: piece.title,
+          subtitle: `${worldSpec.label} · ${onstageCast.join(", ")}`,
+          credits: "Zero-drift offline 48 kHz CHIMERA mix · 30 fps WebGL",
+        },
+        onProgress: ({ message }) => {
+          useEnsemble.setState({ message });
+        },
+      });
+      useEnsemble.setState({
+        message: `Saved zero-drift 1080p MP4 (${res.frames} frames @ ${res.fps} fps) -> ${res.path}`,
+      });
     } catch (err) {
-      setExportingFullSong(false);
       const msg = `Export error: ${err instanceof Error ? err.message : String(err)}`;
       useEnsemble.setState({ message: msg });
+    } finally {
+      setExportingFullSong(false);
     }
-  }, [exportingFullSong, recordingClip, piece, voices, studio404, startAudio, worldId]);
+  }, [exportingFullSong, recordingClip, piece, voices, studio404, worldId]);
 
   const toggleRecordClip = useCallback(async () => {
     if (recordingClip && clipRecorderRef.current) {
