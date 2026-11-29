@@ -38,6 +38,7 @@ import {
   ZAP_CLAP_SPEC,
   type GlbSecondaryPoseBones,
 } from "./glbSecondaryPose.ts";
+import type { CharacterVfxLayer } from "../vfx/characterVfx.ts";
 
 interface SoleVertSample {
   readonly mesh: THREE.SkinnedMesh;
@@ -103,6 +104,11 @@ export class GlbPerformer3D implements StageActor3D {
   private readonly tmpFootVecR = new THREE.Vector3();
   private readonly secondaryState = new GlbSecondaryPoseState();
   private readonly headAnchorPos = new THREE.Vector3();
+  private vfx: CharacterVfxLayer | null = null;
+  private vfxClip = "";
+  private vfxLocalTime = 0;
+  private vfxDur = 1;
+  private vfxHasClip = false;
 
   private readonly blend = {
     currentClip: "",
@@ -507,7 +513,18 @@ export class GlbPerformer3D implements StageActor3D {
     }
   }
 
+  get vfxRigRoot(): THREE.Object3D {
+    return this.root;
+  }
+
+  attachVfx(layer: CharacterVfxLayer): void {
+    if (this.vfx) this.group.remove(this.vfx.group);
+    this.vfx = layer;
+    this.group.add(layer.group);
+  }
+
   update(inp: PerformerUpdateInput): void {
+    this.vfxHasClip = false;
     const rawClip = (inp.actionClip ?? "").trim().toLowerCase();
     const hasNativeClap = this.actions.has("clap");
     const isTabbyClap = this.tabbyPortals !== null && rawClip === "clap" && !hasNativeClap;
@@ -555,6 +572,11 @@ export class GlbPerformer3D implements StageActor3D {
         inp.clipProgress01 !== undefined && Number.isFinite(inp.clipProgress01)
           ? clamp01(inp.clipProgress01) * (dur - 0.001)
           : ((sampleSec % dur) + dur) % dur;
+      const tw = this.vfx ? this.vfx.warpLocalTime(chosenKey, t, dur, inp.timeSec) : t;
+      this.vfxClip = chosenKey;
+      this.vfxLocalTime = tw;
+      this.vfxDur = dur;
+      this.vfxHasClip = true;
 
       const bs = this.blend;
       const dt = bs.lastTimeSec >= 0 ? inp.timeSec - bs.lastTimeSec : 0;
@@ -596,7 +618,7 @@ export class GlbPerformer3D implements StageActor3D {
       chosen.enabled = true;
       chosen.paused = false;
       chosen.setEffectiveWeight(prevAction ? alpha : 1);
-      chosen.time = t;
+      chosen.time = tw;
 
       this.mixer.update(0);
       if (this.relaxArmsRad !== 0 && (resolvedClip === "idle" || resolvedClip === "sing")) {
@@ -644,7 +666,7 @@ export class GlbPerformer3D implements StageActor3D {
       }
       this.root.updateMatrixWorld(true);
       bs.lastTimeSec = inp.timeSec;
-      bs.lastLocalTime = t;
+      bs.lastLocalTime = tw;
     }
 
     // CHIMERA articulators -> morphs, jaw bone, flush CRT screen, Tabby portals, AniCraft face
@@ -785,6 +807,16 @@ export class GlbPerformer3D implements StageActor3D {
     this.floorRing.update(inp, clamp(inp.worldHeight * 0.32, 0.44, 0.86), baseOrder);
 
     this.headAnchorPos.set(inp.x, baseFloorY + hopY + inp.worldHeight * 0.96, inp.z);
+    if (this.vfx && this.vfxHasClip) {
+      // Passes absolute timeSec (layer derives dt) while AnimationMixer above is driven by warped absolute localTime.
+      this.vfx.update({
+        clip: this.vfxClip,
+        localTime: this.vfxLocalTime,
+        duration: this.vfxDur,
+        timeSec: inp.timeSec,
+        figureWorldHeight: h,
+      });
+    }
   }
 
   private syncAniCraftFace(
@@ -904,6 +936,7 @@ export class GlbPerformer3D implements StageActor3D {
   }
 
   dispose(): void {
+    this.vfx?.dispose();
     this.mixer.stopAllAction();
     for (const d of this.screenDrivers) d.dispose();
     this.faceMat?.dispose();

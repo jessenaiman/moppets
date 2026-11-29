@@ -8,6 +8,7 @@ import { hasGltfFailed, loadCachedGltf, type PerformerUpdateInput, type StageAct
 import { AtlasPerformer3D } from "./fmvCutoutActor3D.ts";
 import { GlbPerformer3D } from "./glbPerformer3D.ts";
 import { MultiplanePerformer3D } from "./multiplaneActor3D.ts";
+import { createCharacterVfx } from "../vfx/characterVfx.ts";
 
 interface ManagedActorSlot {
   readonly key: string;
@@ -24,7 +25,10 @@ export function createStageActor3D(
   loadedGltf?: GLTF | null,
 ): StageActor3D {
   if (tier === "glb" && inp.manifest?.model3d && loadedGltf) {
-    return new GlbPerformer3D(inp.manifest.model3d, loadedGltf);
+    const p = new GlbPerformer3D(inp.manifest.model3d, loadedGltf);
+    const layer = createCharacterVfx(canonicalCastId(inp.castId), p.vfxRigRoot);
+    if (layer) p.attachVfx(layer);
+    return p;
   }
   if (tier === "multiplane" && inp.manifest?.multiplane) {
     return new MultiplanePerformer3D(inp.manifest.multiplane);

@@ -1,0 +1,1321 @@
+{
+  "castId": "click",
+  "sourceGlbSha256": "d2a5bfb9652b6221c17a7432b374c03d9c81c3efab404107cf2b9820e0581f4d",
+  "H": 1.0001,
+  "samplesRule": "N = max(400, ceil(duration * 240)) + 1",
+  "smoothing": "central differences over ±1 keyframe (keyDt); clips are 30 fps linear-keyed, so raw 240 Hz derivatives spike at key corners",
+  "keyDt": 0.0333,
+  "sockets": {
+    "malletTip_L": {
+      "parentBone": "hand_L",
+      "localOffset": [
+        -0.102,
+        0.1101,
+        -0.1169
+      ],
+      "vertexIndices": [
+        34166,
+        7173,
+        17211,
+        34161,
+        17276,
+        17220,
+        7261,
+        7248
+      ],
+      "sampleCount": 8
+    },
+    "malletTip_R": {
+      "parentBone": "hand_R",
+      "localOffset": [
+        0.0879,
+        0.1369,
+        -0.1092
+      ],
+      "vertexIndices": [
+        20457,
+        20664,
+        51129,
+        51096,
+        39445,
+        39256,
+        20467,
+        20516
+      ],
+      "sampleCount": 8
+    },
+    "sole_L": {
+      "parentBone": "foot_L",
+      "localOffset": [
+        -0.0238,
+        0.0362,
+        0.034
+      ],
+      "vertexIndices": [
+        13993,
+        13998,
+        13989,
+        13915,
+        10182,
+        11591,
+        10493,
+        13921
+      ],
+      "sampleCount": 8
+    },
+    "sole_R": {
+      "parentBone": "foot_R",
+      "localOffset": [
+        0.1001,
+        0.062,
+        0.0252
+      ],
+      "vertexIndices": [
+        10232,
+        10239,
+        10244,
+        10249,
+        10115,
+        10563,
+        10438,
+        10176
+      ],
+      "sampleCount": 8
+    }
+  },
+  "locomotionExcluded": {
+    "clips": [
+      "walk",
+      "run",
+      "strut",
+      "sneak"
+    ],
+    "reason": "Locomotion arm swings cross vy<0->vy>=0 and slow at reversal like a strike; excluded by name so walking/running arms trigger trails and footfalls instead of mallet sparks."
+  },
+  "reactionClips": {
+    "clips": [
+      "stagger",
+      "panic",
+      "gasp"
+    ],
+    "reason": "kinematics alone cannot separate a shove from a self-driven lean (bow/sit/strut also pass), so external-force clips are named, as Raz named its locomotion"
+  },
+  "joltCandidatesRejectedByName": {
+    "bow": 2,
+    "sit": 1,
+    "strut": 1
+  },
+  "definitions": {
+    "sockets": "Dominant-bone ownership, farthest (malletTip) or lowest-Y (sole) unique positions (deduped to 1e-5, max(8, ceil(1%)) capped at 16), skinned per sample.",
+    "tick": "Mallet tip smoothed vy reversal (<0 to >=0), max downward speed in preceding 100ms >= max(0.5, 0.35 * own tipSpeedP95), below chest Y, >=100ms gap; single strike below set p75.",
+    "downbeat": "Accepted mallet strike either paired with opposite tip within 60ms or approachSpeed >= 75th percentile of all strikes.",
+    "clap": "Local minimum of |malletTip_L - malletTip_R| <= 0.07 H with closing speed (spacing k) >= 0.25 H/s in preceding 100ms, >=150ms gap.",
+    "step": "Adaptive sole crossing <= min + 0.3*range after arm >= min + 0.65*range (range >= 0.02 H), max downward speed over preceding 133ms >= 0.1 H/s (< 1.0 H/s), not airborne.",
+    "stomp": "Adaptive sole crossing like step with downward speed >= 1.0 H/s.",
+    "land": "Adaptive sole crossing where both soles were > 0.04 H at the same sample within preceding 150ms.",
+    "jolt": "Chest XZ second-diff accel (spacing k) local max >= max(2.0, 4*clipMedian), both soles <= 0.03 H, pelvis XZ speed < 0.1 H/s over preceding 100ms, emitted only for reactionClips."
+  },
+  "clipStats": {
+    "bow": {
+      "duration": 2.4333,
+      "samples": 586,
+      "poseReturnDeg": 0.0275,
+      "tipSpeedP50": 0.3811,
+      "tipSpeedP90": 0.8558,
+      "tipSpeedP95": 1.3206,
+      "chestSpeedP90": 0.2156,
+      "meanBodySpeed": 0.3004,
+      "energy": 4.0098
+    },
+    "cheer": {
+      "duration": 1.9333,
+      "samples": 465,
+      "poseReturnDeg": 71.5574,
+      "tipSpeedP50": 1.3151,
+      "tipSpeedP90": 2.5152,
+      "tipSpeedP95": 2.7836,
+      "chestSpeedP90": 0.2873,
+      "meanBodySpeed": 0.935,
+      "energy": 47.7155
+    },
+    "clap": {
+      "duration": 1.2333,
+      "samples": 401,
+      "poseReturnDeg": 120.7792,
+      "tipSpeedP50": 0.5964,
+      "tipSpeedP90": 1.2759,
+      "tipSpeedP95": 1.8664,
+      "chestSpeedP90": 0.0155,
+      "meanBodySpeed": 0.4623,
+      "energy": 17.4173
+    },
+    "conduct": {
+      "duration": 4,
+      "samples": 961,
+      "poseReturnDeg": 47.3868,
+      "tipSpeedP50": 0.1774,
+      "tipSpeedP90": 0.4549,
+      "tipSpeedP95": 0.5056,
+      "chestSpeedP90": 0.0116,
+      "meanBodySpeed": 0.1419,
+      "energy": 0.9098
+    },
+    "croon": {
+      "duration": 4,
+      "samples": 961,
+      "poseReturnDeg": 14.2384,
+      "tipSpeedP50": 0.0947,
+      "tipSpeedP90": 0.3692,
+      "tipSpeedP95": 0.5199,
+      "chestSpeedP90": 0.0558,
+      "meanBodySpeed": 0.1013,
+      "energy": 0.7385
+    },
+    "dance": {
+      "duration": 2.0333,
+      "samples": 489,
+      "poseReturnDeg": 123.3672,
+      "tipSpeedP50": 0.9125,
+      "tipSpeedP90": 1.9896,
+      "tipSpeedP95": 2.1588,
+      "chestSpeedP90": 0.3811,
+      "meanBodySpeed": 0.7591,
+      "energy": 13.7206
+    },
+    "drums": {
+      "duration": 1.9333,
+      "samples": 465,
+      "poseReturnDeg": 175.1592,
+      "tipSpeedP50": 0.8667,
+      "tipSpeedP90": 2.2688,
+      "tipSpeedP95": 2.8482,
+      "chestSpeedP90": 0.0804,
+      "meanBodySpeed": 0.7384,
+      "energy": 33.4491
+    },
+    "gasp": {
+      "duration": 2.5,
+      "samples": 601,
+      "poseReturnDeg": 23.264,
+      "tipSpeedP50": 0.0482,
+      "tipSpeedP90": 0.0957,
+      "tipSpeedP95": 0.127,
+      "chestSpeedP90": 0.05,
+      "meanBodySpeed": 0.04,
+      "energy": 0.1915
+    },
+    "headbang": {
+      "duration": 3.5,
+      "samples": 841,
+      "poseReturnDeg": 18.409,
+      "tipSpeedP50": 0.0874,
+      "tipSpeedP90": 0.2554,
+      "tipSpeedP95": 0.3029,
+      "chestSpeedP90": 0.0676,
+      "meanBodySpeed": 0.0798,
+      "energy": 0.5108
+    },
+    "idle": {
+      "duration": 2.4333,
+      "samples": 586,
+      "poseReturnDeg": 0.0275,
+      "tipSpeedP50": 0.0167,
+      "tipSpeedP90": 0.0364,
+      "tipSpeedP95": 0.0526,
+      "chestSpeedP90": 0.0203,
+      "meanBodySpeed": 0.0156,
+      "energy": 0.0728
+    },
+    "jump": {
+      "duration": 1.2333,
+      "samples": 401,
+      "poseReturnDeg": 0.0275,
+      "tipSpeedP50": 0.8936,
+      "tipSpeedP90": 1.6935,
+      "tipSpeedP95": 1.9565,
+      "chestSpeedP90": 0.508,
+      "meanBodySpeed": 0.6699,
+      "energy": 4.8189
+    },
+    "laugh": {
+      "duration": 3,
+      "samples": 721,
+      "poseReturnDeg": 4.9886,
+      "tipSpeedP50": 0.0366,
+      "tipSpeedP90": 0.1002,
+      "tipSpeedP95": 0.1144,
+      "chestSpeedP90": 0.0685,
+      "meanBodySpeed": 0.0332,
+      "energy": 0.2005
+    },
+    "nod": {
+      "duration": 2.5,
+      "samples": 601,
+      "poseReturnDeg": 3.2603,
+      "tipSpeedP50": 0.0131,
+      "tipSpeedP90": 0.0332,
+      "tipSpeedP95": 0.0404,
+      "chestSpeedP90": 0.0039,
+      "meanBodySpeed": 0.0115,
+      "energy": 0.0665
+    },
+    "panic": {
+      "duration": 3,
+      "samples": 721,
+      "poseReturnDeg": 12.0068,
+      "tipSpeedP50": 0.5427,
+      "tipSpeedP90": 1.3039,
+      "tipSpeedP95": 1.6202,
+      "chestSpeedP90": 0.1698,
+      "meanBodySpeed": 0.435,
+      "energy": 70.0857
+    },
+    "piano": {
+      "duration": 4,
+      "samples": 961,
+      "poseReturnDeg": 63.8925,
+      "tipSpeedP50": 0.0194,
+      "tipSpeedP90": 0.1154,
+      "tipSpeedP95": 0.2929,
+      "chestSpeedP90": 0.0097,
+      "meanBodySpeed": 0.0343,
+      "energy": 0.2309
+    },
+    "run": {
+      "duration": 3,
+      "samples": 721,
+      "poseReturnDeg": 56.8982,
+      "tipSpeedP50": 0.4969,
+      "tipSpeedP90": 1.1701,
+      "tipSpeedP95": 1.3317,
+      "chestSpeedP90": 0.2547,
+      "meanBodySpeed": 0.3742,
+      "energy": 3.8078
+    },
+    "shrug": {
+      "duration": 2.5,
+      "samples": 601,
+      "poseReturnDeg": 5.6316,
+      "tipSpeedP50": 0.1339,
+      "tipSpeedP90": 0.603,
+      "tipSpeedP95": 0.7115,
+      "chestSpeedP90": 0.0162,
+      "meanBodySpeed": 0.1538,
+      "energy": 1.206
+    },
+    "sing": {
+      "duration": 3.2333,
+      "samples": 778,
+      "poseReturnDeg": 0.0391,
+      "tipSpeedP50": 0.1558,
+      "tipSpeedP90": 0.3435,
+      "tipSpeedP95": 0.3689,
+      "chestSpeedP90": 0.0427,
+      "meanBodySpeed": 0.1245,
+      "energy": 0.6869
+    },
+    "sit": {
+      "duration": 3,
+      "samples": 721,
+      "poseReturnDeg": 122.6203,
+      "tipSpeedP50": 0.1951,
+      "tipSpeedP90": 0.4128,
+      "tipSpeedP95": 0.4969,
+      "chestSpeedP90": 0.3622,
+      "meanBodySpeed": 0.1558,
+      "energy": 0.8256
+    },
+    "sneak": {
+      "duration": 4,
+      "samples": 961,
+      "poseReturnDeg": 24.7052,
+      "tipSpeedP50": 0.0643,
+      "tipSpeedP90": 0.108,
+      "tipSpeedP95": 0.1257,
+      "chestSpeedP90": 0.0818,
+      "meanBodySpeed": 0.0502,
+      "energy": 0.216
+    },
+    "spin": {
+      "duration": 1.3,
+      "samples": 401,
+      "poseReturnDeg": 0.4546,
+      "tipSpeedP50": 1.963,
+      "tipSpeedP90": 6.0274,
+      "tipSpeedP95": 6.8582,
+      "chestSpeedP90": 0.3775,
+      "meanBodySpeed": 1.644,
+      "energy": 12.0548
+    },
+    "stagger": {
+      "duration": 2,
+      "samples": 481,
+      "poseReturnDeg": 15.2318,
+      "tipSpeedP50": 0.138,
+      "tipSpeedP90": 0.2476,
+      "tipSpeedP95": 0.2758,
+      "chestSpeedP90": 0.1418,
+      "meanBodySpeed": 0.1055,
+      "energy": 15.2483
+    },
+    "strut": {
+      "duration": 3.5,
+      "samples": 841,
+      "poseReturnDeg": 5.3853,
+      "tipSpeedP50": 0.3688,
+      "tipSpeedP90": 0.8534,
+      "tipSpeedP95": 0.9447,
+      "chestSpeedP90": 0.3617,
+      "meanBodySpeed": 0.2987,
+      "energy": 2.3063
+    },
+    "tilt": {
+      "duration": 2.5,
+      "samples": 601,
+      "poseReturnDeg": 90.0856,
+      "tipSpeedP50": 0.0361,
+      "tipSpeedP90": 0.369,
+      "tipSpeedP95": 0.4904,
+      "chestSpeedP90": 0.0144,
+      "meanBodySpeed": 0.0798,
+      "energy": 0.7381
+    },
+    "violin": {
+      "duration": 4,
+      "samples": 961,
+      "poseReturnDeg": 35.6144,
+      "tipSpeedP50": 0.1456,
+      "tipSpeedP90": 0.3364,
+      "tipSpeedP95": 0.3876,
+      "chestSpeedP90": 0.0207,
+      "meanBodySpeed": 0.1145,
+      "energy": 0.6727
+    },
+    "walk": {
+      "duration": 0.8333,
+      "samples": 401,
+      "poseReturnDeg": 0.0355,
+      "tipSpeedP50": 0.3212,
+      "tipSpeedP90": 0.485,
+      "tipSpeedP95": 0.4998,
+      "chestSpeedP90": 0.2225,
+      "meanBodySpeed": 0.2441,
+      "energy": 1.2494
+    },
+    "wave": {
+      "duration": 0.6333,
+      "samples": 401,
+      "poseReturnDeg": 100.3001,
+      "tipSpeedP50": 0.692,
+      "tipSpeedP90": 1.9264,
+      "tipSpeedP95": 2.5072,
+      "chestSpeedP90": 0.0501,
+      "meanBodySpeed": 0.6177,
+      "energy": 14.8554
+    },
+    "yawn": {
+      "duration": 3,
+      "samples": 721,
+      "poseReturnDeg": 111.3595,
+      "tipSpeedP50": 0.0253,
+      "tipSpeedP90": 0.5558,
+      "tipSpeedP95": 0.6478,
+      "chestSpeedP90": 0.0093,
+      "meanBodySpeed": 0.1007,
+      "energy": 1.1115
+    }
+  },
+  "events": [
+    {
+      "clip": "bow",
+      "t": 1.9675,
+      "kind": "tick",
+      "joint": "malletTip_L",
+      "pos": [
+        0.1672,
+        0.2487,
+        0.0103
+      ],
+      "approachSpeed": 0.6979,
+      "windupStart": 1.7013
+    },
+    {
+      "clip": "bow",
+      "t": 2.3418,
+      "kind": "tick",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.2638,
+        0.3002,
+        0.1096
+      ],
+      "approachSpeed": 1.3458,
+      "windupStart": 2.163
+    },
+    {
+      "clip": "cheer",
+      "t": 0.075,
+      "kind": "step",
+      "joint": "sole_L",
+      "pos": [
+        0.1361,
+        0.001,
+        0.0721
+      ],
+      "approachSpeed": 0.3177
+    },
+    {
+      "clip": "cheer",
+      "t": 0.075,
+      "kind": "step",
+      "joint": "sole_R",
+      "pos": [
+        -0.0714,
+        0.0041,
+        0.1304
+      ],
+      "approachSpeed": 0.6933
+    },
+    {
+      "clip": "cheer",
+      "t": 0.1333,
+      "kind": "downbeat",
+      "joint": "malletTip_L",
+      "pos": [
+        0.1777,
+        0.3067,
+        0.1054
+      ],
+      "approachSpeed": 2.8192,
+      "windupStart": 0.05
+    },
+    {
+      "clip": "cheer",
+      "t": 0.1333,
+      "kind": "downbeat",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.1038,
+        0.3963,
+        0.1445
+      ],
+      "approachSpeed": 1.9765,
+      "windupStart": 0.0042
+    },
+    {
+      "clip": "cheer",
+      "t": 0.3542,
+      "kind": "clap",
+      "joint": "malletTips_mid",
+      "pos": [
+        0.0054,
+        0.4836,
+        0.0863
+      ],
+      "approachSpeed": 2.5928,
+      "dir": [
+        -0.2846,
+        -0.5002,
+        -0.8178
+      ]
+    },
+    {
+      "clip": "cheer",
+      "t": 0.4,
+      "kind": "downbeat",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.1245,
+        0.4425,
+        0.1696
+      ],
+      "approachSpeed": 1.1371,
+      "windupStart": 0.2292
+    },
+    {
+      "clip": "cheer",
+      "t": 0.4167,
+      "kind": "downbeat",
+      "joint": "malletTip_L",
+      "pos": [
+        0.1605,
+        0.4415,
+        0.1865
+      ],
+      "approachSpeed": 1.6021,
+      "windupStart": 0.2792
+    },
+    {
+      "clip": "cheer",
+      "t": 0.8208,
+      "kind": "downbeat",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.0933,
+        0.4431,
+        0.1899
+      ],
+      "approachSpeed": 1.39,
+      "windupStart": 0.6792
+    },
+    {
+      "clip": "cheer",
+      "t": 0.8708,
+      "kind": "downbeat",
+      "joint": "malletTip_L",
+      "pos": [
+        0.1424,
+        0.4627,
+        0.1598
+      ],
+      "approachSpeed": 1.0407,
+      "windupStart": 0.6458
+    },
+    {
+      "clip": "cheer",
+      "t": 1.2417,
+      "kind": "downbeat",
+      "joint": "malletTip_L",
+      "pos": [
+        0.1423,
+        0.3978,
+        0.1169
+      ],
+      "approachSpeed": 2.5406,
+      "windupStart": 1.0792
+    },
+    {
+      "clip": "cheer",
+      "t": 1.275,
+      "kind": "downbeat",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.1993,
+        0.4119,
+        0.1997
+      ],
+      "approachSpeed": 2.0127,
+      "windupStart": 1.1333
+    },
+    {
+      "clip": "cheer",
+      "t": 1.6833,
+      "kind": "downbeat",
+      "joint": "malletTip_L",
+      "pos": [
+        0.095,
+        0.3966,
+        0.1761
+      ],
+      "approachSpeed": 2.4791,
+      "windupStart": 1.5
+    },
+    {
+      "clip": "clap",
+      "t": 0.0771,
+      "kind": "clap",
+      "joint": "malletTips_mid",
+      "pos": [
+        -0.0164,
+        0.4499,
+        -0.0208
+      ],
+      "approachSpeed": 2.8126,
+      "dir": [
+        0.2488,
+        -0.2983,
+        0.9215
+      ]
+    },
+    {
+      "clip": "clap",
+      "t": 0.1511,
+      "kind": "downbeat",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.0036,
+        0.3526,
+        0.0871
+      ],
+      "approachSpeed": 1.4442,
+      "windupStart": 0.0617
+    },
+    {
+      "clip": "clap",
+      "t": 0.1542,
+      "kind": "downbeat",
+      "joint": "malletTip_L",
+      "pos": [
+        0.0123,
+        0.3175,
+        0.0741
+      ],
+      "approachSpeed": 2.1022,
+      "windupStart": 0.0555
+    },
+    {
+      "clip": "clap",
+      "t": 0.3361,
+      "kind": "clap",
+      "joint": "malletTips_mid",
+      "pos": [
+        -0.0085,
+        0.3622,
+        0.0188
+      ],
+      "approachSpeed": 0.5755,
+      "dir": [
+        0.9114,
+        0.1032,
+        0.3984
+      ]
+    },
+    {
+      "clip": "clap",
+      "t": 0.7153,
+      "kind": "clap",
+      "joint": "malletTips_mid",
+      "pos": [
+        -0.0179,
+        0.3889,
+        0.0873
+      ],
+      "approachSpeed": 0.3445,
+      "dir": [
+        0.2718,
+        0.5213,
+        0.8089
+      ]
+    },
+    {
+      "clip": "dance",
+      "t": 0.85,
+      "kind": "land",
+      "joint": "sole_R",
+      "pos": [
+        -0.0176,
+        0.0778,
+        0.0067
+      ],
+      "approachSpeed": 0.6705
+    },
+    {
+      "clip": "dance",
+      "t": 1.0417,
+      "kind": "tick",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.1019,
+        0.2568,
+        -0.0006
+      ],
+      "approachSpeed": 1.4019,
+      "windupStart": 0.9333
+    },
+    {
+      "clip": "dance",
+      "t": 1.1292,
+      "kind": "land",
+      "joint": "sole_L",
+      "pos": [
+        0.0581,
+        0.0771,
+        0.104
+      ],
+      "approachSpeed": 0.6113
+    },
+    {
+      "clip": "dance",
+      "t": 1.4958,
+      "kind": "tick",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.0988,
+        0.2771,
+        0.0259
+      ],
+      "approachSpeed": 0.7733,
+      "windupStart": 1.3458
+    },
+    {
+      "clip": "dance",
+      "t": 1.5708,
+      "kind": "tick",
+      "joint": "malletTip_L",
+      "pos": [
+        0.1505,
+        0.2698,
+        0.133
+      ],
+      "approachSpeed": 1.056,
+      "windupStart": 1.4042
+    },
+    {
+      "clip": "dance",
+      "t": 1.6,
+      "kind": "land",
+      "joint": "sole_R",
+      "pos": [
+        -0.1365,
+        0.078,
+        0.0545
+      ],
+      "approachSpeed": 1.5883
+    },
+    {
+      "clip": "dance",
+      "t": 1.8375,
+      "kind": "tick",
+      "joint": "malletTip_L",
+      "pos": [
+        0.1878,
+        0.2312,
+        0.0474
+      ],
+      "approachSpeed": 1.3948,
+      "windupStart": 1.7042
+    },
+    {
+      "clip": "dance",
+      "t": 1.9375,
+      "kind": "land",
+      "joint": "sole_L",
+      "pos": [
+        0.0666,
+        0.077,
+        0.1361
+      ],
+      "approachSpeed": 0.8784
+    },
+    {
+      "clip": "drums",
+      "t": 0.0833,
+      "kind": "land",
+      "joint": "sole_L",
+      "pos": [
+        0.2866,
+        0.1627,
+        0.1365
+      ],
+      "approachSpeed": 2.5904
+    },
+    {
+      "clip": "drums",
+      "t": 0.0875,
+      "kind": "land",
+      "joint": "sole_R",
+      "pos": [
+        0.0204,
+        0.1843,
+        0.3356
+      ],
+      "approachSpeed": 4.0736
+    },
+    {
+      "clip": "drums",
+      "t": 0.1958,
+      "kind": "tick",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.2045,
+        0.2756,
+        -0.1153
+      ],
+      "approachSpeed": 1.2614,
+      "windupStart": 0.0042
+    },
+    {
+      "clip": "drums",
+      "t": 0.425,
+      "kind": "downbeat",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.1689,
+        0.2205,
+        -0.028
+      ],
+      "approachSpeed": 0.8781,
+      "windupStart": 0.2375
+    },
+    {
+      "clip": "drums",
+      "t": 0.45,
+      "kind": "downbeat",
+      "joint": "malletTip_L",
+      "pos": [
+        0.0921,
+        0.2705,
+        -0.1609
+      ],
+      "approachSpeed": 1.1621,
+      "windupStart": 0.3417
+    },
+    {
+      "clip": "drums",
+      "t": 0.6875,
+      "kind": "clap",
+      "joint": "malletTips_mid",
+      "pos": [
+        -0.0512,
+        0.3153,
+        -0.1388
+      ],
+      "approachSpeed": 0.9497,
+      "dir": [
+        -0.6666,
+        0.745,
+        0.0227
+      ]
+    },
+    {
+      "clip": "drums",
+      "t": 1.3917,
+      "kind": "tick",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.0972,
+        0.2713,
+        -0.1171
+      ],
+      "approachSpeed": 0.9418,
+      "windupStart": 1.2333
+    },
+    {
+      "clip": "drums",
+      "t": 1.8458,
+      "kind": "clap",
+      "joint": "malletTips_mid",
+      "pos": [
+        -0.056,
+        0.3217,
+        -0.1199
+      ],
+      "approachSpeed": 0.3248,
+      "dir": [
+        -0.6318,
+        0.7469,
+        -0.2075
+      ]
+    },
+    {
+      "clip": "jump",
+      "t": 0.8572,
+      "kind": "land",
+      "joint": "sole_L",
+      "pos": [
+        0.1074,
+        0.0187,
+        -0.0049
+      ],
+      "approachSpeed": 0.4479
+    },
+    {
+      "clip": "jump",
+      "t": 0.8572,
+      "kind": "land",
+      "joint": "sole_R",
+      "pos": [
+        -0.0309,
+        0.0166,
+        0.0129
+      ],
+      "approachSpeed": 0.3951
+    },
+    {
+      "clip": "jump",
+      "t": 1.0113,
+      "kind": "downbeat",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.2472,
+        0.2228,
+        0.0661
+      ],
+      "approachSpeed": 0.753,
+      "windupStart": 0.6475
+    },
+    {
+      "clip": "jump",
+      "t": 1.0144,
+      "kind": "downbeat",
+      "joint": "malletTip_L",
+      "pos": [
+        0.2295,
+        0.2274,
+        0.0429
+      ],
+      "approachSpeed": 0.7129,
+      "windupStart": 0.6444
+    },
+    {
+      "clip": "panic",
+      "t": 0.3,
+      "kind": "jolt",
+      "joint": "chest",
+      "pos": [
+        0.0081,
+        0.5147,
+        -0.0052
+      ],
+      "approachSpeed": 4.5969,
+      "dir": [
+        -0.0335,
+        0,
+        0.9994
+      ]
+    },
+    {
+      "clip": "panic",
+      "t": 0.7542,
+      "kind": "downbeat",
+      "joint": "malletTip_L",
+      "pos": [
+        0.2225,
+        0.4614,
+        0.117
+      ],
+      "approachSpeed": 0.9277,
+      "windupStart": 0.6042
+    },
+    {
+      "clip": "panic",
+      "t": 0.7667,
+      "kind": "downbeat",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.1757,
+        0.3958,
+        0.1422
+      ],
+      "approachSpeed": 1.0681,
+      "windupStart": 0.6
+    },
+    {
+      "clip": "panic",
+      "t": 0.9,
+      "kind": "jolt",
+      "joint": "chest",
+      "pos": [
+        0.0017,
+        0.5147,
+        0.0024
+      ],
+      "approachSpeed": 4.8439,
+      "dir": [
+        0.3247,
+        0,
+        -0.9458
+      ]
+    },
+    {
+      "clip": "panic",
+      "t": 1.0667,
+      "kind": "jolt",
+      "joint": "chest",
+      "pos": [
+        0.0054,
+        0.5141,
+        -0.0185
+      ],
+      "approachSpeed": 4.0677,
+      "dir": [
+        -0.0758,
+        0,
+        0.9971
+      ]
+    },
+    {
+      "clip": "panic",
+      "t": 1.1042,
+      "kind": "downbeat",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.1489,
+        0.4525,
+        0.1281
+      ],
+      "approachSpeed": 1.4289,
+      "windupStart": 0.9375
+    },
+    {
+      "clip": "panic",
+      "t": 1.1125,
+      "kind": "downbeat",
+      "joint": "malletTip_L",
+      "pos": [
+        0.2108,
+        0.4821,
+        0.1051
+      ],
+      "approachSpeed": 0.938,
+      "windupStart": 0.9375
+    },
+    {
+      "clip": "panic",
+      "t": 1.3167,
+      "kind": "tick",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.1941,
+        0.4455,
+        0.1528
+      ],
+      "approachSpeed": 1.0404,
+      "windupStart": 1.2125
+    },
+    {
+      "clip": "panic",
+      "t": 1.6417,
+      "kind": "step",
+      "joint": "sole_L",
+      "pos": [
+        0.1008,
+        0.0092,
+        0.0437
+      ],
+      "approachSpeed": 0.1414
+    },
+    {
+      "clip": "panic",
+      "t": 1.6875,
+      "kind": "step",
+      "joint": "sole_R",
+      "pos": [
+        -0.0477,
+        0.0058,
+        0.0909
+      ],
+      "approachSpeed": 0.1259
+    },
+    {
+      "clip": "panic",
+      "t": 1.8625,
+      "kind": "tick",
+      "joint": "malletTip_L",
+      "pos": [
+        0.2183,
+        0.4882,
+        0.1385
+      ],
+      "approachSpeed": 0.5436,
+      "windupStart": 1.5667
+    },
+    {
+      "clip": "run",
+      "t": 1.675,
+      "kind": "land",
+      "joint": "sole_R",
+      "pos": [
+        0.0052,
+        0.0238,
+        0.1117
+      ],
+      "approachSpeed": 0.3497
+    },
+    {
+      "clip": "run",
+      "t": 1.8875,
+      "kind": "land",
+      "joint": "sole_L",
+      "pos": [
+        0.0695,
+        0.0502,
+        0.1579
+      ],
+      "approachSpeed": 0.7608
+    },
+    {
+      "clip": "run",
+      "t": 2.2917,
+      "kind": "land",
+      "joint": "sole_R",
+      "pos": [
+        -0.007,
+        0.0231,
+        0.1661
+      ],
+      "approachSpeed": 0.4491
+    },
+    {
+      "clip": "run",
+      "t": 2.4125,
+      "kind": "step",
+      "joint": "sole_L",
+      "pos": [
+        0.0904,
+        0.0471,
+        0.0169
+      ],
+      "approachSpeed": 0.7516
+    },
+    {
+      "clip": "stagger",
+      "t": 0.1667,
+      "kind": "jolt",
+      "joint": "chest",
+      "pos": [
+        0.0098,
+        0.5277,
+        0.0018
+      ],
+      "approachSpeed": 2.682,
+      "dir": [
+        0.3131,
+        0,
+        -0.9497
+      ]
+    },
+    {
+      "clip": "stagger",
+      "t": 0.8,
+      "kind": "jolt",
+      "joint": "chest",
+      "pos": [
+        0.0144,
+        0.5184,
+        -0.061
+      ],
+      "approachSpeed": 2.7414,
+      "dir": [
+        0.6405,
+        0,
+        0.7679
+      ]
+    },
+    {
+      "clip": "stagger",
+      "t": 0.8375,
+      "kind": "step",
+      "joint": "sole_R",
+      "pos": [
+        -0.0768,
+        0.007,
+        0.0558
+      ],
+      "approachSpeed": 0.2116
+    },
+    {
+      "clip": "strut",
+      "t": 0.9,
+      "kind": "step",
+      "joint": "sole_R",
+      "pos": [
+        0.0215,
+        0.0078,
+        0.148
+      ],
+      "approachSpeed": 0.2291
+    },
+    {
+      "clip": "strut",
+      "t": 1.3667,
+      "kind": "step",
+      "joint": "sole_R",
+      "pos": [
+        0.0171,
+        0.0084,
+        0.0433
+      ],
+      "approachSpeed": 0.2421
+    },
+    {
+      "clip": "strut",
+      "t": 1.4875,
+      "kind": "step",
+      "joint": "sole_L",
+      "pos": [
+        0.0805,
+        0.0155,
+        -0.0268
+      ],
+      "approachSpeed": 0.4327
+    },
+    {
+      "clip": "strut",
+      "t": 2.4833,
+      "kind": "step",
+      "joint": "sole_R",
+      "pos": [
+        0.0128,
+        0.0076,
+        0.0482
+      ],
+      "approachSpeed": 0.2994
+    },
+    {
+      "clip": "strut",
+      "t": 2.6375,
+      "kind": "step",
+      "joint": "sole_L",
+      "pos": [
+        0.1249,
+        0.0167,
+        -0.0227
+      ],
+      "approachSpeed": 0.4598
+    },
+    {
+      "clip": "walk",
+      "t": 0.3292,
+      "kind": "step",
+      "joint": "sole_R",
+      "pos": [
+        -0.0233,
+        0.0209,
+        -0.0172
+      ],
+      "approachSpeed": 0.4202
+    },
+    {
+      "clip": "walk",
+      "t": 0.725,
+      "kind": "step",
+      "joint": "sole_L",
+      "pos": [
+        0.098,
+        0.026,
+        -0.044
+      ],
+      "approachSpeed": 0.3207
+    },
+    {
+      "clip": "wave",
+      "t": 0.1235,
+      "kind": "downbeat",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.2092,
+        0.3611,
+        0.198
+      ],
+      "approachSpeed": 1.9503,
+      "windupStart": 0.0016
+    },
+    {
+      "clip": "wave",
+      "t": 0.1647,
+      "kind": "downbeat",
+      "joint": "malletTip_L",
+      "pos": [
+        0.0865,
+        0.2785,
+        -0.1193
+      ],
+      "approachSpeed": 1.3746,
+      "windupStart": 0.0016
+    },
+    {
+      "clip": "wave",
+      "t": 0.3372,
+      "kind": "downbeat",
+      "joint": "malletTip_R",
+      "pos": [
+        -0.1646,
+        0.3198,
+        0.1853
+      ],
+      "approachSpeed": 2.3042,
+      "windupStart": 0.2359
+    }
+  ]
+}

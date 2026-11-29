@@ -36,6 +36,7 @@ export default defineConfig({
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         reader: fileURLToPath(new URL("./reader.html", import.meta.url)),
         rig: fileURLToPath(new URL("./rig.html", import.meta.url)),
+        vfx: fileURLToPath(new URL("./vfx.html", import.meta.url)),
       },
     },
   },
