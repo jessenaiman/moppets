@@ -54,6 +54,10 @@ export interface PerformerUpdateInput {
   readonly artic?: VocalArticSample;
   readonly tabbyFacial?: TabbyFacialState;
   readonly rigPreference: RigPreference;
+  /** True while an unintroduced performer is waiting off-view in the wings (preloaded, hidden). */
+  readonly hidden?: boolean;
+  /** True while walking in from off-view wings so stage-edge clamps don't snap the entrance. */
+  readonly entering?: boolean;
 }
 
 export interface StageActor3D {

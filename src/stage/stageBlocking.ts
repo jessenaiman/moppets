@@ -258,3 +258,257 @@ export function evaluateActorBlocking(
     preferredClip,
   };
 }
+
+export interface WalkOnIntroState {
+  readonly hidden: boolean;
+  readonly entering: boolean;
+  readonly worldX: number;
+  readonly hopY: number;
+  readonly facingOverride: number | null;
+  readonly rotY: number;
+  readonly headYaw: number;
+  readonly actionClip: string | null;
+}
+
+const WALK_ON_BEATS = 3.8;
+
+interface IntroSectionReaction {
+  readonly secStart: number;
+  readonly secEnd: number;
+  readonly winStart: number;
+  readonly lastSingerCanon: string;
+}
+
+interface WalkOnSchedule {
+  readonly firstBeatByCast: ReadonlyMap<string, number>;
+  readonly reactions: readonly IntroSectionReaction[];
+}
+
+const walkOnScheduleCache = new WeakMap<Piece, WalkOnSchedule>();
+
+function getWalkOnSchedule(piece: Piece): WalkOnSchedule {
+  const cached = walkOnScheduleCache.get(piece);
+  if (cached) return cached;
+
+  const firstBeatByCast = new Map<string, number>();
+  for (const t of piece.tracks) {
+    const cid = canonicalCastId(t.id);
+    let earliest = Infinity;
+    for (const e of t.events) {
+      if (e.line !== undefined && e.beat < earliest) earliest = e.beat;
+    }
+    if (Number.isFinite(earliest)) {
+      const prev = firstBeatByCast.get(cid);
+      if (prev === undefined || earliest < prev) firstBeatByCast.set(cid, earliest);
+    }
+  }
+
+  const reactions: IntroSectionReaction[] = [];
+  const sections = piece.sections ?? [];
+  for (let si = 0; si < sections.length; si++) {
+    const sec = sections[si]!;
+    const secEnd = sections[si + 1]?.beat ?? piece.beats;
+    if (/^(intro|chorus|finale)/i.test(sec.name)) continue;
+
+    // Only stage the mutual introduction reaction in sections where newcomers walked on (`Verse 1`, `Bridge`).
+    let hasNewcomer = false;
+    for (const firstBeat of firstBeatByCast.values()) {
+      if (firstBeat >= sec.beat - 1e-6 && firstBeat < secEnd - 1e-6) {
+        hasNewcomer = true;
+        break;
+      }
+    }
+    if (!hasNewcomer) continue;
+
+    let lastSingerCanon: string | null = null;
+    let lastPhraseStart = -1;
+    let lastNoteOnset = -1;
+    let lastPhraseEnd = -1;
+
+    for (const t of piece.tracks) {
+      const cid = canonicalCastId(t.id);
+      const byLine = new Map<number, { start: number; lastOnset: number; end: number; count: number }>();
+      for (const e of t.events) {
+        if (e.line === undefined || e.beat < sec.beat - 1e-6 || e.beat >= secEnd - 1e-6) continue;
+        const cur = byLine.get(e.line);
+        const end = e.beat + e.beats;
+        if (!cur) {
+          byLine.set(e.line, { start: e.beat, lastOnset: e.beat, end, count: 1 });
+        } else {
+          cur.start = Math.min(cur.start, e.beat);
+          cur.lastOnset = Math.max(cur.lastOnset, e.beat);
+          cur.end = Math.max(cur.end, end);
+          cur.count++;
+        }
+      }
+      for (const span of byLine.values()) {
+        if (span.count >= 5 && span.start >= lastPhraseStart) {
+          lastPhraseStart = span.start;
+          lastNoteOnset = span.lastOnset;
+          lastPhraseEnd = span.end;
+          lastSingerCanon = cid;
+        }
+      }
+    }
+
+    if (lastSingerCanon && secEnd - lastNoteOnset >= 1.5) {
+      const winStart = Math.max(sec.beat, Math.min(secEnd - 2.4, lastNoteOnset - 0.1));
+      reactions.push({
+        secStart: sec.beat,
+        secEnd,
+        winStart,
+        lastSingerCanon,
+      });
+    }
+  }
+
+  const built: WalkOnSchedule = { firstBeatByCast, reactions };
+  walkOnScheduleCache.set(piece, built);
+  return built;
+}
+
+/**
+ * Progressive off-view wing walk-on & section-closing mutual acknowledgment (`Found Things`):
+ * - Performers wait hidden off-view (`x = ±5.95`) until `WALK_ON_BEATS` before their first sung syllable,
+ *   then walk onto their stage mark oriented along their 3D travel vector (`hopY = 0` so `GlbPerformer3D`
+ *   sole-vertex grounding plants each foot cleanly on the stage floor) before pivoting forward to sing.
+ * - Already-onstage Moppets turn gently toward each arriving newcomer.
+ * - At the cadence of an introduction section (`Verse 1` on Clacker, `Bridge` on Chip), the last singer
+ *   turns inward to look across the gathered Moppets and gives a character-specific acknowledgment while
+ *   the onstage group turns and nods back before the chorus begins.
+ */
+export function evaluateWalkOnIntro(
+  piece: Piece,
+  castId: string,
+  voiceId: string,
+  baseX: number,
+  slotXsByCastId: Readonly<Record<string, number>>,
+  beat: number,
+  singingNow: boolean,
+): WalkOnIntroState {
+  const schedule = getWalkOnSchedule(piece);
+  const { firstBeatByCast, reactions } = schedule;
+
+  const canon = canonicalCastId(castId || voiceId);
+  const myFirstBeat = firstBeatByCast.get(canon) ?? 0;
+  const wingX = baseX < 0 ? -5.95 : 5.95;
+  const walkStart = Math.max(0, myFirstBeat - WALK_ON_BEATS);
+
+  if (beat < walkStart) {
+    return {
+      hidden: true,
+      entering: true,
+      worldX: wingX,
+      hopY: 0,
+      facingOverride: wingX < baseX ? 1 : -1,
+      rotY: 0,
+      headYaw: 0,
+      actionClip: null,
+    };
+  }
+
+  if (beat < myFirstBeat) {
+    const span = Math.max(0.5, myFirstBeat - walkStart);
+    const u = clamp((beat - walkStart) / span, 0, 1);
+    // Smooth ease-out position curve so the Moppet arrives cleanly on their mark and pivots to camera.
+    const eased = 1 - Math.pow(1 - u, 2.15);
+    const worldX = wingX + (baseX - wingX) * eased;
+    const walkDir = wingX < baseX ? 1 : -1;
+    const walkingNow = u < 0.9;
+    // GlbPerformer3D applies `yawRad = specYaw + rotY + (facing < 0 ? -0.35 : 0)`.
+    // Orient nose along ±X travel during stride, then smoothly pivot to face the audience over u = 0.7..1.0.
+    const travelBlend = u < 0.7 ? 1 : 1 - smoothstep((u - 0.7) / 0.28);
+    const travelRotY = (walkDir > 0 ? 1.12 : -0.77) * travelBlend;
+    return {
+      hidden: false,
+      entering: u < 0.92,
+      worldX,
+      // Keep hopY = 0 during `"walk"` so GlbPerformer3D sole-vertex grounding plants feet on the floor!
+      hopY: 0,
+      facingOverride: walkingNow ? walkDir : (baseX > 0.35 ? -1 : 1),
+      rotY: travelRotY,
+      headYaw: -walkDir * 0.14 * (1 - travelBlend),
+      actionClip: walkingNow ? "walk" : "nod",
+    };
+  }
+
+  let facingOverride: number | null = null;
+  let rotY = 0;
+  let headYaw = 0;
+  let hopY = 0;
+  let actionClip: string | null = null;
+
+  // 1. Introduction-cadence look & mutual acknowledgment (`Clacker` in Verse 1, `Chip` in Bridge).
+  for (let ri = 0; ri < reactions.length; ri++) {
+    const rx = reactions[ri]!;
+    if (beat < rx.winStart || beat >= rx.secEnd) continue;
+    const winSpan = Math.max(1, rx.secEnd - rx.winStart);
+    const r = clamp((beat - rx.winStart) / winSpan, 0, 1);
+    const lastX = slotXsByCastId[rx.lastSingerCanon] ?? 0;
+
+    if (canon === rx.lastSingerCanon) {
+      const inward = baseX >= 0 ? -1 : 1;
+      const env = Math.sin(r * Math.PI);
+      facingOverride = r < 0.88 ? inward : 1;
+      rotY = inward * 0.52 * env;
+      if (r < 0.45) {
+        const lookU = r / 0.45;
+        headYaw = inward * 0.38 * Math.sin(lookU * Math.PI);
+        actionClip = "tilt";
+      } else {
+        const reactU = (r - 0.45) / 0.55;
+        const arc = Math.sin(reactU * Math.PI);
+        hopY = (canon === "chip" ? 0.18 : 0.11) * arc;
+        headYaw = inward * 0.24 * (1 - reactU);
+        actionClip = canon === "chip" ? "cheer" : "wave";
+      }
+    } else {
+      const dirToLast = Math.sign(lastX - baseX) || 1;
+      const env = Math.sin(clamp((r - 0.1) / 0.9, 0, 1) * Math.PI);
+      facingOverride = r > 0.14 && r < 0.88 ? dirToLast : null;
+      rotY = dirToLast * 0.3 * env;
+      headYaw = dirToLast * 0.28 * env;
+      if (r >= 0.44 && r <= 0.92) {
+        actionClip = "nod";
+        hopY = 0.04 * Math.sin(((r - 0.44) / 0.48) * Math.PI);
+      }
+    }
+    return {
+      hidden: false,
+      entering: false,
+      worldX: baseX,
+      hopY,
+      facingOverride,
+      rotY,
+      headYaw,
+      actionClip,
+    };
+  }
+
+  // 2. Otherwise, if another newcomer is currently walking in from the wings, glance over to welcome them.
+  if (!singingNow) {
+    for (const [otherCanon, otherFirst] of firstBeatByCast) {
+      if (otherCanon === canon) continue;
+      if (beat >= otherFirst - 2.8 && beat < otherFirst + 0.4) {
+        const otherX = slotXsByCastId[otherCanon] ?? 0;
+        const dir = Math.sign(otherX - baseX) || 1;
+        const w = Math.sin(clamp((beat - (otherFirst - 2.8)) / 3.2, 0, 1) * Math.PI);
+        headYaw = dir * 0.28 * w;
+        rotY = dir * 0.16 * w;
+        facingOverride = w > 0.35 ? dir : null;
+        break;
+      }
+    }
+  }
+
+  return {
+    hidden: false,
+    entering: false,
+    worldX: baseX,
+    hopY: 0,
+    facingOverride,
+    rotY,
+    headYaw,
+    actionClip: null,
+  };
+}

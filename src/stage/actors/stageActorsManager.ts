@@ -112,8 +112,12 @@ export class StageActorsManager {
         slot.castId = inp.castId;
       }
 
-      slot.actor.group.visible = true;
-      slot.actor.update(inp);
+      if (inp.hidden) {
+        slot.actor.group.visible = false;
+      } else {
+        slot.actor.group.visible = true;
+        slot.actor.update(inp);
+      }
       if (slot.tier === "glb") glbCount++;
       else if (slot.tier === "multiplane") multiplaneCount++;
       else atlasCount++;

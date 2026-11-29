@@ -57,7 +57,7 @@ import {
 import { resolveStageVoiceColor } from "../choir/voiceColors.ts";
 import { recordingStageClip, stageCanvasRegistry, stageRenderFrameRegistry } from "./recordClip.ts";
 import { simulateStageAutopilot } from "./stageAutopilot.ts";
-import { evaluateActorBlocking } from "./stageBlocking.ts";
+import { evaluateActorBlocking, evaluateWalkOnIntro } from "./stageBlocking.ts";
 import {
   paintStageOverlay,
   stageOverlayRegistry,
@@ -627,7 +627,17 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           : null;
 
       const performerInputs: PerformerUpdateInput[] = [];
-      const marks = getSongCastSpec(s.piece.title)?.performerMarks;
+      const songCastSpec = getSongCastSpec(s.piece.title);
+      const marks = songCastSpec?.performerMarks;
+      const walkOnIntro = Boolean(songCastSpec?.walkOnIntro);
+      const slotXsByCastId: Record<string, number> = {};
+      if (walkOnIntro) {
+        for (let i = 0; i < total; i++) {
+          const artKey = downstageIdents[i].artKey;
+          const slot = marks?.[artKey] ?? resolveDownstageFormationSlot(i, total, riserCount);
+          slotXsByCastId[canonicalCastId(artKey)] = slot.baseX;
+        }
+      }
       if (downstageArtKeys.some(id => marks?.[id]?.instrument === "boxes")) {
         boxDrums ??= createPackingBoxDrums(scene);
       } else if (boxDrums) { boxDrums.dispose(); boxDrums = undefined; }
@@ -750,7 +760,19 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           expressionsRef.current.set(voice.id, expr);
         }
         expr.update(null, dt);
-        const rotY = expr.tilt * 0.45 + blocking.turnRad;
+        const walkOn = walkOnIntro
+          ? evaluateWalkOnIntro(s.piece, ident.artKey, voice.id, baseX, slotXsByCastId, scoreBeat, singing)
+          : null;
+        if (walkOn) {
+          if (walkOn.hidden || walkOn.entering) {
+            wx = walkOn.worldX;
+          }
+          localHopY = Math.max(localHopY, walkOn.hopY);
+          if (walkOn.facingOverride !== null) {
+            facing = walkOn.facingOverride;
+          }
+        }
+        const rotY = expr.tilt * 0.45 + blocking.turnRad + (walkOn?.rotY ?? 0);
         leanRad += expr.tilt * 0.25;
 
         const bs = beatSeconds(s.piece);
@@ -768,6 +790,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           (c) => (c.who === voice.id || c.who === ident.artKey) && scoreBeat >= c.beat && scoreBeat < c.beat + 3,
         );
         const activeActionClip =
+          walkOn?.actionClip ??
           activeTake?.clipKey ??
           busGesture?.gesture ??
           activeCue?.gesture ??
@@ -809,13 +832,13 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         const owlCel = useTallyAtlas ? tallyPerformanceCel(activeScene.sectionName,
           scoreBeat - activeScene.startBeat, beatSeconds(s.piece)) : undefined;
         const birdLook = canopy?.duetLook ?? 0;
-        const headYaw = ident.artKey === "chip" ? 0.40 * birdLook
-          : ident.artKey === "thrum" && canopy ? -0.16 * (1 - birdLook) : 0;
+        const headYaw = (ident.artKey === "chip" ? 0.40 * birdLook
+          : ident.artKey === "thrum" && canopy ? -0.16 * (1 - birdLook) : 0) + (walkOn?.headYaw ?? 0);
         const playingKeys = keyboard && ident.artKey === "thrum" && bandPlaying && !busTake;
         const baseHeight = total === 1 ? 2.15 : total <= 3 ? 1.95 : 1.72;
         const scaleFactor = manifest?.scaleFactor ?? 1;
         const worldHeight = baseHeight * clamp(scaleFactor, 0.65, 1.85) * (mark?.heightScale ?? 1);
-        if (total >= 4 && scaleFactor >= 1.45 && effectiveWorldId !== "caravan") {
+        if (total >= 4 && scaleFactor >= 1.45 && effectiveWorldId !== "caravan" && !walkOn?.hidden && !walkOn?.entering) {
           wx = baseX >= 0 ? clamp(wx, 1.95, 3.55) : clamp(wx, -3.55, -1.95);
         }
 
@@ -890,6 +913,8 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           artic,
           tabbyFacial,
           rigPreference: useTallyAtlas ? "performance-atlas" : mark?.sideTickerRig ? "multiplane-first" : s.rigPreference,
+          hidden: Boolean(walkOn?.hidden),
+          entering: Boolean(walkOn?.entering),
         });
       }
 
@@ -999,7 +1024,10 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         lightingMood: effectiveMood,
       });
 
-      const tentativeLeftmostX = performerInputs.reduce((lo, p) => Math.min(lo, p.x), 0);
+      const tentativeLeftmostX = performerInputs.reduce(
+        (lo, p) => (p.hidden || p.entering ? lo : Math.min(lo, p.x)),
+        0,
+      );
       const micPos =
         effectiveWorldId === "theater"
           ? getSongCastSpec(s.piece.title)?.broadcastMic ?? resolveStudioMicPosition({
@@ -1009,16 +1037,21 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
               leftmostActorX: tentativeLeftmostX,
             })
           : null;
-      const resolvedXZ = resolveStageCollisions(
-        performerInputs.map((p, idx) => ({ x: p.x, z: p.z, onRiser: actorOnRiser[idx] })),
+      const settledIndices = performerInputs.flatMap((p, idx) => (p.hidden || p.entering ? [] : [idx]));
+      const settledResolved = resolveStageCollisions(
+        settledIndices.map((idx) => ({ x: performerInputs[idx].x, z: performerInputs[idx].z, onRiser: actorOnRiser[idx] })),
         {
           worldId: effectiveWorldId,
           showRiser,
           riserWidth: computedRiserWidth,
           micPos,
-          totalCount: total + riserCount,
+          totalCount: settledIndices.length,
         },
       );
+      const resolvedXZ = performerInputs.map((p) => ({ x: p.x, z: p.z }));
+      settledIndices.forEach((origIdx, k) => {
+        resolvedXZ[origIdx] = settledResolved[k];
+      });
       const surfaceCtx: StageSurfaceContext = {
         worldId: effectiveWorldId,
         showRiser,
@@ -1050,7 +1083,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         }
         const wy = floorY + actorHopYs[idx];
         performerInputs[idx] = { ...performerInputs[idx], x: rx, y: wy, z: rz, floorY };
-        actorXNorms[idx] = clamp(rx / 6.4 + 0.5, 0.1, 0.9);
+        actorXNorms[idx] = performerInputs[idx].hidden ? 0.5 : clamp(rx / 6.4 + 0.5, 0.1, 0.9);
         actorWorldXs[idx] = rx;
         actorWorldYs[idx] = wy;
         actorWorldZs[idx] = rz;

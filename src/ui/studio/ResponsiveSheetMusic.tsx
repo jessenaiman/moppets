@@ -382,9 +382,12 @@ export function ResponsiveSheetMusic() {
                   type="button"
                   onClick={() => toggleGroupPill(groupSpecs)}
                   title={`Extract ${groupName} staves`}
-                  className={`text-xs font-semibold cursor-pointer hover:underline ${
-                    isPaper ? "text-[#6E5A44]" : "text-[#A79E90]"
-                  }`}
+                  style={{
+                    backgroundColor: "transparent",
+                    borderColor: "transparent",
+                    color: isPaper ? "#5C4B38" : "#A79E90",
+                  }}
+                  className="px-0.5 text-xs font-semibold cursor-pointer hover:underline"
                 >
                   {groupName}:
                 </button>
@@ -403,18 +406,29 @@ export function ResponsiveSheetMusic() {
                     aria-pressed={isolated}
                     onClick={() => toggleVoicePill(sp.id)}
                     title={isolated ? "Click to show full choir score" : `Extract ${sp.name}'s part`}
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold cursor-pointer transition-opacity ${
-                      isolated
+                    style={{
+                      backgroundColor: isolated
                         ? isPaper
-                          ? "border-[#2A2118] bg-white shadow-2xs"
-                          : "border-[#D9A75C] bg-[#26221B]"
+                          ? "#FFFFFF"
+                          : "#26221B"
                         : isPaper
-                          ? "border-transparent bg-white/60 hover:bg-white"
-                          : "border-transparent bg-[#1E1C19] hover:border-[#3B362E]"
-                    } ${active ? "opacity-100" : "opacity-45"}`}
+                          ? "rgba(255,255,255,0.75)"
+                          : "#1E1C19",
+                      borderColor: isolated
+                        ? isPaper
+                          ? "#2A2118"
+                          : "#D9A75C"
+                        : isPaper
+                          ? "#D8CDB8"
+                          : "#2E2B26",
+                      color: isolated || active ? color : isPaper ? "#6E5A44" : "#8E8577",
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold cursor-pointer transition-opacity ${
+                      active ? "opacity-100" : "opacity-45"
+                    }`}
                   >
                     <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                    <span style={{ color: isolated || active ? color : undefined }}>{sp.name}</span>
+                    <span>{sp.name}</span>
                   </button>
                 );
               })}

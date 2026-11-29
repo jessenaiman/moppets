@@ -35,6 +35,8 @@ export interface SongCastSpec {
   readonly setCues?: readonly SetCue[];
   readonly timedTakes?: readonly TimedDirectedTake[];
   readonly extraRiserCast?: readonly string[];
+  /** Hold unintroduced performers off-view in the wings until they walk onto their mark to sing. */
+  readonly walkOnIntro?: boolean;
 }
 
 export const SPARE_PARTS_BAND: readonly string[] = ["click", "thrum", "clacker", "fuzz"];
@@ -74,8 +76,18 @@ export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {
     ],
   },
   "Found Things": {
-    riserBand: ["click", "thrum", "clacker", "moonbell"],
+    riserBand: [],
     setId: "arena-lit",
+    walkOnIntro: true,
+    performerMarks: {
+      gruff: { baseX: -2.55, baseZ: 0.14, onRiser: false },
+      tracker: { baseX: -1.18, baseZ: 0.66, onRiser: false },
+      tabby: { baseX: 0.08, baseZ: 0.78, onRiser: false },
+      clacker: { baseX: 1.38, baseZ: 0.68, onRiser: false },
+      chip: { baseX: 2.42, baseZ: 0.54, onRiser: false },
+      folio: { baseX: -1.22, baseZ: -1.18, onRiser: true },
+      neon: { baseX: 1.22, baseZ: -1.18, onRiser: true },
+    },
   },
   "Two Taps for a Stamp": {
     setId: "bench-right",

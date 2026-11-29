@@ -54,6 +54,7 @@ export interface VexSingerPart {
   id: string;
   name: string;
   clef: "treble" | "bass";
+  meanMidi: number;
   color: string;
   track: Track;
   syllables: { text: string; hyphenAfter: boolean; melisma: boolean }[];
@@ -221,10 +222,12 @@ export function buildSingerParts(
       const ident = v ? resolvePerformerIdentity(v, studio404, piece.title) : null;
       const colors = resolveVoiceColorPair(ident?.artKey ?? t.id, idx, ident?.color);
       const midis = t.events.map((e) => e.midi);
+      const meanMidi = midis.length ? midis.reduce((a, b) => a + b, 0) / midis.length : 60;
       return {
         id: t.id,
         name: ident?.name ?? t.id,
         clef: clefForVoice(midis, v?.register),
+        meanMidi,
         color: inkTheme === "dark" ? colors.stage : colors.paper,
         track: t,
         syllables: lyricsReady
@@ -554,6 +557,7 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
   const useFlats = FLAT_KEYS.has(keySig);
   const noteMeta = new Map<string, NoteMeta>();
   const noteColorById = new Map<string, string>();
+  const sharedLyricNoteIds = new Set<string>();
   const verseColors = new Map<string, string>();
   const spans: ContinuousSpan[] = [];
   const stickingIds: { id: string; hand: "R" | "L" }[] = [];
@@ -562,7 +566,8 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
 
   // Decide staff grouping:
   // - Extracted part (single singer) or Open Choir mode -> 1 staff per singer
-  // - Condensed Grand/Choir mode (Option A default when viewing multi-voice choir) -> Braced Treble + Bass shared staves
+  // - Condensed Choir mode -> Pitch-sorted divisi staves with at most 2 voices per staff
+  //   (Voice 0 = higher mean MIDI -> Stem.UP when polyphonic; Voice 1 = lower mean MIDI -> Stem.DOWN)
   const useCondensed = opts.layoutMode === "condensed" && opts.visibleVoiceIds === "all" && activeParts.length > 1;
 
   const staffGroups: {
@@ -574,26 +579,62 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
   }[] = [];
 
   if (useCondensed) {
-    const trebleMembers = activeParts.filter((p) => p.clef === "treble");
-    const bassMembers = activeParts.filter((p) => p.clef === "bass");
-    if (trebleMembers.length > 0) {
+    const trebleMembers = activeParts
+      .filter((p) => p.clef === "treble")
+      .sort((a, b) => b.meanMidi - a.meanMidi);
+    const bassMembers = activeParts
+      .filter((p) => p.clef === "bass")
+      .sort((a, b) => b.meanMidi - a.meanMidi);
+
+    const chunkPairs = (arr: VexSingerPart[]): VexSingerPart[][] => {
+      const out: VexSingerPart[][] = [];
+      for (let i = 0; i < arr.length; i += 2) out.push(arr.slice(i, i + 2));
+      return out;
+    };
+
+    const trebleChunks = chunkPairs(trebleMembers);
+    const trebleNames =
+      trebleChunks.length === 1
+        ? [{ name: trebleMembers.length === 1 ? trebleMembers[0]!.name : "Treble", shortName: "Tr." }]
+        : trebleChunks.length === 2
+          ? [
+              { name: "Treble I", shortName: "Tr.1" },
+              { name: "Treble II", shortName: "Tr.2" },
+            ]
+          : [
+              { name: "Soprano", shortName: "Sop." },
+              { name: "Alto", shortName: "Alt." },
+              { name: "Tenor", shortName: "Ten." },
+            ];
+
+    trebleChunks.forEach((chunk, idx) => {
+      const label = trebleNames[idx] ?? { name: `Treble ${idx + 1}`, shortName: `Tr.${idx + 1}` };
       staffGroups.push({
-        id: "choir-treble",
-        name: trebleMembers.length === 1 ? trebleMembers[0]!.name : "Treble",
-        shortName: "Tr.",
+        id: idx === 0 ? "choir-treble" : `choir-treble-${idx + 1}`,
+        name: label.name,
+        shortName: label.shortName,
         clef: "treble",
-        members: trebleMembers.slice(0, 4),
+        members: chunk,
       });
-    }
-    if (bassMembers.length > 0) {
+    });
+
+    const bassChunks = chunkPairs(bassMembers);
+    bassChunks.forEach((chunk, idx) => {
+      const name =
+        bassChunks.length === 1
+          ? bassMembers.length === 1
+            ? bassMembers[0]!.name
+            : "Bass"
+          : `Bass ${idx === 0 ? "I" : idx === 1 ? "II" : idx + 1}`;
+      const shortName = bassChunks.length === 1 ? "Bs." : `Bs.${idx + 1}`;
       staffGroups.push({
-        id: "choir-bass",
-        name: bassMembers.length === 1 ? bassMembers[0]!.name : "Bass",
-        shortName: "Bs.",
+        id: idx === 0 ? "choir-bass" : `choir-bass-${idx + 1}`,
+        name,
+        shortName,
         clef: "bass",
-        members: bassMembers.slice(0, 4),
+        members: chunk,
       });
-    }
+    });
   } else {
     for (const p of activeParts) {
       staffGroups.push({
@@ -646,10 +687,11 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
           tailMap = new Map();
           prevTails.set(m.id, tailMap);
         }
-        const stemDir: "auto" | "up" | "down" =
-          group.members.length === 1 ? "auto" : mIdx === 0 ? "up" : mIdx === group.members.length - 1 ? "down" : "auto";
+        // Keep `stem: "auto"` on every voice so VexFlow 5's `stemPolicy: "active-voices"` gives solo
+        // passages natural pitch-based stems and polyphonic passages upper = Stem.UP / lower = Stem.DOWN!
+        const stemDir: "auto" = "auto";
         // When another voice on this shared staff is singing, silent voices use invisible skips;
-        // when the whole staff rests, voice 0 draws real rests and voices 1..N use skips so `compressRests` works cleanly!
+        // when the whole staff rests, voice 0 draws real rests and voice 1 uses skips so `compressRests` works cleanly!
         const useSkip = anyActiveInBar
           ? !m.track.events.some((ev) => snapBeat(ev.beat + ev.beats) > bar.start + 1e-6 && snapBeat(ev.beat) < bar.end - 1e-6)
           : mIdx > 0;
@@ -673,36 +715,43 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
         );
       });
 
-      // Chord symbols on the top staff (`groupIdx === 0`), anchored to the nearest note/rest on voice 0
+      // Chord symbols on the top staff (`groupIdx === 0`), anchored to the nearest StaveNote (note or rest) across voices
       const chordMarks: LeadMark[] = [];
       if (groupIdx === 0 && piece.chords.length > 0) {
         const barChords = piece.chords.filter(
           (c) => c.beat >= bar.start - 1e-6 && c.beat < bar.end - 1e-6 && c.name,
         );
-        // Collect timed items with IDs on voice 0 and their beat offsets
-        const v0Items = builtVoices[0]?.voiceSpec.notes;
-        const anchorCandidates: { id: string; relBeat: number }[] = [];
-        if (Array.isArray(v0Items)) {
+        const anchorCandidates: { id: string; relBeat: number; voiceIdx: number }[] = [];
+        builtVoices.forEach((bv, vIdx) => {
+          const vItems = bv.voiceSpec.notes;
+          if (!Array.isArray(vItems)) return;
           let rel = 0;
-          for (const it of v0Items) {
+          for (const it of vItems) {
             if (typeof it === "string") {
               const idMatch = /\[id="([^"]+)"\]/.exec(it);
               const durMatch = /\/([whq0-9]+)(?:\/r)?(\.*)/.exec(it);
-              if (idMatch?.[1]) anchorCandidates.push({ id: idMatch[1], relBeat: rel });
+              if (idMatch?.[1]) anchorCandidates.push({ id: idMatch[1], relBeat: rel, voiceIdx: vIdx });
               if (durMatch) {
                 const tok = durMatch[1]! + (durMatch[2] ?? "");
                 const dEntry = DUR_TABLE.find((x) => x.token === tok);
                 if (dEntry) rel = snapBeat(rel + dEntry.beats);
               }
+            } else if ("skip" in it && typeof it.skip === "object" && it.skip) {
+              const tok = it.skip.duration + ".".repeat(it.skip.dots ?? 0);
+              const dEntry = DUR_TABLE.find((x) => x.token === tok);
+              if (dEntry) rel = snapBeat(rel + dEntry.beats);
             }
           }
-        }
+        });
         const usedAnchors = new Set<string>();
         for (const c of barChords) {
           const targetRel = Math.max(0, c.beat - bar.start);
           const best = anchorCandidates
             .filter((a) => !usedAnchors.has(a.id))
-            .sort((a, b) => Math.abs(a.relBeat - targetRel) - Math.abs(b.relBeat - targetRel))[0];
+            .sort(
+              (a, b) =>
+                Math.abs(a.relBeat - targetRel) - Math.abs(b.relBeat - targetRel) || a.voiceIdx - b.voiceIdx,
+            )[0];
           if (best) {
             usedAnchors.add(best.id);
             chordMarks.push({ note: best.id, text: c.name });
@@ -710,12 +759,34 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
         }
       }
 
-      const verses = builtVoices
-        .map((bv, idx) => ({
-          id: group.members[idx]!.id,
-          syllables: bv.syllables,
-        }))
+      const PAD_WORDS = new Set(["oo", "ooh", "ah", "aah", "mm", "mmm", "hmm", "bom", "dum"]);
+      const rawVerses = builtVoices
+        .map((bv, idx) => {
+          const normWords = bv.syllables.map((s) => s.text.toLowerCase().replace(/[^a-z0-9']/g, "")).filter(Boolean);
+          const isPad = normWords.length > 0 && normWords.every((w) => PAD_WORDS.has(w));
+          return {
+            id: group.members[idx]!.id,
+            syllables: bv.syllables,
+            normKey: normWords.join(" "),
+            isPad,
+          };
+        })
         .filter((v) => v.syllables.length > 0);
+
+      const hasLexicalWords = rawVerses.some((v) => !v.isPad);
+      const verses: { id: string; syllables: LyricMark[] }[] = [];
+      const seenVerseByNorm = new Map<string, { id: string; syllables: LyricMark[] }>();
+      for (const rv of rawVerses) {
+        if (group.members.length > 1 && hasLexicalWords && rv.isPad) continue;
+        const existing = rv.normKey ? seenVerseByNorm.get(rv.normKey) : undefined;
+        if (group.members.length > 1 && existing) {
+          for (const s of existing.syllables) sharedLyricNoteIds.add(s.note);
+          continue;
+        }
+        const entry = { id: rv.id, syllables: rv.syllables };
+        if (rv.normKey) seenVerseByNorm.set(rv.normKey, entry);
+        verses.push(entry);
+      }
 
       return {
         ...(bIdx === 0
@@ -941,6 +1012,9 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
                     if (isChord) {
                       const chordCol = opts.inkTheme === "dark" ? "#D9A75C" : "#2A2118";
                       mod.setStyle({ fillStyle: chordCol, strokeStyle: chordCol });
+                    } else if (id && sharedLyricNoteIds.has(id)) {
+                      const sharedCol = opts.inkTheme === "dark" ? "#EFE8DA" : "#2A2118";
+                      mod.setStyle({ fillStyle: sharedCol, strokeStyle: sharedCol });
                     } else {
                       mod.setStyle({ fillStyle: col, strokeStyle: col });
                     }
@@ -978,27 +1052,6 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
   return { spec, noteMeta, noteColorById, verseColors, stickingIds, bars, commitHook };
 }
 
-function applyDarkSurfaceInk(svg: SVGSVGElement): void {
-  svg.querySelectorAll<SVGElement>("path, rect, line, polygon, text, circle, ellipse").forEach((el) => {
-    if (el.dataset.overlay) return;
-    const fill = el.getAttribute("fill")?.toLowerCase();
-    const stroke = el.getAttribute("stroke")?.toLowerCase();
-    const isStaveLine =
-      el.closest(".vf-stave") !== null &&
-      !el.closest(".vf-clef, .vf-keysignature, .vf-timesignature, .vf-stavenote, .vf-annotation");
-    if (fill === "black" || fill === "#000" || fill === "#000000") {
-      el.setAttribute("fill", "#F0E9DC");
-    } else if (fill === "#536c60" || fill === "#786146" || fill === "#999999") {
-      el.setAttribute("fill", "#A79E90");
-    }
-    if (stroke === "black" || stroke === "#000" || stroke === "#000000") {
-      el.setAttribute("stroke", isStaveLine ? "#3E382F" : "#F0E9DC");
-    } else if (stroke === "#999999" || stroke === "#999") {
-      el.setAttribute("stroke", "#3E382F");
-    }
-  });
-}
-
 export function renderVexScoreSheet(
   host: HTMLDivElement,
   piece: Piece,
@@ -1009,12 +1062,28 @@ export function renderVexScoreSheet(
   const safeWidth = Math.max(320, Math.floor(width));
   const bundle = buildPieceCompositionSpec(piece, opts);
 
+  const baseInk = opts.inkTheme === "dark" ? "#F0E9DC" : "#1E1914";
+  const staveLineStroke = opts.inkTheme === "dark" ? "#50483D" : "#6E6253";
+  const barlineStroke = opts.inkTheme === "dark" ? "#9C9282" : "#3D352C";
+
   const easyScore = EasyScore.create(
     { renderer: { elementId: host as unknown as string, width: safeWidth, height: 320 } },
     { throwOnError: true },
   );
+  // Built-in VexFlow 5 style inheritance across Factory, staves, clefs, signatures, rests, and marks.
+  easyScore.setStyle({ fillStyle: baseInk, strokeStyle: baseInk });
 
   const composition = easyScore.compose(bundle.spec);
+
+  // Style stave lines and barlines natively on VexFlow Element instances before drawing (zero SVG DOM scraping).
+  for (const sysStaves of composition.staves) {
+    for (const stave of sysStaves) {
+      stave.setStyle({ strokeStyle: staveLineStroke, fillStyle: baseInk });
+      for (const mod of stave.getModifiers()) {
+        mod.setStyle({ fillStyle: baseInk, strokeStyle: barlineStroke });
+      }
+    }
+  }
 
   // Attach drum sticking (`R` / `L`) when drum hits exist
   if (bundle.stickingIds.length > 0) {
@@ -1039,10 +1108,6 @@ export function renderVexScoreSheet(
   svg.style.maxWidth = "100%";
   svg.style.height = "auto";
   svg.setAttribute("viewBox", `0 0 ${safeWidth} ${totalHeight}`);
-
-  if (opts.inkTheme === "dark") {
-    applyDarkSurfaceInk(svg);
-  }
 
   const navigation = new ScoreNavigation(composition, bundle.spec.staves);
 

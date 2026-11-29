@@ -1,5 +1,5 @@
 import type { Chord, Piece } from "./music.ts";
-import { BAND_SETUP, BRUSH, KICK, SIDE_STICK, type BandNote, type BandPart } from "./band.ts";
+import { BAND_SETUP, KICK, type BandNote, type BandPart } from "./band.ts";
 
 /** Place pitch class `pc` closest to `centre`. */
 const near = (pc: number, centre: number): number => {
@@ -7,61 +7,42 @@ const near = (pc: number, centre: number): number => {
   return centre - base > 6 ? base + 12 : base;
 };
 
-/** 4-note color voicing around `centre`: add9 on major triads, min7 on minor triads. */
-function warmVoicing(chord: Pick<Chord, "tones">, centre = 60): number[] {
+/** Clean triad voicing around middle C (`centre = 61`). */
+function simpleTriad(chord: Pick<Chord, "tones">, centre = 61): number[] {
   const [root, third, fifth] = chord.tones;
-  const isMinor = ((third - root + 12) % 12) === 3;
-  const color = (root + (isMinor ? 10 : 2)) % 12;
-  return [third, fifth, color, root]
-    .map((pc) => near(pc, centre))
-    .sort((a, b) => a - b);
+  return [root, third, fifth].map((pc) => near(pc, centre)).sort((a, b) => a - b);
 }
 
-/** Gently roll a Rhodes chord upward in PPQ-exact `step` beat increments. */
-function pushRolledKeys(
+/** Push simultaneous sustained keys notes (no arpeggiated clutter). */
+function pushSustainedChord(
   keys: BandNote[],
   notes: readonly number[],
   beat: number,
   beats: number,
-  baseVel: number,
-  step = 0.05,
+  vel: number,
 ): void {
-  notes.forEach((midi, idx) => {
-    const offset = idx * step;
-    if (offset >= beats - 0.05) return;
-    keys.push({
-      beat: beat + offset,
-      beats: Math.max(0.25, beats - offset),
-      midi,
-      vel: Math.min(127, baseVel + idx * 2),
-    });
-  });
+  const dur = Math.max(0.5, beats - 0.2);
+  for (const midi of notes) {
+    keys.push({ beat, beats: dur, midi, vel });
+  }
 }
 
-/** Count which occurrence of a section name (`verse`, `chorus`) covers `beat`. */
-function sectionContext(piece: Piece, beat: number): { name: string; startBeat: number; occurrence: number } {
+/** Resolve active section name and start beat for `beat`. */
+function sectionAtBeat(piece: Piece, beat: number): { name: string; startBeat: number } {
   const sections = piece.sections ?? [];
   let active = { name: "", beat: 0 };
-  const counts = new Map<string, number>();
-  let occurrence = 1;
   for (const s of sections) {
-    const count = (counts.get(s.name) ?? 0) + 1;
-    counts.set(s.name, count);
-    if (s.beat <= beat + 1e-6) {
-      active = s;
-      occurrence = count;
-    }
+    if (s.beat <= beat + 1e-6) active = s;
   }
-  return { name: active.name.toLowerCase(), startBeat: active.beat, occurrence };
+  return { name: active.name.toLowerCase(), startBeat: active.beat };
 }
 
 /**
- * Bespoke accompaniment for the Studio 404 finale `"Found Things"`:
- * - Bars 1–3: solo finger-bass motif quoting the verse melody over cushioned Rhodes, zero percussion.
- * - Solo verses: warm rolled Rhodes, sustained bass roots, whisper-quiet felt taps & breath chimes.
- * - Choruses: understated heartbeat sway (soft kick + brush + felt rim), arpeggiated Rhodes & upper sparkles.
- * - Bridge: intimate drop-back with long bass roots, spacious rolled Rhodes & gentle chime echoes.
- * - Final Chorus & Finale ("Belong"): radiant dynamic bloom settling into a Dmaj9 shimmer.
+ * Simple, intimate MIDI accompaniment for `"Found Things"`:
+ * - Intro: a single soft tonic breath (D root + open fifth) in bar 1, then silence as Tracker walks on.
+ * - Verse 1 Line 1: completely a cappella (zero instruments while Tracker introduces himself).
+ * - Verse 1 Lines 2–4: bass root enters gently under Tabby, warm 2-note dyad under Gruff, simple triad under Clacker.
+ * - Zero click-track side-stick / hi-hat ticks anywhere in the song; only a soft low heartbeat kick in Choruses 3–4.
  */
 export function foundThingsBand(piece: Piece): BandPart[] {
   const chords = piece.chords;
@@ -70,206 +51,107 @@ export function foundThingsBand(piece: Piece): BandPart[] {
   const bass: BandNote[] = [];
   const keys: BandNote[] = [];
   const drums: BandNote[] = [];
-  const xylophone: BandNote[] = [];
 
-  const hasIntroMotif = chords[0].beat === 0 && chords[1]?.beat === 12;
+  const verse1Sec = (piece.sections ?? []).find((s) => s.name.toLowerCase() === "verse 1");
+  const firstVerse1ChordBeat = verse1Sec
+    ? chords.find((c) => c.beat >= verse1Sec.beat - 1e-6)?.beat ?? verse1Sec.beat
+    : 8;
 
-  for (let idx = 0; idx < chords.length; idx++) {
-    const c = chords[idx];
-    const next = chords[idx + 1];
-    const ctx = sectionContext(piece, c.beat);
-    const root = near(c.tones[0], 40);
+  for (const c of chords) {
+    const ctx = sectionAtBeat(piece, c.beat);
+    const root = near(c.tones[0], 38);
     const fifth = near(c.tones[2], root + 7);
-    const voicing = warmVoicing(c, 60);
-    const topSparkle = near(c.tones[2], 82);
-    const highThird = near(c.tones[1], 78);
+    const triad = simpleTriad(c, 61);
 
-    // 1. Intro Bar 1 (beats 0..4) + Opening Solo Finger-Bass Motif (beats 4..12)
-    if (hasIntroMotif && c.beat === 0) {
-      bass.push({ beat: 0, beats: 3.75, midi: near(c.tones[0], 38), vel: 80 });
-      pushRolledKeys(keys, voicing, 0, 3.85, 42, 0.05);
-
-      // Warm Rhodes cushion under the 8-beat solo bass motif (Dadd9 -> Bm7), zero percussion.
-      const tonic = near(c.tones[0], 38);
-      const bar2Voicing = warmVoicing(c, 60);
-      const bmRoot = (c.tones[0] + 9) % 12;
-      const bar3Voicing = warmVoicing({ tones: [bmRoot, (bmRoot + 3) % 12, (bmRoot + 7) % 12] }, 60);
-      pushRolledKeys(keys, bar2Voicing, 4, 3.85, 36, 0.05);
-      pushRolledKeys(keys, bar3Voicing, 8, 3.85, 38, 0.05);
-
-      const motif: readonly [number, number, number][] = [
-        [0, 0.5, 86],
-        [4, 0.5, 88],
-        [7, 1, 90],
-        [7, 1, 92],
-        [9, 1, 96],
-        [7, 1, 90],
-        [4, 1, 86],
-        [7, 1.9, 92],
-      ];
-      let beat = 4;
-      for (const [interval, dur, vel] of motif) {
-        bass.push({ beat, beats: Math.max(0.4, dur * 0.9), midi: tonic + interval, vel });
-        beat += dur;
-      }
+    // 1. Intro (bar 1 before quiet walk-on rest): one soft D root + open fifth breath, zero percussion.
+    if (ctx.name === "intro" || c.beat === 0) {
+      bass.push({ beat: c.beat, beats: Math.max(1.5, c.beats - 0.5), midi: root, vel: 56 });
+      const openFifth = [near(c.tones[0], 58), near(c.tones[2], 65)];
+      pushSustainedChord(keys, openFifth, c.beat, Math.max(1.5, c.beats - 0.5), 34);
       continue;
     }
 
-    // 2. Finale ("Belong"): pure warm Dmaj9 bloom + tender ascending chime, zero drums.
+    // 2. Finale ("Belong"): warm sustained tonic chord & bass root, zero drums.
     if (ctx.name === "finale") {
-      bass.push({ beat: c.beat, beats: Math.max(2, c.beats - 0.1), midi: near(c.tones[0], 38), vel: 86 });
-      const finaleKeys = [
-        voicing[0],
-        voicing[1],
-        voicing[2],
-        voicing[3],
-        near((c.tones[0] + 11) % 12, 73),
-        near((c.tones[0] + 2) % 12, 76),
-      ];
-      pushRolledKeys(keys, finaleKeys, c.beat, Math.max(2.5, c.beats - 0.1), 48, 0.075);
-
-      const chimeNotes = [
-        near(c.tones[2], 81),
-        near(c.tones[0], 86),
-        near(c.tones[1], 90),
-        near(c.tones[2], 93),
-      ];
-      chimeNotes.forEach((midi, j) => {
-        const at = c.beat + 1.0 + j * 0.5;
-        if (at < c.beat + c.beats - 0.1) {
-          xylophone.push({ beat: at, beats: 0.45, midi, vel: 42 - j * 2 });
-        }
-      });
+      bass.push({ beat: c.beat, beats: Math.max(2, c.beats - 0.15), midi: root, vel: 76 });
+      pushSustainedChord(keys, triad, c.beat, Math.max(2, c.beats - 0.15), 44);
       continue;
     }
 
-    // 3. Bridge: drop back to intimate stillness (sustained roots, wide Rhodes, whisper chimes).
+    // 3. Verse 1: Line 1 is strictly a cappella; Lines 2–4 layer in one simple element at a time.
+    if (ctx.name === "verse 1") {
+      const inSungVerse1 = c.beat - firstVerse1ChordBeat;
+      if (inSungVerse1 < 8 - 1e-6) {
+        // Line 1 ("I was a tape left in a drawer"): zero instruments!
+        continue;
+      }
+      if (inSungVerse1 < 16 - 1e-6) {
+        // Line 2 ("I was a screen that lost its glow"): warm sustained bass root only.
+        bass.push({ beat: c.beat, beats: Math.max(1.5, c.beats - 0.25), midi: root, vel: 58 });
+        continue;
+      }
+      if (inSungVerse1 < 24 - 1e-6) {
+        // Line 3 ("I was a tangle left for dead"): bass root + quiet 2-note root/third dyad.
+        bass.push({ beat: c.beat, beats: Math.max(1.5, c.beats - 0.25), midi: root, vel: 62 });
+        pushSustainedChord(keys, triad.slice(0, 2), c.beat, c.beats, 34);
+        continue;
+      }
+      // Line 4 ("I was the keys by the back door") + reaction turnaround: bass root + simple 3-note triad.
+      bass.push({ beat: c.beat, beats: Math.max(1.5, c.beats - 0.25), midi: root, vel: 64 });
+      pushSustainedChord(keys, triad, c.beat, c.beats, 38);
+      continue;
+    }
+
+    // 4. Bridge: intimate sustained bass + quiet 3-note triad while Folio, Neon, and Chip walk on.
     if (ctx.name === "bridge") {
-      const inBridge = c.beat - ctx.startBeat;
-      const swell = inBridge >= 24 ? 6 : 0;
-      bass.push({ beat: c.beat, beats: Math.max(1.5, c.beats - 0.15), midi: root, vel: 70 + swell });
-      if (inBridge >= 28 && c.beats >= 4) {
-        bass.push({ beat: c.beat + 2.5, beats: 1.35, midi: fifth, vel: 66 });
-      }
-      pushRolledKeys(keys, voicing, c.beat, c.beats - 0.15, 42 + swell, 0.075);
-
-      // Tender 2-note chime echo in the breath at the end of lines 1, 2, 3 (inBridge 4, 12, 20).
-      if (inBridge === 4 || inBridge === 12 || inBridge === 20) {
-        xylophone.push({ beat: c.beat + 2.5, beats: 0.4, midi: highThird, vel: 36 });
-        xylophone.push({ beat: c.beat + 3.25, beats: 0.45, midi: near(c.tones[0], 86), vel: 34 });
-      }
-      // Subtle felt countdown pulse only on bars 7–8 (inBridge 24..32) leading back to the chorus.
-      if (inBridge >= 24) {
-        for (let b = 1; b < c.beats - 1e-6; b += 2) {
-          drums.push({ beat: c.beat + b, beats: 0.125, midi: SIDE_STICK, vel: 22 + Math.floor((inBridge - 24 + b) * 1.5) });
-        }
-        if (inBridge === 28) {
-          drums.push({ beat: c.beat + 3.5, beats: 0.25, midi: BRUSH, vel: 26 });
-        }
-      }
+      bass.push({ beat: c.beat, beats: Math.max(1.5, c.beats - 0.25), midi: root, vel: 62 });
+      pushSustainedChord(keys, triad, c.beat, c.beats, 36);
       continue;
     }
 
-    // 4. Choruses 1–4: understated heartbeat sway, gentle Rhodes arpeggio, upper bell sparkles.
-    if (ctx.name === "chorus") {
-      const chorusNum = ctx.occurrence; // 1..4
+    // 5. Choruses 1–4: gradual warmth across choruses, zero click track.
+    if (ctx.name.startsWith("chorus")) {
+      const chorusNum =
+        ctx.name === "chorus 1" ? 1
+        : ctx.name === "chorus 2" ? 2
+        : ctx.name === "chorus 3" ? 3
+        : 4;
+      const lift = (chorusNum - 1) * 3;
       const inChorus = c.beat - ctx.startBeat;
-      const lift = chorusNum === 1 ? 0 : chorusNum === 2 ? 3 : chorusNum === 3 ? 5 : 8;
       const isLastCadence = inChorus >= 28;
-      const isFinalChorus = chorusNum >= 4;
 
-      // Singing finger bass: warm half-bar pulse with gentle fifth/root anchor.
-      if (c.beats >= 4) {
-        bass.push({ beat: c.beat, beats: 1.85, midi: root, vel: 82 + lift });
-        bass.push({ beat: c.beat + 2, beats: 1.75, midi: inChorus === 24 ? near(c.tones[2], root) : fifth, vel: 68 + lift });
+      if (chorusNum === 1 || c.beats < 4) {
+        bass.push({ beat: c.beat, beats: Math.max(0.9, c.beats - 0.2), midi: root, vel: 70 + lift });
       } else {
-        bass.push({ beat: c.beat, beats: Math.max(0.8, c.beats - 0.15), midi: root, vel: 82 + lift });
+        bass.push({ beat: c.beat, beats: 1.8, midi: root, vel: 72 + lift });
+        bass.push({ beat: c.beat + 2, beats: 1.75, midi: fifth, vel: 62 + lift });
       }
 
-      // Gentle Rhodes arpeggio: soft rolled chord + delicate upper movement.
-      pushRolledKeys(keys, voicing, c.beat, Math.min(c.beats - 0.1, 2.75), 45 + lift, 0.05);
-      if (c.beats >= 4) {
-        keys.push({ beat: c.beat + 1.5, beats: 1.0, midi: voicing[2] + 12, vel: 36 + lift });
-        keys.push({ beat: c.beat + 2.5, beats: 1.1, midi: voicing[1] + 12, vel: 38 + lift });
-        keys.push({ beat: c.beat + 3.5, beats: 0.45, midi: voicing[3], vel: 34 + lift });
-      } else {
-        keys.push({ beat: c.beat + 1, beats: 0.85, midi: voicing[2] + 12, vel: 40 + lift });
-      }
+      pushSustainedChord(keys, triad, c.beat, c.beats, 40 + lift);
 
-      // Delicate upper xylophone sparkles on phrase crests and warm transitions.
-      if (inChorus === 16 || inChorus === 20 || (isFinalChorus && (inChorus === 0 || inChorus === 8))) {
-        xylophone.push({ beat: c.beat + 1.5, beats: 0.35, midi: topSparkle, vel: 36 + lift });
-        xylophone.push({ beat: c.beat + 3.0, beats: 0.4, midi: near(c.tones[0], 86), vel: 34 + lift });
-      } else if (inChorus === 28) {
-        xylophone.push({ beat: c.beat + 2.5, beats: 0.35, midi: highThird, vel: 36 + lift });
-        xylophone.push({ beat: c.beat + 3.5, beats: 0.35, midi: topSparkle, vel: 38 + lift });
-      }
-
-      // Warm, understated heartbeat sway (no harsh snare or 8th-hat stomp).
-      for (let b = 0; b < c.beats - 1e-6; b++) {
-        const absBeat = c.beat + b;
-        const inBar = ((absBeat % 4) + 4) % 4;
-        const dropLastTwoBeats = isLastCadence && absBeat >= ctx.startBeat + 30.5;
-        if (dropLastTwoBeats) continue;
-
-        if (inBar === 0) {
-          drums.push({ beat: absBeat, beats: 0.25, midi: KICK, vel: 44 + lift });
-        } else if (inBar === 1) {
-          drums.push({ beat: absBeat, beats: 0.25, midi: BRUSH, vel: 24 + Math.floor(lift * 0.8) });
-          drums.push({ beat: absBeat, beats: 0.125, midi: SIDE_STICK, vel: 24 + Math.floor(lift * 0.8) });
-        } else if (inBar === 2) {
-          drums.push({ beat: absBeat, beats: 0.25, midi: KICK, vel: 34 + lift });
-          if (c.beats >= 4) {
-            drums.push({ beat: absBeat + 0.5, beats: 0.2, midi: BRUSH, vel: 18 + Math.floor(lift * 0.5) });
-          }
-        } else if (inBar === 3) {
-          drums.push({ beat: absBeat, beats: 0.25, midi: BRUSH, vel: 26 + Math.floor(lift * 0.8) });
-          drums.push({ beat: absBeat, beats: 0.125, midi: SIDE_STICK, vel: 26 + Math.floor(lift * 0.8) });
-          if (isFinalChorus && next && next.beat === c.beat + c.beats) {
-            drums.push({ beat: absBeat + 0.5, beats: 0.2, midi: KICK, vel: 26 });
-          }
+      // Soft low heartbeat kick on beat 1 only in Choruses 3 & 4 (never a click track).
+      if (chorusNum >= 3 && !isLastCadence) {
+        for (let b = 0; b < c.beats - 1e-6; b += 4) {
+          drums.push({ beat: c.beat + b, beats: 0.25, midi: KICK, vel: chorusNum === 3 ? 36 : 42 });
         }
       }
       continue;
     }
 
-    // 5. Verses 1, 2, 3: intimate rolled Rhodes, sustained bass roots, whisper felt taps & breath chimes.
-    const verseNum = ctx.name === "verse 1" ? 1 : ctx.name === "verse 2" ? 2 : 3;
-    const verseStart = verseNum === 1 ? 12 : ctx.startBeat;
-    const inVerse = c.beat - verseStart;
-
-    bass.push({ beat: c.beat, beats: Math.max(1.5, c.beats - 0.15), midi: root, vel: 74 + verseNum * 3 });
-    if (c.beats >= 4 && (verseNum >= 2 || inVerse >= 24)) {
-      bass.push({ beat: c.beat + 3, beats: 0.85, midi: fifth, vel: 56 + verseNum * 2 });
+    // 6. Verses 2 & 3: simple sustained bass + simple sustained 3-note triad, zero percussion.
+    const isVerse3 = ctx.name === "verse 3";
+    bass.push({ beat: c.beat, beats: isVerse3 && c.beats >= 4 ? 2.6 : Math.max(1.5, c.beats - 0.25), midi: root, vel: isVerse3 ? 68 : 65 });
+    if (isVerse3 && c.beats >= 4) {
+      bass.push({ beat: c.beat + 2.75, beats: 1.05, midi: fifth, vel: 54 });
     }
-
-    pushRolledKeys(keys, voicing, c.beat, c.beats - 0.15, 42 + verseNum * 2, 0.05);
-    keys.push({ beat: c.beat + 2.5, beats: 1.25, midi: voicing[2] + 12, vel: 34 + verseNum * 2 });
-
-    // Whisper-quiet felt/brush pulse enters gently from the second half of Verse 1 onward.
-    if (verseNum > 1 || inVerse >= 16) {
-      for (let b = 1; b < c.beats - 1e-6; b += 2) {
-        drums.push({ beat: c.beat + b, beats: 0.125, midi: SIDE_STICK, vel: 20 + verseNum * 3 });
-        if (verseNum === 3) {
-          drums.push({ beat: c.beat + b, beats: 0.2, midi: BRUSH, vel: 20 });
-        }
-      }
-      if (inVerse === 28 && verseNum === 3) {
-        drums.push({ beat: c.beat + 3.5, beats: 0.2, midi: BRUSH, vel: 24 });
-      }
-    }
-
-    // Delicate high xylophone breath echo at the end of alternate 2-bar solo lines.
-    if (inVerse === 12 || inVerse === 28) {
-      xylophone.push({ beat: c.beat + 2.5, beats: 0.35, midi: highThird, vel: 32 + verseNum * 2 });
-      xylophone.push({ beat: c.beat + 3.25, beats: 0.4, midi: topSparkle, vel: 34 + verseNum * 2 });
-    }
+    pushSustainedChord(keys, triad, c.beat, c.beats, isVerse3 ? 40 : 38);
   }
 
   return [
     { id: "bass", channel: BAND_SETUP.bass.channel, program: BAND_SETUP.bass.program, notes: bass },
     { id: "keys", channel: BAND_SETUP.keys.channel, program: BAND_SETUP.keys.program, notes: keys },
-    { id: "drums", channel: BAND_SETUP.drums.channel, program: BAND_SETUP.drums.program, notes: drums },
-    { id: "xylophone", channel: BAND_SETUP.xylophone.channel, program: BAND_SETUP.xylophone.program, notes: xylophone },
+    ...(drums.length
+      ? [{ id: "drums" as const, channel: BAND_SETUP.drums.channel, program: BAND_SETUP.drums.program, notes: drums }]
+      : []),
   ];
 }

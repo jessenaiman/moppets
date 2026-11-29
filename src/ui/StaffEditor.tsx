@@ -21,7 +21,7 @@ import { currentFile, useMoppet, type TempoScale } from "../choir/store.ts";
 import { STUDIO_404_CAST, studio404Name } from "../choir/studio404.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";
 import type { MoppetVoice } from "../choir/voices.ts";
-import { applyScoreInk, type ScoreInkTheme } from "./ChoirScore.tsx";
+import { type ScoreInkTheme } from "./ChoirScore.tsx";
 import { midiSupported } from "./midi.ts";
 
 export interface StaffNoteItem {
@@ -180,11 +180,19 @@ export function VexStaffLine({
     playheadRef.current = null;
     if (!events.length) return;
 
+    const baseInk = inkTheme === "dark" ? "#F0E9DC" : "#1E1914";
+    const staveLineStroke = inkTheme === "dark" ? "#50483D" : "#6E6253";
+    const barlineStroke = inkTheme === "dark" ? "#9C9282" : "#3D352C";
+    const lyricInk = inkTheme === "dark" ? "#B8B0A0" : "#5C5142";
+
     const clef = clefForVoice(events.map((e) => e.midi), voice.register);
     const keySig = vexKeySignature(piece.key, piece.mode);
     const renderer = new Renderer(el, Renderer.Backends.SVG);
     renderer.resize(baseWidth, height);
     const ctx = renderer.getContext();
+    ctx.setDefaultStyle({ fillStyle: baseInk, strokeStyle: baseInk });
+    ctx.setFillStyle(baseInk);
+    ctx.setStrokeStyle(baseInk);
     const stave = new Stave(8, 16, baseWidth - 16);
     stave.addClef(clef);
     if (keySig && keySig !== "C") stave.addKeySignature(keySig);
@@ -192,7 +200,11 @@ export function VexStaffLine({
     const barAt = (beat:number) => bars.findIndex(measure=>beat<measure.end);
     let bar = barAt(events[0].beat);
     stave.addTimeSignature(bars[bar]?.signature ?? piece.meter ?? "4/4");
-    stave.setContext(ctx).draw();
+    stave.setStyle({ strokeStyle: staveLineStroke, fillStyle: baseInk });
+    for (const mod of stave.getModifiers()) {
+      mod.setStyle({ fillStyle: baseInk, strokeStyle: barlineStroke });
+    }
+    stave.setContext(ctx).drawWithStyle();
     let activeAcc = keySigAccidentals(keySig);
     const staveNotes = events.map((ev) => {
       const b = barAt(ev.beat);
@@ -203,12 +215,18 @@ export function VexStaffLine({
       const { duration, dots } = beatsToVexDuration(ev.beats);
       const { key, accidental } = midiToVexNote(ev.midi, piece.key, piece.mode, activeAcc);
       const note = new StaveNote({ keys: [key], duration, clef, autoStem: true });
-      if (accidental) note.addModifier(new Accidental(accidental), 0);
+      note.setStyle({ fillStyle: baseInk, strokeStyle: baseInk });
+      if (accidental) {
+        const acc = new Accidental(accidental);
+        acc.setStyle({ fillStyle: baseInk, strokeStyle: baseInk });
+        note.addModifier(acc, 0);
+      }
       if (dots > 0) Dot.buildAndAttach([note], { all: true });
       if (ev.syllable) {
         const ann = new Annotation(ev.syllable)
           .setFont("Geist Variable", 12, "normal")
           .setVerticalJustification(Annotation.VerticalJustify.BOTTOM);
+        ann.setStyle({ fillStyle: lyricInk, strokeStyle: lyricInk });
         note.addModifier(ann, 0);
       }
       if (selectedIndex === ev.index) {
@@ -233,7 +251,10 @@ export function VexStaffLine({
     const avail = Math.max(100, baseWidth - startX - 24);
     new Formatter().joinVoices([vfVoice]).format([vfVoice], avail);
     vfVoice.draw(ctx, stave);
-    for (const b of beams) b.setContext(ctx).draw();
+    for (const b of beams) {
+      b.setStyle({ fillStyle: baseInk, strokeStyle: baseInk });
+      b.setContext(ctx).drawWithStyle();
+    }
 
     const svg = el.querySelector("svg");
     if (!svg) return;
@@ -241,7 +262,6 @@ export function VexStaffLine({
     svg.setAttribute("width", String(width));
     svg.setAttribute("height", String(Math.round(height * (zoom / 100))));
     svg.setAttribute("pointer-events", "auto");
-    applyScoreInk(el, inkTheme);
     const ns = "http://www.w3.org/2000/svg";
     const hits = document.createElementNS(ns, "g");
     hits.setAttribute("class", "staff-hits");

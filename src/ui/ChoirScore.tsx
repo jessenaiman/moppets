@@ -63,30 +63,6 @@ export const darkPalette = [
   "#E879F9",
 ];
 
-export function applyScoreInk(container: HTMLElement | null, inkTheme: ScoreInkTheme): void {
-  if (!container || inkTheme !== "dark") return;
-  container.querySelectorAll("svg").forEach((svg) => {
-    svg.querySelectorAll<SVGElement>("path, rect, line, polygon, text, circle, ellipse").forEach((el) => {
-      if (el.dataset.overlay) return;
-      const fill = el.getAttribute("fill")?.toLowerCase();
-      const stroke = el.getAttribute("stroke")?.toLowerCase();
-      const isStaveLine =
-        el.closest(".vf-stave") !== null &&
-        !el.closest(".vf-clef, .vf-keysignature, .vf-timesignature");
-      if (fill === "black" || fill === "#000" || fill === "#000000") {
-        el.setAttribute("fill", "#F0E9DC");
-      } else if (fill === "#536c60" || fill === "#786146" || fill === "#999999") {
-        el.setAttribute("fill", "#A79E90");
-      }
-      if (stroke === "black" || stroke === "#000" || stroke === "#000000") {
-        el.setAttribute("stroke", isStaveLine ? "#3E382F" : "#F0E9DC");
-      } else if (stroke === "#999999" || stroke === "#999") {
-        el.setAttribute("stroke", "#3E382F");
-      }
-    });
-  });
-}
-
 function formatClock(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;

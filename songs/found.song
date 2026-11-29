@@ -1,60 +1,104 @@
 title: Found Things
 id: found
 tab: 13 · Found Things
-about: 13 · The finale: the Found Things thank whoever left them behind
+about: 13 · The finale: the Found Things walk on one by one to thank whoever left them behind
 lead: tabby
 key: D
-bpm: 92
+bpm: 108
 bass: none
-backing: neon +0, watt +2, cue +4, clank +0, zap +4
+backing: neon +0, clacker +2, folio +4
+stage: tracker, tabby, gruff, clacker, folio, neon, chip
 finale: "Belong" = 1 0/3
 
-# Verse voices in stage order: Watt sings Spool, Tabby and Gruff sing themselves, and Neon sings Clacker.
+# Path A: Tracker, Tabby, Gruff, and Clacker walk on in Verse 1 (Chorus 1–3 = strictly those 4);
+# Folio, Neon, and Chip walk on in the Bridge so only the Final Chorus blooms to all 7.
 tune a = 0/.5 2/.5 4 4 5 4 2 4/2 | I 4, VI 4
 tune b = 4 5/.5 7/.5 7 5 4 2 1/2 | IV 4, V 4
 
 [verse 1]
-rest 8
-watt: "I was a tape left in a drawer" = a ; do nod ; move left 4 ; cam two-shot
-tabby: "I was a screen that lost its glow" = a ; do nod ; take walk-right ; move right 4 ; cam two-shot
-gruff: "I was a tangle left for dead" = a ; do shrug ; take toaster-shrug ; move wide-left 4 ; cam closeup
-neon: "I was the keys by the back door" = b ; do nod ; take walk ; move wide-right 4 ; cam wide
+tracker: "I was a tape left in a drawer" = a ; do nod ; cam wide
+tabby: "I was a screen that lost its glow" = a ; do nod ; cam wide
+gruff: "I was a tangle left for dead" = a ; do shrug ; take toaster-shrug ; cam wide
+clacker: "I was the keys by the back door" = b ; do nod ; cam wide
 
-[chorus, choir]
-"We are the found things put to use" = 4/.5 4/.5 5 7 7 5 4 2/2 | I 4, V 4 ; do cheer ; dance 6 ; cam wide
-  + chip: "We are the found things put to use" = 6/.5 6/.5 7 9 9 7 6 4/2 ; take action
-  + gruff: "We are the found things put to use" = 2/.5 2/.5 3 5 5 3 2 0/2 ; move center 4
-"Built from the bits that you let loose" = 2 2/.5 4/.5 5 5 4 2 1/2 | VI 4, V 4 ; move center 4 ; cam two-shot
-  + chip: "Built from the bits that you let loose" = 4 4/.5 6/.5 7 7 6 4 3/2 ; move left 4
-  + gruff: "Built from the bits that you let loose" = 0 0/.5 2/.5 3 3 2 0 -1/2 ; dance 4
-"Thank you for all you left behind" = 4/.5 4/.5 5 7 8 7 5 4/2 | IV 4, I 4 ; jump 1.5 ; cam low-angle
-  + chip: "Thank you for all you left behind" = 6/.5 6/.5 7 9 10 9 7 6/2 ; take stamp
-  + gruff: "Thank you for all you left behind" = 2/.5 2/.5 3 5 6 5 3 2/2 ; move left 4
-"At four oh four we all belong" = 4 5/.5 4/.5 2 1 2 1 0/2 | II 4, V 2, I 2 ; do bow ; celebrate 4 ; cam wide
-  + chip: "At four oh four we all belong" = 6 7/.5 6/.5 4 3 4 3 2/2 ; move center 4
-  + gruff: "At four oh four we all belong" = 2 3/.5 2/.5 0 -1 0 -1 0/2 ; celebrate 4
+[chorus 1]
+tabby: "We are the found things put to use" = 4/.5 4/.5 5 7 7 5 4 2/2 | I 4, V 4 ; do nod ; cam wide
+tabby: "Built from the bits that you let loose" = 2 2/.5 4/.5 5 5 4 2 1/2 | VI 4, V 4 ; cam two-shot tabby+clacker
+  + clacker: "Built from the bits that you let loose" = 0 0/.5 2/.5 3 3 2 0 -1/2 ; do nod
+tabby: "Thank you for all you left behind" = 4/.5 4/.5 5 7 8 7 5 4/2 | IV 4, I 4 ; cam wide
+  + clacker: "Thank you for all you left behind" = 2/.5 2/.5 3 5 6 5 3 2/2
+  + gruff: "Thank you for all you left behind" = 2/.5 2/.5 3 5 6 5 3 2/2 ; do nod
+tabby: "At four oh four we all belong" = 4 5/.5 4/.5 2 1 2 1 0/2 | II 4, V 2, I 2 ; do cheer ; cam wide
+  + clacker: "At four oh four we all belong" = 2 3/.5 2/.5 0 -1 0 -1 0/2
+  + gruff: "At four oh four we all belong" = 2 3/.5 2/.5 0 -1 0 -1 0/2
+  + tracker: "At four oh four we all belong" = 0 1/.5 0/.5 -1 -2 -1 -2 0/2 ; do nod
 
 [verse 2]
-watt: "I kept a tape of one last show" = a ; do tilt ; move right 4 ; cam two-shot
-tabby: "I had a voice I kept inside" = a ; do nod ; take toast ; move left 4 ; cam closeup
-gruff: "I felt a tug along my wire" = 0/.5 2/.5 4 4 5 4 2 4 4 | I 4, VI 4 ; do nod ; move right 4 ; cam reaction
-neon: "I knew one chord from that old show" = b ; do laugh ; take alt-idle ; move left 4 ; cam wide
+tracker: "I kept a tape of one last show" = a ; do tilt ; take drawer-lead ; cam two-shot tracker+tabby
+tabby: "I had a voice I kept inside" = a ; do nod ; take toast ; cam closeup tabby
+gruff: "I felt a tug along my wire" = 0/.5 2/.5 4 4 5 4 2 4 4 | I 4, VI 4 ; do nod ; cam two-shot gruff+tracker
+clacker: "I knew one chord from that old show" = b ; do laugh ; cam wide
 
-[repeat chorus]
+[chorus 2]
+tabby: "We are the found things put to use" = 4/.5 4/.5 5 7 7 5 4 2/2 | I 4, V 4 ; do cheer ; cam wide
+  + clacker: "We are the found things put to use" = 2/.5 2/.5 3 5 5 3 2 0/2
+tabby: "Built from the bits that you let loose" = 2 2/.5 4/.5 5 5 4 2 1/2 | VI 4, V 4 ; cam two-shot tabby+clacker
+  + clacker: "Built from the bits that you let loose" = 0 0/.5 2/.5 3 3 2 0 -1/2
+  + tracker: "Built from the bits that you let loose" = 0 0/.5 2/.5 3 3 2 0 -1/2
+tabby: "Thank you for all you left behind" = 4/.5 4/.5 5 7 8 7 5 4/2 | IV 4, I 4 ; cam low-angle
+  + clacker: "Thank you for all you left behind" = 2/.5 2/.5 3 5 6 5 3 2/2
+  + gruff: "Thank you for all you left behind" = 2/.5 2/.5 3 5 6 5 3 2/2
+  + tracker: "Thank you for all you left behind" = 0/.5 0/.5 1 2 4 2 1 0/2
+tabby: "At four oh four we all belong" = 4 5/.5 4/.5 2 1 2 1 0/2 | II 4, V 2, I 2 ; do nod ; cam wide
+  + clacker: "At four oh four we all belong" = 2 3/.5 2/.5 0 -1 0 -1 0/2
+  + gruff: "At four oh four we all belong" = 2 3/.5 2/.5 0 -1 0 -1 0/2
+  + tracker: "At four oh four we all belong" = 0 1/.5 0/.5 -1 -2 -1 -2 0/2
 
 [verse 3]
-watt: "I found the show. I pressed rewind" = a ; do cheer ; jump 1.5 ; move left 4 ; cam two-shot
-tabby: "I heard the tune and sang along" = a ; do laugh ; move wide-right 4 ; cam reaction
-gruff: "I plucked my string. The floor hummed too" = a ; do nod ; move wide-left 4 ; cam low-angle
-neon: "I played that chord. You knew it too" = b ; do nod ; take walk ; move center 4 ; cam wide
+tracker: "I found the show. I pressed rewind" = a ; do cheer ; cam two-shot tracker+gruff
+tabby: "I heard the tune and sang along" = a ; do laugh ; cam two-shot tabby+clacker
+gruff: "I plucked my string. The floor hummed too" = a ; do nod ; cam low-angle
+clacker: "I played that chord. You knew it too" = b ; do nod ; cam wide
 
-[repeat chorus]
+[chorus 3]
+tabby: "We are the found things put to use" = 4/.5 4/.5 5 7 7 5 4 2/2 | I 4, V 4 ; do cheer ; dance 6 ; cam wide
+  + clacker: "We are the found things put to use" = 2/.5 2/.5 3 5 5 3 2 0/2
+  + gruff: "We are the found things put to use" = 2/.5 2/.5 3 5 5 3 2 0/2
+  + tracker: "We are the found things put to use" = 0/.5 0/.5 1 2 2 1 0 -2/2
+tabby: "Built from the bits that you let loose" = 2 2/.5 4/.5 5 5 4 2 1/2 | VI 4, V 4 ; cam wide
+  + clacker: "Built from the bits that you let loose" = 0 0/.5 2/.5 3 3 2 0 -1/2
+  + gruff: "Built from the bits that you let loose" = 0 0/.5 2/.5 3 3 2 0 -1/2
+  + tracker: "Built from the bits that you let loose" = -2 -2/.5 0/.5 1 1 0 -2 -3/2
+tabby: "Thank you for all you left behind" = 4/.5 4/.5 5 7 8 7 5 4/2 | IV 4, I 4 ; jump 1.5 ; cam low-angle
+  + clacker: "Thank you for all you left behind" = 2/.5 2/.5 3 5 6 5 3 2/2
+  + gruff: "Thank you for all you left behind" = 2/.5 2/.5 3 5 6 5 3 2/2
+  + tracker: "Thank you for all you left behind" = 0/.5 0/.5 1 2 4 2 1 0/2
+tabby: "At four oh four we all belong" = 4 5/.5 4/.5 2 1 2 1 0/2 | II 4, V 2, I 2 ; do bow ; cam wide
+  + clacker: "At four oh four we all belong" = 2 3/.5 2/.5 0 -1 0 -1 0/2
+  + gruff: "At four oh four we all belong" = 2 3/.5 2/.5 0 -1 0 -1 0/2
+  + tracker: "At four oh four we all belong" = 0 1/.5 0/.5 -1 -2 -1 -2 0/2
 
 [bridge]
-folio: "You closed the book and dimmed the light" = 5/.5 5/.5 7 5 4 5 4 3/2 | VI 4, IV 4 ; do tilt ; take chuckle ; move left 4 ; cam closeup
-neon: "You left us waiting in the dark" = 4/.5 4/.5 5 4 2 3 4 5/2 | VI 4, IV 4 ; do nod ; take alt-idle ; move center 4 ; cam two-shot
-tabby: "You gave us more than you could know" = 5/.5 4/.5 3 2 1 3 5 7/2 | II 4, IV 4 ; do nod ; move left 4 ; cam closeup
-chip: "Now hear the song we saved for you" = 3/.5 4/.5 5 7 5 4 5 6/2 | IV 4, V 4 ; do cheer ; take action ; jump 1.5 ; cam low-angle
-  + folio @4: "saved for you" = 6 7 8/2 ; do cheer ; take belt ; celebrate 4
+folio: "You closed the book and dimmed the light" = 5/.5 5/.5 7 5 4 5 4 3/2 | VI 4, IV 4 ; do tilt ; take chuckle ; cam wide
+neon: "You left us waiting in the dark" = 4/.5 4/.5 5 4 2 3 4 5/2 | VI 4, IV 4 ; do nod ; take alt-idle ; cam wide
+tabby: "You gave us more than you could know" = 5/.5 4/.5 3 2 1 3 5 7/2 | II 4, IV 4 ; do nod ; cam two-shot tabby+neon
+chip: "Now hear the song we saved for you" = 3/.5 4/.5 5 7 5 4 5 6/2 | IV 4, V 4 ; do cheer ; take action ; cam wide
+  + folio @4: "saved for you" = 6 7 8/2 ; do cheer
 
-[repeat chorus]
+[chorus 4, choir]
+tabby: "We are the found things put to use" = 4/.5 4/.5 5 7 7 5 4 2/2 | I 4, V 4 ; do cheer ; dance 6 ; cam wide
+  + chip: "We are the found things put to use" = 6/.5 6/.5 7 9 9 7 6 4/2 ; take action
+  + gruff: "We are the found things put to use" = 2/.5 2/.5 3 5 5 3 2 0/2
+  + tracker: "We are the found things put to use" = 0/.5 0/.5 1 2 2 1 0 -2/2
+tabby: "Built from the bits that you let loose" = 2 2/.5 4/.5 5 5 4 2 1/2 | VI 4, V 4 ; cam wide
+  + chip: "Built from the bits that you let loose" = 4 4/.5 6/.5 7 7 6 4 3/2
+  + gruff: "Built from the bits that you let loose" = 0 0/.5 2/.5 3 3 2 0 -1/2
+  + tracker: "Built from the bits that you let loose" = -2 -2/.5 0/.5 1 1 0 -2 -3/2
+tabby: "Thank you for all you left behind" = 4/.5 4/.5 5 7 8 7 5 4/2 | IV 4, I 4 ; jump 1.5 ; cam low-angle
+  + chip: "Thank you for all you left behind" = 6/.5 6/.5 7 9 10 9 7 6/2 ; take stamp
+  + gruff: "Thank you for all you left behind" = 2/.5 2/.5 3 5 6 5 3 2/2
+  + tracker: "Thank you for all you left behind" = 0/.5 0/.5 1 2 4 2 1 0/2
+tabby: "At four oh four we all belong" = 4 5/.5 4/.5 2 1 2 1 0/2 | II 4, V 2, I 2 ; do bow ; celebrate 4 ; cam wide
+  + chip: "At four oh four we all belong" = 6 7/.5 6/.5 4 3 4 3 2/2
+  + gruff: "At four oh four we all belong" = 2 3/.5 2/.5 0 -1 0 -1 0/2
+  + tracker: "At four oh four we all belong" = 0 1/.5 0/.5 -1 -2 -1 -2 0/2
