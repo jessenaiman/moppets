@@ -16,3 +16,6 @@ public/shows/
 .spill.json
 scratch/
 __pycache__/
+
+# embeds third-party images (img2threejs showcase); kept local only
+docs/mockups/img2threejs.figcraft
