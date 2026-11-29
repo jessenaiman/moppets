@@ -88,7 +88,7 @@ export function clefForVoice(midis: number[], register?: [number, number]): "tre
     : register
       ? (register[0] + register[1]) / 2
       : 64;
-  return mean < 57 ? "bass" : "treble";
+  return mean < 58 ? "bass" : "treble";
 }
 
 /** Quantize beat length to VexFlow duration code + dot count. */

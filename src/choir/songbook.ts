@@ -69,6 +69,8 @@ export interface Song {
   beat?: { text: string; swing: number };
   /** the last word, held by the lead over the home chord while everyone lands */
   arrangement?: "introduction";
+  /** omit the automatic 1-bar instrumental Intro so the lead starts singing at beat 0 */
+  noIntro?: boolean;
   breath?: number;
   registers?: Record<string, number>;
   trackOrder?: string[];
@@ -139,7 +141,7 @@ export function buildSong(s: Song, options: IntroductionOptions = {}): Piece {
   // a bar of groove so the song doesn't start cold
   let at = 0;
   const sections: {name: string; beat: number}[] = [];
-  if (!intro) {
+  if (!intro && !s.noIntro) {
     chords.push({...chordInfo(0, key, mode), beat: 0, beats: barLength});
     if (bass !== "none") pad(bass, 0, 0, barLength);
     sections.push({name: "Intro", beat: 0});
@@ -246,7 +248,7 @@ export function buildSong(s: Song, options: IntroductionOptions = {}): Piece {
     tracks.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   } else if (!intro) tracks.sort((a, b) => (a.id === s.lead ? -1 : b.id === s.lead ? 1 : 0));
   const pluck = intro ? chords.flatMap(c => Array(c.beats).fill(scalePitch(c.degree, key, mode) - 24)) : undefined;
-  return { kind: intro ? "intro" : "motesong", ...(pluck ? {pluck} : {}), sections, title: s.title, key, mode, bpm: s.bpm, ...(s.meter?{meter:s.meter}:{}), beats: at, chords, tracks, description: s.description, beat: s.beat, cues, ...(takes.length ? { takes } : {}), ...(blocking.length ? { blocking } : {}), ...(cameraCues.length ? { cameraCues } : {}), ...(s.stage ? { stage: s.stage } : {}) };
+  return { kind: intro ? "intro" : "motesong", lead: s.lead, ...(pluck ? {pluck} : {}), sections, title: s.title, key, mode, bpm: s.bpm, ...(s.meter?{meter:s.meter}:{}), beats: at, chords, tracks, description: s.description, beat: s.beat, cues, ...(takes.length ? { takes } : {}), ...(blocking.length ? { blocking } : {}), ...(cameraCues.length ? { cameraCues } : {}), ...(s.stage ? { stage: s.stage } : {}) };
 }
 
 // ---------------------------------------------------------------------------------- the songs

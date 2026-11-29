@@ -80,6 +80,8 @@ export interface Piece {
   meter?: string;
   meterChanges?: import("./meter").MeterChange[];
   kind: PieceKind;
+  /** Primary lead vocalist ID (`s.lead` in `.song`), mixed front-and-center above backing pads. */
+  lead?: string;
   sections?: {name:string; beat:number}[];
   title: string;
   seed?: number;

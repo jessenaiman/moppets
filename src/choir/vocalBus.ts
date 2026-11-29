@@ -24,7 +24,16 @@ class HighPass {
 
 export function vocalPans(count: number) {
   return Array.from({ length: count }, (_, i) => {
-    const pan = count < 2 ? 0 : 0.28 * ((2 * i) / (count - 1) - 1);
+    let pan = 0;
+    if (count === 2) {
+      pan = i === 0 ? -0.16 : 0.16;
+    } else if (count >= 3 && i > 0) {
+      // Keep track 0 (the lead vocalist) dead-center (`pan = 0`) and fan supporting voices symmetrically L/R.
+      const pairIdx = Math.ceil(i / 2);
+      const maxPairs = Math.max(1, Math.ceil((count - 1) / 2));
+      const mag = 0.12 + 0.16 * (pairIdx / maxPairs);
+      pan = (i % 2 === 1 ? -1 : 1) * mag;
+    }
     return { left: Math.sqrt(1 - pan), right: Math.sqrt(1 + pan) };
   });
 }

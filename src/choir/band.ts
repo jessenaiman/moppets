@@ -37,12 +37,12 @@ export interface BandChannelSpec {
 }
 /** GM channels & Studio 404 CHIMERA cast mapping: each MIDI channel maps to a physical voice or beatbox. */
 export const BAND_SETUP: Record<BandId, BandChannelSpec> = {
-  bass: { program: 33, channel: 10, name: "Bass", voiceId: "thrum", syllable: "bom", maxVoices: 1, gain: 0.28 },
-  keys: { program: 4, channel: 11, name: "Electric piano", voiceId: "clacker", syllable: "oo", maxVoices: 3, gain: 0.13 },
-  drums: { program: 0, channel: 9, name: "Drum kit", voiceId: "click", syllable: "B", maxVoices: 1, gain: 0.48 },
-  guitar: { program: 29, channel: 12, name: "Guitar", voiceId: "fuzz", syllable: "oo", maxVoices: 2, gain: 0.18 },
-  arp: { program: 80, channel: 13, name: "Synth", voiceId: "zap", syllable: "oo", maxVoices: 2, gain: 0.16 },
-  xylophone: { program: 13, channel: 14, name: "Xylophone", voiceId: "moonbell", syllable: "oo", maxVoices: 2, gain: 0.18 },
+  bass: { program: 33, channel: 10, name: "Bass", voiceId: "gruff", syllable: "du", maxVoices: 1, gain: 0.62 },
+  keys: { program: 4, channel: 11, name: "Electric piano", voiceId: "clacker", syllable: "oo", maxVoices: 3, gain: 0.30 },
+  drums: { program: 0, channel: 9, name: "Drum kit", voiceId: "click", syllable: "B", maxVoices: 1, gain: 0.22 },
+  guitar: { program: 29, channel: 12, name: "Guitar", voiceId: "fuzz", syllable: "oo", maxVoices: 2, gain: 0.24 },
+  arp: { program: 80, channel: 13, name: "Synth", voiceId: "zap", syllable: "oo", maxVoices: 2, gain: 0.22 },
+  xylophone: { program: 13, channel: 14, name: "Xylophone", voiceId: "moonbell", syllable: "oo", maxVoices: 2, gain: 0.24 },
 };
 /** GM drum notes */
 export const KICK = 36, SIDE_STICK = 37, SNARE = 38, HAT = 42, BRUSH = 44, OPEN_HAT = 46, CRASH = 49;
@@ -289,11 +289,11 @@ export function accompanimentChannels(piece: Piece): { vocalLanes: Accompaniment
     const lanes = splitChannelLanes(pluckNotes, 1);
     if (lanes[0]) {
       vocalLanes.push({
-        voiceId: "thrum",
-        syllable: "bom",
+        voiceId: "gruff",
+        syllable: "oo",
         channel: BAND_SETUP.bass.channel,
         program: BAND_SETUP.bass.program,
-        gain: 0.24,
+        gain: 0.18,
         notes: lanes[0],
       });
     }
@@ -345,8 +345,15 @@ export function arrange(piece: Piece): BandPart[] {
   const off = 0.5 + (piece.beat?.swing ?? 0) * 0.17;
   const bass: BandNote[] = [], keys: BandNote[] = [], drums: BandNote[] = [];
   const gruffSolo = piece.stage?.length === 1 && piece.stage[0] === "gruff";
+  const hasIntro = piece.sections?.[0]?.name === "Intro";
+  const sectionAt = (beat: number) => (piece.sections?.filter((s) => s.beat <= beat + 1e-6).at(-1)?.name ?? "").toLowerCase();
   for (const c of chords) {
     const root = near(c.tones[0], 38), fifth = near(c.tones[2], root + 7);
+    const isChorus = sectionAt(c.beat).includes("chorus");
+    if (!hasIntro && c.beat < barBeats) {
+      // Vocal-first cold start (`intro: none`): let the lead sing Bar 1 completely solo, then the band follows!
+      continue;
+    }
     if (gruffSolo) {
       // A long downbeat and a short answering fifth leave room for the sung line.
       const finalChord = c.beat + c.beats === end;
@@ -381,44 +388,68 @@ export function arrange(piece: Piece): BandPart[] {
       }
       continue;
     }
+    if (c.beat < barBeats) {
+      // Intro bar: warm sustained bass root + gentle settled chord, leaving space before the lead enters
+      bass.push({ beat: c.beat, beats: Math.max(2, c.beats - 0.5), midi: root, vel: 78 });
+      voicing.forEach((m) => keys.push({ beat: c.beat, beats: Math.max(2, c.beats - 0.5), midi: m, vel: 52 }));
+      continue;
+    }
     for (let b = c.beat; b < c.beat + c.beats - 1e-6; b++) {
       const inBar = ((b % 4) + 4) % 4;
-      // bass: root on the chord's first beat and on 1, the fifth on 3, a pickup eighth into a change
       const first = Math.abs(b - c.beat) < 1e-6;
-      if (first || inBar === 0) bass.push({ beat: b, beats: 0.9, midi: root, vel: 96 });
-      else if (inBar === 2) bass.push({ beat: b, beats: 0.9, midi: fifth, vel: 84 });
+      // Detached plucked bass groove (`1 ... 2-& | 3 ... 4-&`) on exact 16th-note MIDI subdivisions
+      // (`0.75` dotted-eighth roots, `0.25` sixteenth pickups) with clean release gaps before re-strikes.
+      if (first || inBar === 0) {
+        bass.push({ beat: b, beats: 0.75, midi: root, vel: 94 });
+      } else if (inBar === 1 && b + off < c.beat + c.beats - 0.1) {
+        bass.push({ beat: b + off, beats: 0.25, midi: fifth, vel: 78 });
+      } else if (inBar === 2) {
+        bass.push({ beat: b, beats: 0.75, midi: isChorus && root + 12 <= 52 ? root + 12 : fifth, vel: 88 });
+      }
       const next = chordAt(chords, b + 1);
-      if (inBar === 3 && next && next !== c) bass.push({ beat: b + off, beats: 0.4, midi: near(next.tones[0], root) - 1, vel: 70 }); // a half-step below where it's going
-      // keys: short stabs on the back beats, and the off-beat after 4
-      if (inBar === 1 || inBar === 3) for (const m of voicing) keys.push({ beat: b, beats: 0.45, midi: m, vel: 62 });
-      if (inBar === 3) for (const m of voicing) keys.push({ beat: b + off, beats: 0.3, midi: m, vel: 48 });
+      if (b >= barBeats * 2 && inBar === 3 && next && next !== c) {
+        bass.push({ beat: b + off, beats: 0.25, midi: near(next.tones[0], root) - 1, vel: 74 });
+      }
+      // Keys: non-overlapping eighth/dotted-eighth MIDI voicings (`0.75` on Bar 2 Beat 1, `0.5` on Beats 2 & 4)
+      if (inBar === 0 && b < barBeats * 2) {
+        for (const m of voicing) keys.push({ beat: b, beats: 0.75, midi: m, vel: 48 });
+      } else if (inBar === 1 || inBar === 3) {
+        for (const m of voicing) keys.push({ beat: b, beats: 0.5, midi: m, vel: 56 });
+      }
     }
   }
   if (gruffSolo) return [{ id: "bass", channel: BAND_SETUP.bass.channel, program: BAND_SETUP.bass.program, notes: bass }];
   if (!piece.beat) {
-    // the kit: kick on 1 and 3, snare on 2 and 4, eighth hats; a crash where the band starts
-    let started = false;
-    for (let b = 0; b < end - 1e-6; b++) {
-      if (!chordAt(chords, b)) {
-        started = false;
-        continue;
-      }
+    // CHIMERA mouth-beatbox pocket locked 1:1 to Gruff's bass (`B` on 1, `2-&` in chorus, and 3)
+    // and Clacker's backbeat keys (`Pf` on 2 & 4), on clean 8th/16th MIDI durations (`0.5` / `0.25`).
+    const drumStartBeat = barBeats * 2;
+    for (let b = drumStartBeat; b < end - 1e-6; b++) {
+      if (!chordAt(chords, b)) continue;
       const inBar = ((b % barBeats) + barBeats) % barBeats;
-      if (!started) drums.push({ beat: b, beats: 1, midi: CRASH, vel: 70 });
-      started = true;
+      const isChorus = sectionAt(b).includes("chorus");
       if (ballad) {
-        if (inBar === 0) drums.push({ beat: b, beats: 0.5, midi: KICK, vel: 70 });
-        if (inBar === 2) drums.push({ beat: b, beats: 0.5, midi: SNARE, vel: 40 });
-        drums.push({ beat: b, beats: 0.5, midi: HAT, vel: 34 });
+        if (inBar === 0) drums.push({ beat: b, beats: 0.5, midi: KICK, vel: 66 });
+        else if (inBar === 2) drums.push({ beat: b, beats: 0.5, midi: SNARE, vel: 44 });
+        else if (inBar === 3) drums.push({ beat: b + off, beats: 0.25, midi: HAT, vel: 36 });
         continue;
       }
       if (waltz) {
-        if (inBar === 0) drums.push({ beat: b, beats: 0.5, midi: KICK, vel: 68 }, { beat: b, beats: 0.4, midi: HAT, vel: 42 });
-        else drums.push({ beat: b, beats: 0.4, midi: BRUSH, vel: inBar === 1 ? 44 : 34 }, { beat: b, beats: 0.35, midi: HAT, vel: 30 });
+        if (inBar === 0) drums.push({ beat: b, beats: 0.5, midi: KICK, vel: 64 });
+        else if (inBar === 2) drums.push({ beat: b, beats: 0.5, midi: BRUSH, vel: 38 });
         continue;
       }
-      drums.push({ beat: b, beats: 0.5, midi: inBar % 2 ? SNARE : KICK, vel: inBar % 2 ? 78 : 92 });
-      drums.push({ beat: b, beats: 0.4, midi: HAT, vel: 52 }, { beat: b + off, beats: 0.4, midi: inBar === 3 ? OPEN_HAT : HAT, vel: 38 });
+      if (inBar === 0) {
+        drums.push({ beat: b, beats: 0.5, midi: KICK, vel: 82 });
+      } else if (inBar === 1) {
+        drums.push({ beat: b, beats: 0.5, midi: SNARE, vel: 68 });
+        if (isChorus) drums.push({ beat: b + off, beats: 0.25, midi: KICK, vel: 72 });
+        else drums.push({ beat: b + off, beats: 0.25, midi: HAT, vel: 40 });
+      } else if (inBar === 2) {
+        drums.push({ beat: b, beats: 0.5, midi: KICK, vel: 76 });
+      } else if (inBar === 3) {
+        drums.push({ beat: b, beats: 0.5, midi: SNARE, vel: 72 });
+        drums.push({ beat: b + off, beats: 0.25, midi: SIDE_STICK, vel: 48 });
+      }
     }
   }
   const part = (id: BandId, notes: BandNote[]): BandPart => ({ id, program: BAND_SETUP[id].program, channel: BAND_SETUP[id].channel, notes });

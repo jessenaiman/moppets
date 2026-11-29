@@ -19,7 +19,7 @@ import { Expression } from "@chimera/ui/render/expression.ts";
 import { useAudio } from "../audio/audio.ts";
 import { canonicalCastId, getCastCharacter } from "../choir/castManifest.ts";
 import type { Actor } from "../choir/choreo.ts";
-import { pose as sampleEnsemblePose, useEnsemble } from "../choir/ensemble.ts";
+import { beatboxPose, pose as sampleEnsemblePose, useEnsemble } from "../choir/ensemble.ts";
 import type { Piece } from "../choir/music.ts";
 import {
   performerAtlasUrls,
@@ -141,7 +141,7 @@ interface StageLiveState {
   project: ReturnType<typeof buildVideoProject>;
   autopilot: ReturnType<typeof simulateStageAutopilot>;
   cameraPlan: CompleteSongCameraPlan;
-  instrumentBeats: { click: number[]; clacker: number[] };
+  instrumentBeats: { click: number[]; clacker: number[]; gruff: number[] };
 }
 
 function lastOnsetIndex(beats: readonly number[], beat: number): number {
@@ -258,8 +258,9 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     const drums = band.find(part => part.id === "drums")?.notes ?? [];
     const accents = drums.filter(n => [35, 36, 37, 38, 39, 40].includes(n.midi));
     const keys = band.find(part => part.id === "keys")?.notes ?? [];
+    const bassNotes = band.find(part => part.id === "bass")?.notes ?? [];
     const onsets = (notes: readonly { beat: number }[]) => [...new Set(notes.map(n => n.beat))].sort((a, b) => a - b);
-    return { click: onsets(accents.length ? accents : drums), clacker: onsets(keys) };
+    return { click: onsets(accents.length ? accents : drums), clacker: onsets(keys), gruff: onsets(bassNotes) };
   }, [band]);
   const cameraPlan = useMemo(
     () =>
@@ -649,19 +650,36 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         postBench.play(bandPlaying ? scoreBeat : -1, s.band, marks.thrum?.instrument === "piano");
       } else if (postBench) { postBench.dispose(); postBench = undefined; }
 
+      const hasClickOnStage =
+        downstageArtKeys.includes("click") || riserIds.includes("click");
+      const activeBeatboxPose = ensActive && !hasClickOnStage ? beatboxPose() : undefined;
+      let beatboxFallbackAssigned = false;
+
       for (let i = 0; i < total; i++) {
         const { voice, idx } = castEntries[i];
         const ident = downstageIdents[i];
         const manifest = getCastCharacter(ident.artKey);
         const source = s.sourceVoices.get(voice.id);
         const sourceIndex = source ? s.voices.findIndex(v => v.id === source) : idx;
-        const pose = source === null ? undefined
+        let pose = source === null ? undefined
           : ensActive ? sampleEnsemblePose(source ?? voice.id) : s.poses?.[sourceIndex];
+        // When `Click` isn't in this song's stage cast, map the CHIMERA beatbox airway telemetry
+        // onto an idle non-lead Moppet's mouth so every beatbox hit is visibly performed on stage!
+        if (
+          !beatboxFallbackAssigned &&
+          activeBeatboxPose &&
+          (activeBeatboxPose.singing || activeBeatboxPose.mouthPressure > 0.35) &&
+          voice.id !== s.piece.lead &&
+          !pose?.singing
+        ) {
+          pose = activeBeatboxPose;
+          beatboxFallbackAssigned = true;
+        }
         const artic = poseToVocalArtic(pose);
 
         const singing = Boolean(pose?.singing);
         const level = pose ? clamp(pose.level, 0, 1) : 0;
-        const mouthOpen = Boolean(pose && pose.singing && pose.open > 0.08);
+        const mouthOpen = Boolean(pose && pose.singing && pose.open > 0.06);
         if (level > maxEnergy) maxEnergy = level;
 
         const slot = pressGuest
@@ -712,9 +730,15 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         let keyPhase = 0;
         const boxes = mark?.instrument === "boxes";
         const keyboard = mark?.instrument === "piano";
-        if ((keyboard || ident.artKey === "click" || ident.artKey === "clacker") && bandPlaying) {
+        const isBassPlayer = ident.artKey === "gruff" && !singing;
+        if ((keyboard || ident.artKey === "click" || ident.artKey === "clacker" || isBassPlayer) && bandPlaying) {
           // Drive each player from the corresponding backing MIDI, including authored rests.
-          const beats = keyboard || ident.artKey === "clacker" ? s.instrumentBeats.clacker : s.instrumentBeats.click;
+          const beats =
+            keyboard || ident.artKey === "clacker"
+              ? s.instrumentBeats.clacker
+              : isBassPlayer
+                ? s.instrumentBeats.gruff
+                : s.instrumentBeats.click;
           const hitIndex = lastOnsetIndex(beats, scoreBeat);
           const hit = beats[hitIndex];
           if (keyboard && hit !== undefined) {
@@ -951,6 +975,12 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           const reaction = livePerforming ? watching?.reaction : null;
           const groove = evaluateRiserBandGroove(animBeat, ri, s.piece.meter, bandPlayingNow);
 
+          const riserPose = ensActive ? sampleEnsemblePose(castId) : undefined;
+          const riserArtic = poseToVocalArtic(riserPose);
+          const riserSinging = Boolean(riserPose?.singing || (riserPose && riserPose.mouthPressure > 0.35));
+          const riserMouthOpen = Boolean(riserPose && riserPose.singing && riserPose.open > 0.06);
+          const riserLevel = riserPose && riserSinging ? clamp(riserPose.level, 0.2, 1) : groove.level;
+
           const perfClip = manifest?.clips?.performance;
           const riserTake =
             bandPlayingNow && perfClip
@@ -962,7 +992,12 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
               : null;
           const riserCel = resolvePerformerCel(
             castId,
-            { singing: false, level: groove.level, open: 0, viseme: 0 },
+            {
+              singing: riserSinging,
+              level: riserLevel,
+              open: riserPose?.open ?? 0,
+              viseme: riserPose?.viseme ?? 0,
+            },
             animBeat,
             animTimeSec,
             ri,
@@ -998,13 +1033,14 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
             timeSec: animTimeSec,
             beat: animBeat,
             performing: bandPlayingNow,
-            singing: false,
-            level: groove.level,
-            mouthOpen: false,
+            singing: riserSinging,
+            level: riserLevel,
+            mouthOpen: riserMouthOpen,
             gagActive: false,
             phaseIndex: total + ri,
             actionClip: reaction ?? (bandPlayingNow && perfClip ? "performance" : null),
             actionElapsedSec: reaction && watching ? watching.reactionBeat * beatSeconds(s.piece) : undefined,
+            artic: riserArtic,
             poseDrivenGroove: true,
             rigPreference: s.rigPreference,
           });

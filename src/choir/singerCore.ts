@@ -230,7 +230,7 @@ export class CueCore {
   private readonly h: number;
   readonly stem: Float32Array;
   rendered = 0;
-  readonly tele: Float32Array | null = null;
+  tele: Float32Array | null = null;
   recordSize = 0;
   telePosted = 0;
   private started = false;
@@ -300,7 +300,23 @@ export class CueCore {
     const p = beat?.notes ? this.x.moppet_render(this.h,n) : this.x.engine_render(this.h, n);
     this.stem.set(new Float32Array(this.x.memory.buffer, p, n), this.rendered);
     this.rendered += n;
+    if (beat) this.record(this.rendered / hop - 1);
     return n;
+  }
+
+  private record(index: number): void {
+    if (index % 1) return;
+    const x = this.x;
+    const p = this.cfg.beat?.notes ? x.moppet_telemetry(this.h) : x.engine_telemetry(this.h);
+    const head = new Float64Array(x.memory.buffer, p, TELE_HEADER);
+    const nArtic = head[TELE.nArtic], nPh = head[TELE.nPh], nOr = head[TELE.nOr], nScope = head[TELE.nScope];
+    const size = TELE_HEADER + nArtic + 3 * (nPh + nOr) + 2 * nScope;
+    if (!this.tele) {
+      this.recordSize = size;
+      this.tele = new Float32Array(size * Math.ceil(this.cfg.frames / this.cfg.hop));
+    }
+    if (size !== this.recordSize) return;
+    this.tele.set(new Float64Array(x.memory.buffer, p, size), index * size);
   }
 
   dispose(): void {

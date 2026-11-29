@@ -1,7 +1,7 @@
 /** Mix-bus arithmetic shared by the live mixer worklet and WAV export, so a download is what was heard. */
 import { VocalBus, vocalPans } from "./vocalBus.ts";
 import type { Piece } from "./music.ts";
-import { accompanimentChannels } from "./band.ts";
+import { accompanimentChannels, BAND_SETUP } from "./band.ts";
 
 export const hasAccompaniment = (piece: Piece) => {
   const ch = accompanimentChannels(piece);
@@ -20,21 +20,35 @@ function channelStemGains(piece: Piece): number[] {
   const { vocalLanes, drumNotes } = accompanimentChannels(piece);
   const scale = piece.title === "Found Things" ? 0.85 : 1;
   const out = vocalLanes.map((l) => (l.gain * scale) / BUS_GAIN);
-  if (drumNotes.length > 0) out.push((0.48 * scale) / BUS_GAIN);
+  if (drumNotes.length > 0) out.push((BAND_SETUP.drums.gain * scale) / BUS_GAIN);
   return out;
 }
 
 /** Each stem's level for a piece (voices by id, then MIDI accompaniment channels, then beat/creatures). */
 export function pieceGains(piece: Piece, sampleRate: number, chorusAtSeconds: number, levels: Record<string, number>): { gains: number[]; section?: GainSection } {
   const solo = piece.kind === "intro" || piece.kind === "solo" || piece.kind === "skit";
-  const activeVoices = Math.max(1, piece.tracks.filter((t) => t.events.length > 0).length);
-  const ensembleScale = solo || activeVoices <= 1 ? 1.02 : activeVoices === 2 ? 0.88 : Math.max(0.62, 1.04 / Math.pow(activeVoices, 0.25));
-  const level = (id: string) => ensembleScale * (levels[id] ?? 1);
-  const gains = piece.tracks.map((t) => level(t.id));
+  const lyricTracks = piece.tracks.filter((t) => t.events.some((e) => e.line !== undefined));
+  const padTracks = piece.tracks.filter((t) => t.events.length > 0 && t.events.every((e) => e.line === undefined));
+  const lyricCount = Math.max(1, lyricTracks.length);
+  const coLeadScale = solo || lyricCount <= 1 ? 1.02 : lyricCount === 2 ? 0.86 : Math.max(0.68, 0.96 / Math.pow(lyricCount, 0.2));
+  const padScale = 0.68 / Math.sqrt(Math.max(1, padTracks.length));
+  const resolvedLeadId = piece.lead ?? (lyricTracks.length === 1 ? lyricTracks[0]!.id : undefined);
+
+  const gains = piece.tracks.map((t) => {
+    const base = levels[t.id] ?? 1;
+    if (!t.events.length) return base * coLeadScale;
+    const isPadOnly = t.events.every((e) => e.line === undefined);
+    if (isPadOnly) return base * padScale;
+    if (!solo && piece.kind !== "round" && t.id === resolvedLeadId) {
+      // Keep the lead singer unmistakably out in front of choir pads and MIDI accompaniment.
+      return base * 1.08;
+    }
+    return base * coLeadScale;
+  });
   const accGains = channelStemGains(piece);
   gains.push(...accGains);
   const extras = extraStems(piece);
-  for (const e of extras) gains.push(e === "beat" ? 0.8 : 0.4);
+  for (const e of extras) gains.push(e === "beat" ? 0.26 : 0.4);
   const singers = piece.stage?.filter((id) => id !== "band");
   if (piece.kind === "motesong" && singers && singers.length >= 1 && singers.length <= 2 &&
       singers.length === piece.tracks.length && piece.tracks.every((track) => singers.includes(track.id))) {

@@ -188,10 +188,11 @@ function extractTrackSyllables(track: Track): { text: string; hyphenAfter: boole
           e.line,
           syls.map((s, idx) => {
             const next = syls[idx + 1];
-            const isMel = Boolean(s.melisma);
+            const isMel = Boolean(s.melisma) || s.text === "~";
+            const nextIsMel = Boolean(next?.melisma) || next?.text === "~";
             return {
               text: isMel ? "" : s.text,
-              hyphenAfter: !isMel && !s.wordEnd && Boolean(next && !next.melisma),
+              hyphenAfter: !isMel && !s.wordEnd && Boolean(next && !nextIsMel),
               melisma: isMel,
             };
           }),
@@ -460,6 +461,273 @@ function buildChordedBandMeasureVoice(
   return { notes: items, stem: "auto", autoBeam: true };
 }
 
+interface ClippedEventRef {
+  part: VexSingerPart;
+  evIndex: number;
+  ev: ScoreEvent;
+  relStart: number;
+  relEnd: number;
+  startsInBar: boolean;
+  continuesPastBar: boolean;
+}
+
+interface ChordSpan {
+  relStart: number;
+  relEnd: number;
+  refs: ClippedEventRef[];
+}
+
+interface CombinedClefBarResult {
+  voices: BuiltVoiceBar[];
+  syllablesByPart: Map<string, LyricMark[]>;
+}
+
+/**
+ * Universal CHIMERA shared-staff voice combiner (`sharedStaff.ts` `rhythmicLanes`):
+ * "Singers with the same rhythm form a chord. Independent rhythms get separate stems."
+ * Each notehead inside a shared chord retains its singer's exact ink via `noteHeadColorsById`
+ * (`StaveNote.setKeyStyle`), with unison noteheads split across participating singers' colors.
+ */
+function buildCombinedClefMeasure(
+  staffId: string,
+  clef: "treble" | "bass",
+  members: readonly VexSingerPart[],
+  barStart: number,
+  barEnd: number,
+  useFlats: boolean,
+  ensembleStemColor: string,
+  noteMeta: Map<string, NoteMeta>,
+  noteColorById: Map<string, string>,
+  noteHeadColorsById: Map<string, string[][]>,
+  ties: ContinuousSpan[],
+  prevTailByRef: Map<string, { noteId: string; headIdx: number }>,
+  emittedTieKeys: Set<string>,
+): CombinedClefBarResult {
+  const barLen = snapBeat(barEnd - barStart);
+  const restPitch = clef === "bass" ? "D3" : "B4";
+  const syllablesByPart = new Map<string, LyricMark[]>();
+
+  const within: ClippedEventRef[] = [];
+  for (const part of members) {
+    for (let evIndex = 0; evIndex < part.track.events.length; evIndex++) {
+      const ev = part.track.events[evIndex]!;
+      const evStart = snapBeat(ev.beat);
+      const evEnd = Math.max(evStart + STEP, snapBeat(ev.beat + ev.beats));
+      if (evEnd <= barStart + 1e-6 || evStart >= barEnd - 1e-6) continue;
+      const relStart = Math.max(0, snapBeat(evStart - barStart));
+      const relEnd = Math.min(barLen, snapBeat(evEnd - barStart));
+      if (relEnd - relStart < STEP - 1e-6) continue;
+      within.push({
+        part,
+        evIndex,
+        ev,
+        relStart,
+        relEnd,
+        startsInBar: evStart >= barStart - 1e-6,
+        continuesPastBar: evEnd > barEnd + 1e-6,
+      });
+    }
+  }
+
+  if (within.length === 0) {
+    let seq = 0;
+    let firstItemId: string | undefined;
+    const restItems = decomposeBeats(barLen).map((d) => {
+      const id = `gr_${staffId}_${Math.round(barStart * 16)}_${seq++}`;
+      if (!firstItemId) firstItemId = id;
+      return `${restPitch}/${d.restToken}[id="${id}"]`;
+    });
+    return {
+      voices: [{ voiceSpec: { notes: restItems, stem: "auto", autoBeam: true }, syllables: [], firstItemId, hasSoundingNotes: false }],
+      syllablesByPart,
+    };
+  }
+
+  // Group identical `[relStart, relEnd]` spans into chords; pack independent rhythms into separate stem lanes
+  const bySpanKey = new Map<string, ChordSpan>();
+  for (const ref of within) {
+    const k = `${Math.round(ref.relStart / STEP)}:${Math.round(ref.relEnd / STEP)}`;
+    let span = bySpanKey.get(k);
+    if (!span) {
+      span = { relStart: ref.relStart, relEnd: ref.relEnd, refs: [] };
+      bySpanKey.set(k, span);
+    }
+    span.refs.push(ref);
+  }
+
+  const rawLanes: ChordSpan[][] = [];
+  const sortedSpans = [...bySpanKey.values()].sort((a, b) => a.relStart - b.relStart || a.relEnd - b.relEnd);
+  for (const span of sortedSpans) {
+    const free = rawLanes.find((lane) => (lane[lane.length - 1]?.relEnd ?? 0) <= span.relStart + 1e-6);
+    if (free) free.push(span);
+    else rawLanes.push([span]);
+  }
+
+  // Order lanes so melodic/lexical upper lines take Lane 0 (stems UP) and lower/pad harmonies take Lane 1+ (stems DOWN)
+  const laneStats = rawLanes.map((lane) => {
+    const allRefs = lane.flatMap((s) => s.refs);
+    const hasLyrics = allRefs.some((r) => r.ev.line !== undefined);
+    const meanPitch = allRefs.reduce((sum, r) => sum + r.ev.midi, 0) / Math.max(1, allRefs.length);
+    return { lane, hasLyrics, meanPitch, noteCount: lane.length };
+  });
+  laneStats.sort(
+    (a, b) =>
+      Number(b.hasLyrics) - Number(a.hasLyrics) ||
+      b.noteCount - a.noteCount ||
+      b.meanPitch - a.meanPitch,
+  );
+  const lanes = laneStats.map((x) => x.lane);
+
+  let seq = 0;
+  const builtVoices: BuiltVoiceBar[] = lanes.map((lane, laneIdx) => {
+    const items: EasyScoreContent[] = [];
+    let cursor = 0;
+    let firstItemId: string | undefined;
+    const useSkip = laneIdx > 0;
+    const stemDir: "auto" | "up" | "down" = lanes.length === 1 ? "auto" : laneIdx === 0 ? "up" : "down";
+
+    const pushGap = (durBeats: number) => {
+      for (const d of decomposeBeats(durBeats)) {
+        const id = `gr_${staffId}_${laneIdx}_${Math.round(barStart * 16)}_${seq++}`;
+        if (!firstItemId && !useSkip) firstItemId = id;
+        if (useSkip) {
+          items.push({ skip: { duration: d.dur, dots: d.dots }, id });
+        } else {
+          items.push(`${restPitch}/${d.restToken}[id="${id}"]`);
+        }
+      }
+    };
+
+    for (const span of lane) {
+      if (span.relStart > cursor + 1e-6) {
+        pushGap(span.relStart - cursor);
+        cursor = span.relStart;
+      }
+      const durs = decomposeBeats(span.relEnd - span.relStart);
+      if (!durs.length) continue;
+
+      const byMidi = new Map<number, ClippedEventRef[]>();
+      for (const r of span.refs) {
+        const arr = byMidi.get(r.ev.midi) ?? [];
+        arr.push(r);
+        byMidi.set(r.ev.midi, arr);
+      }
+      const heads = [...byMidi.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([midi, refs]) => ({
+          midi,
+          pitch: midiToEasyPitch(midi, useFlats),
+          refs,
+          colors: [...new Set(refs.map((r) => r.part.color))],
+        }));
+
+      const distinctVoiceColors = [...new Set(span.refs.map((r) => r.part.color))];
+      const stemColor = distinctVoiceColors.length === 1 ? distinctVoiceColors[0]! : ensembleStemColor;
+      const subIds: string[] = [];
+
+      durs.forEach((d) => {
+        const id = `gn_${staffId}_${laneIdx}_${Math.round((barStart + cursor) * 16)}_${seq++}`;
+        if (!firstItemId) firstItemId = id;
+        subIds.push(id);
+        const expr =
+          heads.length === 1
+            ? `${heads[0]!.pitch}/${d.token}[id="${id}"]`
+            : `(${heads.map((h) => h.pitch).join(" ")})/${d.token}[id="${id}"]`;
+        items.push(expr);
+        noteColorById.set(id, stemColor);
+        noteHeadColorsById.set(id, heads.map((h) => h.colors));
+
+        const topHead = heads[heads.length - 1]!;
+        const topRef = topHead.refs[0]!;
+        const topSyl = topRef.part.syllables[topRef.evIndex]?.text || topRef.ev.text || "oo";
+        noteMeta.set(id, {
+          id,
+          voiceId: distinctVoiceColors.length === 1 ? topRef.part.id : span.refs.map((r) => r.part.id).join("+"),
+          voiceName:
+            distinctVoiceColors.length === 1
+              ? topRef.part.name
+              : [...new Set(span.refs.map((r) => r.part.name))].join(" + "),
+          eventIndex: topRef.evIndex,
+          beat: topRef.ev.beat,
+          endBeat: topRef.ev.beat + topRef.ev.beats,
+          midi: topHead.midi,
+          syllable: topSyl,
+          color: topRef.part.color,
+        });
+        cursor = snapBeat(cursor + d.beats);
+      });
+
+      // Ties per chord-head (`fromHead` / `toHead`) across bars and across split durations within the bar
+      heads.forEach((head, headIdx) => {
+        for (const r of head.refs) {
+          const refKey = `${r.part.id}:${r.evIndex}`;
+          const incoming = prevTailByRef.get(refKey);
+          if (incoming && subIds[0]) {
+            const tieKey = `${incoming.noteId}:${incoming.headIdx}->${subIds[0]}:${headIdx}`;
+            if (!emittedTieKeys.has(tieKey)) {
+              emittedTieKeys.add(tieKey);
+              ties.push({
+                kind: "tie",
+                id: `gtie_${emittedTieKeys.size}`,
+                from: incoming.noteId,
+                to: subIds[0],
+                fromHead: incoming.headIdx,
+                toHead: headIdx,
+              });
+            }
+          }
+          if (r.continuesPastBar && subIds.length) {
+            prevTailByRef.set(refKey, { noteId: subIds[subIds.length - 1]!, headIdx });
+          } else {
+            prevTailByRef.delete(refKey);
+          }
+        }
+        for (let k = 0; k < subIds.length - 1; k++) {
+          const tieKey = `${subIds[k]}:${headIdx}->${subIds[k + 1]}:${headIdx}`;
+          if (!emittedTieKeys.has(tieKey)) {
+            emittedTieKeys.add(tieKey);
+            ties.push({
+              kind: "tie",
+              id: `gtie_${emittedTieKeys.size}`,
+              from: subIds[k]!,
+              to: subIds[k + 1]!,
+              fromHead: headIdx,
+              toHead: headIdx,
+            });
+          }
+        }
+      });
+
+      // Attach lyrics on notes that start in this bar
+      if (subIds[0]) {
+        for (const r of span.refs) {
+          if (!r.startsInBar) continue;
+          const syl = r.part.syllables[r.evIndex];
+          const clean = (syl?.text || r.ev.text || "").trim();
+          if (clean && !syl?.melisma) {
+            const mark: LyricMark = { note: subIds[0], text: clean };
+            if (syl?.hyphenAfter) mark.hyphenAfter = true;
+            const list = syllablesByPart.get(r.part.id) ?? [];
+            list.push(mark);
+            syllablesByPart.set(r.part.id, list);
+          }
+        }
+      }
+    }
+
+    if (barLen > cursor + 1e-6) pushGap(barLen - cursor);
+
+    return {
+      voiceSpec: { notes: items, stem: stemDir, autoBeam: true },
+      syllables: [],
+      firstItemId,
+      hasSoundingNotes: lane.length > 0,
+    };
+  });
+
+  return { voices: builtVoices, syllablesByPart };
+}
+
 function gmToKitId(midi: number): string | null {
   if (midi === 35 || midi === KICK) return "kick";
   if (midi === SIDE_STICK || midi === 39) return "rim";
@@ -534,10 +802,36 @@ export interface BuildScoreOptions {
   showBand: boolean;
 }
 
+function ensureUnisonGradient(svg: SVGSVGElement | null, colors: readonly string[]): string {
+  if (colors.length <= 1 || !svg) return colors[0] ?? "#2A2118";
+  const gradId = `vf-head-${colors.map((c) => c.replace(/[^a-zA-Z0-9]/g, "")).join("-")}`;
+  if (!svg.querySelector(`#${gradId}`)) {
+    const ns = "http://www.w3.org/2000/svg";
+    let defs = svg.querySelector("defs");
+    if (!defs) {
+      defs = document.createElementNS(ns, "defs");
+      svg.insertBefore(defs, svg.firstChild);
+    }
+    const grad = document.createElementNS(ns, "linearGradient");
+    grad.setAttribute("id", gradId);
+    colors.forEach((col, i) => {
+      for (const edge of [i, i + 1]) {
+        const stop = document.createElementNS(ns, "stop");
+        stop.setAttribute("offset", String(edge / colors.length));
+        stop.setAttribute("stop-color", col);
+        grad.appendChild(stop);
+      }
+    });
+    defs.appendChild(grad);
+  }
+  return `url(#${gradId})`;
+}
+
 export interface BuiltScoreBundle {
   spec: EasyScoreCompositionSpec;
   noteMeta: Map<string, NoteMeta>;
   noteColorById: Map<string, string>;
+  noteHeadColorsById: Map<string, string[][]>;
   verseColors: Map<string, string>;
   stickingIds: { id: string; hand: "R" | "L" }[];
   bars: ReturnType<typeof measures>;
@@ -557,6 +851,8 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
   const useFlats = FLAT_KEYS.has(keySig);
   const noteMeta = new Map<string, NoteMeta>();
   const noteColorById = new Map<string, string>();
+  const noteHeadColorsById = new Map<string, string[][]>();
+  const noteLyricColorById = new Map<string, string>();
   const sharedLyricNoteIds = new Set<string>();
   const verseColors = new Map<string, string>();
   const spans: ContinuousSpan[] = [];
@@ -564,77 +860,41 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
 
   for (const p of activeParts) verseColors.set(p.id, p.color);
 
-  // Decide staff grouping:
-  // - Extracted part (single singer) or Open Choir mode -> 1 staff per singer
-  // - Condensed Choir mode -> Pitch-sorted divisi staves with at most 2 voices per staff
-  //   (Voice 0 = higher mean MIDI -> Stem.UP when polyphonic; Voice 1 = lower mean MIDI -> Stem.DOWN)
-  const useCondensed = opts.layoutMode === "condensed" && opts.visibleVoiceIds === "all" && activeParts.length > 1;
+  // Universal Grand Staff layout (`docs/mockups/score-grandstaff-vexflow.html` & `sharedStaff.ts`):
+  // - Default Condensed Score mode (`layoutMode === "condensed" && visibleVoiceIds === "all"`):
+  //   ALWAYS one universal 2-stave braced Grand Staff (`grand-treble` + `grand-bass`), combining all
+  //   voices onto Treble & Bass clefs (`Singers with the same rhythm form a chord; independent rhythms
+  //   get separate stems`) and color-coding each notehead to show who is singing!
+  // - Extracted single-singer filter or explicit `Open` Choir mode: 1 staff per selected singer.
+  const useGrandStaff = opts.layoutMode === "condensed" && opts.visibleVoiceIds === "all";
+  const ensembleStemColor = opts.inkTheme === "dark" ? "#CFC6B6" : "#3D352C";
 
   const staffGroups: {
     id: string;
-    name: string;
-    shortName: string;
+    name?: string;
+    shortName?: string;
     clef: "treble" | "bass";
     members: VexSingerPart[];
+    combinedGrandClef?: boolean;
   }[] = [];
 
-  if (useCondensed) {
-    const trebleMembers = activeParts
-      .filter((p) => p.clef === "treble")
-      .sort((a, b) => b.meanMidi - a.meanMidi);
-    const bassMembers = activeParts
-      .filter((p) => p.clef === "bass")
-      .sort((a, b) => b.meanMidi - a.meanMidi);
-
-    const chunkPairs = (arr: VexSingerPart[]): VexSingerPart[][] => {
-      const out: VexSingerPart[][] = [];
-      for (let i = 0; i < arr.length; i += 2) out.push(arr.slice(i, i + 2));
-      return out;
-    };
-
-    const trebleChunks = chunkPairs(trebleMembers);
-    const trebleNames =
-      trebleChunks.length === 1
-        ? [{ name: trebleMembers.length === 1 ? trebleMembers[0]!.name : "Treble", shortName: "Tr." }]
-        : trebleChunks.length === 2
-          ? [
-              { name: "Treble I", shortName: "Tr.1" },
-              { name: "Treble II", shortName: "Tr.2" },
-            ]
-          : [
-              { name: "Soprano", shortName: "Sop." },
-              { name: "Alto", shortName: "Alt." },
-              { name: "Tenor", shortName: "Ten." },
-            ];
-
-    trebleChunks.forEach((chunk, idx) => {
-      const label = trebleNames[idx] ?? { name: `Treble ${idx + 1}`, shortName: `Tr.${idx + 1}` };
-      staffGroups.push({
-        id: idx === 0 ? "choir-treble" : `choir-treble-${idx + 1}`,
-        name: label.name,
-        shortName: label.shortName,
+  if (useGrandStaff) {
+    const trebleMembers = activeParts.filter((p) => p.clef === "treble");
+    const bassMembers = activeParts.filter((p) => p.clef === "bass");
+    staffGroups.push(
+      {
+        id: "grand-treble",
         clef: "treble",
-        members: chunk,
-      });
-    });
-
-    const bassChunks = chunkPairs(bassMembers);
-    bassChunks.forEach((chunk, idx) => {
-      const name =
-        bassChunks.length === 1
-          ? bassMembers.length === 1
-            ? bassMembers[0]!.name
-            : "Bass"
-          : `Bass ${idx === 0 ? "I" : idx === 1 ? "II" : idx + 1}`;
-      const shortName = bassChunks.length === 1 ? "Bs." : `Bs.${idx + 1}`;
-      staffGroups.push({
-        id: idx === 0 ? "choir-bass" : `choir-bass-${idx + 1}`,
-        name,
-        shortName,
+        members: trebleMembers,
+        combinedGrandClef: true,
+      },
+      {
+        id: "grand-bass",
         clef: "bass",
-        members: chunk,
-      });
-    });
+        members: bassMembers,
+        combinedGrandClef: true,
+      },
+    );
   } else {
     for (const p of activeParts) {
       staffGroups.push({
@@ -645,15 +905,15 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
         members: [p],
       });
     }
-  }
-
-  // Fallback empty staff if a piece has 0 vocal events
-  if (staffGroups.length === 0) {
-    staffGroups.push({ id: "lead", name: "Lead", shortName: "Ld.", clef: "treble", members: [] });
+    if (staffGroups.length === 0) {
+      staffGroups.push({ id: "lead", name: "Lead", shortName: "Ld.", clef: "treble", members: [] });
+    }
   }
 
   const staves: EasyScoreStaveSpec[] = [];
   const prevTails = new Map<string, Map<number, string>>();
+  const prevCombinedTails = new Map<string, Map<string, { noteId: string; headIdx: number }>>();
+  const emittedTieKeys = new Set<string>();
 
   staffGroups.forEach((group, groupIdx) => {
     const groupMeasures: EasyScoreMeasureSpec[] = bars.map((bar, bIdx) => {
@@ -664,56 +924,78 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
       const spanOverride =
         Math.abs(spanBeats - meterBeats) > 1e-4 ? `${Math.round(spanBeats * 16)}/64` : undefined;
 
-      if (group.members.length === 0) {
-        const restItems = decomposeBeats(spanBeats).map(
-          (d, k) => `B4/${d.restToken}[id="empty_${bIdx}_${k}"]`,
-        );
-        return {
-          ...(bIdx === 0 ? { clef: group.clef, key: keySig, time: timeSig, showTimeSignature: true } : bar.printMeter ? { time: timeSig, showTimeSignature: true } : {}),
-          ...(spanOverride ? { span: spanOverride } : {}),
-          ...(bIdx === bars.length - 1 ? { endBarline: BarlineType.END } : {}),
-          voices: [{ notes: restItems }],
-        };
-      }
+      let builtVoices: BuiltVoiceBar[];
+      let rawVersesSource: { id: string; syllables: LyricMark[] }[];
 
-      // Check if ANY member on this staff has sounding notes in this bar
-      const anyActiveInBar = group.members.some((m) =>
-        m.track.events.some((ev) => snapBeat(ev.beat + ev.beats) > bar.start + 1e-6 && snapBeat(ev.beat) < bar.end - 1e-6),
-      );
-
-      const builtVoices: BuiltVoiceBar[] = group.members.map((m, mIdx) => {
-        let tailMap = prevTails.get(m.id);
-        if (!tailMap) {
-          tailMap = new Map();
-          prevTails.set(m.id, tailMap);
+      if (group.combinedGrandClef) {
+        let refTailMap = prevCombinedTails.get(group.id);
+        if (!refTailMap) {
+          refTailMap = new Map();
+          prevCombinedTails.set(group.id, refTailMap);
         }
-        // Keep `stem: "auto"` on every voice so VexFlow 5's `stemPolicy: "active-voices"` gives solo
-        // passages natural pitch-based stems and polyphonic passages upper = Stem.UP / lower = Stem.DOWN!
-        const stemDir: "auto" = "auto";
-        // When another voice on this shared staff is singing, silent voices use invisible skips;
-        // when the whole staff rests, voice 0 draws real rests and voice 1 uses skips so `compressRests` works cleanly!
-        const useSkip = anyActiveInBar
-          ? !m.track.events.some((ev) => snapBeat(ev.beat + ev.beats) > bar.start + 1e-6 && snapBeat(ev.beat) < bar.end - 1e-6)
-          : mIdx > 0;
-
-        return buildMonophonicMeasureVoice(
-          m.id,
-          m.track.events,
-          m.syllables,
+        const combined = buildCombinedClefMeasure(
+          group.id,
+          group.clef,
+          group.members,
           bar.start,
           bar.end,
-          group.clef,
           useFlats,
-          useSkip,
-          stemDir,
-          m.color,
-          m.name,
+          ensembleStemColor,
           noteMeta,
           noteColorById,
+          noteHeadColorsById,
           spans,
-          tailMap,
+          refTailMap,
+          emittedTieKeys,
         );
-      });
+        builtVoices = combined.voices;
+        rawVersesSource = group.members
+          .map((m) => ({ id: m.id, syllables: combined.syllablesByPart.get(m.id) ?? [] }))
+          .filter((v) => v.syllables.length > 0);
+      } else if (group.members.length === 0) {
+        const restPitch = group.clef === "bass" ? "D3" : "B4";
+        const restItems = decomposeBeats(spanBeats).map(
+          (d, k) => `${restPitch}/${d.restToken}[id="empty_${group.id}_${bIdx}_${k}"]`,
+        );
+        builtVoices = [{ voiceSpec: { notes: restItems }, syllables: [], hasSoundingNotes: false }];
+        rawVersesSource = [];
+      } else {
+        const anyActiveInBar = group.members.some((m) =>
+          m.track.events.some((ev) => snapBeat(ev.beat + ev.beats) > bar.start + 1e-6 && snapBeat(ev.beat) < bar.end - 1e-6),
+        );
+        builtVoices = group.members.map((m, mIdx) => {
+          let tailMap = prevTails.get(m.id);
+          if (!tailMap) {
+            tailMap = new Map();
+            prevTails.set(m.id, tailMap);
+          }
+          const useSkip = anyActiveInBar
+            ? !m.track.events.some(
+                (ev) => snapBeat(ev.beat + ev.beats) > bar.start + 1e-6 && snapBeat(ev.beat) < bar.end - 1e-6,
+              )
+            : mIdx > 0;
+          return buildMonophonicMeasureVoice(
+            m.id,
+            m.track.events,
+            m.syllables,
+            bar.start,
+            bar.end,
+            group.clef,
+            useFlats,
+            useSkip,
+            "auto",
+            m.color,
+            m.name,
+            noteMeta,
+            noteColorById,
+            spans,
+            tailMap,
+          );
+        });
+        rawVersesSource = builtVoices
+          .map((bv, idx) => ({ id: group.members[idx]!.id, syllables: bv.syllables }))
+          .filter((v) => v.syllables.length > 0);
+      }
 
       // Chord symbols on the top staff (`groupIdx === 0`), anchored to the nearest StaveNote (note or rest) across voices
       const chordMarks: LeadMark[] = [];
@@ -760,18 +1042,21 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
       }
 
       const PAD_WORDS = new Set(["oo", "ooh", "ah", "aah", "mm", "mmm", "hmm", "bom", "dum"]);
-      const rawVerses = builtVoices
-        .map((bv, idx) => {
-          const normWords = bv.syllables.map((s) => s.text.toLowerCase().replace(/[^a-z0-9']/g, "")).filter(Boolean);
-          const isPad = normWords.length > 0 && normWords.every((w) => PAD_WORDS.has(w));
-          return {
-            id: group.members[idx]!.id,
-            syllables: bv.syllables,
-            normKey: normWords.join(" "),
-            isPad,
-          };
-        })
-        .filter((v) => v.syllables.length > 0);
+      const rawVerses = rawVersesSource.map((rv) => {
+        const normWords = rv.syllables.map((s) => s.text.toLowerCase().replace(/[^a-z0-9']/g, "")).filter(Boolean);
+        const isPad = normWords.length > 0 && normWords.every((w) => PAD_WORDS.has(w));
+        return {
+          id: rv.id,
+          syllables: rv.syllables,
+          normKey: normWords.join(" "),
+          isPad,
+        };
+      });
+
+      // Prefer the song's lead singer first when deduplicating identical unison words on a shared clef
+      if (piece.lead) {
+        rawVerses.sort((a, b) => Number(b.id === piece.lead) - Number(a.id === piece.lead));
+      }
 
       const hasLexicalWords = rawVerses.some((v) => !v.isPad);
       const verses: { id: string; syllables: LyricMark[] }[] = [];
@@ -780,18 +1065,25 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
         if (group.members.length > 1 && hasLexicalWords && rv.isPad) continue;
         const existing = rv.normKey ? seenVerseByNorm.get(rv.normKey) : undefined;
         if (group.members.length > 1 && existing) {
-          for (const s of existing.syllables) sharedLyricNoteIds.add(s.note);
+          if (!piece.lead || existing.id !== piece.lead) {
+            for (const s of existing.syllables) sharedLyricNoteIds.add(s.note);
+          }
           continue;
         }
         const entry = { id: rv.id, syllables: rv.syllables };
         if (rv.normKey) seenVerseByNorm.set(rv.normKey, entry);
+        const vCol = verseColors.get(rv.id);
+        if (vCol) {
+          for (const s of rv.syllables) {
+            if (!noteLyricColorById.has(s.note)) noteLyricColorById.set(s.note, vCol);
+          }
+        }
         verses.push(entry);
       }
 
       return {
         ...(bIdx === 0
           ? {
-              instrument: { name: group.name, shortName: group.shortName },
               clef: group.clef,
               key: keySig,
               time: timeSig,
@@ -810,8 +1102,8 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
 
     staves.push({
       id: group.id,
-      name: group.name,
-      shortName: group.shortName,
+      ...(group.name ? { name: group.name } : {}),
+      ...(group.shortName ? { shortName: group.shortName } : {}),
       clef: group.clef,
       key: keySig,
       time: bars[0]?.signature ?? "4/4",
@@ -952,13 +1244,13 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
     }
   }
 
-  // Braces & brackets
+  // Universal Grand Staff brace on Treble + Bass; vertical choral bracket only in explicit Open mode
   const groups: { first: string; last: string; type: "brace" | "bracket"; barlines?: boolean }[] = [];
   if (staffGroups.length >= 2) {
     groups.push({
       first: staffGroups[0]!.id,
       last: staffGroups[staffGroups.length - 1]!.id,
-      type: useCondensed ? "brace" : "bracket",
+      type: useGrandStaff ? "brace" : "bracket",
       barlines: true,
     });
   }
@@ -971,6 +1263,18 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
     });
   }
 
+  const applyHeadColors = (note: StemmableNote, svg: SVGSVGElement | null) => {
+    const id = note.getAttribute("id");
+    const headColors = id ? noteHeadColorsById.get(id) : undefined;
+    if (!headColors || !(note instanceof StaveNote) || note.isRest()) return;
+    headColors.forEach((cols, k) => {
+      if (!cols.length || k >= note.noteHeads.length) return;
+      const fillPaint = ensureUnisonGradient(svg, cols);
+      const strokePaint = cols[0]!;
+      note.setKeyStyle(k, { fillStyle: fillPaint, strokeStyle: strokePaint });
+    });
+  };
+
   const commitHook: CommitHook = (_options, note) => {
     const id = note.getAttribute("id");
     const col = id ? noteColorById.get(id) : undefined;
@@ -980,6 +1284,7 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
         mod.setStyle({ fillStyle: col, strokeStyle: col });
       }
     }
+    applyHeadColors(note, null);
   };
 
   const spec: EasyScoreCompositionSpec = {
@@ -990,16 +1295,16 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
     engraving: {
       prepareNote: commitHook,
       place: (comp) => {
-        // Color beams & verse lyric annotations by owning singer color
         for (const mNotes of comp.notes) {
           for (const sVoices of mNotes) {
             for (const vNotes of sVoices) {
-              let beamStyled = new Set<unknown>();
+              const beamStyled = new Set<unknown>();
               for (const tick of vNotes) {
                 if (!(tick instanceof StemmableNote)) continue;
                 const id = tick.getAttribute("id");
                 const col = id ? noteColorById.get(id) : undefined;
                 if (!col) continue;
+                const headColors = id ? noteHeadColorsById.get(id) : undefined;
                 const beam = tick.getBeam();
                 if (beam && !beamStyled.has(beam)) {
                   beam.setStyle({ fillStyle: col, strokeStyle: col });
@@ -1007,21 +1312,26 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
                 }
                 for (const mod of tick.getModifiers()) {
                   if (mod instanceof Annotation) {
-                    const vJust = (mod as unknown as { textJustificationVertical?: number }).textJustificationVertical;
+                    const vJust = (mod as unknown as { verticalJustification?: number }).verticalJustification;
                     const isChord = vJust === 1;
                     if (isChord) {
-                      const chordCol = opts.inkTheme === "dark" ? "#D9A75C" : "#2A2118";
+                      const chordCol = opts.inkTheme === "dark" ? "#F5B851" : "#2A2118";
                       mod.setStyle({ fillStyle: chordCol, strokeStyle: chordCol });
                     } else if (id && sharedLyricNoteIds.has(id)) {
                       const sharedCol = opts.inkTheme === "dark" ? "#EFE8DA" : "#2A2118";
                       mod.setStyle({ fillStyle: sharedCol, strokeStyle: sharedCol });
                     } else {
-                      mod.setStyle({ fillStyle: col, strokeStyle: col });
+                      const lyricOwnerCol = (id && noteLyricColorById.get(id)) ?? col;
+                      mod.setStyle({ fillStyle: lyricOwnerCol, strokeStyle: lyricOwnerCol });
                     }
                   } else {
-                    mod.setStyle({ fillStyle: col, strokeStyle: col });
+                    const keyIdx = typeof mod.getIndex === "function" ? mod.getIndex() : undefined;
+                    const modCol =
+                      keyIdx !== undefined && headColors?.[keyIdx]?.[0] ? headColors[keyIdx]![0]! : col;
+                    mod.setStyle({ fillStyle: modCol, strokeStyle: modCol });
                   }
                 }
+                applyHeadColors(tick, null);
               }
             }
           }
@@ -1029,18 +1339,18 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
       },
     },
     sheet: {
-      x: 10,
-      y: 18,
-      rowGap: 26,
+      x: 22,
+      y: 22,
+      rowGap: 34,
       measureGap: 0,
-      measurePadding: 8,
+      measurePadding: 10,
       justify: true,
     },
     continuous: {
       textLanes: "system",
       verticalSpacing: "profile",
       mode: "balanced",
-      compressRests: true,
+      compressRests: !useGrandStaff,
       measureNumbers: true,
       courtesy: true,
       ...(boundaries.length ? { boundaries } : {}),
@@ -1049,7 +1359,7 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
     },
   };
 
-  return { spec, noteMeta, noteColorById, verseColors, stickingIds, bars, commitHook };
+  return { spec, noteMeta, noteColorById, noteHeadColorsById, verseColors, stickingIds, bars, commitHook };
 }
 
 export function renderVexScoreSheet(
@@ -1097,9 +1407,24 @@ export function renderVexScoreSheet(
     }
   }
 
-  composition.sheet.setWidth(Math.max(280, safeWidth - 20));
+  composition.sheet.setWidth(Math.max(280, safeWidth - 42));
   composition.sheet.format();
-  const totalHeight = Math.max(180, Math.ceil(composition.sheet.getHeight() + 28));
+
+  // Apply SVG split gradients for unison noteheads shared by 2+ singers on the same chord attack
+  const preSvg = host.querySelector("svg");
+  for (const [id, headColors] of bundle.noteHeadColorsById) {
+    const el = composition.getElement(id);
+    if (!(el instanceof StaveNote) || el.isRest()) continue;
+    headColors.forEach((cols, k) => {
+      if (!cols.length || k >= el.noteHeads.length) return;
+      el.setKeyStyle(k, {
+        fillStyle: ensureUnisonGradient(preSvg, cols),
+        strokeStyle: cols[0]!,
+      });
+    });
+  }
+
+  const totalHeight = Math.max(180, Math.ceil(composition.sheet.getHeight() + 32));
   easyScore.factory.getContext().resize(safeWidth, totalHeight);
   easyScore.draw();
 
@@ -1107,7 +1432,19 @@ export function renderVexScoreSheet(
   svg.style.display = "block";
   svg.style.maxWidth = "100%";
   svg.style.height = "auto";
-  svg.setAttribute("viewBox", `0 0 ${safeWidth} ${totalHeight}`);
+  // Guard left/top margin against negative-X staff labels or brackets so nothing ever clips at x=0!
+  let vbMinX = 0;
+  let vbWidth = safeWidth;
+  try {
+    const bbox = svg.getBBox();
+    if (Number.isFinite(bbox.x) && bbox.x < 4) {
+      vbMinX = Math.floor(bbox.x - 8);
+      vbWidth = Math.max(safeWidth, Math.ceil(safeWidth - vbMinX));
+    }
+  } catch {
+    // Offscreen / non-layout SVG fallback
+  }
+  svg.setAttribute("viewBox", `${vbMinX} 0 ${vbWidth} ${totalHeight}`);
 
   const navigation = new ScoreNavigation(composition, bundle.spec.staves);
 

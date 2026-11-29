@@ -48,6 +48,9 @@ export const CANOPY_PERCHES = {
 
 export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {
   "Autocomplete": { setId: "makers-bridge" },
+  "Chip Reads the Manual": {
+    riserBand: ["click"],
+  },
   "Still Loading": {
     setId: "studio404-floor",
     broadcastMic: { x: -0.19, z: 1.03, scale: 0.69 },

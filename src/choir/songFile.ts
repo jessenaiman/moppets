@@ -297,6 +297,7 @@ export function parseSongFile(text: string, file = "song"): SongFile {
     ...(beat ? { beat: { text: bm ? bm[1] : beat, swing: bm ? num(bm[2]) : 0 } } : {}),
     ...(fin ? { finale: { word: fin[1], degree: finaleNotes?.degrees.at(-1) ?? num(fin[2]), ...(finaleNotes ? { notes: finaleNotes } : {}) } } : {}),
     ...(meta.get("arrangement") === "introduction" ? {arrangement: "introduction"} : {}),
+    ...(meta.get("intro") === "none" ? {noIntro: true} : {}),
     ...(meta.has("breath") ? {breath: num(need("breath"))} : {}),
     ...(meta.has("tracks") ? {trackOrder: need("tracks").split(/\s+/)} : {}),
     ...(meta.has("registers") ? {registers: Object.fromEntries(need("registers").split(",").map(v => {
@@ -343,6 +344,7 @@ export function printSongFile(f: SongFile): string {
     ...(s.bass ? [`bass: ${s.bass}`] : []),
     ...(s.stage ? [`stage: ${s.stage.join(", ")}`] : []),
     ...(s.arrangement ? [`arrangement: ${s.arrangement}`] : []),
+    ...(s.noIntro ? [`intro: none`] : []),
     ...(s.breath ? [`breath: ${fmt(s.breath)}`] : []),
     ...(s.trackOrder ? [`tracks: ${s.trackOrder.join(" ")}`] : []),
     ...(s.registers ? [`registers: ${Object.entries(s.registers).map(([id, shift]) => `${id} ${shift}`).join(", ")}`] : []),

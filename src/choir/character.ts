@@ -14,7 +14,7 @@ export const CHARACTER_TAG = 7001;
  */
 export function singingSource(source: Partial<MoppetSource>): Partial<MoppetSource> {
   const result: Partial<MoppetSource> = { fry: 0 };
-  if (Number.isFinite(source.glide)) result.glide = Math.min(0.075, Math.max(0.06, source.glide!));
+  if (Number.isFinite(source.glide)) result.glide = Math.min(0.075, Math.max(0.016, source.glide!));
   if (Number.isFinite(source.drift)) result.drift = Math.min(6.5, Math.max(1.5, source.drift!));
   for (const key of ["tension", "breathiness", "roughness", "brightness", "pressure", "vibratoRate"] as const) {
     const n = source[key];

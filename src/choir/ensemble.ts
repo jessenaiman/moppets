@@ -185,6 +185,42 @@ class Session {
       this.singers.push(s);
       ends.push(this.frames);
     };
+    const attachStemTiming = (s: Singer, voiceId: string, isPrimaryVocal: boolean) => {
+      const hopCount = Math.ceil(this.frames / this.hop);
+      const envelope = new Array<number>(hopCount).fill(0);
+      const visemes = new Array<number>(hopCount).fill(0);
+      const voicing = new Array<number>(hopCount).fill(0);
+      const open = new Array<number>(hopCount).fill(0);
+      const jaw = new Array<number>(hopCount).fill(0);
+      const round = new Array<number>(hopCount).fill(0);
+      const lipWidth = new Array<number>(hopCount).fill(0.5);
+      const labiodental = new Array<number>(hopCount).fill(0);
+      const mouthPressure = new Array<number>(hopCount).fill(0);
+      const f0 = new Array<number>(hopCount).fill(0);
+      s.nativeEnvelope = envelope;
+      s.nativeVisemes = visemes;
+      s.nativeVoicing = voicing;
+      s.nativeOpen = open;
+      s.nativeJaw = jaw;
+      s.nativeRound = round;
+      s.nativeLipWidth = lipWidth;
+      s.nativeLabiodental = labiodental;
+      s.nativeMouthPressure = mouthPressure;
+      s.nativeF0 = f0;
+      if (isPrimaryVocal || !this.vocalTiming.envelopes[voiceId]) {
+        this.vocalTiming.envelopes[voiceId] = envelope;
+        this.vocalTiming.visemes![voiceId] = visemes;
+        this.vocalTiming.voicing![voiceId] = voicing;
+        this.vocalTiming.open![voiceId] = open;
+        this.vocalTiming.jaw![voiceId] = jaw;
+        this.vocalTiming.round![voiceId] = round;
+        this.vocalTiming.lipWidth![voiceId] = lipWidth;
+        this.vocalTiming.labiodental![voiceId] = labiodental;
+        this.vocalTiming.mouthPressure![voiceId] = mouthPressure;
+        this.vocalTiming.f0![voiceId] = f0;
+      }
+    };
+
     const plans = piece.tracks.map((track) => (!track.events.length ? null : planTrack(track, piece, voices.find((v) => v.id === track.id)!)));
     piece.tracks.forEach((track, i) => {
       const voice = voices.find((v) => v.id === track.id)!;
@@ -207,43 +243,16 @@ class Session {
         },
         voice,
       );
-      const hopCount = Math.ceil(this.frames / this.hop);
-      const envelope = new Array<number>(hopCount).fill(0);
-      const visemes = new Array<number>(hopCount).fill(0);
-      const voicing = new Array<number>(hopCount).fill(0);
-      const open = new Array<number>(hopCount).fill(0);
-      const jaw = new Array<number>(hopCount).fill(0);
-      const round = new Array<number>(hopCount).fill(0);
-      const lipWidth = new Array<number>(hopCount).fill(0.5);
-      const labiodental = new Array<number>(hopCount).fill(0);
-      const mouthPressure = new Array<number>(hopCount).fill(0);
-      const f0 = new Array<number>(hopCount).fill(0);
-      this.singers[i].nativeEnvelope = envelope;
-      this.singers[i].nativeVisemes = visemes;
-      this.singers[i].nativeVoicing = voicing;
-      this.singers[i].nativeOpen = open;
-      this.singers[i].nativeJaw = jaw;
-      this.singers[i].nativeRound = round;
-      this.singers[i].nativeLipWidth = lipWidth;
-      this.singers[i].nativeLabiodental = labiodental;
-      this.singers[i].nativeMouthPressure = mouthPressure;
-      this.singers[i].nativeF0 = f0;
-      this.vocalTiming.envelopes[track.id] = envelope;
-      this.vocalTiming.visemes![track.id] = visemes;
-      this.vocalTiming.voicing![track.id] = voicing;
-      this.vocalTiming.open![track.id] = open;
-      this.vocalTiming.jaw![track.id] = jaw;
-      this.vocalTiming.round![track.id] = round;
-      this.vocalTiming.lipWidth![track.id] = lipWidth;
-      this.vocalTiming.labiodental![track.id] = labiodental;
-      this.vocalTiming.mouthPressure![track.id] = mouthPressure;
-      this.vocalTiming.f0![track.id] = f0;
+      attachStemTiming(this.singers[i], track.id, true);
     });
-    // Every MIDI accompaniment channel renders through its own CHIMERA SingerCore or CueCore worker
+    // Every MIDI accompaniment channel (Gruff bass, Clacker keys, Click CHIMERA beatbox) renders
+    // through its own CHIMERA SingerCore or CueCore worker AND streams airway telemetry to mouths!
     for (const chStem of planMidiChannelStems(piece, voices, this.sampleRate, this.frames)) {
       const idx = this.singers.length;
-      if (chStem.kind === "singer") spawn(idx, chStem.config, null);
-      else spawn(idx, null, null, undefined, chStem.cue);
+      const chVoice = voices.find((v) => v.id === chStem.voiceId) ?? null;
+      if (chStem.kind === "singer") spawn(idx, chStem.config, chVoice);
+      else spawn(idx, null, chVoice, undefined, chStem.cue);
+      attachStemTiming(this.singers[idx], chStem.voiceId, false);
     }
     {
       const hop = this.hop, sampleRate = this.sampleRate, frames = this.frames, start = LEAD_IN;
@@ -251,7 +260,10 @@ class Session {
       for (const e of extraStems(piece)) {
         if (e === "beat") {
           const b = piece.beat!;
-          spawn(index++, null, null, undefined, { sampleRate, frames, hop, beat: { steps: parseBeat(b.text), notes: b.notes, bpm: piece.bpm, swing: b.swing, startSeconds: start, ready: { ...beatReady({ female: 0, child: 0 }) } as Record<string, number> } });
+          const clickVoice = voices.find((v) => v.id === "click") ?? null;
+          const sIdx = index++;
+          spawn(sIdx, null, clickVoice, undefined, { sampleRate, frames, hop, beat: { steps: parseBeat(b.text), notes: b.notes, bpm: piece.bpm, swing: b.swing, startSeconds: start, ready: { ...beatReady({ female: 0, child: 0 }) } as Record<string, number> } });
+          attachStemTiming(this.singers[sIdx], "click", false);
         } else {
           const calls = (piece.cameos ?? []).filter((c) => c.creature === e).map((c) => ({ id: c.call, seconds: LEAD_IN + c.beat * beatSeconds(piece) }));
           spawn(index++, null, null, undefined, { sampleRate, frames, hop, creature: { id: e, calls } });
@@ -296,20 +308,40 @@ class Session {
         s.tele.set(m.records, m.from * m.recordSize);
         if (s.nativeEnvelope) {
           const count = m.records.length / m.recordSize;
+          const vid = s.voice?.id;
+          const primarySinger = vid
+            ? this.singers.find((cand) => cand !== s && cand.voice?.id === vid && cand.nativeEnvelope === this.vocalTiming.envelopes[vid])
+            : undefined;
           for (let i = 0; i < count; i++) {
+            const hopIdx = m.from + i;
             const off = i * m.recordSize;
-            s.nativeEnvelope[m.from + i] = m.records[off + TELE.outRms];
+            const rms = m.records[off + TELE.outRms];
+            s.nativeEnvelope[hopIdx] = rms;
             if (s.nativeVisemes || s.nativeVoicing || s.nativeOpen) {
               const p = poseFromRecord(m.records, off);
-              if (s.nativeVisemes) s.nativeVisemes[m.from + i] = p.viseme;
-              if (s.nativeVoicing) s.nativeVoicing[m.from + i] = p.voicing;
-              if (s.nativeOpen) s.nativeOpen[m.from + i] = p.open;
-              if (s.nativeJaw) s.nativeJaw[m.from + i] = p.jaw;
-              if (s.nativeRound) s.nativeRound[m.from + i] = p.round;
-              if (s.nativeLipWidth) s.nativeLipWidth[m.from + i] = p.lipWidth;
-              if (s.nativeLabiodental) s.nativeLabiodental[m.from + i] = p.labiodental;
-              if (s.nativeMouthPressure) s.nativeMouthPressure[m.from + i] = p.mouthPressure;
-              if (s.nativeF0) s.nativeF0[m.from + i] = p.f0;
+              if (s.nativeVisemes) s.nativeVisemes[hopIdx] = p.viseme;
+              if (s.nativeVoicing) s.nativeVoicing[hopIdx] = p.voicing;
+              if (s.nativeOpen) s.nativeOpen[hopIdx] = p.open;
+              if (s.nativeJaw) s.nativeJaw[hopIdx] = p.jaw;
+              if (s.nativeRound) s.nativeRound[hopIdx] = p.round;
+              if (s.nativeLipWidth) s.nativeLipWidth[hopIdx] = p.lipWidth;
+              if (s.nativeLabiodental) s.nativeLabiodental[hopIdx] = p.labiodental;
+              if (s.nativeMouthPressure) s.nativeMouthPressure[hopIdx] = p.mouthPressure;
+              if (s.nativeF0) s.nativeF0[hopIdx] = p.f0;
+              // When a performer has both a vocal track and a MIDI instrument/beatbox stem (e.g. Gruff on bass),
+              // populate shared `vocalTiming` during vocal rests so offline video capture also animates their mouth!
+              if (primarySinger?.nativeEnvelope && (primarySinger.nativeEnvelope[hopIdx] ?? 0) <= 0.012 && (p.singing || p.mouthPressure > 0.35)) {
+                primarySinger.nativeEnvelope[hopIdx] = rms;
+                if (primarySinger.nativeVisemes) primarySinger.nativeVisemes[hopIdx] = p.viseme;
+                if (primarySinger.nativeVoicing) primarySinger.nativeVoicing[hopIdx] = p.voicing;
+                if (primarySinger.nativeOpen) primarySinger.nativeOpen[hopIdx] = p.open;
+                if (primarySinger.nativeJaw) primarySinger.nativeJaw[hopIdx] = p.jaw;
+                if (primarySinger.nativeRound) primarySinger.nativeRound[hopIdx] = p.round;
+                if (primarySinger.nativeLipWidth) primarySinger.nativeLipWidth[hopIdx] = p.lipWidth;
+                if (primarySinger.nativeLabiodental) primarySinger.nativeLabiodental[hopIdx] = p.labiodental;
+                if (primarySinger.nativeMouthPressure) primarySinger.nativeMouthPressure[hopIdx] = p.mouthPressure;
+                if (primarySinger.nativeF0) primarySinger.nativeF0[hopIdx] = p.f0;
+              }
             }
           }
         }
@@ -384,6 +416,17 @@ class Session {
       nOr: s.nOr,
       beatStep,
     };
+  }
+
+  poseForVoice(id: string, hop: number): Pose {
+    let fallback: Pose = SILENT_POSE;
+    for (let i = 0; i < this.singers.length; i++) {
+      if (this.singers[i].voice?.id !== id) continue;
+      const p = this.pose(i, hop);
+      if (p.singing || p.mouthPressure > 0.35) return p;
+      if (fallback === SILENT_POSE) fallback = p;
+    }
+    return fallback;
   }
 
   pose(index: number, hop: number): Pose {
@@ -830,14 +873,19 @@ export function editVoice(id: string, edit: { source?: Partial<MoppetSource>; ar
 export function poseAt(id: string, seconds: number): Pose {
   const s = session;
   if (!s) return SILENT_POSE;
-  return s.pose(s.indexOf(id), Math.floor((seconds * s.sampleRate) / s.hop));
+  return s.poseForVoice(id, Math.floor((seconds * s.sampleRate) / s.hop));
 }
 
 export function pose(id: string): Pose {
   const s = session;
   const st = get().status;
   if (!s || (st !== "playing" && st !== "buffering" && st !== "paused")) return SILENT_POSE;
-  return s.pose(s.indexOf(id), Math.floor(audibleFrame() / s.hop));
+  return s.poseForVoice(id, Math.floor(audibleFrame() / s.hop));
+}
+
+/** Live CHIMERA beatbox mouth pose (`"click"` CueCore stem) so onstage beatboxers articulate every hit. */
+export function beatboxPose(seconds?: number): Pose {
+  return seconds !== undefined ? poseAt("click", seconds) : pose("click");
 }
 
 /**

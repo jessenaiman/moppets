@@ -106,6 +106,40 @@ function planSpeech(track: Track, piece: Piece, v: MoppetVoice): TrackPlan {
   return { id: track.id, gestures, firstMidi: track.events[0].midi, end, nasal: true };
 }
 
+/**
+ * Populate CHIMERA's native vocal-attack timing (`voiceLag` + `onsetShare`, see `crates/chimera/src/phonetics/sing.rs`
+ * and `mandarin.rs`) when a front end leaves them unset:
+ * - MIDI note-on (`t0`) and note duration (`beats`) stay 100% on the exact MIDI grid.
+ * - `voiceLag` tucks a consonant's burst/aspiration (Voice Onset Time) just ahead of the beat so vocal fold
+ *   phonation blooms right on the beat instead of lagging behind an aspirated stop or fricative.
+ * - `onsetShare` (0.55) scales consonant clusters inside fast 8th/16th notes so vowels keep full body.
+ */
+function withSungAttack(syl: Syllable): Syllable {
+  if (syl.melisma || !syl.onset.length) return syl;
+  if (syl.voiceLag !== undefined && syl.onsetShare !== undefined) return syl;
+  const last = syl.onset[syl.onset.length - 1]!;
+  const prev = syl.onset[syl.onset.length - 2];
+  let lag = syl.voiceLag;
+  if (lag === undefined) {
+    const ipa = last.ipa;
+    if (ipa === "p" || ipa === "t" || ipa === "k") {
+      const deaspirated = prev?.ipa === "s" || last.aspirated === false;
+      lag = deaspirated ? 0.015 : (last.vot ?? 0.048);
+    } else if (ipa === "tʃ") {
+      lag = 0.036;
+    } else if (ipa === "s" || ipa === "ʃ" || ipa === "f" || ipa === "θ" || ipa === "h") {
+      lag = 0.028;
+    } else if (ipa === "b" || ipa === "d" || ipa === "g" || ipa === "dʒ" || ipa === "v" || ipa === "ð" || ipa === "z" || ipa === "ʒ") {
+      lag = 0.014;
+    }
+  }
+  return {
+    ...syl,
+    ...(lag !== undefined && lag > 0 ? { voiceLag: lag } : {}),
+    onsetShare: syl.onsetShare ?? 0.55,
+  };
+}
+
 export function planTrack(track: Track, piece: Piece, v: MoppetVoice): TrackPlan {
   if (piece.kind === "skit") return planSpeech(track, piece, v);
   const gestures: Gesture[] = [];
@@ -113,12 +147,20 @@ export function planTrack(track: Track, piece: Piece, v: MoppetVoice): TrackPlan
   // Keep sung vowels oral and clear; resting velum posture supplies subtle character colour.
   const nasal = false;
   const syllables = trackArticulation(track);
+  const isFrontLead = Boolean(piece.lead && track.id === piece.lead && track.phrases?.length);
   let group: ScoreEvent[] = [];
   let end = LEAD_IN;
   const flush = () => {
     if (!group.length) return;
-    const notes = group.map((e) => ({ midi: e.midi, beats: e.beats, syl: syllables.get(e)! }));
-    // Trust CHIMERA's own calibrated planSong() breath timing, note holds, and vibrato gestures.
+    const notes = group.map((e) => {
+      const syl = syllables.get(e)!;
+      return {
+        midi: e.midi,
+        beats: e.beats,
+        syl: isFrontLead ? withSungAttack(syl) : syl,
+      };
+    });
+    // Exact MIDI beat grid (`t0 = LEAD_IN + beat * beatSeconds`, `beats = e.beats`).
     const plan = planSong(notes, { body: v.body, bpm: piece.bpm, t0: LEAD_IN + group[0].beat * beat, vibrato: v.vibrato });
     gestures.push(...plan.gestures);
     end = Math.max(end, plan.end + 0.3);

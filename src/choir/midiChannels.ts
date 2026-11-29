@@ -25,8 +25,23 @@ export function planMidiChannelStems(
   const out: MidiChannelStemSpec[] = [];
 
   for (const lane of vocalLanes) {
-    const voice = voices.find((v) => v.id === lane.voiceId) ?? voices[0];
-    if (!voice || !lane.notes.length) continue;
+    const baseVoice = voices.find((v) => v.id === lane.voiceId) ?? voices[0];
+    if (!baseVoice || !lane.notes.length) continue;
+    // Shape instrumental MIDI stems (`band bass` on Gruff, `band keys` on Clacker, etc.) with
+    // steady zero-vibrato pitch, fast attack lock, and clean low-roughness fundamental resonance.
+    const isBass = lane.program === 33 || lane.channel === 10;
+    const instrumentVoice: MoppetVoice = {
+      ...baseVoice,
+      vibrato: 0,
+      source: {
+        ...baseVoice.source,
+        glide: 0.014,
+        drift: 0.3,
+        roughness: isBass ? 0.04 : Math.min(0.06, baseVoice.source.roughness ?? 0.03),
+        breathiness: isBass ? 0.04 : Math.min(0.08, baseVoice.source.breathiness ?? 0.04),
+        brightness: isBass ? 0.14 : baseVoice.source.brightness,
+      },
+    };
     const events: ScoreEvent[] = lane.notes.map((n) => ({
       beat: n.beat,
       beats: n.beats,
@@ -35,7 +50,7 @@ export function planMidiChannelStems(
       text: lane.syllable,
     }));
     const track: Track = { id: lane.voiceId, channel: lane.channel, program: lane.program, events };
-    const plan = planTrack(track, piece, voice);
+    const plan = planTrack(track, piece, instrumentVoice);
     out.push({
       kind: "singer",
       voiceId: lane.voiceId,
@@ -43,7 +58,7 @@ export function planMidiChannelStems(
         sampleRate,
         frames,
         hop,
-        voice,
+        voice: instrumentVoice,
         gestures: plan.gestures,
         nasal: lane.syllable === "bom",
         speech: false,
