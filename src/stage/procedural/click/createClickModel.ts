@@ -1,10 +1,13 @@
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { createClickAnimationSuite } from "./clickAnimations.ts";
 
 export type ProceduralModelOptions = {
   wireframe?: boolean;
@@ -12,7 +15,7 @@ export type ProceduralModelOptions = {
   receiveShadow?: boolean;
   textureSize?: number;
   textureAnisotropy?: number;
-  qualityPriority?: 'reference-fidelity' | 'balanced';
+  qualityPriority?: "reference-fidelity" | "balanced";
 };
 
 export type ProceduralModelRuntime = {
@@ -21,1838 +24,2002 @@ export type ProceduralModelRuntime = {
   sockets: Record<string, THREE.Object3D>;
   colliders: Record<string, unknown>;
   destructionGroups: Record<string, THREE.Object3D[]>;
+  bones?: Record<string, THREE.Bone>;
 };
 
-type SculptMaterialSpec = Record<string, any>;
+type SurfaceName =
+  | "mahogany"
+  | "apron"
+  | "burlap"
+  | "leather"
+  | "brass"
+  | "foam"
+  | "pewter"
+  | "headband"
+  | "wood"
+  | "knurl";
 
-// bevelEnabled defaults to true on THREE.ExtrudeGeometry and rounds every
-// corner — sharp/pointed profiles (blades, fork tines, spikes) need
-// bevelEnabled: false plus lineTo()-only path segments near the tip, since a
-// curve command cannot produce a true converging point.
-function buildExtrudeShape(points: [number, number][], holes?: [number, number][][]): THREE.Shape {
-  const shape = new THREE.Shape();
-  if (points.length > 0) {
-    shape.moveTo(points[0][0], points[0][1]);
-    for (let i = 1; i < points.length; i += 1) {
-      shape.lineTo(points[i][0], points[i][1]);
-    }
-  }
-  // Cutouts (e.g. an oval wire-cutter hole) as THREE.Path added to shape.holes —
-  // dep-free boolean subtraction via the tessellator, no CSG library needed.
-  for (const loop of holes ?? []) {
-    if (loop.length < 3) continue;
-    const path = new THREE.Path();
-    path.moveTo(loop[0][0], loop[0][1]);
-    for (let i = 1; i < loop.length; i += 1) path.lineTo(loop[i][0], loop[i][1]);
-    path.closePath();
-    shape.holes.push(path);
-  }
-  return shape;
+const SURFACE_CACHE = new Map<string, THREE.Texture>();
+
+function loadSurfaceMap(
+  name: SurfaceName,
+  normal = false,
+  repeatX = 1,
+  repeatY = 1,
+  anisotropy = 8,
+): THREE.Texture | undefined {
+  if (typeof document === "undefined") return undefined;
+  const key = `${name}:${normal ? "n" : "c"}:${repeatX}:${repeatY}`;
+  const hit = SURFACE_CACHE.get(key);
+  if (hit) return hit;
+
+  const path =
+    name === "knurl"
+      ? "/cast/click/surfaces/knurl-normal.jpg"
+      : `/cast/click/surfaces/${name}${normal ? "-normal" : ""}.jpg`;
+  const tex = new THREE.TextureLoader().load(path);
+  tex.colorSpace = normal || name === "knurl" ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = anisotropy;
+  SURFACE_CACHE.set(key, tex);
+  return tex;
 }
 
-// Build an N-gon oval loop (for hole authoring from a compact {cx,cy,rx,ry} descriptor).
-function ovalLoop(cx: number, cy: number, rx: number, ry: number, seg = 24): [number, number][] {
-  const loop: [number, number][] = [];
-  for (let i = 0; i < seg; i += 1) {
-    const a = (i / seg) * Math.PI * 2;
-    loop.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
-  }
-  return loop;
-}
+function paintSevenSegmentTexture(digits: "120" | "999"): THREE.CanvasTexture | undefined {
+  if (typeof document === "undefined") return undefined;
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 224;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return undefined;
 
-function buildExtrudeGeometry(profile: { points: [number, number][]; depth: number; holes?: [number, number][][]; ovalHoles?: { cx: number; cy: number; rx: number; ry: number }[] }): THREE.ExtrudeGeometry {
-  const holes = [...(profile.holes ?? []), ...((profile.ovalHoles ?? []).map((o) => ovalLoop(o.cx, o.cy, o.rx, o.ry)))];
-  const shape = buildExtrudeShape(profile.points, holes);
-  return new THREE.ExtrudeGeometry(shape, {
-    depth: profile.depth,
-    bevelEnabled: false,
-    steps: 1,
-  });
-}
+  const bg = ctx.createLinearGradient(0, 0, 0, 224);
+  bg.addColorStop(0, "#120404");
+  bg.addColorStop(0.5, "#1d0605");
+  bg.addColorStop(1, "#0d0202");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 224);
 
-function buildLatheGeometry(profile: { points: [number, number][]; segments?: number }): THREE.LatheGeometry {
-  const points = profile.points.map(([x, y]) => new THREE.Vector2(Math.max(0.0001, x), y));
-  return new THREE.LatheGeometry(points, profile.segments ?? 24);
-}
+  ctx.strokeStyle = "#3a1610";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(8, 8, 496, 208);
 
-// Plan 1.3 F.6 — sweep a thin 2D cross-section along a 3D spine so a curved
-// form (hooked blade, handle) reads correctly from EVERY camera angle, not just
-// the reference angle a flat extrude happens to match. Uses ExtrudeGeometry's
-// native extrudePath; bevelEnabled: false keeps sharp tips (same rule as F.5).
-function buildCurveSweepGeometry(
-  sweep: { spine: [number, number, number][]; crossSection: { points: [number, number][] }; closed?: boolean },
-): THREE.ExtrudeGeometry {
-  const shape = new THREE.Shape();
-  const cs = sweep.crossSection.points;
-  if (cs.length > 0) {
-    shape.moveTo(cs[0][0], cs[0][1]);
-    for (let i = 1; i < cs.length; i += 1) shape.lineTo(cs[i][0], cs[i][1]);
-    shape.closePath();
-  }
-  const spine = sweep.spine.map(([x, y, z]) => new THREE.Vector3(x, y, z));
-  const path = new THREE.CatmullRomCurve3(spine, sweep.closed ?? false);
-  return new THREE.ExtrudeGeometry(shape, {
-    extrudePath: path,
-    steps: Math.max(24, spine.length * 8),
-    bevelEnabled: false,
-  });
-}
-
-function hashString(value: string): number {
-  let hash = 2166136261;
-  for (let index = 0; index < value.length; index += 1) {
-    hash ^= value.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-function readLayerNumber(value: unknown, keys: string[], fallback: number): number {
-  if (typeof value === 'number') return value;
-  if (value && typeof value === 'object') {
-    const record = value as Record<string, unknown>;
-    for (const key of keys) {
-      if (typeof record[key] === 'number') return record[key] as number;
-    }
-  }
-  return fallback;
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  const normalized = /^#[0-9a-f]{3}$/i.test(hex)
-    ? '#' + hex.slice(1).split('').map((part) => part + part).join('')
-    : hex;
-  const value = /^#[0-9a-f]{6}$/i.test(normalized) ? Number.parseInt(normalized.slice(1), 16) : 0x8a7a5f;
-  return [clampAlbedoChannel((value >> 16) & 255), clampAlbedoChannel((value >> 8) & 255), clampAlbedoChannel(value & 255)];
-}
-
-function materialPalette(spec: SculptMaterialSpec): string[] {
-  const palette = spec.colorVariation?.palette;
-  if (Array.isArray(palette) && palette.length > 0) return palette.filter((value) => typeof value === 'string');
-  const secondary = spec.albedo?.secondary;
-  const colors = [spec.baseColor ?? spec.color ?? spec.albedo?.dominant, ...(Array.isArray(secondary) ? secondary : [])];
-  return colors.filter((value): value is string => typeof value === 'string' && value.startsWith('#'));
-}
-
-function clamp01(value: number): number {
-  return Math.max(0, Math.min(1, value));
-}
-
-function clampAlbedoChannel(value: number): number {
-  return Math.max(30, Math.min(240, Math.round(value)));
-}
-
-function clampPbrF0(value: number): number {
-  return Math.max(0.02, Math.min(1, value));
-}
-
-function clampPbrIor(value: number): number {
-  return Math.max(1, Math.min(2.5, value));
-}
-
-function clampPbrMetalness(value: number): number {
-  return value >= 0.5 ? 1 : 0;
-}
-
-function clampedAlbedoColor(spec: SculptMaterialSpec): THREE.Color {
-  const source = typeof spec.baseColor === 'string' ? spec.baseColor : '#8A7A5F';
-  // setStyle with an explicit SRGBColorSpace, NOT the numeric constructor.
-  //
-  // `new THREE.Color(r, g, b)` treats its arguments as LINEAR working-space components,
-  // while an authored `baseColor` hex is sRGB. Feeding one to the other skipped the
-  // transfer function and lifted every dark albedo: #2e2a28, authored as a near-black
-  // vinyl, rendered at roughly sRGB 0.46 — a mid grey. The error is largest exactly where
-  // it matters most, because the transfer curve is steepest near black.
-  return new THREE.Color().setStyle(source, THREE.SRGBColorSpace);
-}
-
-function smoothCurve(value: number): number {
-  return value * value * (3 - 2 * value);
-}
-
-function periodicHash(x: number, y: number, seed: number, periodX: number, periodY: number): number {
-  const wrappedX = ((x % periodX) + periodX) % periodX;
-  const wrappedY = ((y % periodY) + periodY) % periodY;
-  let value = Math.imul(wrappedX + seed * 17, 374761393) ^ Math.imul(wrappedY + seed * 31, 668265263);
-  value = Math.imul(value ^ (value >>> 13), 1274126177);
-  return ((value ^ (value >>> 16)) >>> 0) / 4294967295;
-}
-
-function periodicValueNoise(u: number, v: number, seed: number, periodX: number, periodY: number): number {
-  const x = u * periodX;
-  const y = v * periodY;
-  const x0 = Math.floor(x);
-  const y0 = Math.floor(y);
-  const tx = smoothCurve(x - x0);
-  const ty = smoothCurve(y - y0);
-  const a = periodicHash(x0, y0, seed, periodX, periodY);
-  const b = periodicHash(x0 + 1, y0, seed, periodX, periodY);
-  const c = periodicHash(x0, y0 + 1, seed, periodX, periodY);
-  const d = periodicHash(x0 + 1, y0 + 1, seed, periodX, periodY);
-  return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a, b, tx), THREE.MathUtils.lerp(c, d, tx), ty);
-}
-
-type SurfaceBand = {
-  frequency: number;
-  amplitude: number;
-  stretchX: number;
-  stretchY: number;
-  ridge: boolean;
-};
-
-function surfaceBands(spec: SculptMaterialSpec): SurfaceBand[] {
-  const source = Array.isArray(spec.surfaceFrequencyBands) ? spec.surfaceFrequencyBands : [];
-  const parsed = source.flatMap((item: unknown) => {
-    if (!item || typeof item !== 'object') return [];
-    const band = item as Record<string, unknown>;
-    const frequency = typeof band.frequency === 'number' ? band.frequency : 0;
-    const amplitude = typeof band.amplitude === 'number' ? band.amplitude : 0;
-    if (frequency <= 0 || amplitude <= 0) return [];
-    const stretch = Array.isArray(band.stretch) ? band.stretch : [1, 1];
-    const description = `${String(band.pattern ?? '')} ${String(band.role ?? '')}`.toLowerCase();
-    return [{
-      frequency,
-      amplitude,
-      stretchX: typeof stretch[0] === 'number' ? Math.max(0.1, stretch[0]) : 1,
-      stretchY: typeof stretch[1] === 'number' ? Math.max(0.1, stretch[1]) : 1,
-      ridge: /(ridge|groove|grain|fiber|striated|crack)/.test(description),
-    }];
-  });
-  return parsed.length > 0 ? parsed : [
-    { frequency: 2, amplitude: 0.42, stretchX: 1, stretchY: 1, ridge: false },
-    { frequency: 12, amplitude: 0.22, stretchX: 1, stretchY: 1, ridge: false },
-    { frequency: 56, amplitude: 0.08, stretchX: 1, stretchY: 1, ridge: false },
-  ];
-}
-
-function sampleSurface(u: number, v: number, bands: SurfaceBand[], seed: number): number {
-  let value = 0;
-  let weight = 0;
-  for (let index = 0; index < bands.length; index += 1) {
-    const band = bands[index];
-    const periodX = Math.max(1, Math.round(band.frequency * band.stretchX));
-    const periodY = Math.max(1, Math.round(band.frequency * band.stretchY));
-    let sample = periodicValueNoise(u, v, seed + index * 1013, periodX, periodY);
-    if (band.ridge) sample = 1 - Math.abs(sample * 2 - 1);
-    value += sample * band.amplitude;
-    weight += band.amplitude;
-  }
-  return weight > 0 ? clamp01(value / weight) : 0.5;
-}
-
-function mixPalette(colors: [number, number, number][], value: number): [number, number, number] {
-  if (colors.length === 1) return colors[0];
-  const scaled = clamp01(value) * (colors.length - 1);
-  const index = Math.min(colors.length - 2, Math.floor(scaled));
-  const mix = scaled - index;
-  const a = colors[index];
-  const b = colors[index + 1];
-  return [
-    Math.round(THREE.MathUtils.lerp(a[0], b[0], mix)),
-    Math.round(THREE.MathUtils.lerp(a[1], b[1], mix)),
-    Math.round(THREE.MathUtils.lerp(a[2], b[2], mix)),
-  ];
-}
-
-type ColorGradientStop = { offset: number; color: string };
-type ColorGradientSpec = {
-  type: 'linear' | 'radial';
-  axis: [number, number];
-  stops: ColorGradientStop[];
-};
-
-function parseRgba(value: string): [number, number, number] {
-  const match = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(value);
-  if (!match) return [138, 122, 95];
-  return [clampAlbedoChannel(Number(match[1])), clampAlbedoChannel(Number(match[2])), clampAlbedoChannel(Number(match[3]))];
-}
-
-// Analytical per-pixel gradient sample. The extraction schema's colorGradient carries
-// exact rgba(...) stop colors (see extract_part_color_recipe.py), so this samples the
-// same trend directly in JS math rather than round-tripping through a Canvas 2D
-// createLinearGradient/createRadialGradient object — same visual result, and it composes
-// directly with the existing noise/height-correlated colorVariation blend below.
-function sampleColorGradient(gradient: ColorGradientSpec, u: number, v: number): [number, number, number] {
-  const stops = gradient.stops.length >= 2 ? gradient.stops : [{ offset: 0, color: 'rgba(138,122,95,1)' }, { offset: 1, color: 'rgba(138,122,95,1)' }];
-  let t: number;
-  if (gradient.type === 'radial') {
-    const [cx, cy] = gradient.axis;
-    const dx = u - cx;
-    const dy = v - cy;
-    const maxRadius = Math.max(0.001, Math.hypot(Math.max(cx, 1 - cx), Math.max(cy, 1 - cy)));
-    t = clamp01(Math.hypot(dx, dy) / maxRadius);
-  } else {
-    const [ax, ay] = gradient.axis;
-    const projection = (u - 0.5) * ax + (v - 0.5) * ay;
-    const maxProjection = 0.5 * (Math.abs(ax) + Math.abs(ay)) || 0.5;
-    t = clamp01(projection / maxProjection + 0.5);
-  }
-  const scaled = t * (stops.length - 1);
-  const index = Math.min(stops.length - 2, Math.max(0, Math.floor(scaled)));
-  const mix = scaled - index;
-  const a = parseRgba(stops[index].color);
-  const b = parseRgba(stops[index + 1].color);
-  return [
-    THREE.MathUtils.lerp(a[0], b[0], mix),
-    THREE.MathUtils.lerp(a[1], b[1], mix),
-    THREE.MathUtils.lerp(a[2], b[2], mix),
-  ];
-}
-
-function writePixel(data: Uint8ClampedArray, offset: number, red: number, green: number, blue: number): void {
-  data[offset] = Math.max(0, Math.min(255, Math.round(red)));
-  data[offset + 1] = Math.max(0, Math.min(255, Math.round(green)));
-  data[offset + 2] = Math.max(0, Math.min(255, Math.round(blue)));
-  data[offset + 3] = 255;
-}
-
-function makeCanvas(size: number): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  return canvas;
-}
-
-function createMapTexture(
-  canvas: HTMLCanvasElement,
-  colorSpace: THREE.ColorSpace,
-  spec: SculptMaterialSpec,
-  options: ProceduralModelOptions,
-): THREE.CanvasTexture {
-  const texture = new THREE.CanvasTexture(canvas);
-  const projection = spec.textureProjection && typeof spec.textureProjection === 'object' ? spec.textureProjection : {};
-  const repeat = Array.isArray(projection.repeat) ? projection.repeat : [2, 2];
-  texture.colorSpace = colorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(
-    typeof repeat[0] === 'number' ? repeat[0] : 2,
-    typeof repeat[1] === 'number' ? repeat[1] : 2,
-  );
-  texture.anisotropy = Math.max(1, Math.round(options.textureAnisotropy ?? projection.anisotropy ?? 8));
-  texture.needsUpdate = true;
-  return texture;
-}
-
-type ProceduralTextureSet = {
-  albedo: THREE.Texture;
-  roughness: THREE.Texture;
-  height: THREE.Texture;
-  normal: THREE.Texture;
-  ao: THREE.Texture;
-  source: 'reference-pixel-extraction' | 'procedural';
-};
-
-function referenceMapUrl(spec: SculptMaterialSpec, channel: string): string | null {
-  const reference = spec.referencePbr;
-  if (!reference || typeof reference !== 'object') return null;
-  if (reference.usable === false) return null;
-  const confidence = typeof reference.confidence === 'number'
-    ? reference.confidence
-    : (typeof reference.estimatedFidelity === 'number' ? reference.estimatedFidelity : 0);
-  const threshold = typeof reference.targetThreshold === 'number' ? reference.targetThreshold : 0.7;
-  if (confidence < threshold) return null;
-  const maps = reference.maps;
-  if (!maps || typeof maps !== 'object') return null;
-  const map = (maps as Record<string, unknown>)[channel];
-  if (!map || typeof map !== 'object') return null;
-  const record = map as Record<string, unknown>;
-  const url = typeof record.url === 'string' && record.url.trim() ? record.url : record.path;
-  return typeof url === 'string' && url.trim() ? url : null;
-}
-
-function createLoadedMapTexture(
-  url: string,
-  colorSpace: THREE.ColorSpace,
-  spec: SculptMaterialSpec,
-  options: ProceduralModelOptions,
-): THREE.Texture {
-  const texture = new THREE.TextureLoader().load(url);
-  const projection = spec.textureProjection && typeof spec.textureProjection === 'object' ? spec.textureProjection : {};
-  const repeat = Array.isArray(projection.repeat) ? projection.repeat : [1, 1];
-  texture.colorSpace = colorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(
-    typeof repeat[0] === 'number' ? repeat[0] : 1,
-    typeof repeat[1] === 'number' ? repeat[1] : 1,
-  );
-  texture.anisotropy = Math.max(1, Math.round(options.textureAnisotropy ?? projection.anisotropy ?? 8));
-  texture.needsUpdate = true;
-  return texture;
-}
-
-function makeReferenceTextureSet(spec: SculptMaterialSpec, options: ProceduralModelOptions): ProceduralTextureSet | null {
-  const albedo = referenceMapUrl(spec, 'albedo');
-  const roughness = referenceMapUrl(spec, 'roughness');
-  const height = referenceMapUrl(spec, 'height');
-  const normal = referenceMapUrl(spec, 'normal');
-  const ao = referenceMapUrl(spec, 'ao');
-  if (!albedo || !roughness || !height || !normal || !ao) return null;
-  return {
-    albedo: createLoadedMapTexture(albedo, THREE.SRGBColorSpace, spec, options),
-    roughness: createLoadedMapTexture(roughness, THREE.NoColorSpace, spec, options),
-    height: createLoadedMapTexture(height, THREE.NoColorSpace, spec, options),
-    normal: createLoadedMapTexture(normal, THREE.NoColorSpace, spec, options),
-    ao: createLoadedMapTexture(ao, THREE.NoColorSpace, spec, options),
-    source: 'reference-pixel-extraction',
+  const segMap: Record<string, readonly [number, number, number, number, number, number, number]> = {
+    "1": [0, 1, 1, 0, 0, 0, 0],
+    "2": [1, 1, 0, 1, 1, 0, 1],
+    "0": [1, 1, 1, 1, 1, 1, 0],
+    "9": [1, 1, 1, 1, 0, 1, 1],
   };
-}
 
-function makeProceduralTextureSet(
-  id: string,
-  spec: SculptMaterialSpec,
-  options: ProceduralModelOptions,
-): ProceduralTextureSet | null {
-  if (typeof document === 'undefined') return null;
-  const qualityFirst = (options.qualityPriority ?? 'reference-fidelity') === 'reference-fidelity';
-  const requested = options.textureSize ?? spec.textureResolution;
-  const requestedSize = typeof requested === 'number' && Number.isFinite(requested)
-    ? requested
-    : (qualityFirst ? 1024 : 512);
-  const size = Math.max(256, Math.min(2048, 2 ** Math.round(Math.log2(requestedSize))));
-  const canvases = {
-    albedo: makeCanvas(size),
-    roughness: makeCanvas(size),
-    height: makeCanvas(size),
-    normal: makeCanvas(size),
-    ao: makeCanvas(size),
-  };
-  const contexts = {
-    albedo: canvases.albedo.getContext('2d'),
-    roughness: canvases.roughness.getContext('2d'),
-    height: canvases.height.getContext('2d'),
-    normal: canvases.normal.getContext('2d'),
-    ao: canvases.ao.getContext('2d'),
-  };
-  if (!contexts.albedo || !contexts.roughness || !contexts.height || !contexts.normal || !contexts.ao) return null;
-  const images = {
-    albedo: contexts.albedo.createImageData(size, size),
-    roughness: contexts.roughness.createImageData(size, size),
-    height: contexts.height.createImageData(size, size),
-    normal: contexts.normal.createImageData(size, size),
-    ao: contexts.ao.createImageData(size, size),
-  };
-  const seed = hashString(id);
-  const bands = surfaceBands(spec);
-  const heightField = new Float32Array(size * size);
-  const roughnessField = new Float32Array(size * size);
-  const palette = materialPalette(spec);
-  const fallback = typeof spec.baseColor === 'string' ? spec.baseColor : '#8A7A5F';
-  const colors = (palette.length >= 2 ? palette : [fallback, '#6E614B', '#A08F70']).map(hexToRgb);
-  const baseRoughness = clamp01(readLayerNumber(spec.roughness, ['base'], 0.76));
-  const roughnessVariation = clamp01(readLayerNumber(spec.roughness, ['variation'], 0.18));
-  const colorAmplitude = clamp01(readLayerNumber(spec.colorVariation, ['amplitude', 'variation'], 0.18));
-  const heightCorrelation = clamp01(readLayerNumber(spec.colorVariation, ['heightCorrelation'], 0.3));
-  const colorGradient: ColorGradientSpec | undefined = spec.colorGradient;
-  for (let y = 0; y < size; y += 1) {
-    const v = y / size;
-    for (let x = 0; x < size; x += 1) {
-      const u = x / size;
-      const index = y * size + x;
-      const height = sampleSurface(u, v, bands, seed + 101);
-      const roughNoise = sampleSurface(u, v, bands, seed + 7001);
-      const colorNoise = sampleSurface(u, v, bands, seed + 15013);
-      heightField[index] = height;
-      roughnessField[index] = clamp01(baseRoughness + (roughNoise - 0.5) * roughnessVariation * 2);
-      let color: [number, number, number];
-      if (colorGradient) {
-        // Evidence-derived spatial gradient (Plan 1.3 Workstream C) takes priority
-        // over the noise-based palette blend below — it is a measured trend, not a guess.
-        color = sampleColorGradient(colorGradient, u, v);
+  const drawDigit = (ch: string, ox: number, oy: number, w: number, h: number) => {
+    const mask = segMap[ch] ?? [0, 0, 0, 0, 0, 0, 0];
+    const t = 15;
+    const slant = 9;
+    const segs: [number, number][][] = [
+      [[ox + slant + 8, oy], [ox + w + slant - 8, oy], [ox + w + slant - 18, oy + t], [ox + slant + 18, oy + t]],
+      [[ox + w + slant, oy + 6], [ox + w + slant / 2, oy + h / 2 - 4], [ox + w + slant / 2 - t, oy + h / 2 - 10], [ox + w + slant - t, oy + 14]],
+      [[ox + w + slant / 2, oy + h / 2 + 4], [ox + w, oy + h - 6], [ox + w - t, oy + h - 14], [ox + w + slant / 2 - t, oy + h / 2 + 10]],
+      [[ox + 16, oy + h - t], [ox + w - 16, oy + h - t], [ox + w - 6, oy + h], [ox + 6, oy + h]],
+      [[ox + slant / 2, oy + h / 2 + 4], [ox + slant / 2 + t, oy + h / 2 + 10], [ox + t, oy + h - 14], [ox, oy + h - 6]],
+      [[ox + slant, oy + 6], [ox + slant + t, oy + 14], [ox + slant / 2 + t, oy + h / 2 - 10], [ox + slant / 2, oy + h / 2 - 4]],
+      [[ox + slant / 2 + 10, oy + h / 2 - t / 2], [ox + w + slant / 2 - 10, oy + h / 2 - t / 2], [ox + w + slant / 2 - 18, oy + h / 2 + t / 2], [ox + slant / 2 + 4, oy + h / 2 + t / 2]],
+    ];
+
+    for (let i = 0; i < 7; i += 1) {
+      const lit = mask[i] === 1;
+      ctx.save();
+      ctx.beginPath();
+      const pts = segs[i]!;
+      ctx.moveTo(pts[0]![0], pts[0]![1]);
+      for (let k = 1; k < pts.length; k += 1) ctx.lineTo(pts[k]![0], pts[k]![1]);
+      ctx.closePath();
+      if (lit) {
+        ctx.shadowColor = "#ff3b14";
+        ctx.shadowBlur = 22;
+        ctx.fillStyle = "#ff7832";
+        ctx.fill();
+        ctx.shadowBlur = 6;
+        ctx.fillStyle = "#ffd29e";
+        ctx.fill();
       } else {
-        const paletteValue = clamp01(
-          0.5 + (colorNoise - 0.5) * colorAmplitude * 2 + (height - 0.5) * heightCorrelation
-        );
-        color = mixPalette(colors, paletteValue);
+        ctx.fillStyle = "#2b0d0b";
+        ctx.fill();
       }
-      writePixel(images.albedo.data, index * 4, color[0], color[1], color[2]);
+      ctx.restore();
     }
-  }
-  const normalStrength = Math.max(0.05, readLayerNumber(spec.normal, ['strength', 'amplitude'], 0.35));
-  const aoStrength = clamp01(readLayerNumber(spec.ambientOcclusion, ['cavityStrength', 'strength'], 0.35));
-  for (let y = 0; y < size; y += 1) {
-    const up = ((y - 1 + size) % size) * size;
-    const down = ((y + 1) % size) * size;
-    for (let x = 0; x < size; x += 1) {
-      const left = (x - 1 + size) % size;
-      const right = (x + 1) % size;
-      const index = y * size + x;
-      const center = heightField[index];
-      const dx = (heightField[y * size + right] - heightField[y * size + left]) * normalStrength * 6;
-      const dy = (heightField[down + x] - heightField[up + x]) * normalStrength * 6;
-      const inverseLength = 1 / Math.sqrt(dx * dx + dy * dy + 1);
-      const normalX = -dx * inverseLength;
-      const normalY = -dy * inverseLength;
-      const normalZ = inverseLength;
-      const neighborAverage = (
-        heightField[y * size + left] + heightField[y * size + right]
-        + heightField[up + x] + heightField[down + x]
-      ) * 0.25;
-      const cavity = Math.max(0, neighborAverage - center);
-      const ao = clamp01(1 - aoStrength * (cavity * 12 + (1 - center) * 0.16));
-      const offset = index * 4;
-      const heightByte = center * 255;
-      const roughnessByte = roughnessField[index] * 255;
-      writePixel(images.height.data, offset, heightByte, heightByte, heightByte);
-      writePixel(images.roughness.data, offset, roughnessByte, roughnessByte, roughnessByte);
-      writePixel(
-        images.normal.data, offset,
-        (normalX * 0.5 + 0.5) * 255,
-        (normalY * 0.5 + 0.5) * 255,
-        (normalZ * 0.5 + 0.5) * 255,
-      );
-      writePixel(images.ao.data, offset, ao * 255, ao * 255, ao * 255);
-    }
-  }
-  contexts.albedo.putImageData(images.albedo, 0, 0);
-  contexts.roughness.putImageData(images.roughness, 0, 0);
-  contexts.height.putImageData(images.height, 0, 0);
-  contexts.normal.putImageData(images.normal, 0, 0);
-  contexts.ao.putImageData(images.ao, 0, 0);
-  return {
-    albedo: createMapTexture(canvases.albedo, THREE.SRGBColorSpace, spec, options),
-    roughness: createMapTexture(canvases.roughness, THREE.NoColorSpace, spec, options),
-    height: createMapTexture(canvases.height, THREE.NoColorSpace, spec, options),
-    normal: createMapTexture(canvases.normal, THREE.NoColorSpace, spec, options),
-    ao: createMapTexture(canvases.ao, THREE.NoColorSpace, spec, options),
-    source: 'procedural',
   };
+
+  const xs = [96, 212, 332];
+  for (let i = 0; i < 3; i += 1) {
+    drawDigit(digits[i]!, xs[i]!, 40, 82, 144);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
 }
 
-function createSculptMaterial(id: string, spec: SculptMaterialSpec, options: ProceduralModelOptions, denseComponent = false): THREE.MeshPhysicalMaterial {
-  // A material that declares -- with evidence -- that its subject carries no texture
-  // detail gets NO texture set. Synthesising one anyway is not a harmless default: the
-  // branch below then forces color to white and roughness to 1 and reads both from the
-  // generated maps, so the authored albedo and the reference-derived roughness are both
-  // discarded, and the model gains mottling the reference does not have. Measured on the
-  // tuxedo cat, whose black fur rendered as speckled grey-and-white from a palette that
-  // only ever described two flat regions.
-  const textureless = (spec.textureless as { declared?: boolean } | undefined)?.declared === true;
-  const textures = textureless
-    ? null
-    : makeReferenceTextureSet(spec, options) ?? makeProceduralTextureSet(id, spec, options);
-  const material = new THREE.MeshPhysicalMaterial({
-    color: textures ? 0xffffff : clampedAlbedoColor(spec),
-    roughness: textures ? 1 : clamp01(readLayerNumber(spec.roughness, ['base'], 0.76)),
-    metalness: clampPbrMetalness(readLayerNumber(spec.metalness, ['base'], 0.0)),
-    clearcoat: clamp01(readLayerNumber(spec.clearcoat, ['base', 'amount'], 0)),
-    clearcoatRoughness: clamp01(readLayerNumber(spec.clearcoatRoughness, ['base'], 0.25)),
-    transmission: clamp01(readLayerNumber(spec.transmission, ['base', 'amount'], 0)),
-    ior: clampPbrIor(readLayerNumber(spec.ior, ['base', 'value'], 1.5)),
-    thickness: Math.max(0, readLayerNumber(spec.thickness, ['base', 'amount'], 0)),
-    attenuationDistance: Math.max(0.001, readLayerNumber(spec.attenuationDistance, ['base', 'value'], Infinity)),
-    attenuationColor: new THREE.Color(typeof spec.attenuationColor === 'string' ? spec.attenuationColor : '#ffffff'),
-    sheen: clamp01(readLayerNumber(spec.sheen, ['base', 'amount'], 0)),
-    sheenColor: new THREE.Color(typeof spec.sheenColor === 'string' ? spec.sheenColor : '#ffffff'),
-    sheenRoughness: clamp01(readLayerNumber(spec.sheenRoughness, ['base'], 1.0)),
-    iridescence: clamp01(readLayerNumber(spec.iridescence, ['base', 'amount'], 0)),
-    iridescenceIOR: clampPbrIor(readLayerNumber(spec.iridescenceIOR, ['base', 'value'], 1.3)),
-    anisotropy: clamp01(readLayerNumber(spec.anisotropy, ['base', 'amount'], 0)),
-    anisotropyRotation: readLayerNumber(spec.anisotropy, ['rotation'], 0),
-    specularIntensity: clampPbrF0(readLayerNumber(spec.specularF0 ?? spec.f0 ?? spec.specularIntensity, ['base', 'value'], 1.0)),
-    specularColor: new THREE.Color(typeof spec.specularColor === 'string' ? spec.specularColor : '#ffffff'),
-    emissive: new THREE.Color(typeof spec.emissive === 'string' ? spec.emissive : '#000000'),
-    emissiveIntensity: Math.max(0, readLayerNumber(spec.emissiveIntensity, ['base'], 1.0)),
-    opacity: clamp01(readLayerNumber(spec.opacity, ['base'], 1)),
-    transparent: readLayerNumber(spec.transmission, ['base', 'amount'], 0) > 0 || readLayerNumber(spec.opacity, ['base'], 1) < 1,
-    alphaTest: Math.max(0, readLayerNumber(spec.alpha, ['cutoff', 'alphaTest'], 0)),
-    wireframe: options.wireframe ?? false,
-    side: spec.doubleSided === true ? THREE.DoubleSide : THREE.FrontSide,
-    flatShading: spec.flatShading === true,
+function paintGaffTapeTexture(): THREE.CanvasTexture | undefined {
+  if (typeof document === "undefined") return undefined;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return undefined;
+  ctx.fillStyle = "#9ea3a8";
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 256; i += 4) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, 256);
+    ctx.moveTo(0, i);
+    ctx.lineTo(256, i);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(48,52,56,0.32)";
+  ctx.lineWidth = 3;
+  for (let k = 0; k < 7; k += 1) {
+    const y = 24 + k * 34;
+    ctx.beginPath();
+    ctx.moveTo(6, y);
+    ctx.quadraticCurveTo(128, y + (k % 2 === 0 ? 8 : -6), 250, y + 2);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Draped burgundy work apron with snug top waistband (embedding cleanly into cabinet waist
+ * with zero air gap) and organic woven pleats + bottom cap so underside never looks hollow.
+ */
+function buildDrapedApronGeometry(): THREE.BufferGeometry {
+  const rings: readonly [number, number, number, number][] = [
+    // Snug top lip seals directly onto cabinet lower bevel (`0.136 x 0.089`)
+    [0.456, 0.141, 0.093, 0.46],
+    [0.442, 0.150, 0.099, 0.52],
+    [0.412, 0.163, 0.107, 0.62],
+    [0.365, 0.176, 0.115, 0.72],
+    [0.316, 0.186, 0.121, 0.78],
+    [0.278, 0.193, 0.125, 0.82],
+  ];
+  const seg = 80;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let r = 0; r < rings.length; r += 1) {
+    const [y, rx, rz, p] = rings[r]!;
+    const v = r / (rings.length - 1);
+    for (let s = 0; s <= seg; s += 1) {
+      const u = s / seg;
+      const a = u * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const sx = Math.sign(sa) * Math.pow(Math.abs(sa), p);
+      const sz = Math.sign(ca) * Math.pow(Math.abs(ca), p);
+      const pleat =
+        r <= 1
+          ? 1.0
+          : 1 + 0.026 * v * Math.sin(a * 8 + 0.5) + 0.014 * v * Math.cos(a * 13 - 0.8);
+      const hemWave = r === rings.length - 1 ? 0.0038 * Math.sin(a * 11) - 0.0028 * Math.cos(a * 5) : 0;
+      positions.push(sx * rx * pleat, y + hemWave, sz * rz * pleat);
+      uvs.push(u * 2.2, v * 1.1);
+      if (r > 0 && s > 0) {
+        const cur = r * (seg + 1) + s;
+        const prev = (r - 1) * (seg + 1) + s;
+        indices.push(cur - 1, prev - 1, cur, cur, prev - 1, prev);
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Contoured work-boot sole/welt footprint (narrower rounded heel, sculpted instep waist,
+ * broad bulbous rounded toe).
+ */
+function buildBootFootprintShape(halfW: number, lenBack: number, lenFront: number): THREE.Shape {
+  const s = new THREE.Shape();
+  s.moveTo(-halfW * 0.80, -lenBack + halfW * 0.62);
+  s.quadraticCurveTo(-halfW * 0.84, -lenBack, 0, -lenBack);
+  s.quadraticCurveTo(halfW * 0.84, -lenBack, halfW * 0.80, -lenBack + halfW * 0.62);
+  // Sculpted medial/lateral waist pinch before broad forefoot
+  s.bezierCurveTo(halfW * 0.68, -0.008, halfW * 1.04, lenFront * 0.34, halfW * 0.98, lenFront * 0.68);
+  s.quadraticCurveTo(halfW * 0.92, lenFront, 0, lenFront);
+  s.quadraticCurveTo(-halfW * 0.92, lenFront, -halfW * 0.98, lenFront * 0.68);
+  s.bezierCurveTo(-halfW * 1.04, lenFront * 0.34, -halfW * 0.68, -0.008, -halfW * 0.80, -lenBack + halfW * 0.62);
+  return s;
+}
+
+function buildContouredBootSlabGeometry(
+  halfW: number,
+  lenBack: number,
+  lenFront: number,
+  thickness: number,
+  bevel = 0.0022,
+): THREE.BufferGeometry {
+  const s = buildBootFootprintShape(halfW, lenBack, lenFront);
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: thickness,
+    bevelEnabled: bevel > 0,
+    bevelThickness: Math.min(bevel, thickness * 0.25),
+    bevelSize: bevel,
+    bevelSegments: 2,
+    curveSegments: 28,
   });
-  if (textures) {
-    material.map = textures.albedo;
-    material.roughnessMap = textures.roughness;
-    material.normalMap = textures.normal;
-    material.normalScale.setScalar(Math.max(0.05, readLayerNumber(spec.normal, ['strength', 'amplitude'], 0.35)));
-    material.aoMap = textures.ao;
-    material.aoMap.channel = 0;
-    material.aoMapIntensity = readLayerNumber(spec.ambientOcclusion, ['cavityStrength', 'strength'], 0.35);
-    const denseMesh = denseComponent || spec.denseMesh === true || spec.geometryDensity === 'dense' || spec.topologyClass === 'dense';
-    const bumpScale = Math.max(0, readLayerNumber(spec.bump, ['amplitude', 'strength'], 0));
-    const effectiveBumpScale = denseMesh ? Math.max(0.05, bumpScale) : bumpScale;
-    if (effectiveBumpScale > 0) {
-      material.bumpMap = textures.height;
-      material.bumpScale = effectiveBumpScale;
-    }
-    const displacementScale = Math.max(0, readLayerNumber(spec.displacement, ['amplitude', 'strength'], 0));
-    const effectiveDisplacementScale = denseMesh ? Math.max(0.005, displacementScale) : displacementScale;
-    if (effectiveDisplacementScale > 0) {
-      material.displacementMap = textures.height;
-      material.displacementScale = effectiveDisplacementScale;
-      material.displacementBias = -effectiveDisplacementScale * 0.5;
+  // Rotate +PI/2 around X so Shape +Y maps to +Z (forward toe!) and -Y maps to -Z (heel!)
+  g.rotateX(Math.PI / 2);
+  g.computeBoundingBox();
+  const bb = g.boundingBox!;
+  g.translate(0, -0.5 * (bb.min.y + bb.max.y), 0);
+  return g;
+}
+
+/**
+ * Continuous watertight lofted leather work-boot upper (`y = +0.068` ankle top down to
+ * `y = -0.056` embedded inside the storm welt — zero heel or side slit from any angle!).
+ */
+function buildSculptedBootUpperGeometry(): THREE.BufferGeometry {
+  // Each slice: [y, halfWidthX, backExtentZ (negative), frontExtentZ (positive)]
+  // Centered around shin (z = 0) at collar and filling the full contoured storm-welt footprint below!
+  const slices: readonly [number, number, number, number][] = [
+    [0.064, 0.035, -0.036, 0.036], // Snug collar rim centered around steel shin (z = 0)
+    [0.044, 0.039, -0.047, 0.044], // Upper ankle shaft
+    [0.020, 0.044, -0.055, 0.064], // Ankle throat
+    [0.000, 0.048, -0.059, 0.084], // Full instep slope
+    [-0.018, 0.050, -0.061, 0.108], // Broad forefoot vamp
+    [-0.036, 0.051, -0.061, 0.119], // Full bulbous cap-toe & heel wall matching welt
+    [-0.056, 0.050, -0.060, 0.118], // Embedded deep inside stitched storm welt (watertight!)
+  ];
+
+  const seg = 56;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let r = 0; r < slices.length; r += 1) {
+    const [y, hw, zBack, zFront] = slices[r]!;
+    const v = r / (slices.length - 1);
+    const zCenter = 0.5 * (zFront + zBack);
+    const zHalf = 0.5 * (zFront - zBack);
+
+    for (let s = 0; s <= seg; s += 1) {
+      const u = s / seg;
+      const a = u * Math.PI * 2;
+      const sa = Math.sin(a);
+      const ca = Math.cos(a);
+      // Balanced forefoot fullness (`ca > 0`) and full heel counter (`ca < 0`) flush with storm welt
+      const widthMod = ca > 0 ? 1.0 + 0.04 * ca : 1.0 - 0.02 * Math.abs(ca);
+      const x = sa * hw * widthMod;
+      // Subtle recessed lacing throat channel on slices 1..3 so tongue & laces nestle cleanly on top
+      const throatChannel = r >= 1 && r <= 3 && ca > 0.82 ? -0.007 * ((ca - 0.82) / 0.18) : 0;
+      const z = zCenter + ca * zHalf + throatChannel;
+      // Subtle ankle/vamp leather crease relief
+      const crease = r === 2 || r === 3 ? 0.0016 * Math.cos(ca * 6) : 0;
+      positions.push(x, y + crease, z);
+      uvs.push(u * 2.0, v * 1.4);
+
+      if (r > 0 && s > 0) {
+        const cur = r * (seg + 1) + s;
+        const prev = (r - 1) * (seg + 1) + s;
+        // Outward-facing CCW winding!
+        indices.push(cur - 1, cur, prev - 1, cur, prev, prev - 1);
+      }
     }
   }
-  material.envMapIntensity = readLayerNumber(spec, ['envMapIntensity'], 0.8);
-  material.userData.sculptMaterial = spec;
-  material.userData.proceduralMapsIndependent = true;
-  material.userData.pbrConstraints = { albedoRange: [30, 240], binaryMetalness: true, f0Range: [0.02, 1], iorRange: [1, 2.5] };
-  material.userData.pbrTextureSource = textures?.source ?? 'flat-fallback';
-  material.userData.referencePbr = spec.referencePbr ?? null;
-  material.userData.referenceMaterialId = spec.referenceMaterialId ?? spec.materialReference?.profileId ?? null;
-  material.userData.materialEvidence = spec.materialEvidence ?? null;
-  material.userData.validationViews = spec.materialReference?.validationViews ?? [];
-  material.needsUpdate = true;
-  return material;
-}
 
-type AttachmentEndpoint = {
-  start: THREE.Vector3;
-  midpoint: THREE.Vector3;
-  quaternion: THREE.Quaternion;
-  length: number;
-  baseRadius: number;
-  endRadius: number;
-};
-
-function readVector3(value: unknown, fallback: [number, number, number]): THREE.Vector3 {
-  if (Array.isArray(value) && value.length === 3 && value.every((item) => typeof item === 'number')) {
-    return new THREE.Vector3(value[0], value[1], value[2]);
+  // Cap top opening inside collar (+Y outward normal) so looking straight down into boot is 100% sealed
+  const topCenterIdx = positions.length / 3;
+  positions.push(0, 0.064, 0.0);
+  uvs.push(0.5, 0.5);
+  for (let s = 1; s <= seg; s += 1) {
+    indices.push(topCenterIdx, s - 1, s);
   }
-  return new THREE.Vector3(fallback[0], fallback[1], fallback[2]);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
 }
 
-function readNumber(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+/**
+ * Stamped sheet-brass scissor alligator clamp jaw profile matching 4K Macro Study 2:
+ * flared top pinch lever, central pivot boss, curved C-hook jaw with serrated inner teeth!
+ */
+function buildAlligatorJawGeometry(sideSign: 1 | -1): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  // Drawn in sideSign === +1 orientation, mirrored cleanly for opposite jaw
+  const m = (x: number, y: number): [number, number] => [sideSign * x, y];
+  const pts: [number, number][] = [
+    m(0.004, 0.032),  // Upper flared thumb-pinch tab tip
+    m(0.020, 0.026),  // Outer thumb tab flare
+    m(0.015, 0.012),  // Upper neck into pivot boss
+    m(0.016, 0.000),  // Outer pivot boss cheek
+    m(0.022, -0.018), // Curved outer C-arm shoulder
+    m(0.024, -0.038), // Outer jaw belly
+    m(0.014, -0.056), // Lower jaw tip outer corner
+    m(0.003, -0.058), // Jaw tip gripping mallet
+    // Inner serrated alligator teeth gripping the wooden mallet shaft (`r ≈ 0.009`)
+    m(0.004, -0.050),
+    m(0.009, -0.046),
+    m(0.005, -0.041),
+    m(0.010, -0.036),
+    m(0.006, -0.031),
+    m(0.011, -0.026),
+    m(0.005, -0.018), // Inner throat arch clearing the shaft
+    m(-0.005, -0.004), // Inner pivot boss overlap
+    m(-0.004, 0.008),
+    m(0.005, 0.020),
+  ];
+  s.moveTo(pts[0]![0], pts[0]![1]);
+  for (let i = 1; i < pts.length; i += 1) s.lineTo(pts[i]![0], pts[i]![1]);
+  s.closePath();
+
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth: 0.016,
+    bevelEnabled: true,
+    bevelThickness: 0.0018,
+    bevelSize: 0.0015,
+    bevelSegments: 2,
+  });
+  g.translate(0, 0, -0.008);
+  return g;
 }
 
-function makeAttachmentEndpoint(attachment: unknown): AttachmentEndpoint | null {
-  if (!attachment || typeof attachment !== 'object') return null;
-  const record = attachment as Record<string, unknown>;
-  const start = readVector3(record.localStart, [0, 0, 0]);
-  const end = readVector3(record.localEnd, [0, 1, 0]);
-  const delta = end.clone().sub(start);
-  const length = delta.length();
-  if (length <= 0.0001) return null;
-  const direction = delta.clone().normalize();
-  const quaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
-  const baseRadius = Math.max(0.005, readNumber(record.baseRadius, 0.06));
-  const endRadius = Math.max(0.003, readNumber(record.endRadius, baseRadius * 0.55));
-  return {
-    start,
-    midpoint: delta.multiplyScalar(0.5),
-    quaternion,
-    length,
-    baseRadius,
-    endRadius,
-  };
+/**
+ * Multi-turn 3D helical steel torsion spring coil seated inside the brass alligator clamp.
+ */
+function buildHelicalSpringGeometry(turns = 5, radius = 0.0085, length = 0.018, wireR = 0.0016): THREE.BufferGeometry {
+  const pts: THREE.Vector3[] = [];
+  const steps = turns * 16;
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const a = t * turns * Math.PI * 2;
+    pts.push(new THREE.Vector3((t - 0.5) * length, Math.cos(a) * radius, Math.sin(a) * radius));
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), steps, wireR, 8, false);
 }
 
-// Generated from ObjectSculptSpec target: Click
-// Sculpt build pass: blockout
-// This factory is intentionally pass-gated. Finish browser screenshot review before unlocking deeper passes.
+/**
+ * Builds Click — Studio 404 Spare Parts Percussionist (`found-earmuffs` v3 macro-polished edition).
+ */
 export function createClickModel(options: ProceduralModelOptions = {}): THREE.Group {
   const root = new THREE.Group();
   root.name = "Click";
-  root.userData.reconstructionEvidence = {"itemFamily": null, "subtype": null, "componentAdapter": null, "route": null, "exactnessTier": null, "referenceCamera": {"solved": false, "fovDegrees": 40.0, "aspect": 1.0, "orientation": {"yaw": 0.0, "pitch": 0.0, "roll": 0.0}, "positionHint": [0.0, 0.0, 3.0], "note": "For likeness work, solve the reference camera (forge/stage1_intake/solve_camera_pose.py) so the review render aligns with the photo and the reference can be projected. Confirm by overlay review."}, "approximationNotes": []};
-  root.userData.materialPipeline = {};
-  root.userData.materialReferenceRegistry = null;
 
-  const materialMap: Record<string, THREE.Material> = {};
-  materialMap["cabinet_enamel"] = createSculptMaterial(
-    "cabinet_enamel",
-    {"id": "cabinet_enamel", "name": "Weathered copper-brown enamel metal", "type": "standard", "shaderModel": "MeshPhysicalMaterial / calibrated PBR", "baseColor": "#632f19", "color": "#632f19", "albedo": {"dominant": "#632f19", "secondary": ["#5b2d1a", "#764228"], "samplingNotes": "Sampled from featureless crop cabinet_enamel.png"}, "colorVariation": {"palette": ["#5B2D1A", "#632F19", "#68351F", "#522817", "#764228"], "pattern": "layered-wear", "amplitude": 0.12, "heightCorrelation": 0.35}, "roughness": {"base": 0.56, "map": "procedural-roughness", "variation": 0.16}, "metalness": {"base": 0.15}, "normal": {"strength": 0.32}, "ambientOcclusion": {"cavityStrength": 0.42}, "textureResolution": 1024, "textureProjection": {"mode": "box", "repeat": [1, 1], "anisotropy": 8, "texelDensity": "1024px/unit"}, "surfaceFrequencyBands": [{"id": "macro", "frequency": 2.0, "amplitude": 0.35}, {"id": "meso", "frequency": 9.0, "amplitude": 0.28}, {"id": "micro", "frequency": 36.0, "amplitude": 0.18}], "referencePbr": {"usable": true, "confidence": 0.751, "estimatedFidelity": 0.751, "targetThreshold": 0.7, "sourceImage": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/cabinet_enamel.png", "maps": {"albedo": {"url": "/procedural/click/pbr/cabinet_enamel/cabinet-enamel_albedo.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/cabinet_enamel/cabinet-enamel_albedo.png", "colorSpace": "sRGB"}, "roughness": {"url": "/procedural/click/pbr/cabinet_enamel/cabinet-enamel_roughness.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/cabinet_enamel/cabinet-enamel_roughness.png", "colorSpace": "linear"}, "height": {"url": "/procedural/click/pbr/cabinet_enamel/cabinet-enamel_height.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/cabinet_enamel/cabinet-enamel_height.png", "colorSpace": "linear"}, "normal": {"url": "/procedural/click/pbr/cabinet_enamel/cabinet-enamel_normal.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/cabinet_enamel/cabinet-enamel_normal.png", "colorSpace": "linear"}, "ao": {"url": "/procedural/click/pbr/cabinet_enamel/cabinet-enamel_ao.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/cabinet_enamel/cabinet-enamel_ao.png", "colorSpace": "linear"}}}, "localOverrides": [{"id": "cabinet-scuffs-wear", "region": "bevels and lower front panel", "effect": "abrasion wear & pale brass primer scuffs", "roughness": 0.38}], "clearcoat": 0.14, "clearcoatRoughness": 0.55},
-    options
-  );
-  materialMap["brass"] = createSculptMaterial(
-    "brass",
-    {"id": "brass", "name": "Satin brushed vintage brass", "type": "standard", "shaderModel": "MeshPhysicalMaterial / calibrated PBR", "baseColor": "#9a754a", "color": "#9a754a", "albedo": {"dominant": "#9a754a", "secondary": ["#946e44", "#a88254"], "samplingNotes": "Sampled from featureless crop brass.png"}, "colorVariation": {"palette": ["#9A754A", "#946E44", "#9F7A4E", "#A88254", "#6E4E2C"], "pattern": "layered-wear", "amplitude": 0.12, "heightCorrelation": 0.35}, "roughness": {"base": 0.34, "map": "procedural-roughness", "variation": 0.16}, "metalness": {"base": 0.86}, "normal": {"strength": 0.32}, "ambientOcclusion": {"cavityStrength": 0.42}, "textureResolution": 1024, "textureProjection": {"mode": "box", "repeat": [1, 1], "anisotropy": 8, "texelDensity": "1024px/unit"}, "surfaceFrequencyBands": [{"id": "macro", "frequency": 3.0, "amplitude": 0.35}, {"id": "meso", "frequency": 14.0, "amplitude": 0.28}, {"id": "micro", "frequency": 48.0, "amplitude": 0.18}], "referencePbr": {"usable": true, "confidence": 0.751, "estimatedFidelity": 0.751, "targetThreshold": 0.7, "sourceImage": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/brass.png", "maps": {"albedo": {"url": "/procedural/click/pbr/brass/brass_albedo.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/brass/brass_albedo.png", "colorSpace": "sRGB"}, "roughness": {"url": "/procedural/click/pbr/brass/brass_roughness.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/brass/brass_roughness.png", "colorSpace": "linear"}, "height": {"url": "/procedural/click/pbr/brass/brass_height.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/brass/brass_height.png", "colorSpace": "linear"}, "normal": {"url": "/procedural/click/pbr/brass/brass_normal.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/brass/brass_normal.png", "colorSpace": "linear"}, "ao": {"url": "/procedural/click/pbr/brass/brass_ao.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/brass/brass_ao.png", "colorSpace": "linear"}}}, "localOverrides": [], "anisotropy": 0.45},
-    options
-  );
-  materialMap["maroon_felt"] = createSculptMaterial(
-    "maroon_felt",
-    {"id": "maroon_felt", "name": "Matte maroon utility apron felt", "type": "standard", "shaderModel": "MeshPhysicalMaterial / calibrated PBR", "baseColor": "#5d222a", "color": "#5d222a", "albedo": {"dominant": "#5d222a", "secondary": ["#4d161e", "#642730"], "samplingNotes": "Sampled from featureless crop maroon_felt.png"}, "colorVariation": {"palette": ["#5D222A", "#541B22", "#581F27", "#642730", "#4D161E"], "pattern": "layered-wear", "amplitude": 0.12, "heightCorrelation": 0.35}, "roughness": {"base": 0.9, "map": "procedural-roughness", "variation": 0.16}, "metalness": {"base": 0.0}, "normal": {"strength": 0.32}, "ambientOcclusion": {"cavityStrength": 0.42}, "textureResolution": 1024, "textureProjection": {"mode": "box", "repeat": [1, 1], "anisotropy": 8, "texelDensity": "1024px/unit"}, "surfaceFrequencyBands": [{"id": "macro", "frequency": 2.0, "amplitude": 0.35}, {"id": "meso", "frequency": 12.0, "amplitude": 0.28}, {"id": "micro", "frequency": 44.0, "amplitude": 0.18}], "referencePbr": {"usable": true, "confidence": 0.751, "estimatedFidelity": 0.751, "targetThreshold": 0.7, "sourceImage": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/maroon_felt.png", "maps": {"albedo": {"url": "/procedural/click/pbr/maroon_felt/maroon-felt_albedo.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/maroon_felt/maroon-felt_albedo.png", "colorSpace": "sRGB"}, "roughness": {"url": "/procedural/click/pbr/maroon_felt/maroon-felt_roughness.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/maroon_felt/maroon-felt_roughness.png", "colorSpace": "linear"}, "height": {"url": "/procedural/click/pbr/maroon_felt/maroon-felt_height.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/maroon_felt/maroon-felt_height.png", "colorSpace": "linear"}, "normal": {"url": "/procedural/click/pbr/maroon_felt/maroon-felt_normal.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/maroon_felt/maroon-felt_normal.png", "colorSpace": "linear"}, "ao": {"url": "/procedural/click/pbr/maroon_felt/maroon-felt_ao.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/maroon_felt/maroon-felt_ao.png", "colorSpace": "linear"}}}, "localOverrides": []},
-    options
-  );
-  materialMap["black_rubber"] = createSculptMaterial(
-    "black_rubber",
-    {"id": "black_rubber", "name": "Charcoal black rubber and leatherette", "type": "standard", "shaderModel": "MeshPhysicalMaterial / calibrated PBR", "baseColor": "#1c1b18", "color": "#1c1b18", "albedo": {"dominant": "#1c1b18", "secondary": ["#151410", "#33312e"], "samplingNotes": "Sampled from featureless crop black_rubber.png"}, "colorVariation": {"palette": ["#100F0C", "#151410", "#0D0C09", "#33312E", "#1E1D19"], "pattern": "layered-wear", "amplitude": 0.12, "heightCorrelation": 0.35}, "roughness": {"base": 0.68, "map": "procedural-roughness", "variation": 0.16}, "metalness": {"base": 0.0}, "normal": {"strength": 0.32}, "ambientOcclusion": {"cavityStrength": 0.42}, "textureResolution": 1024, "textureProjection": {"mode": "box", "repeat": [1, 1], "anisotropy": 8, "texelDensity": "1024px/unit"}, "surfaceFrequencyBands": [{"id": "macro", "frequency": 3.0, "amplitude": 0.35}, {"id": "meso", "frequency": 16.0, "amplitude": 0.28}, {"id": "micro", "frequency": 52.0, "amplitude": 0.18}], "referencePbr": {"usable": true, "confidence": 0.774, "estimatedFidelity": 0.774, "targetThreshold": 0.7, "sourceImage": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png", "maps": {"albedo": {"url": "/procedural/click/pbr/black_rubber/black-rubber_albedo.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/black_rubber/black-rubber_albedo.png", "colorSpace": "sRGB"}, "roughness": {"url": "/procedural/click/pbr/black_rubber/black-rubber_roughness.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/black_rubber/black-rubber_roughness.png", "colorSpace": "linear"}, "height": {"url": "/procedural/click/pbr/black_rubber/black-rubber_height.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/black_rubber/black-rubber_height.png", "colorSpace": "linear"}, "normal": {"url": "/procedural/click/pbr/black_rubber/black-rubber_normal.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/black_rubber/black-rubber_normal.png", "colorSpace": "linear"}, "ao": {"url": "/procedural/click/pbr/black_rubber/black-rubber_ao.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/black_rubber/black-rubber_ao.png", "colorSpace": "linear"}}}, "localOverrides": []},
-    options
-  );
-  materialMap["earpad_foam"] = createSculptMaterial(
-    "earpad_foam",
-    {"id": "earpad_foam", "name": "Charcoal headphone acoustic foam cushion", "type": "standard", "shaderModel": "MeshPhysicalMaterial / calibrated PBR", "baseColor": "#42423e", "color": "#42423e", "albedo": {"dominant": "#42423e", "secondary": ["#2e2823", "#52524d"], "samplingNotes": "Sampled from featureless crop earpad_foam.png"}, "colorVariation": {"palette": ["#2E2823", "#261917", "#170A06", "#40372D", "#3B1B0E"], "pattern": "layered-wear", "amplitude": 0.12, "heightCorrelation": 0.35}, "roughness": {"base": 0.86, "map": "procedural-roughness", "variation": 0.16}, "metalness": {"base": 0.0}, "normal": {"strength": 0.32}, "ambientOcclusion": {"cavityStrength": 0.42}, "textureResolution": 1024, "textureProjection": {"mode": "box", "repeat": [1, 1], "anisotropy": 8, "texelDensity": "1024px/unit"}, "surfaceFrequencyBands": [{"id": "macro", "frequency": 4.0, "amplitude": 0.35}, {"id": "meso", "frequency": 18.0, "amplitude": 0.28}, {"id": "micro", "frequency": 64.0, "amplitude": 0.18}], "referencePbr": {"usable": true, "confidence": 0.778, "estimatedFidelity": 0.778, "targetThreshold": 0.7, "sourceImage": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/earpad_foam.png", "maps": {"albedo": {"url": "/procedural/click/pbr/earpad_foam/earpad-foam_albedo.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/earpad_foam/earpad-foam_albedo.png", "colorSpace": "sRGB"}, "roughness": {"url": "/procedural/click/pbr/earpad_foam/earpad-foam_roughness.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/earpad_foam/earpad-foam_roughness.png", "colorSpace": "linear"}, "height": {"url": "/procedural/click/pbr/earpad_foam/earpad-foam_height.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/earpad_foam/earpad-foam_height.png", "colorSpace": "linear"}, "normal": {"url": "/procedural/click/pbr/earpad_foam/earpad-foam_normal.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/earpad_foam/earpad-foam_normal.png", "colorSpace": "linear"}, "ao": {"url": "/procedural/click/pbr/earpad_foam/earpad-foam_ao.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/earpad_foam/earpad-foam_ao.png", "colorSpace": "linear"}}}, "localOverrides": []},
-    options
-  );
-  materialMap["boot_leather"] = createSculptMaterial(
-    "boot_leather",
-    {"id": "boot_leather", "name": "Worn dark brown work-boot leather", "type": "standard", "shaderModel": "MeshPhysicalMaterial / calibrated PBR", "baseColor": "#3f3730", "color": "#3f3730", "albedo": {"dominant": "#3f3730", "secondary": ["#2c261e", "#504740"], "samplingNotes": "Sampled from featureless crop boot_leather.png"}, "colorVariation": {"palette": ["#423932", "#383028", "#2C261E", "#504740", "#6E665F"], "pattern": "layered-wear", "amplitude": 0.12, "heightCorrelation": 0.35}, "roughness": {"base": 0.72, "map": "procedural-roughness", "variation": 0.16}, "metalness": {"base": 0.0}, "normal": {"strength": 0.32}, "ambientOcclusion": {"cavityStrength": 0.42}, "textureResolution": 1024, "textureProjection": {"mode": "box", "repeat": [1, 1], "anisotropy": 8, "texelDensity": "1024px/unit"}, "surfaceFrequencyBands": [{"id": "macro", "frequency": 2.5, "amplitude": 0.35}, {"id": "meso", "frequency": 11.0, "amplitude": 0.28}, {"id": "micro", "frequency": 42.0, "amplitude": 0.18}], "referencePbr": {"usable": true, "confidence": 0.754, "estimatedFidelity": 0.754, "targetThreshold": 0.7, "sourceImage": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/boot_leather.png", "maps": {"albedo": {"url": "/procedural/click/pbr/boot_leather/boot-leather_albedo.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/boot_leather/boot-leather_albedo.png", "colorSpace": "sRGB"}, "roughness": {"url": "/procedural/click/pbr/boot_leather/boot-leather_roughness.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/boot_leather/boot-leather_roughness.png", "colorSpace": "linear"}, "height": {"url": "/procedural/click/pbr/boot_leather/boot-leather_height.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/boot_leather/boot-leather_height.png", "colorSpace": "linear"}, "normal": {"url": "/procedural/click/pbr/boot_leather/boot-leather_normal.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/boot_leather/boot-leather_normal.png", "colorSpace": "linear"}, "ao": {"url": "/procedural/click/pbr/boot_leather/boot-leather_ao.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/boot_leather/boot-leather_ao.png", "colorSpace": "linear"}}}, "localOverrides": []},
-    options
-  );
-  materialMap["wood"] = createSculptMaterial(
-    "wood",
-    {"id": "wood", "name": "Turned warm hardwood mallet shaft and head", "type": "standard", "shaderModel": "MeshPhysicalMaterial / calibrated PBR", "baseColor": "#947256", "color": "#947256", "albedo": {"dominant": "#947256", "secondary": ["#78553e", "#ab8a69"], "samplingNotes": "Sampled from featureless crop wood.png"}, "colorVariation": {"palette": ["#99785B", "#745E4A", "#B8926D", "#AB8A69", "#372C22"], "pattern": "layered-wear", "amplitude": 0.12, "heightCorrelation": 0.35}, "roughness": {"base": 0.62, "map": "procedural-roughness", "variation": 0.16}, "metalness": {"base": 0.0}, "normal": {"strength": 0.32}, "ambientOcclusion": {"cavityStrength": 0.42}, "textureResolution": 1024, "textureProjection": {"mode": "box", "repeat": [1, 1], "anisotropy": 8, "texelDensity": "1024px/unit"}, "surfaceFrequencyBands": [{"id": "macro", "frequency": 2.0, "amplitude": 0.35}, {"id": "meso", "frequency": 10.0, "amplitude": 0.28}, {"id": "micro", "frequency": 38.0, "amplitude": 0.18}], "referencePbr": {"usable": true, "confidence": 0.8, "estimatedFidelity": 0.8, "targetThreshold": 0.7, "sourceImage": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/wood.png", "maps": {"albedo": {"url": "/procedural/click/pbr/wood/wood_albedo.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/wood/wood_albedo.png", "colorSpace": "sRGB"}, "roughness": {"url": "/procedural/click/pbr/wood/wood_roughness.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/wood/wood_roughness.png", "colorSpace": "linear"}, "height": {"url": "/procedural/click/pbr/wood/wood_height.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/wood/wood_height.png", "colorSpace": "linear"}, "normal": {"url": "/procedural/click/pbr/wood/wood_normal.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/wood/wood_normal.png", "colorSpace": "linear"}, "ao": {"url": "/procedural/click/pbr/wood/wood_ao.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/wood/wood_ao.png", "colorSpace": "linear"}}}, "localOverrides": []},
-    options
-  );
-  materialMap["apron_patch_canvas"] = createSculptMaterial(
-    "apron_patch_canvas",
-    {"id": "apron_patch_canvas", "name": "Tan woven canvas repair patch", "type": "standard", "shaderModel": "MeshPhysicalMaterial / calibrated PBR", "baseColor": "#9c7857", "color": "#9c7857", "albedo": {"dominant": "#9c7857", "secondary": ["#8e6c48", "#af8d6a"], "samplingNotes": "Sampled from featureless crop apron_patch_canvas.png"}, "colorVariation": {"palette": ["#9C7857", "#957350", "#A37F5E", "#8E6C48", "#AF8D6A"], "pattern": "layered-wear", "amplitude": 0.12, "heightCorrelation": 0.35}, "roughness": {"base": 0.9, "map": "procedural-roughness", "variation": 0.16}, "metalness": {"base": 0.0}, "normal": {"strength": 0.32}, "ambientOcclusion": {"cavityStrength": 0.42}, "textureResolution": 1024, "textureProjection": {"mode": "box", "repeat": [1, 1], "anisotropy": 8, "texelDensity": "1024px/unit"}, "surfaceFrequencyBands": [{"id": "macro", "frequency": 3.0, "amplitude": 0.35}, {"id": "meso", "frequency": 16.0, "amplitude": 0.28}, {"id": "micro", "frequency": 56.0, "amplitude": 0.18}], "referencePbr": {"usable": true, "confidence": 0.751, "estimatedFidelity": 0.751, "targetThreshold": 0.7, "sourceImage": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/apron_patch_canvas.png", "maps": {"albedo": {"url": "/procedural/click/pbr/apron_patch_canvas/apron-patch-canvas_albedo.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/apron_patch_canvas/apron-patch-canvas_albedo.png", "colorSpace": "sRGB"}, "roughness": {"url": "/procedural/click/pbr/apron_patch_canvas/apron-patch-canvas_roughness.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/apron_patch_canvas/apron-patch-canvas_roughness.png", "colorSpace": "linear"}, "height": {"url": "/procedural/click/pbr/apron_patch_canvas/apron-patch-canvas_height.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/apron_patch_canvas/apron-patch-canvas_height.png", "colorSpace": "linear"}, "normal": {"url": "/procedural/click/pbr/apron_patch_canvas/apron-patch-canvas_normal.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/apron_patch_canvas/apron-patch-canvas_normal.png", "colorSpace": "linear"}, "ao": {"url": "/procedural/click/pbr/apron_patch_canvas/apron-patch-canvas_ao.png", "path": "/run/media/jesse/Speedy/Work/moppet-choir/public/procedural/click/pbr/apron_patch_canvas/apron-patch-canvas_ao.png", "colorSpace": "linear"}}}, "localOverrides": []},
-    options
-  );
-  materialMap["silver_tape"] = createSculptMaterial(
-    "silver_tape",
-    {"id": "silver_tape", "name": "Satin silver duct tape strips", "qualityTier": "utility", "type": "standard", "shaderModel": "MeshPhysicalMaterial", "baseColor": "#95999b", "color": "#95999b", "albedo": {"dominant": "#95999b", "secondary": ["#95999b"]}, "roughness": {"base": 0.44}, "metalness": {"base": 0.35}, "localOverrides": [{"id": "apron-silver-tape-decal", "region": "lower apron diagonal strip", "effect": "satin tape reflection on felt", "roughness": 0.42}], "notes": "Tiny accent (<2% of 248px silhouette); isolated >=6x6 patch unavailable, using direct reference pixel sample with calibrated PBR scalars."},
-    options
-  );
-  materialMap["chrome_steel"] = createSculptMaterial(
-    "chrome_steel",
-    {"id": "chrome_steel", "name": "Bright turned chrome-steel rod and jack", "qualityTier": "utility", "type": "standard", "shaderModel": "MeshPhysicalMaterial", "baseColor": "#a2a39e", "color": "#a2a39e", "albedo": {"dominant": "#a2a39e", "secondary": ["#a2a39e"]}, "roughness": {"base": 0.2}, "metalness": {"base": 0.92}, "localOverrides": [{"id": "jack-plug-chrome-gloss", "region": "TRS plug sleeve and tip", "effect": "high specular metal finish", "roughness": 0.16}], "notes": "Tiny accent (<2% of 248px silhouette); isolated >=6x6 patch unavailable, using direct reference pixel sample with calibrated PBR scalars."},
-    options
-  );
-  materialMap["dark_bezel"] = createSculptMaterial(
-    "dark_bezel",
-    {"id": "dark_bezel", "name": "Dark matte instrument bezel and recess", "qualityTier": "utility", "type": "standard", "shaderModel": "MeshPhysicalMaterial", "baseColor": "#24201c", "color": "#24201c", "albedo": {"dominant": "#24201c", "secondary": ["#24201c"]}, "roughness": {"base": 0.65}, "metalness": {"base": 0.0}, "localOverrides": [], "notes": "Tiny accent (<2% of 248px silhouette); isolated >=6x6 patch unavailable, using direct reference pixel sample with calibrated PBR scalars."},
-    options
-  );
-  materialMap["amber_lamp"] = createSculptMaterial(
-    "amber_lamp",
-    {"id": "amber_lamp", "name": "Glossy amber jewel lamp lens", "qualityTier": "utility", "type": "standard", "shaderModel": "MeshPhysicalMaterial", "baseColor": "#c96810", "color": "#c96810", "albedo": {"dominant": "#c96810", "secondary": ["#c96810"]}, "roughness": {"base": 0.14}, "metalness": {"base": 0.0}, "localOverrides": [{"id": "lamp-eyes-gloss-domes", "region": "eye dome crowns", "effect": "tight wet clearcoat specular spot", "roughness": 0.1}], "notes": "Tiny accent (<2% of 248px silhouette); isolated >=6x6 patch unavailable, using direct reference pixel sample with calibrated PBR scalars.", "clearcoat": 0.85, "clearcoatRoughness": 0.12, "emissive": "#963b04", "emissiveIntensity": 0.65},
-    options
-  );
-  materialMap["emissive_yellow_led"] = createSculptMaterial(
-    "emissive_yellow_led",
-    {"id": "emissive_yellow_led", "name": "Glowing yellow tempo beat LED", "qualityTier": "utility", "type": "standard", "shaderModel": "MeshPhysicalMaterial", "baseColor": "#f0e060", "color": "#f0e060", "albedo": {"dominant": "#f0e060", "secondary": ["#f0e060"]}, "roughness": {"base": 0.16}, "metalness": {"base": 0.0}, "localOverrides": [], "notes": "Tiny accent (<2% of 248px silhouette); isolated >=6x6 patch unavailable, using direct reference pixel sample with calibrated PBR scalars.", "emissive": "#f2da38", "emissiveIntensity": 1.25},
-    options
-  );
-  materialMap["emissive_red_led"] = createSculptMaterial(
-    "emissive_red_led",
-    {"id": "emissive_red_led", "name": "Dim crimson tempo beat LED", "qualityTier": "utility", "type": "standard", "shaderModel": "MeshPhysicalMaterial", "baseColor": "#7c2313", "color": "#7c2313", "albedo": {"dominant": "#7c2313", "secondary": ["#7c2313"]}, "roughness": {"base": 0.22}, "metalness": {"base": 0.0}, "localOverrides": [], "notes": "Tiny accent (<2% of 248px silhouette); isolated >=6x6 patch unavailable, using direct reference pixel sample with calibrated PBR scalars.", "emissive": "#4b1107", "emissiveIntensity": 0.45},
-    options
-  );
-  materialMap["emissive_red_digit"] = createSculptMaterial(
-    "emissive_red_digit",
-    {"id": "emissive_red_digit", "name": "Glowing red 120 display segments", "qualityTier": "utility", "type": "standard", "shaderModel": "MeshPhysicalMaterial", "baseColor": "#dc5336", "color": "#dc5336", "albedo": {"dominant": "#dc5336", "secondary": ["#dc5336"]}, "roughness": {"base": 0.22}, "metalness": {"base": 0.0}, "localOverrides": [], "notes": "Tiny accent (<2% of 248px silhouette); isolated >=6x6 patch unavailable, using direct reference pixel sample with calibrated PBR scalars.", "emissive": "#d03a1c", "emissiveIntensity": 1.1},
-    options
-  );
+  const castShadow = options.castShadow ?? true;
+  const receiveShadow = options.receiveShadow ?? true;
+  const wire = Boolean(options.wireframe);
+  const aniso = options.textureAnisotropy ?? 8;
 
   const nodes: Record<string, THREE.Object3D> = { root };
   const meshes: Record<string, THREE.Mesh> = {};
   const sockets: Record<string, THREE.Object3D> = {};
   const colliders: Record<string, unknown> = {};
   const destructionGroups: Record<string, THREE.Object3D[]> = {};
+  const bones: Record<string, THREE.Bone> = {};
 
-  const endpoint_cabinet_body_0 = makeAttachmentEndpoint(null);
-  const node_cabinet_body_0 = new THREE.Group();
-  node_cabinet_body_0.name = "Metronome cabinet body__pivot";
-  node_cabinet_body_0.scale.set(1, 1, 1);
-  if (endpoint_cabinet_body_0) {
-    node_cabinet_body_0.position.copy(endpoint_cabinet_body_0.start);
-    node_cabinet_body_0.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_cabinet_body_0.position.set(0.0, 0.585, -0.08);
-    node_cabinet_body_0.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_cabinet_body_0.userData.sculptComponent = {"id": "cabinet-body", "name": "Metronome cabinet body", "level": "macro", "role": "body", "importance": 0.9, "confidence": 0.85, "primitive": "extrude", "topologyClass": "assembled-solid", "topologyRationale": "Flat-faced rounded-corner rectangular metronome chassis extruded to real depth without pinch subdivision.", "geometryDescriptor": {"topologyIntent": "Rounded rectangle extrude for true cabinet silhouette", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.022, "segments": 2}, "profile2D": {"points": [[0.107, -0.218], [0.11542, -0.21633], [0.12256, -0.21156], [0.12733, -0.20442], [0.129, -0.196], [0.129, 0.196], [0.12733, 0.20442], [0.12256, 0.21156], [0.11542, 0.21633], [0.107, 0.218], [-0.107, 0.218], [-0.11542, 0.21633], [-0.12256, 0.21156], [-0.12733, 0.20442], [-0.129, 0.196], [-0.129, -0.196], [-0.12733, -0.20442], [-0.12256, -0.21156], [-0.11542, -0.21633], [-0.107, -0.218]], "depth": 0.16}, "deformationStack": [], "uvStrategy": "planar uv", "normalStrategy": "smooth normals"}, "parent": null, "attachment": null, "transform": {"position": [0.0, 0.585, -0.08], "rotation": [0, 0, 0]}, "material": "cabinet_enamel", "materialLayers": ["cabinet_enamel"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(99, 47, 26, 1.0)", "secondaryAlbedo": "rgba(87, 43, 25, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.85, "roughnessEstimate": 0.56, "metalnessEstimate": 0.15, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(99, 47, 26, 1.0)"}, {"offset": 1.0, "color": "rgba(87, 43, 25, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/cabinet_enamel.png"}, "localFeatures": [{"id": "cabinet-chamfer-bevel", "kind": "bevel", "description": "Rounded top and vertical side bevels"}], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "body", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "cabinet_enamel"}}, "dimensions": {"width": 1.0, "height": 1.0, "depth": 1.0, "units": "relative", "confidence": 0.85}};
-  node_cabinet_body_0.userData.actionProfile = {"animationRole": "body", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "cabinet_enamel"}};
-  (nodes["root"] ?? root).add(node_cabinet_body_0);
-  nodes["cabinet-body"] = node_cabinet_body_0;
-  const mesh_cabinet_body_0Geometry = endpoint_cabinet_body_0
-    ? new THREE.CylinderGeometry(endpoint_cabinet_body_0.endRadius, endpoint_cabinet_body_0.baseRadius, endpoint_cabinet_body_0.length, 32, 12)
-    : buildExtrudeGeometry({"points": [[0.107, -0.218], [0.11542, -0.21633], [0.12256, -0.21156], [0.12733, -0.20442], [0.129, -0.196], [0.129, 0.196], [0.12733, 0.20442], [0.12256, 0.21156], [0.11542, 0.21633], [0.107, 0.218], [-0.107, 0.218], [-0.11542, 0.21633], [-0.12256, 0.21156], [-0.12733, 0.20442], [-0.129, 0.196], [-0.129, -0.196], [-0.12733, -0.20442], [-0.12256, -0.21156], [-0.11542, -0.21633], [-0.107, -0.218]], "depth": 0.16});
-  if (!endpoint_cabinet_body_0) {
-    mesh_cabinet_body_0Geometry.scale(1.0, 1.0, 1.0);
-  }
-  const mesh_cabinet_body_0 = new THREE.Mesh(
-    mesh_cabinet_body_0Geometry,
-    materialMap["cabinet_enamel"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_cabinet_body_0.name = "Metronome cabinet body";
-  if (endpoint_cabinet_body_0) {
-    mesh_cabinet_body_0.position.copy(endpoint_cabinet_body_0.midpoint);
-    mesh_cabinet_body_0.quaternion.copy(endpoint_cabinet_body_0.quaternion);
-  }
-  mesh_cabinet_body_0.castShadow = options.castShadow ?? true;
-  mesh_cabinet_body_0.receiveShadow = options.receiveShadow ?? true;
-  mesh_cabinet_body_0.userData.sculptComponent = {"id": "cabinet-body", "name": "Metronome cabinet body", "level": "macro", "role": "body", "importance": 0.9, "confidence": 0.85, "primitive": "extrude", "topologyClass": "assembled-solid", "topologyRationale": "Flat-faced rounded-corner rectangular metronome chassis extruded to real depth without pinch subdivision.", "geometryDescriptor": {"topologyIntent": "Rounded rectangle extrude for true cabinet silhouette", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.022, "segments": 2}, "profile2D": {"points": [[0.107, -0.218], [0.11542, -0.21633], [0.12256, -0.21156], [0.12733, -0.20442], [0.129, -0.196], [0.129, 0.196], [0.12733, 0.20442], [0.12256, 0.21156], [0.11542, 0.21633], [0.107, 0.218], [-0.107, 0.218], [-0.11542, 0.21633], [-0.12256, 0.21156], [-0.12733, 0.20442], [-0.129, 0.196], [-0.129, -0.196], [-0.12733, -0.20442], [-0.12256, -0.21156], [-0.11542, -0.21633], [-0.107, -0.218]], "depth": 0.16}, "deformationStack": [], "uvStrategy": "planar uv", "normalStrategy": "smooth normals"}, "parent": null, "attachment": null, "transform": {"position": [0.0, 0.585, -0.08], "rotation": [0, 0, 0]}, "material": "cabinet_enamel", "materialLayers": ["cabinet_enamel"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(99, 47, 26, 1.0)", "secondaryAlbedo": "rgba(87, 43, 25, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.85, "roughnessEstimate": 0.56, "metalnessEstimate": 0.15, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(99, 47, 26, 1.0)"}, {"offset": 1.0, "color": "rgba(87, 43, 25, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/cabinet_enamel.png"}, "localFeatures": [{"id": "cabinet-chamfer-bevel", "kind": "bevel", "description": "Rounded top and vertical side bevels"}], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "body", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "cabinet_enamel"}}, "dimensions": {"width": 1.0, "height": 1.0, "depth": 1.0, "units": "relative", "confidence": 0.85}};
-  node_cabinet_body_0.add(mesh_cabinet_body_0);
-  meshes["cabinet-body"] = mesh_cabinet_body_0;
-  colliders["cabinet-body"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["cabinet-body"] ??= [];
-  destructionGroups["cabinet-body"].push(node_cabinet_body_0);
-
-  const attachment_carry_handle_1 = {"parentId": "cabinet-body", "parentSocket": "top-deck", "contactType": "embed", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.015, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]};
-  const endpoint_carry_handle_1 = makeAttachmentEndpoint(attachment_carry_handle_1);
-  const node_carry_handle_1 = new THREE.Group();
-  node_carry_handle_1.name = "Top carry handle arch__pivot";
-  node_carry_handle_1.scale.set(1, 1, 1);
-  if (endpoint_carry_handle_1) {
-    node_carry_handle_1.position.copy(endpoint_carry_handle_1.start);
-    node_carry_handle_1.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_carry_handle_1.position.set(0.0, 0.212, 0.08);
-    node_carry_handle_1.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_carry_handle_1.userData.sculptComponent = {"id": "carry-handle", "name": "Top carry handle arch", "level": "meso", "role": "handle", "importance": 0.7, "confidence": 0.85, "primitive": "curve-sweep", "topologyClass": "assembled-solid", "topologyRationale": "Curved rectangular handle arch spanning cabinet top deck.", "geometryDescriptor": {"topologyIntent": "Arched top carry handle sweep", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.004, "segments": 2}, "curveSweep": {"spine": [[-0.095, -0.012, 0], [-0.092, 0.024, 0], [-0.05, 0.032, 0], [0, 0.033, 0], [0.05, 0.032, 0], [0.092, 0.024, 0], [0.095, -0.012, 0]], "crossSection": {"points": [[-0.009, -0.008], [0.009, -0.008], [0.009, 0.008], [-0.009, 0.008]]}}, "deformationStack": [], "uvStrategy": "sweep uv", "normalStrategy": "smooth normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "top-deck", "contactType": "embed", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.015, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.0, 0.212, 0.08], "rotation": [0, 0, 0]}, "material": "cabinet_enamel", "materialLayers": ["cabinet_enamel"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(99, 47, 26, 1.0)", "secondaryAlbedo": "rgba(87, 43, 25, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.85, "roughnessEstimate": 0.56, "metalnessEstimate": 0.15, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(99, 47, 26, 1.0)"}, {"offset": 1.0, "color": "rgba(87, 43, 25, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/cabinet_enamel.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "handle", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "cabinet_enamel"}}};
-  node_carry_handle_1.userData.actionProfile = {"animationRole": "handle", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "cabinet_enamel"}};
-  (nodes["cabinet-body"] ?? root).add(node_carry_handle_1);
-  nodes["carry-handle"] = node_carry_handle_1;
-  const mesh_carry_handle_1Geometry = endpoint_carry_handle_1
-    ? new THREE.CylinderGeometry(endpoint_carry_handle_1.endRadius, endpoint_carry_handle_1.baseRadius, endpoint_carry_handle_1.length, 32, 12)
-    : buildCurveSweepGeometry({"spine": [[-0.095, -0.012, 0], [-0.092, 0.024, 0], [-0.05, 0.032, 0], [0, 0.033, 0], [0.05, 0.032, 0], [0.092, 0.024, 0], [0.095, -0.012, 0]], "crossSection": {"points": [[-0.009, -0.008], [0.009, -0.008], [0.009, 0.008], [-0.009, 0.008]]}});
-  if (!endpoint_carry_handle_1) {
-    mesh_carry_handle_1Geometry.scale(1, 1, 1);
-  }
-  const mesh_carry_handle_1 = new THREE.Mesh(
-    mesh_carry_handle_1Geometry,
-    materialMap["cabinet_enamel"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_carry_handle_1.name = "Top carry handle arch";
-  if (endpoint_carry_handle_1) {
-    mesh_carry_handle_1.position.copy(endpoint_carry_handle_1.midpoint);
-    mesh_carry_handle_1.quaternion.copy(endpoint_carry_handle_1.quaternion);
-  }
-  mesh_carry_handle_1.castShadow = options.castShadow ?? true;
-  mesh_carry_handle_1.receiveShadow = options.receiveShadow ?? true;
-  mesh_carry_handle_1.userData.sculptComponent = {"id": "carry-handle", "name": "Top carry handle arch", "level": "meso", "role": "handle", "importance": 0.7, "confidence": 0.85, "primitive": "curve-sweep", "topologyClass": "assembled-solid", "topologyRationale": "Curved rectangular handle arch spanning cabinet top deck.", "geometryDescriptor": {"topologyIntent": "Arched top carry handle sweep", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.004, "segments": 2}, "curveSweep": {"spine": [[-0.095, -0.012, 0], [-0.092, 0.024, 0], [-0.05, 0.032, 0], [0, 0.033, 0], [0.05, 0.032, 0], [0.092, 0.024, 0], [0.095, -0.012, 0]], "crossSection": {"points": [[-0.009, -0.008], [0.009, -0.008], [0.009, 0.008], [-0.009, 0.008]]}}, "deformationStack": [], "uvStrategy": "sweep uv", "normalStrategy": "smooth normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "top-deck", "contactType": "embed", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.015, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.0, 0.212, 0.08], "rotation": [0, 0, 0]}, "material": "cabinet_enamel", "materialLayers": ["cabinet_enamel"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(99, 47, 26, 1.0)", "secondaryAlbedo": "rgba(87, 43, 25, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.85, "roughnessEstimate": 0.56, "metalnessEstimate": 0.15, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(99, 47, 26, 1.0)"}, {"offset": 1.0, "color": "rgba(87, 43, 25, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/cabinet_enamel.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "handle", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "cabinet_enamel"}}};
-  node_carry_handle_1.add(mesh_carry_handle_1);
-  meshes["carry-handle"] = mesh_carry_handle_1;
-  colliders["carry-handle"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["cabinet-body"] ??= [];
-  destructionGroups["cabinet-body"].push(node_carry_handle_1);
-
-  const endpoint_pendulum_pivot_2 = makeAttachmentEndpoint(null);
-  const node_pendulum_pivot_2 = new THREE.Group();
-  node_pendulum_pivot_2.name = "Pendulum rear pivot post__pivot";
-  node_pendulum_pivot_2.scale.set(1, 1, 1);
-  if (endpoint_pendulum_pivot_2) {
-    node_pendulum_pivot_2.position.copy(endpoint_pendulum_pivot_2.start);
-    node_pendulum_pivot_2.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_pendulum_pivot_2.position.set(0.015, 0.246, 0.05);
-    node_pendulum_pivot_2.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_pendulum_pivot_2.userData.sculptComponent = {"id": "pendulum-pivot", "name": "Pendulum rear pivot post", "level": "meso", "role": "hinge", "importance": 0.7, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Brass pivot tab projecting behind carry handle on cabinet top.", "geometryDescriptor": {"topologyIntent": "assembled-solid box for pendulum-pivot", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "top-rear", "contactType": "embed", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.02, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.015, 0.246, 0.05], "rotation": [0, 0, 0]}, "material": "brass", "materialLayers": ["brass"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(153, 115, 73, 1.0)", "secondaryAlbedo": "rgba(138, 102, 62, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.88, "roughnessEstimate": 0.34, "metalnessEstimate": 0.85, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(153, 115, 73, 1.0)"}, {"offset": 1.0, "color": "rgba(138, 102, 62, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/brass.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "hinge", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "brass"}}, "dimensions": {"width": 0.028, "height": 0.086, "depth": 0.02, "units": "relative", "confidence": 0.85}};
-  node_pendulum_pivot_2.userData.actionProfile = {"animationRole": "hinge", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "brass"}};
-  (nodes["cabinet-body"] ?? root).add(node_pendulum_pivot_2);
-  nodes["pendulum-pivot"] = node_pendulum_pivot_2;
-  const mesh_pendulum_pivot_2Geometry = endpoint_pendulum_pivot_2
-    ? new THREE.CylinderGeometry(endpoint_pendulum_pivot_2.endRadius, endpoint_pendulum_pivot_2.baseRadius, endpoint_pendulum_pivot_2.length, 32, 12)
-    : new THREE.BoxGeometry(1, 1, 1, 12, 12, 12);
-  if (!endpoint_pendulum_pivot_2) {
-    mesh_pendulum_pivot_2Geometry.scale(0.028, 0.086, 0.02);
-  }
-  const mesh_pendulum_pivot_2 = new THREE.Mesh(
-    mesh_pendulum_pivot_2Geometry,
-    materialMap["brass"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_pendulum_pivot_2.name = "Pendulum rear pivot post";
-  if (endpoint_pendulum_pivot_2) {
-    mesh_pendulum_pivot_2.position.copy(endpoint_pendulum_pivot_2.midpoint);
-    mesh_pendulum_pivot_2.quaternion.copy(endpoint_pendulum_pivot_2.quaternion);
-  }
-  mesh_pendulum_pivot_2.castShadow = options.castShadow ?? true;
-  mesh_pendulum_pivot_2.receiveShadow = options.receiveShadow ?? true;
-  mesh_pendulum_pivot_2.userData.sculptComponent = {"id": "pendulum-pivot", "name": "Pendulum rear pivot post", "level": "meso", "role": "hinge", "importance": 0.7, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Brass pivot tab projecting behind carry handle on cabinet top.", "geometryDescriptor": {"topologyIntent": "assembled-solid box for pendulum-pivot", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "top-rear", "contactType": "embed", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.02, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.015, 0.246, 0.05], "rotation": [0, 0, 0]}, "material": "brass", "materialLayers": ["brass"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(153, 115, 73, 1.0)", "secondaryAlbedo": "rgba(138, 102, 62, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.88, "roughnessEstimate": 0.34, "metalnessEstimate": 0.85, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(153, 115, 73, 1.0)"}, {"offset": 1.0, "color": "rgba(138, 102, 62, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/brass.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "hinge", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "brass"}}, "dimensions": {"width": 0.028, "height": 0.086, "depth": 0.02, "units": "relative", "confidence": 0.85}};
-  node_pendulum_pivot_2.add(mesh_pendulum_pivot_2);
-  meshes["pendulum-pivot"] = mesh_pendulum_pivot_2;
-  colliders["pendulum-pivot"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["cabinet-body"] ??= [];
-  destructionGroups["cabinet-body"].push(node_pendulum_pivot_2);
-
-  const attachment_pendulum_rod_3 = {"parentId": "pendulum-pivot", "parentSocket": "pivot-pin", "contactType": "socket", "localStart": [-0.01, 0.005, 0.0], "localEnd": [0.195, 0.172, 0.0], "embedDepth": 0.015, "gapTolerance": 0.005, "evidenceRefs": ["full-object"], "baseRadius": 0.0055, "endRadius": 0.0055};
-  const endpoint_pendulum_rod_3 = makeAttachmentEndpoint(attachment_pendulum_rod_3);
-  const node_pendulum_rod_3 = new THREE.Group();
-  node_pendulum_rod_3.name = "Metronome pendulum rod__pivot";
-  node_pendulum_rod_3.scale.set(1, 1, 1);
-  if (endpoint_pendulum_rod_3) {
-    node_pendulum_rod_3.position.copy(endpoint_pendulum_rod_3.start);
-    node_pendulum_rod_3.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_pendulum_rod_3.position.set(0.0, 0.0, 0.0);
-    node_pendulum_rod_3.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_pendulum_rod_3.userData.sculptComponent = {"id": "pendulum-rod", "name": "Metronome pendulum rod", "level": "macro", "role": "attachment", "importance": 0.9, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Straight chrome-steel metronome rod angled +39 deg toward character-left (+X) up to top apex.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for pendulum-rod", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "pendulum-pivot", "attachment": {"parentId": "pendulum-pivot", "parentSocket": "pivot-pin", "contactType": "socket", "localStart": [-0.01, 0.005, 0.0], "localEnd": [0.195, 0.172, 0.0], "embedDepth": 0.015, "gapTolerance": 0.005, "evidenceRefs": ["full-object"], "baseRadius": 0.0055, "endRadius": 0.0055}, "transform": {"position": [0.0, 0.0, 0.0], "rotation": [0, 0, 0]}, "material": "chrome_steel", "materialLayers": ["chrome_steel"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(162, 163, 158, 1.0)", "secondaryAlbedo": "rgba(128, 130, 126, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.88, "roughnessEstimate": 0.2, "metalnessEstimate": 0.92, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(162, 163, 158, 1.0)"}, {"offset": 1.0, "color": "rgba(128, 130, 126, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/brass.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "pendulum-pivot", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "chrome_steel"}}};
-  node_pendulum_rod_3.userData.actionProfile = {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "pendulum-pivot", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "chrome_steel"}};
-  (nodes["pendulum-pivot"] ?? root).add(node_pendulum_rod_3);
-  nodes["pendulum-rod"] = node_pendulum_rod_3;
-  const mesh_pendulum_rod_3Geometry = endpoint_pendulum_rod_3
-    ? new THREE.CylinderGeometry(endpoint_pendulum_rod_3.endRadius, endpoint_pendulum_rod_3.baseRadius, endpoint_pendulum_rod_3.length, 32, 12)
-    : new THREE.CylinderGeometry(0.5, 0.5, 1, 48, 16);
-  if (!endpoint_pendulum_rod_3) {
-    mesh_pendulum_rod_3Geometry.scale(1, 1, 1);
-  }
-  const mesh_pendulum_rod_3 = new THREE.Mesh(
-    mesh_pendulum_rod_3Geometry,
-    materialMap["chrome_steel"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_pendulum_rod_3.name = "Metronome pendulum rod";
-  if (endpoint_pendulum_rod_3) {
-    mesh_pendulum_rod_3.position.copy(endpoint_pendulum_rod_3.midpoint);
-    mesh_pendulum_rod_3.quaternion.copy(endpoint_pendulum_rod_3.quaternion);
-  }
-  mesh_pendulum_rod_3.castShadow = options.castShadow ?? true;
-  mesh_pendulum_rod_3.receiveShadow = options.receiveShadow ?? true;
-  mesh_pendulum_rod_3.userData.sculptComponent = {"id": "pendulum-rod", "name": "Metronome pendulum rod", "level": "macro", "role": "attachment", "importance": 0.9, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Straight chrome-steel metronome rod angled +39 deg toward character-left (+X) up to top apex.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for pendulum-rod", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "pendulum-pivot", "attachment": {"parentId": "pendulum-pivot", "parentSocket": "pivot-pin", "contactType": "socket", "localStart": [-0.01, 0.005, 0.0], "localEnd": [0.195, 0.172, 0.0], "embedDepth": 0.015, "gapTolerance": 0.005, "evidenceRefs": ["full-object"], "baseRadius": 0.0055, "endRadius": 0.0055}, "transform": {"position": [0.0, 0.0, 0.0], "rotation": [0, 0, 0]}, "material": "chrome_steel", "materialLayers": ["chrome_steel"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(162, 163, 158, 1.0)", "secondaryAlbedo": "rgba(128, 130, 126, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.88, "roughnessEstimate": 0.2, "metalnessEstimate": 0.92, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(162, 163, 158, 1.0)"}, {"offset": 1.0, "color": "rgba(128, 130, 126, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/brass.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "pendulum-pivot", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "chrome_steel"}}};
-  node_pendulum_rod_3.add(mesh_pendulum_rod_3);
-  meshes["pendulum-rod"] = mesh_pendulum_rod_3;
-  colliders["pendulum-rod"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["pendulum-pivot"] ??= [];
-  destructionGroups["pendulum-pivot"].push(node_pendulum_rod_3);
-
-  const endpoint_pendulum_weight_4 = makeAttachmentEndpoint(null);
-  const node_pendulum_weight_4 = new THREE.Group();
-  node_pendulum_weight_4.name = "Pendulum brass counterweight__pivot";
-  node_pendulum_weight_4.scale.set(1, 1, 1);
-  if (endpoint_pendulum_weight_4) {
-    node_pendulum_weight_4.position.copy(endpoint_pendulum_weight_4.start);
-    node_pendulum_weight_4.rotation.set(0.0, 0.0, -0.78);
-  } else {
-    node_pendulum_weight_4.position.set(0.14, 0.125, -0.01);
-    node_pendulum_weight_4.rotation.set(0.0, 0.0, -0.78);
-  }
-  node_pendulum_weight_4.userData.sculptComponent = {"id": "pendulum-weight", "name": "Pendulum brass counterweight", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "extrude", "topologyClass": "assembled-solid", "topologyRationale": "Trapezoidal chamfered brass weight riding on upper pendulum wand.", "geometryDescriptor": {"topologyIntent": "Trapezoidal brass counterweight prism", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.003, "segments": 2}, "profile2D": {"points": [[-0.016, -0.022], [0.016, -0.022], [0.024, 0.022], [-0.024, 0.022]], "depth": 0.02}, "deformationStack": [], "uvStrategy": "planar uv", "normalStrategy": "weighted normals"}, "parent": "pendulum-pivot", "attachment": {"parentId": "pendulum-pivot", "parentSocket": "rod-collar", "contactType": "embed", "localStart": [0.14, 0.125, 0.0], "localEnd": [0.14, 0.125, 0.0], "embedDepth": 0.01, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.14, 0.125, -0.01], "rotation": [0, 0, -0.78]}, "material": "brass", "materialLayers": ["brass"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(153, 115, 73, 1.0)", "secondaryAlbedo": "rgba(138, 102, 62, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.88, "roughnessEstimate": 0.34, "metalnessEstimate": 0.85, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(153, 115, 73, 1.0)"}, {"offset": 1.0, "color": "rgba(138, 102, 62, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/brass.png"}, "localFeatures": [{"id": "pendulum-counterweight-bevel", "kind": "bevel", "description": "Beveled brass weight perimeter"}], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "pendulum-pivot", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "brass"}}, "dimensions": {"width": 1.0, "height": 1.0, "depth": 1.0, "units": "relative", "confidence": 0.85}};
-  node_pendulum_weight_4.userData.actionProfile = {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "pendulum-pivot", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "brass"}};
-  (nodes["pendulum-pivot"] ?? root).add(node_pendulum_weight_4);
-  nodes["pendulum-weight"] = node_pendulum_weight_4;
-  const mesh_pendulum_weight_4Geometry = endpoint_pendulum_weight_4
-    ? new THREE.CylinderGeometry(endpoint_pendulum_weight_4.endRadius, endpoint_pendulum_weight_4.baseRadius, endpoint_pendulum_weight_4.length, 32, 12)
-    : buildExtrudeGeometry({"points": [[-0.016, -0.022], [0.016, -0.022], [0.024, 0.022], [-0.024, 0.022]], "depth": 0.02});
-  if (!endpoint_pendulum_weight_4) {
-    mesh_pendulum_weight_4Geometry.scale(1.0, 1.0, 1.0);
-  }
-  const mesh_pendulum_weight_4 = new THREE.Mesh(
-    mesh_pendulum_weight_4Geometry,
-    materialMap["brass"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_pendulum_weight_4.name = "Pendulum brass counterweight";
-  if (endpoint_pendulum_weight_4) {
-    mesh_pendulum_weight_4.position.copy(endpoint_pendulum_weight_4.midpoint);
-    mesh_pendulum_weight_4.quaternion.copy(endpoint_pendulum_weight_4.quaternion);
-  }
-  mesh_pendulum_weight_4.castShadow = options.castShadow ?? true;
-  mesh_pendulum_weight_4.receiveShadow = options.receiveShadow ?? true;
-  mesh_pendulum_weight_4.userData.sculptComponent = {"id": "pendulum-weight", "name": "Pendulum brass counterweight", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "extrude", "topologyClass": "assembled-solid", "topologyRationale": "Trapezoidal chamfered brass weight riding on upper pendulum wand.", "geometryDescriptor": {"topologyIntent": "Trapezoidal brass counterweight prism", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.003, "segments": 2}, "profile2D": {"points": [[-0.016, -0.022], [0.016, -0.022], [0.024, 0.022], [-0.024, 0.022]], "depth": 0.02}, "deformationStack": [], "uvStrategy": "planar uv", "normalStrategy": "weighted normals"}, "parent": "pendulum-pivot", "attachment": {"parentId": "pendulum-pivot", "parentSocket": "rod-collar", "contactType": "embed", "localStart": [0.14, 0.125, 0.0], "localEnd": [0.14, 0.125, 0.0], "embedDepth": 0.01, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.14, 0.125, -0.01], "rotation": [0, 0, -0.78]}, "material": "brass", "materialLayers": ["brass"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(153, 115, 73, 1.0)", "secondaryAlbedo": "rgba(138, 102, 62, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.88, "roughnessEstimate": 0.34, "metalnessEstimate": 0.85, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(153, 115, 73, 1.0)"}, {"offset": 1.0, "color": "rgba(138, 102, 62, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/brass.png"}, "localFeatures": [{"id": "pendulum-counterweight-bevel", "kind": "bevel", "description": "Beveled brass weight perimeter"}], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "pendulum-pivot", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "brass"}}, "dimensions": {"width": 1.0, "height": 1.0, "depth": 1.0, "units": "relative", "confidence": 0.85}};
-  node_pendulum_weight_4.add(mesh_pendulum_weight_4);
-  meshes["pendulum-weight"] = mesh_pendulum_weight_4;
-  colliders["pendulum-weight"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["pendulum-pivot"] ??= [];
-  destructionGroups["pendulum-pivot"].push(node_pendulum_weight_4);
-
-  const attachment_headphone_band_5 = {"parentId": "cabinet-body", "parentSocket": "sides", "contactType": "overlap", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.01, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]};
-  const endpoint_headphone_band_5 = makeAttachmentEndpoint(attachment_headphone_band_5);
-  const node_headphone_band_5 = new THREE.Group();
-  node_headphone_band_5.name = "Studio headphone arched headband__pivot";
-  node_headphone_band_5.scale.set(1, 1, 1);
-  if (endpoint_headphone_band_5) {
-    node_headphone_band_5.position.copy(endpoint_headphone_band_5.start);
-    node_headphone_band_5.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_headphone_band_5.position.set(0.0, 0.145, 0.075);
-    node_headphone_band_5.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_headphone_band_5.userData.sculptComponent = {"id": "headphone-band", "name": "Studio headphone arched headband", "level": "macro", "role": "trim", "importance": 0.9, "confidence": 0.85, "primitive": "curve-sweep", "topologyClass": "assembled-solid", "topologyRationale": "Thick curved black leatherette headband arching over carry handle to connect cleanly into earcups.", "geometryDescriptor": {"topologyIntent": "Arched elliptical headband sweep seated atop cups", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.004, "segments": 2}, "curveSweep": {"spine": [[-0.18, 0.0, 0.0], [-0.17654, 0.0398, 0.0], [-0.1663, 0.07807, 0.0], [-0.14966, 0.11334, 0.0], [-0.12728, 0.14425, 0.0], [-0.1, 0.16962, 0.0], [-0.06888, 0.18847, 0.0], [-0.03512, 0.20008, 0.0], [0.0, 0.204, 0.0], [0.03512, 0.20008, 0.0], [0.06888, 0.18847, 0.0], [0.1, 0.16962, 0.0], [0.12728, 0.14425, 0.0], [0.14966, 0.11334, 0.0], [0.1663, 0.07807, 0.0], [0.17654, 0.0398, 0.0], [0.18, 0.0, 0.0]], "crossSection": {"points": [[-0.011, -0.016], [0.011, -0.016], [0.011, 0.016], [-0.011, 0.016]]}}, "deformationStack": [], "uvStrategy": "sweep uv", "normalStrategy": "smooth normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "sides", "contactType": "overlap", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.01, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.0, 0.145, 0.075], "rotation": [0, 0, 0]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "trim", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}};
-  node_headphone_band_5.userData.actionProfile = {"animationRole": "trim", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}};
-  (nodes["cabinet-body"] ?? root).add(node_headphone_band_5);
-  nodes["headphone-band"] = node_headphone_band_5;
-  const mesh_headphone_band_5Geometry = endpoint_headphone_band_5
-    ? new THREE.CylinderGeometry(endpoint_headphone_band_5.endRadius, endpoint_headphone_band_5.baseRadius, endpoint_headphone_band_5.length, 32, 12)
-    : buildCurveSweepGeometry({"spine": [[-0.18, 0.0, 0.0], [-0.17654, 0.0398, 0.0], [-0.1663, 0.07807, 0.0], [-0.14966, 0.11334, 0.0], [-0.12728, 0.14425, 0.0], [-0.1, 0.16962, 0.0], [-0.06888, 0.18847, 0.0], [-0.03512, 0.20008, 0.0], [0.0, 0.204, 0.0], [0.03512, 0.20008, 0.0], [0.06888, 0.18847, 0.0], [0.1, 0.16962, 0.0], [0.12728, 0.14425, 0.0], [0.14966, 0.11334, 0.0], [0.1663, 0.07807, 0.0], [0.17654, 0.0398, 0.0], [0.18, 0.0, 0.0]], "crossSection": {"points": [[-0.011, -0.016], [0.011, -0.016], [0.011, 0.016], [-0.011, 0.016]]}});
-  if (!endpoint_headphone_band_5) {
-    mesh_headphone_band_5Geometry.scale(1, 1, 1);
-  }
-  const mesh_headphone_band_5 = new THREE.Mesh(
-    mesh_headphone_band_5Geometry,
-    materialMap["black_rubber"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_headphone_band_5.name = "Studio headphone arched headband";
-  if (endpoint_headphone_band_5) {
-    mesh_headphone_band_5.position.copy(endpoint_headphone_band_5.midpoint);
-    mesh_headphone_band_5.quaternion.copy(endpoint_headphone_band_5.quaternion);
-  }
-  mesh_headphone_band_5.castShadow = options.castShadow ?? true;
-  mesh_headphone_band_5.receiveShadow = options.receiveShadow ?? true;
-  mesh_headphone_band_5.userData.sculptComponent = {"id": "headphone-band", "name": "Studio headphone arched headband", "level": "macro", "role": "trim", "importance": 0.9, "confidence": 0.85, "primitive": "curve-sweep", "topologyClass": "assembled-solid", "topologyRationale": "Thick curved black leatherette headband arching over carry handle to connect cleanly into earcups.", "geometryDescriptor": {"topologyIntent": "Arched elliptical headband sweep seated atop cups", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.004, "segments": 2}, "curveSweep": {"spine": [[-0.18, 0.0, 0.0], [-0.17654, 0.0398, 0.0], [-0.1663, 0.07807, 0.0], [-0.14966, 0.11334, 0.0], [-0.12728, 0.14425, 0.0], [-0.1, 0.16962, 0.0], [-0.06888, 0.18847, 0.0], [-0.03512, 0.20008, 0.0], [0.0, 0.204, 0.0], [0.03512, 0.20008, 0.0], [0.06888, 0.18847, 0.0], [0.1, 0.16962, 0.0], [0.12728, 0.14425, 0.0], [0.14966, 0.11334, 0.0], [0.1663, 0.07807, 0.0], [0.17654, 0.0398, 0.0], [0.18, 0.0, 0.0]], "crossSection": {"points": [[-0.011, -0.016], [0.011, -0.016], [0.011, 0.016], [-0.011, 0.016]]}}, "deformationStack": [], "uvStrategy": "sweep uv", "normalStrategy": "smooth normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "sides", "contactType": "overlap", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.01, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.0, 0.145, 0.075], "rotation": [0, 0, 0]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "trim", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}};
-  node_headphone_band_5.add(mesh_headphone_band_5);
-  meshes["headphone-band"] = mesh_headphone_band_5;
-  colliders["headphone-band"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["cabinet-body"] ??= [];
-  destructionGroups["cabinet-body"].push(node_headphone_band_5);
-
-  const attachment_headphone_cup_l_6 = {"parentId": "cabinet-body", "parentSocket": "side-left", "contactType": "butt", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]};
-  const endpoint_headphone_cup_l_6 = makeAttachmentEndpoint(attachment_headphone_cup_l_6);
-  const node_headphone_cup_l_6 = new THREE.Group();
-  node_headphone_cup_l_6.name = "Headphone earcup outer shell (left)__pivot";
-  node_headphone_cup_l_6.scale.set(1, 1, 1);
-  if (endpoint_headphone_cup_l_6) {
-    node_headphone_cup_l_6.position.copy(endpoint_headphone_cup_l_6.start);
-    node_headphone_cup_l_6.rotation.set(0.0, 0.0, 1.5707963267948966);
-  } else {
-    node_headphone_cup_l_6.position.set(0.174, 0.105, 0.075);
-    node_headphone_cup_l_6.rotation.set(0.0, 0.0, 1.5707963267948966);
-  }
-  node_headphone_cup_l_6.userData.sculptComponent = {"id": "headphone-cup-l", "name": "Headphone earcup outer shell (left)", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Molded outer earcup housing clamped on character-left (+X) cabinet flank.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for headphone-cup-l", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "side-left", "contactType": "butt", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.174, 0.105, 0.075], "rotation": [0, 0, 1.5707963267948966]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}, "dimensions": {"width": 0.245, "height": 0.048, "depth": 0.18, "units": "relative", "confidence": 0.85}};
-  node_headphone_cup_l_6.userData.actionProfile = {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}};
-  (nodes["cabinet-body"] ?? root).add(node_headphone_cup_l_6);
-  nodes["headphone-cup-l"] = node_headphone_cup_l_6;
-  const mesh_headphone_cup_l_6Geometry = endpoint_headphone_cup_l_6
-    ? new THREE.CylinderGeometry(endpoint_headphone_cup_l_6.endRadius, endpoint_headphone_cup_l_6.baseRadius, endpoint_headphone_cup_l_6.length, 32, 12)
-    : new THREE.CylinderGeometry(0.5, 0.5, 1, 48, 16);
-  if (!endpoint_headphone_cup_l_6) {
-    mesh_headphone_cup_l_6Geometry.scale(0.245, 0.048, 0.18);
-  }
-  const mesh_headphone_cup_l_6 = new THREE.Mesh(
-    mesh_headphone_cup_l_6Geometry,
-    materialMap["black_rubber"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_headphone_cup_l_6.name = "Headphone earcup outer shell (left)";
-  if (endpoint_headphone_cup_l_6) {
-    mesh_headphone_cup_l_6.position.copy(endpoint_headphone_cup_l_6.midpoint);
-    mesh_headphone_cup_l_6.quaternion.copy(endpoint_headphone_cup_l_6.quaternion);
-  }
-  mesh_headphone_cup_l_6.castShadow = options.castShadow ?? true;
-  mesh_headphone_cup_l_6.receiveShadow = options.receiveShadow ?? true;
-  mesh_headphone_cup_l_6.userData.sculptComponent = {"id": "headphone-cup-l", "name": "Headphone earcup outer shell (left)", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Molded outer earcup housing clamped on character-left (+X) cabinet flank.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for headphone-cup-l", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "side-left", "contactType": "butt", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.174, 0.105, 0.075], "rotation": [0, 0, 1.5707963267948966]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}, "dimensions": {"width": 0.245, "height": 0.048, "depth": 0.18, "units": "relative", "confidence": 0.85}};
-  node_headphone_cup_l_6.add(mesh_headphone_cup_l_6);
-  meshes["headphone-cup-l"] = mesh_headphone_cup_l_6;
-  colliders["headphone-cup-l"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["cabinet-body"] ??= [];
-  destructionGroups["cabinet-body"].push(node_headphone_cup_l_6);
-
-  const attachment_headphone_cup_r_7 = {"parentId": "cabinet-body", "parentSocket": "side-right", "contactType": "butt", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]};
-  const endpoint_headphone_cup_r_7 = makeAttachmentEndpoint(attachment_headphone_cup_r_7);
-  const node_headphone_cup_r_7 = new THREE.Group();
-  node_headphone_cup_r_7.name = "Headphone earcup outer shell (right)__pivot";
-  node_headphone_cup_r_7.scale.set(1, 1, 1);
-  if (endpoint_headphone_cup_r_7) {
-    node_headphone_cup_r_7.position.copy(endpoint_headphone_cup_r_7.start);
-    node_headphone_cup_r_7.rotation.set(0.0, 0.0, -1.5707963267948966);
-  } else {
-    node_headphone_cup_r_7.position.set(-0.174, 0.105, 0.075);
-    node_headphone_cup_r_7.rotation.set(0.0, 0.0, -1.5707963267948966);
-  }
-  node_headphone_cup_r_7.userData.sculptComponent = {"id": "headphone-cup-r", "name": "Headphone earcup outer shell (right)", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Molded outer earcup housing clamped on character-right (-X) cabinet flank.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for headphone-cup-r", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "side-right", "contactType": "butt", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [-0.174, 0.105, 0.075], "rotation": [0, 0, -1.5707963267948966]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}, "dimensions": {"width": 0.245, "height": 0.048, "depth": 0.18, "units": "relative", "confidence": 0.85}};
-  node_headphone_cup_r_7.userData.actionProfile = {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}};
-  (nodes["cabinet-body"] ?? root).add(node_headphone_cup_r_7);
-  nodes["headphone-cup-r"] = node_headphone_cup_r_7;
-  const mesh_headphone_cup_r_7Geometry = endpoint_headphone_cup_r_7
-    ? new THREE.CylinderGeometry(endpoint_headphone_cup_r_7.endRadius, endpoint_headphone_cup_r_7.baseRadius, endpoint_headphone_cup_r_7.length, 32, 12)
-    : new THREE.CylinderGeometry(0.5, 0.5, 1, 48, 16);
-  if (!endpoint_headphone_cup_r_7) {
-    mesh_headphone_cup_r_7Geometry.scale(0.245, 0.048, 0.18);
-  }
-  const mesh_headphone_cup_r_7 = new THREE.Mesh(
-    mesh_headphone_cup_r_7Geometry,
-    materialMap["black_rubber"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_headphone_cup_r_7.name = "Headphone earcup outer shell (right)";
-  if (endpoint_headphone_cup_r_7) {
-    mesh_headphone_cup_r_7.position.copy(endpoint_headphone_cup_r_7.midpoint);
-    mesh_headphone_cup_r_7.quaternion.copy(endpoint_headphone_cup_r_7.quaternion);
-  }
-  mesh_headphone_cup_r_7.castShadow = options.castShadow ?? true;
-  mesh_headphone_cup_r_7.receiveShadow = options.receiveShadow ?? true;
-  mesh_headphone_cup_r_7.userData.sculptComponent = {"id": "headphone-cup-r", "name": "Headphone earcup outer shell (right)", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Molded outer earcup housing clamped on character-right (-X) cabinet flank.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for headphone-cup-r", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "side-right", "contactType": "butt", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [-0.174, 0.105, 0.075], "rotation": [0, 0, -1.5707963267948966]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}, "dimensions": {"width": 0.245, "height": 0.048, "depth": 0.18, "units": "relative", "confidence": 0.85}};
-  node_headphone_cup_r_7.add(mesh_headphone_cup_r_7);
-  meshes["headphone-cup-r"] = mesh_headphone_cup_r_7;
-  colliders["headphone-cup-r"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["cabinet-body"] ??= [];
-  destructionGroups["cabinet-body"].push(node_headphone_cup_r_7);
-
-  const attachment_headphone_pad_l_8 = {"parentId": "cabinet-body", "parentSocket": "side-left", "contactType": "butt", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]};
-  const endpoint_headphone_pad_l_8 = makeAttachmentEndpoint(attachment_headphone_pad_l_8);
-  const node_headphone_pad_l_8 = new THREE.Group();
-  node_headphone_pad_l_8.name = "Headphone foam earpad (left)__pivot";
-  node_headphone_pad_l_8.scale.set(1, 1, 1);
-  if (endpoint_headphone_pad_l_8) {
-    node_headphone_pad_l_8.position.copy(endpoint_headphone_pad_l_8.start);
-    node_headphone_pad_l_8.rotation.set(0.0, 0.0, 1.5707963267948966);
-  } else {
-    node_headphone_pad_l_8.position.set(0.142, 0.105, 0.075);
-    node_headphone_pad_l_8.rotation.set(0.0, 0.0, 1.5707963267948966);
-  }
-  node_headphone_pad_l_8.userData.sculptComponent = {"id": "headphone-pad-l", "name": "Headphone foam earpad (left)", "level": "meso", "role": "cushion", "importance": 0.7, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Soft acoustic foam ear cushion pressed against character-left (+X) cabinet wall.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for headphone-pad-l", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "side-left", "contactType": "butt", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.142, 0.105, 0.075], "rotation": [0, 0, 1.5707963267948966]}, "material": "earpad_foam", "materialLayers": ["earpad_foam"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(62, 62, 58, 1.0)", "secondaryAlbedo": "rgba(42, 40, 36, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.82, "roughnessEstimate": 0.86, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(62, 62, 58, 1.0)"}, {"offset": 1.0, "color": "rgba(42, 40, 36, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/earpad_foam.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "cushion", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "earpad_foam"}}, "dimensions": {"width": 0.23, "height": 0.036, "depth": 0.168, "units": "relative", "confidence": 0.85}};
-  node_headphone_pad_l_8.userData.actionProfile = {"animationRole": "cushion", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "earpad_foam"}};
-  (nodes["cabinet-body"] ?? root).add(node_headphone_pad_l_8);
-  nodes["headphone-pad-l"] = node_headphone_pad_l_8;
-  const mesh_headphone_pad_l_8Geometry = endpoint_headphone_pad_l_8
-    ? new THREE.CylinderGeometry(endpoint_headphone_pad_l_8.endRadius, endpoint_headphone_pad_l_8.baseRadius, endpoint_headphone_pad_l_8.length, 32, 12)
-    : new THREE.CylinderGeometry(0.5, 0.5, 1, 48, 16);
-  if (!endpoint_headphone_pad_l_8) {
-    mesh_headphone_pad_l_8Geometry.scale(0.23, 0.036, 0.168);
-  }
-  const mesh_headphone_pad_l_8 = new THREE.Mesh(
-    mesh_headphone_pad_l_8Geometry,
-    materialMap["earpad_foam"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_headphone_pad_l_8.name = "Headphone foam earpad (left)";
-  if (endpoint_headphone_pad_l_8) {
-    mesh_headphone_pad_l_8.position.copy(endpoint_headphone_pad_l_8.midpoint);
-    mesh_headphone_pad_l_8.quaternion.copy(endpoint_headphone_pad_l_8.quaternion);
-  }
-  mesh_headphone_pad_l_8.castShadow = options.castShadow ?? true;
-  mesh_headphone_pad_l_8.receiveShadow = options.receiveShadow ?? true;
-  mesh_headphone_pad_l_8.userData.sculptComponent = {"id": "headphone-pad-l", "name": "Headphone foam earpad (left)", "level": "meso", "role": "cushion", "importance": 0.7, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Soft acoustic foam ear cushion pressed against character-left (+X) cabinet wall.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for headphone-pad-l", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "side-left", "contactType": "butt", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.142, 0.105, 0.075], "rotation": [0, 0, 1.5707963267948966]}, "material": "earpad_foam", "materialLayers": ["earpad_foam"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(62, 62, 58, 1.0)", "secondaryAlbedo": "rgba(42, 40, 36, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.82, "roughnessEstimate": 0.86, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(62, 62, 58, 1.0)"}, {"offset": 1.0, "color": "rgba(42, 40, 36, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/earpad_foam.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "cushion", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "earpad_foam"}}, "dimensions": {"width": 0.23, "height": 0.036, "depth": 0.168, "units": "relative", "confidence": 0.85}};
-  node_headphone_pad_l_8.add(mesh_headphone_pad_l_8);
-  meshes["headphone-pad-l"] = mesh_headphone_pad_l_8;
-  colliders["headphone-pad-l"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["cabinet-body"] ??= [];
-  destructionGroups["cabinet-body"].push(node_headphone_pad_l_8);
-
-  const attachment_headphone_pad_r_9 = {"parentId": "cabinet-body", "parentSocket": "side-right", "contactType": "butt", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]};
-  const endpoint_headphone_pad_r_9 = makeAttachmentEndpoint(attachment_headphone_pad_r_9);
-  const node_headphone_pad_r_9 = new THREE.Group();
-  node_headphone_pad_r_9.name = "Headphone foam earpad (right)__pivot";
-  node_headphone_pad_r_9.scale.set(1, 1, 1);
-  if (endpoint_headphone_pad_r_9) {
-    node_headphone_pad_r_9.position.copy(endpoint_headphone_pad_r_9.start);
-    node_headphone_pad_r_9.rotation.set(0.0, 0.0, -1.5707963267948966);
-  } else {
-    node_headphone_pad_r_9.position.set(-0.142, 0.105, 0.075);
-    node_headphone_pad_r_9.rotation.set(0.0, 0.0, -1.5707963267948966);
-  }
-  node_headphone_pad_r_9.userData.sculptComponent = {"id": "headphone-pad-r", "name": "Headphone foam earpad (right)", "level": "meso", "role": "cushion", "importance": 0.7, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Soft acoustic foam ear cushion pressed against character-right (-X) cabinet wall.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for headphone-pad-r", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "side-right", "contactType": "butt", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [-0.142, 0.105, 0.075], "rotation": [0, 0, -1.5707963267948966]}, "material": "earpad_foam", "materialLayers": ["earpad_foam"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(62, 62, 58, 1.0)", "secondaryAlbedo": "rgba(42, 40, 36, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.82, "roughnessEstimate": 0.86, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(62, 62, 58, 1.0)"}, {"offset": 1.0, "color": "rgba(42, 40, 36, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/earpad_foam.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "cushion", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "earpad_foam"}}, "dimensions": {"width": 0.23, "height": 0.036, "depth": 0.168, "units": "relative", "confidence": 0.85}};
-  node_headphone_pad_r_9.userData.actionProfile = {"animationRole": "cushion", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "earpad_foam"}};
-  (nodes["cabinet-body"] ?? root).add(node_headphone_pad_r_9);
-  nodes["headphone-pad-r"] = node_headphone_pad_r_9;
-  const mesh_headphone_pad_r_9Geometry = endpoint_headphone_pad_r_9
-    ? new THREE.CylinderGeometry(endpoint_headphone_pad_r_9.endRadius, endpoint_headphone_pad_r_9.baseRadius, endpoint_headphone_pad_r_9.length, 32, 12)
-    : new THREE.CylinderGeometry(0.5, 0.5, 1, 48, 16);
-  if (!endpoint_headphone_pad_r_9) {
-    mesh_headphone_pad_r_9Geometry.scale(0.23, 0.036, 0.168);
-  }
-  const mesh_headphone_pad_r_9 = new THREE.Mesh(
-    mesh_headphone_pad_r_9Geometry,
-    materialMap["earpad_foam"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_headphone_pad_r_9.name = "Headphone foam earpad (right)";
-  if (endpoint_headphone_pad_r_9) {
-    mesh_headphone_pad_r_9.position.copy(endpoint_headphone_pad_r_9.midpoint);
-    mesh_headphone_pad_r_9.quaternion.copy(endpoint_headphone_pad_r_9.quaternion);
-  }
-  mesh_headphone_pad_r_9.castShadow = options.castShadow ?? true;
-  mesh_headphone_pad_r_9.receiveShadow = options.receiveShadow ?? true;
-  mesh_headphone_pad_r_9.userData.sculptComponent = {"id": "headphone-pad-r", "name": "Headphone foam earpad (right)", "level": "meso", "role": "cushion", "importance": 0.7, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Soft acoustic foam ear cushion pressed against character-right (-X) cabinet wall.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for headphone-pad-r", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "side-right", "contactType": "butt", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [-0.142, 0.105, 0.075], "rotation": [0, 0, -1.5707963267948966]}, "material": "earpad_foam", "materialLayers": ["earpad_foam"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(62, 62, 58, 1.0)", "secondaryAlbedo": "rgba(42, 40, 36, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.82, "roughnessEstimate": 0.86, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(62, 62, 58, 1.0)"}, {"offset": 1.0, "color": "rgba(42, 40, 36, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/earpad_foam.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "cushion", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "earpad_foam"}}, "dimensions": {"width": 0.23, "height": 0.036, "depth": 0.168, "units": "relative", "confidence": 0.85}};
-  node_headphone_pad_r_9.add(mesh_headphone_pad_r_9);
-  meshes["headphone-pad-r"] = mesh_headphone_pad_r_9;
-  colliders["headphone-pad-r"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["cabinet-body"] ??= [];
-  destructionGroups["cabinet-body"].push(node_headphone_pad_r_9);
-
-  const attachment_arm_l_10 = {"parentId": "cabinet-body", "parentSocket": "arm-socket-l", "contactType": "socket", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.015, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]};
-  const endpoint_arm_l_10 = makeAttachmentEndpoint(attachment_arm_l_10);
-  const node_arm_l_10 = new THREE.Group();
-  node_arm_l_10.name = "Corrugated rubber arm (left)__pivot";
-  node_arm_l_10.scale.set(1, 1, 1);
-  if (endpoint_arm_l_10) {
-    node_arm_l_10.position.copy(endpoint_arm_l_10.start);
-    node_arm_l_10.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_arm_l_10.position.set(0.125, -0.075, 0.08);
-    node_arm_l_10.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_arm_l_10.userData.sculptComponent = {"id": "arm-l", "name": "Corrugated rubber arm (left)", "level": "macro", "role": "limb", "importance": 0.9, "confidence": 0.85, "primitive": "curve-sweep", "topologyClass": "fiber-strand", "topologyRationale": "Flexible curved black ribbed hose arm extending from character-left (+X) cabinet flank to mallet clamp.", "geometryDescriptor": {"topologyIntent": "Curved tubular arm hose sweep", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "curveSweep": {"spine": [[0.0, 0.0, 0.0], [0.045, -0.002, 0.012], [0.095, -0.022, 0.022], [0.138, -0.074, 0.028]], "crossSection": {"points": [[0.019, 0.0], [0.01537, 0.01117], [0.00587, 0.01807], [-0.00587, 0.01807], [-0.01537, 0.01117], [-0.019, 0.0], [-0.01537, -0.01117], [-0.00587, -0.01807], [0.00587, -0.01807], [0.01537, -0.01117]]}}, "deformationStack": [], "uvStrategy": "sweep uv", "normalStrategy": "smooth"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "arm-socket-l", "contactType": "socket", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.015, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.125, -0.075, 0.08], "rotation": [0, 0, 0]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "limb", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}};
-  node_arm_l_10.userData.actionProfile = {"animationRole": "limb", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}};
-  (nodes["cabinet-body"] ?? root).add(node_arm_l_10);
-  nodes["arm-l"] = node_arm_l_10;
-  const mesh_arm_l_10Geometry = endpoint_arm_l_10
-    ? new THREE.CylinderGeometry(endpoint_arm_l_10.endRadius, endpoint_arm_l_10.baseRadius, endpoint_arm_l_10.length, 32, 12)
-    : buildCurveSweepGeometry({"spine": [[0.0, 0.0, 0.0], [0.045, -0.002, 0.012], [0.095, -0.022, 0.022], [0.138, -0.074, 0.028]], "crossSection": {"points": [[0.019, 0.0], [0.01537, 0.01117], [0.00587, 0.01807], [-0.00587, 0.01807], [-0.01537, 0.01117], [-0.019, 0.0], [-0.01537, -0.01117], [-0.00587, -0.01807], [0.00587, -0.01807], [0.01537, -0.01117]]}});
-  if (!endpoint_arm_l_10) {
-    mesh_arm_l_10Geometry.scale(1, 1, 1);
-  }
-  const mesh_arm_l_10 = new THREE.Mesh(
-    mesh_arm_l_10Geometry,
-    materialMap["black_rubber"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_arm_l_10.name = "Corrugated rubber arm (left)";
-  if (endpoint_arm_l_10) {
-    mesh_arm_l_10.position.copy(endpoint_arm_l_10.midpoint);
-    mesh_arm_l_10.quaternion.copy(endpoint_arm_l_10.quaternion);
-  }
-  mesh_arm_l_10.castShadow = options.castShadow ?? true;
-  mesh_arm_l_10.receiveShadow = options.receiveShadow ?? true;
-  mesh_arm_l_10.userData.sculptComponent = {"id": "arm-l", "name": "Corrugated rubber arm (left)", "level": "macro", "role": "limb", "importance": 0.9, "confidence": 0.85, "primitive": "curve-sweep", "topologyClass": "fiber-strand", "topologyRationale": "Flexible curved black ribbed hose arm extending from character-left (+X) cabinet flank to mallet clamp.", "geometryDescriptor": {"topologyIntent": "Curved tubular arm hose sweep", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "curveSweep": {"spine": [[0.0, 0.0, 0.0], [0.045, -0.002, 0.012], [0.095, -0.022, 0.022], [0.138, -0.074, 0.028]], "crossSection": {"points": [[0.019, 0.0], [0.01537, 0.01117], [0.00587, 0.01807], [-0.00587, 0.01807], [-0.01537, 0.01117], [-0.019, 0.0], [-0.01537, -0.01117], [-0.00587, -0.01807], [0.00587, -0.01807], [0.01537, -0.01117]]}}, "deformationStack": [], "uvStrategy": "sweep uv", "normalStrategy": "smooth"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "arm-socket-l", "contactType": "socket", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.015, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.125, -0.075, 0.08], "rotation": [0, 0, 0]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "limb", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}};
-  node_arm_l_10.add(mesh_arm_l_10);
-  meshes["arm-l"] = mesh_arm_l_10;
-  colliders["arm-l"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["cabinet-body"] ??= [];
-  destructionGroups["cabinet-body"].push(node_arm_l_10);
-
-  const attachment_arm_r_11 = {"parentId": "cabinet-body", "parentSocket": "arm-socket-r", "contactType": "socket", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.015, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]};
-  const endpoint_arm_r_11 = makeAttachmentEndpoint(attachment_arm_r_11);
-  const node_arm_r_11 = new THREE.Group();
-  node_arm_r_11.name = "Corrugated rubber arm (right)__pivot";
-  node_arm_r_11.scale.set(1, 1, 1);
-  if (endpoint_arm_r_11) {
-    node_arm_r_11.position.copy(endpoint_arm_r_11.start);
-    node_arm_r_11.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_arm_r_11.position.set(-0.125, -0.075, 0.08);
-    node_arm_r_11.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_arm_r_11.userData.sculptComponent = {"id": "arm-r", "name": "Corrugated rubber arm (right)", "level": "macro", "role": "limb", "importance": 0.9, "confidence": 0.85, "primitive": "curve-sweep", "topologyClass": "fiber-strand", "topologyRationale": "Flexible curved black ribbed hose arm extending from character-right (-X) cabinet flank to mallet clamp.", "geometryDescriptor": {"topologyIntent": "Curved tubular arm hose sweep", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "curveSweep": {"spine": [[-0.0, 0.0, 0.0], [-0.045, -0.002, 0.012], [-0.095, -0.022, 0.022], [-0.138, -0.074, 0.028]], "crossSection": {"points": [[0.019, 0.0], [0.01537, 0.01117], [0.00587, 0.01807], [-0.00587, 0.01807], [-0.01537, 0.01117], [-0.019, 0.0], [-0.01537, -0.01117], [-0.00587, -0.01807], [0.00587, -0.01807], [0.01537, -0.01117]]}}, "deformationStack": [], "uvStrategy": "sweep uv", "normalStrategy": "smooth"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "arm-socket-r", "contactType": "socket", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.015, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [-0.125, -0.075, 0.08], "rotation": [0, 0, 0]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "limb", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}};
-  node_arm_r_11.userData.actionProfile = {"animationRole": "limb", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}};
-  (nodes["cabinet-body"] ?? root).add(node_arm_r_11);
-  nodes["arm-r"] = node_arm_r_11;
-  const mesh_arm_r_11Geometry = endpoint_arm_r_11
-    ? new THREE.CylinderGeometry(endpoint_arm_r_11.endRadius, endpoint_arm_r_11.baseRadius, endpoint_arm_r_11.length, 32, 12)
-    : buildCurveSweepGeometry({"spine": [[-0.0, 0.0, 0.0], [-0.045, -0.002, 0.012], [-0.095, -0.022, 0.022], [-0.138, -0.074, 0.028]], "crossSection": {"points": [[0.019, 0.0], [0.01537, 0.01117], [0.00587, 0.01807], [-0.00587, 0.01807], [-0.01537, 0.01117], [-0.019, 0.0], [-0.01537, -0.01117], [-0.00587, -0.01807], [0.00587, -0.01807], [0.01537, -0.01117]]}});
-  if (!endpoint_arm_r_11) {
-    mesh_arm_r_11Geometry.scale(1, 1, 1);
-  }
-  const mesh_arm_r_11 = new THREE.Mesh(
-    mesh_arm_r_11Geometry,
-    materialMap["black_rubber"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_arm_r_11.name = "Corrugated rubber arm (right)";
-  if (endpoint_arm_r_11) {
-    mesh_arm_r_11.position.copy(endpoint_arm_r_11.midpoint);
-    mesh_arm_r_11.quaternion.copy(endpoint_arm_r_11.quaternion);
-  }
-  mesh_arm_r_11.castShadow = options.castShadow ?? true;
-  mesh_arm_r_11.receiveShadow = options.receiveShadow ?? true;
-  mesh_arm_r_11.userData.sculptComponent = {"id": "arm-r", "name": "Corrugated rubber arm (right)", "level": "macro", "role": "limb", "importance": 0.9, "confidence": 0.85, "primitive": "curve-sweep", "topologyClass": "fiber-strand", "topologyRationale": "Flexible curved black ribbed hose arm extending from character-right (-X) cabinet flank to mallet clamp.", "geometryDescriptor": {"topologyIntent": "Curved tubular arm hose sweep", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "curveSweep": {"spine": [[-0.0, 0.0, 0.0], [-0.045, -0.002, 0.012], [-0.095, -0.022, 0.022], [-0.138, -0.074, 0.028]], "crossSection": {"points": [[0.019, 0.0], [0.01537, 0.01117], [0.00587, 0.01807], [-0.00587, 0.01807], [-0.01537, 0.01117], [-0.019, 0.0], [-0.01537, -0.01117], [-0.00587, -0.01807], [0.00587, -0.01807], [0.01537, -0.01117]]}}, "deformationStack": [], "uvStrategy": "sweep uv", "normalStrategy": "smooth"}, "parent": "cabinet-body", "attachment": {"parentId": "cabinet-body", "parentSocket": "arm-socket-r", "contactType": "socket", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.015, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [-0.125, -0.075, 0.08], "rotation": [0, 0, 0]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "limb", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "cabinet-body", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}};
-  node_arm_r_11.add(mesh_arm_r_11);
-  meshes["arm-r"] = mesh_arm_r_11;
-  colliders["arm-r"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["cabinet-body"] ??= [];
-  destructionGroups["cabinet-body"].push(node_arm_r_11);
-
-  const endpoint_clamp_hand_l_12 = makeAttachmentEndpoint(null);
-  const node_clamp_hand_l_12 = new THREE.Group();
-  node_clamp_hand_l_12.name = "Brass binder-clamp hand (left)__pivot";
-  node_clamp_hand_l_12.scale.set(1, 1, 1);
-  if (endpoint_clamp_hand_l_12) {
-    node_clamp_hand_l_12.position.copy(endpoint_clamp_hand_l_12.start);
-    node_clamp_hand_l_12.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_clamp_hand_l_12.position.set(0.14, -0.078, 0.028);
-    node_clamp_hand_l_12.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_clamp_hand_l_12.userData.sculptComponent = {"id": "clamp-hand-l", "name": "Brass binder-clamp hand (left)", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Mechanical brass clip hand attached to end of character-left hose arm.", "geometryDescriptor": {"topologyIntent": "assembled-solid box for clamp-hand-l", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "arm-l", "attachment": {"parentId": "arm-l", "parentSocket": "wrist-l", "contactType": "socket", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.01, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.14, -0.078, 0.028], "rotation": [0, 0, 0]}, "material": "brass", "materialLayers": ["brass"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(153, 115, 73, 1.0)", "secondaryAlbedo": "rgba(138, 102, 62, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.88, "roughnessEstimate": 0.34, "metalnessEstimate": 0.85, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(153, 115, 73, 1.0)"}, {"offset": 1.0, "color": "rgba(138, 102, 62, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/brass.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "arm-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "brass"}}, "dimensions": {"width": 0.036, "height": 0.056, "depth": 0.032, "units": "relative", "confidence": 0.85}};
-  node_clamp_hand_l_12.userData.actionProfile = {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "arm-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "brass"}};
-  (nodes["arm-l"] ?? root).add(node_clamp_hand_l_12);
-  nodes["clamp-hand-l"] = node_clamp_hand_l_12;
-  const mesh_clamp_hand_l_12Geometry = endpoint_clamp_hand_l_12
-    ? new THREE.CylinderGeometry(endpoint_clamp_hand_l_12.endRadius, endpoint_clamp_hand_l_12.baseRadius, endpoint_clamp_hand_l_12.length, 32, 12)
-    : new THREE.BoxGeometry(1, 1, 1, 12, 12, 12);
-  if (!endpoint_clamp_hand_l_12) {
-    mesh_clamp_hand_l_12Geometry.scale(0.036, 0.056, 0.032);
-  }
-  const mesh_clamp_hand_l_12 = new THREE.Mesh(
-    mesh_clamp_hand_l_12Geometry,
-    materialMap["brass"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_clamp_hand_l_12.name = "Brass binder-clamp hand (left)";
-  if (endpoint_clamp_hand_l_12) {
-    mesh_clamp_hand_l_12.position.copy(endpoint_clamp_hand_l_12.midpoint);
-    mesh_clamp_hand_l_12.quaternion.copy(endpoint_clamp_hand_l_12.quaternion);
-  }
-  mesh_clamp_hand_l_12.castShadow = options.castShadow ?? true;
-  mesh_clamp_hand_l_12.receiveShadow = options.receiveShadow ?? true;
-  mesh_clamp_hand_l_12.userData.sculptComponent = {"id": "clamp-hand-l", "name": "Brass binder-clamp hand (left)", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Mechanical brass clip hand attached to end of character-left hose arm.", "geometryDescriptor": {"topologyIntent": "assembled-solid box for clamp-hand-l", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "arm-l", "attachment": {"parentId": "arm-l", "parentSocket": "wrist-l", "contactType": "socket", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.01, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.14, -0.078, 0.028], "rotation": [0, 0, 0]}, "material": "brass", "materialLayers": ["brass"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(153, 115, 73, 1.0)", "secondaryAlbedo": "rgba(138, 102, 62, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.88, "roughnessEstimate": 0.34, "metalnessEstimate": 0.85, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(153, 115, 73, 1.0)"}, {"offset": 1.0, "color": "rgba(138, 102, 62, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/brass.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "arm-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "brass"}}, "dimensions": {"width": 0.036, "height": 0.056, "depth": 0.032, "units": "relative", "confidence": 0.85}};
-  node_clamp_hand_l_12.add(mesh_clamp_hand_l_12);
-  meshes["clamp-hand-l"] = mesh_clamp_hand_l_12;
-  colliders["clamp-hand-l"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["arm-l"] ??= [];
-  destructionGroups["arm-l"].push(node_clamp_hand_l_12);
-
-  const endpoint_clamp_hand_r_13 = makeAttachmentEndpoint(null);
-  const node_clamp_hand_r_13 = new THREE.Group();
-  node_clamp_hand_r_13.name = "Brass binder-clamp hand (right)__pivot";
-  node_clamp_hand_r_13.scale.set(1, 1, 1);
-  if (endpoint_clamp_hand_r_13) {
-    node_clamp_hand_r_13.position.copy(endpoint_clamp_hand_r_13.start);
-    node_clamp_hand_r_13.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_clamp_hand_r_13.position.set(-0.14, -0.078, 0.028);
-    node_clamp_hand_r_13.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_clamp_hand_r_13.userData.sculptComponent = {"id": "clamp-hand-r", "name": "Brass binder-clamp hand (right)", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Mechanical brass clip hand attached to end of character-right hose arm.", "geometryDescriptor": {"topologyIntent": "assembled-solid box for clamp-hand-r", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "arm-r", "attachment": {"parentId": "arm-r", "parentSocket": "wrist-r", "contactType": "socket", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.01, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [-0.14, -0.078, 0.028], "rotation": [0, 0, 0]}, "material": "brass", "materialLayers": ["brass"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(153, 115, 73, 1.0)", "secondaryAlbedo": "rgba(138, 102, 62, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.88, "roughnessEstimate": 0.34, "metalnessEstimate": 0.85, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(153, 115, 73, 1.0)"}, {"offset": 1.0, "color": "rgba(138, 102, 62, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/brass.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "arm-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "brass"}}, "dimensions": {"width": 0.036, "height": 0.056, "depth": 0.032, "units": "relative", "confidence": 0.85}};
-  node_clamp_hand_r_13.userData.actionProfile = {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "arm-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "brass"}};
-  (nodes["arm-r"] ?? root).add(node_clamp_hand_r_13);
-  nodes["clamp-hand-r"] = node_clamp_hand_r_13;
-  const mesh_clamp_hand_r_13Geometry = endpoint_clamp_hand_r_13
-    ? new THREE.CylinderGeometry(endpoint_clamp_hand_r_13.endRadius, endpoint_clamp_hand_r_13.baseRadius, endpoint_clamp_hand_r_13.length, 32, 12)
-    : new THREE.BoxGeometry(1, 1, 1, 12, 12, 12);
-  if (!endpoint_clamp_hand_r_13) {
-    mesh_clamp_hand_r_13Geometry.scale(0.036, 0.056, 0.032);
-  }
-  const mesh_clamp_hand_r_13 = new THREE.Mesh(
-    mesh_clamp_hand_r_13Geometry,
-    materialMap["brass"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_clamp_hand_r_13.name = "Brass binder-clamp hand (right)";
-  if (endpoint_clamp_hand_r_13) {
-    mesh_clamp_hand_r_13.position.copy(endpoint_clamp_hand_r_13.midpoint);
-    mesh_clamp_hand_r_13.quaternion.copy(endpoint_clamp_hand_r_13.quaternion);
-  }
-  mesh_clamp_hand_r_13.castShadow = options.castShadow ?? true;
-  mesh_clamp_hand_r_13.receiveShadow = options.receiveShadow ?? true;
-  mesh_clamp_hand_r_13.userData.sculptComponent = {"id": "clamp-hand-r", "name": "Brass binder-clamp hand (right)", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Mechanical brass clip hand attached to end of character-right hose arm.", "geometryDescriptor": {"topologyIntent": "assembled-solid box for clamp-hand-r", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "arm-r", "attachment": {"parentId": "arm-r", "parentSocket": "wrist-r", "contactType": "socket", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.01, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [-0.14, -0.078, 0.028], "rotation": [0, 0, 0]}, "material": "brass", "materialLayers": ["brass"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(153, 115, 73, 1.0)", "secondaryAlbedo": "rgba(138, 102, 62, 1.0)", "materialClass": "metal", "materialClassConfidence": 0.88, "roughnessEstimate": 0.34, "metalnessEstimate": 0.85, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(153, 115, 73, 1.0)"}, {"offset": 1.0, "color": "rgba(138, 102, 62, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/brass.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "arm-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "brass"}}, "dimensions": {"width": 0.036, "height": 0.056, "depth": 0.032, "units": "relative", "confidence": 0.85}};
-  node_clamp_hand_r_13.add(mesh_clamp_hand_r_13);
-  meshes["clamp-hand-r"] = mesh_clamp_hand_r_13;
-  colliders["clamp-hand-r"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["arm-r"] ??= [];
-  destructionGroups["arm-r"].push(node_clamp_hand_r_13);
-
-  const attachment_mallet_shaft_l_14 = {"parentId": "clamp-hand-l", "parentSocket": "grip-l", "contactType": "embed", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]};
-  const endpoint_mallet_shaft_l_14 = makeAttachmentEndpoint(attachment_mallet_shaft_l_14);
-  const node_mallet_shaft_l_14 = new THREE.Group();
-  node_mallet_shaft_l_14.name = "Wooden mallet shaft (left)__pivot";
-  node_mallet_shaft_l_14.scale.set(1, 1, 1);
-  if (endpoint_mallet_shaft_l_14) {
-    node_mallet_shaft_l_14.position.copy(endpoint_mallet_shaft_l_14.start);
-    node_mallet_shaft_l_14.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_mallet_shaft_l_14.position.set(0.006, 0.0, 0.01);
-    node_mallet_shaft_l_14.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_mallet_shaft_l_14.userData.sculptComponent = {"id": "mallet-shaft-l", "name": "Wooden mallet shaft (left)", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Turned hardwood drumstick shaft held upright by character-left clamp hand.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for mallet-shaft-l", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "clamp-hand-l", "attachment": {"parentId": "clamp-hand-l", "parentSocket": "grip-l", "contactType": "embed", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.006, 0.0, 0.01], "rotation": [0, 0, 0]}, "material": "wood", "materialLayers": ["wood"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(148, 114, 86, 1.0)", "secondaryAlbedo": "rgba(122, 92, 68, 1.0)", "materialClass": "wood", "materialClassConfidence": 0.84, "roughnessEstimate": 0.62, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(148, 114, 86, 1.0)"}, {"offset": 1.0, "color": "rgba(122, 92, 68, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/wood.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "clamp-hand-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "wood"}}, "dimensions": {"width": 0.016, "height": 0.23, "depth": 0.016, "units": "relative", "confidence": 0.85}};
-  node_mallet_shaft_l_14.userData.actionProfile = {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "clamp-hand-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "wood"}};
-  (nodes["clamp-hand-l"] ?? root).add(node_mallet_shaft_l_14);
-  nodes["mallet-shaft-l"] = node_mallet_shaft_l_14;
-  const mesh_mallet_shaft_l_14Geometry = endpoint_mallet_shaft_l_14
-    ? new THREE.CylinderGeometry(endpoint_mallet_shaft_l_14.endRadius, endpoint_mallet_shaft_l_14.baseRadius, endpoint_mallet_shaft_l_14.length, 32, 12)
-    : new THREE.CylinderGeometry(0.5, 0.5, 1, 48, 16);
-  if (!endpoint_mallet_shaft_l_14) {
-    mesh_mallet_shaft_l_14Geometry.scale(0.016, 0.23, 0.016);
-  }
-  const mesh_mallet_shaft_l_14 = new THREE.Mesh(
-    mesh_mallet_shaft_l_14Geometry,
-    materialMap["wood"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_mallet_shaft_l_14.name = "Wooden mallet shaft (left)";
-  if (endpoint_mallet_shaft_l_14) {
-    mesh_mallet_shaft_l_14.position.copy(endpoint_mallet_shaft_l_14.midpoint);
-    mesh_mallet_shaft_l_14.quaternion.copy(endpoint_mallet_shaft_l_14.quaternion);
-  }
-  mesh_mallet_shaft_l_14.castShadow = options.castShadow ?? true;
-  mesh_mallet_shaft_l_14.receiveShadow = options.receiveShadow ?? true;
-  mesh_mallet_shaft_l_14.userData.sculptComponent = {"id": "mallet-shaft-l", "name": "Wooden mallet shaft (left)", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Turned hardwood drumstick shaft held upright by character-left clamp hand.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for mallet-shaft-l", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "clamp-hand-l", "attachment": {"parentId": "clamp-hand-l", "parentSocket": "grip-l", "contactType": "embed", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [0.006, 0.0, 0.01], "rotation": [0, 0, 0]}, "material": "wood", "materialLayers": ["wood"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(148, 114, 86, 1.0)", "secondaryAlbedo": "rgba(122, 92, 68, 1.0)", "materialClass": "wood", "materialClassConfidence": 0.84, "roughnessEstimate": 0.62, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(148, 114, 86, 1.0)"}, {"offset": 1.0, "color": "rgba(122, 92, 68, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/wood.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "clamp-hand-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "wood"}}, "dimensions": {"width": 0.016, "height": 0.23, "depth": 0.016, "units": "relative", "confidence": 0.85}};
-  node_mallet_shaft_l_14.add(mesh_mallet_shaft_l_14);
-  meshes["mallet-shaft-l"] = mesh_mallet_shaft_l_14;
-  colliders["mallet-shaft-l"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["clamp-hand-l"] ??= [];
-  destructionGroups["clamp-hand-l"].push(node_mallet_shaft_l_14);
-
-  const attachment_mallet_shaft_r_15 = {"parentId": "clamp-hand-r", "parentSocket": "grip-r", "contactType": "embed", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]};
-  const endpoint_mallet_shaft_r_15 = makeAttachmentEndpoint(attachment_mallet_shaft_r_15);
-  const node_mallet_shaft_r_15 = new THREE.Group();
-  node_mallet_shaft_r_15.name = "Wooden mallet shaft (right)__pivot";
-  node_mallet_shaft_r_15.scale.set(1, 1, 1);
-  if (endpoint_mallet_shaft_r_15) {
-    node_mallet_shaft_r_15.position.copy(endpoint_mallet_shaft_r_15.start);
-    node_mallet_shaft_r_15.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_mallet_shaft_r_15.position.set(-0.006, 0.0, 0.01);
-    node_mallet_shaft_r_15.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_mallet_shaft_r_15.userData.sculptComponent = {"id": "mallet-shaft-r", "name": "Wooden mallet shaft (right)", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Turned hardwood drumstick shaft held upright by character-right clamp hand.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for mallet-shaft-r", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "clamp-hand-r", "attachment": {"parentId": "clamp-hand-r", "parentSocket": "grip-r", "contactType": "embed", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [-0.006, 0.0, 0.01], "rotation": [0, 0, 0]}, "material": "wood", "materialLayers": ["wood"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(148, 114, 86, 1.0)", "secondaryAlbedo": "rgba(122, 92, 68, 1.0)", "materialClass": "wood", "materialClassConfidence": 0.84, "roughnessEstimate": 0.62, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(148, 114, 86, 1.0)"}, {"offset": 1.0, "color": "rgba(122, 92, 68, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/wood.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "clamp-hand-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "wood"}}, "dimensions": {"width": 0.016, "height": 0.23, "depth": 0.016, "units": "relative", "confidence": 0.85}};
-  node_mallet_shaft_r_15.userData.actionProfile = {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "clamp-hand-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "wood"}};
-  (nodes["clamp-hand-r"] ?? root).add(node_mallet_shaft_r_15);
-  nodes["mallet-shaft-r"] = node_mallet_shaft_r_15;
-  const mesh_mallet_shaft_r_15Geometry = endpoint_mallet_shaft_r_15
-    ? new THREE.CylinderGeometry(endpoint_mallet_shaft_r_15.endRadius, endpoint_mallet_shaft_r_15.baseRadius, endpoint_mallet_shaft_r_15.length, 32, 12)
-    : new THREE.CylinderGeometry(0.5, 0.5, 1, 48, 16);
-  if (!endpoint_mallet_shaft_r_15) {
-    mesh_mallet_shaft_r_15Geometry.scale(0.016, 0.23, 0.016);
-  }
-  const mesh_mallet_shaft_r_15 = new THREE.Mesh(
-    mesh_mallet_shaft_r_15Geometry,
-    materialMap["wood"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_mallet_shaft_r_15.name = "Wooden mallet shaft (right)";
-  if (endpoint_mallet_shaft_r_15) {
-    mesh_mallet_shaft_r_15.position.copy(endpoint_mallet_shaft_r_15.midpoint);
-    mesh_mallet_shaft_r_15.quaternion.copy(endpoint_mallet_shaft_r_15.quaternion);
-  }
-  mesh_mallet_shaft_r_15.castShadow = options.castShadow ?? true;
-  mesh_mallet_shaft_r_15.receiveShadow = options.receiveShadow ?? true;
-  mesh_mallet_shaft_r_15.userData.sculptComponent = {"id": "mallet-shaft-r", "name": "Wooden mallet shaft (right)", "level": "meso", "role": "attachment", "importance": 0.7, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Turned hardwood drumstick shaft held upright by character-right clamp hand.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for mallet-shaft-r", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "clamp-hand-r", "attachment": {"parentId": "clamp-hand-r", "parentSocket": "grip-r", "contactType": "embed", "localStart": [0, 0, 0], "localEnd": [0, 0, 0], "embedDepth": 0.012, "gapTolerance": 0.005, "evidenceRefs": ["full-object"]}, "transform": {"position": [-0.006, 0.0, 0.01], "rotation": [0, 0, 0]}, "material": "wood", "materialLayers": ["wood"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(148, 114, 86, 1.0)", "secondaryAlbedo": "rgba(122, 92, 68, 1.0)", "materialClass": "wood", "materialClassConfidence": 0.84, "roughnessEstimate": 0.62, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(148, 114, 86, 1.0)"}, {"offset": 1.0, "color": "rgba(122, 92, 68, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/wood.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "attachment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "clamp-hand-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "wood"}}, "dimensions": {"width": 0.016, "height": 0.23, "depth": 0.016, "units": "relative", "confidence": 0.85}};
-  node_mallet_shaft_r_15.add(mesh_mallet_shaft_r_15);
-  meshes["mallet-shaft-r"] = mesh_mallet_shaft_r_15;
-  colliders["mallet-shaft-r"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["clamp-hand-r"] ??= [];
-  destructionGroups["clamp-hand-r"].push(node_mallet_shaft_r_15);
-
-  const endpoint_mallet_head_l_16 = makeAttachmentEndpoint(null);
-  const node_mallet_head_l_16 = new THREE.Group();
-  node_mallet_head_l_16.name = "Bulbous wooden mallet tip (left)__pivot";
-  node_mallet_head_l_16.scale.set(1, 1, 1);
-  if (endpoint_mallet_head_l_16) {
-    node_mallet_head_l_16.position.copy(endpoint_mallet_head_l_16.start);
-    node_mallet_head_l_16.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_mallet_head_l_16.position.set(0.0, 0.12, 0.0);
-    node_mallet_head_l_16.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_mallet_head_l_16.userData.sculptComponent = {"id": "mallet-head-l", "name": "Bulbous wooden mallet tip (left)", "level": "meso", "role": "head", "importance": 0.7, "confidence": 0.85, "primitive": "sphere", "topologyClass": "continuous-sculpt", "topologyRationale": "Rounded drum mallet beater tip mounted on top of character-left shaft.", "geometryDescriptor": {"topologyIntent": "continuous-sculpt sphere for mallet-head-l", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "mallet-shaft-l", "attachment": null, "transform": {"position": [0.0, 0.12, 0.0], "rotation": [0, 0, 0]}, "material": "wood", "materialLayers": ["wood"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(148, 114, 86, 1.0)", "secondaryAlbedo": "rgba(122, 92, 68, 1.0)", "materialClass": "wood", "materialClassConfidence": 0.84, "roughnessEstimate": 0.62, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(148, 114, 86, 1.0)"}, {"offset": 1.0, "color": "rgba(122, 92, 68, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/wood.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "head", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "mallet-shaft-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "wood"}}, "dimensions": {"width": 0.044, "height": 0.048, "depth": 0.044, "units": "relative", "confidence": 0.85}};
-  node_mallet_head_l_16.userData.actionProfile = {"animationRole": "head", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "mallet-shaft-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "wood"}};
-  (nodes["mallet-shaft-l"] ?? root).add(node_mallet_head_l_16);
-  nodes["mallet-head-l"] = node_mallet_head_l_16;
-  const mesh_mallet_head_l_16Geometry = endpoint_mallet_head_l_16
-    ? new THREE.CylinderGeometry(endpoint_mallet_head_l_16.endRadius, endpoint_mallet_head_l_16.baseRadius, endpoint_mallet_head_l_16.length, 32, 12)
-    : new THREE.SphereGeometry(0.5, 64, 40);
-  if (!endpoint_mallet_head_l_16) {
-    mesh_mallet_head_l_16Geometry.scale(0.044, 0.048, 0.044);
-  }
-  const mesh_mallet_head_l_16 = new THREE.Mesh(
-    mesh_mallet_head_l_16Geometry,
-    materialMap["wood"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_mallet_head_l_16.name = "Bulbous wooden mallet tip (left)";
-  if (endpoint_mallet_head_l_16) {
-    mesh_mallet_head_l_16.position.copy(endpoint_mallet_head_l_16.midpoint);
-    mesh_mallet_head_l_16.quaternion.copy(endpoint_mallet_head_l_16.quaternion);
-  }
-  mesh_mallet_head_l_16.castShadow = options.castShadow ?? true;
-  mesh_mallet_head_l_16.receiveShadow = options.receiveShadow ?? true;
-  mesh_mallet_head_l_16.userData.sculptComponent = {"id": "mallet-head-l", "name": "Bulbous wooden mallet tip (left)", "level": "meso", "role": "head", "importance": 0.7, "confidence": 0.85, "primitive": "sphere", "topologyClass": "continuous-sculpt", "topologyRationale": "Rounded drum mallet beater tip mounted on top of character-left shaft.", "geometryDescriptor": {"topologyIntent": "continuous-sculpt sphere for mallet-head-l", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "mallet-shaft-l", "attachment": null, "transform": {"position": [0.0, 0.12, 0.0], "rotation": [0, 0, 0]}, "material": "wood", "materialLayers": ["wood"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(148, 114, 86, 1.0)", "secondaryAlbedo": "rgba(122, 92, 68, 1.0)", "materialClass": "wood", "materialClassConfidence": 0.84, "roughnessEstimate": 0.62, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(148, 114, 86, 1.0)"}, {"offset": 1.0, "color": "rgba(122, 92, 68, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/wood.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "head", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "mallet-shaft-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "wood"}}, "dimensions": {"width": 0.044, "height": 0.048, "depth": 0.044, "units": "relative", "confidence": 0.85}};
-  node_mallet_head_l_16.add(mesh_mallet_head_l_16);
-  meshes["mallet-head-l"] = mesh_mallet_head_l_16;
-  colliders["mallet-head-l"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["mallet-shaft-l"] ??= [];
-  destructionGroups["mallet-shaft-l"].push(node_mallet_head_l_16);
-
-  const endpoint_mallet_head_r_17 = makeAttachmentEndpoint(null);
-  const node_mallet_head_r_17 = new THREE.Group();
-  node_mallet_head_r_17.name = "Bulbous wooden mallet tip (right)__pivot";
-  node_mallet_head_r_17.scale.set(1, 1, 1);
-  if (endpoint_mallet_head_r_17) {
-    node_mallet_head_r_17.position.copy(endpoint_mallet_head_r_17.start);
-    node_mallet_head_r_17.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_mallet_head_r_17.position.set(0.0, 0.12, 0.0);
-    node_mallet_head_r_17.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_mallet_head_r_17.userData.sculptComponent = {"id": "mallet-head-r", "name": "Bulbous wooden mallet tip (right)", "level": "meso", "role": "head", "importance": 0.7, "confidence": 0.85, "primitive": "sphere", "topologyClass": "continuous-sculpt", "topologyRationale": "Rounded drum mallet beater tip mounted on top of character-right shaft.", "geometryDescriptor": {"topologyIntent": "continuous-sculpt sphere for mallet-head-r", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "mallet-shaft-r", "attachment": null, "transform": {"position": [0.0, 0.12, 0.0], "rotation": [0, 0, 0]}, "material": "wood", "materialLayers": ["wood"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(148, 114, 86, 1.0)", "secondaryAlbedo": "rgba(122, 92, 68, 1.0)", "materialClass": "wood", "materialClassConfidence": 0.84, "roughnessEstimate": 0.62, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(148, 114, 86, 1.0)"}, {"offset": 1.0, "color": "rgba(122, 92, 68, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/wood.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "head", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "mallet-shaft-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "wood"}}, "dimensions": {"width": 0.044, "height": 0.048, "depth": 0.044, "units": "relative", "confidence": 0.85}};
-  node_mallet_head_r_17.userData.actionProfile = {"animationRole": "head", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "mallet-shaft-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "wood"}};
-  (nodes["mallet-shaft-r"] ?? root).add(node_mallet_head_r_17);
-  nodes["mallet-head-r"] = node_mallet_head_r_17;
-  const mesh_mallet_head_r_17Geometry = endpoint_mallet_head_r_17
-    ? new THREE.CylinderGeometry(endpoint_mallet_head_r_17.endRadius, endpoint_mallet_head_r_17.baseRadius, endpoint_mallet_head_r_17.length, 32, 12)
-    : new THREE.SphereGeometry(0.5, 64, 40);
-  if (!endpoint_mallet_head_r_17) {
-    mesh_mallet_head_r_17Geometry.scale(0.044, 0.048, 0.044);
-  }
-  const mesh_mallet_head_r_17 = new THREE.Mesh(
-    mesh_mallet_head_r_17Geometry,
-    materialMap["wood"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_mallet_head_r_17.name = "Bulbous wooden mallet tip (right)";
-  if (endpoint_mallet_head_r_17) {
-    mesh_mallet_head_r_17.position.copy(endpoint_mallet_head_r_17.midpoint);
-    mesh_mallet_head_r_17.quaternion.copy(endpoint_mallet_head_r_17.quaternion);
-  }
-  mesh_mallet_head_r_17.castShadow = options.castShadow ?? true;
-  mesh_mallet_head_r_17.receiveShadow = options.receiveShadow ?? true;
-  mesh_mallet_head_r_17.userData.sculptComponent = {"id": "mallet-head-r", "name": "Bulbous wooden mallet tip (right)", "level": "meso", "role": "head", "importance": 0.7, "confidence": 0.85, "primitive": "sphere", "topologyClass": "continuous-sculpt", "topologyRationale": "Rounded drum mallet beater tip mounted on top of character-right shaft.", "geometryDescriptor": {"topologyIntent": "continuous-sculpt sphere for mallet-head-r", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "mallet-shaft-r", "attachment": null, "transform": {"position": [0.0, 0.12, 0.0], "rotation": [0, 0, 0]}, "material": "wood", "materialLayers": ["wood"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(148, 114, 86, 1.0)", "secondaryAlbedo": "rgba(122, 92, 68, 1.0)", "materialClass": "wood", "materialClassConfidence": 0.84, "roughnessEstimate": 0.62, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(148, 114, 86, 1.0)"}, {"offset": 1.0, "color": "rgba(122, 92, 68, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/wood.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "head", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "mallet-shaft-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "wood"}}, "dimensions": {"width": 0.044, "height": 0.048, "depth": 0.044, "units": "relative", "confidence": 0.85}};
-  node_mallet_head_r_17.add(mesh_mallet_head_r_17);
-  meshes["mallet-head-r"] = mesh_mallet_head_r_17;
-  colliders["mallet-head-r"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["mallet-shaft-r"] ??= [];
-  destructionGroups["mallet-shaft-r"].push(node_mallet_head_r_17);
-
-  const endpoint_apron_panel_18 = makeAttachmentEndpoint(null);
-  const node_apron_panel_18 = new THREE.Group();
-  node_apron_panel_18.name = "Maroon utility apron skirt__pivot";
-  node_apron_panel_18.scale.set(1, 1, 1);
-  if (endpoint_apron_panel_18) {
-    node_apron_panel_18.position.copy(endpoint_apron_panel_18.start);
-    node_apron_panel_18.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_apron_panel_18.position.set(0.0, 0.3, -0.09);
-    node_apron_panel_18.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_apron_panel_18.userData.sculptComponent = {"id": "apron-panel", "name": "Maroon utility apron skirt", "level": "macro", "role": "garment", "importance": 0.9, "confidence": 0.85, "primitive": "extrude", "topologyClass": "conforming-shell", "topologyRationale": "Rigid, slightly flared maroon felt utility apron wrapped around lower cabinet rim.", "geometryDescriptor": {"topologyIntent": "Rigid flared trapezoidal apron body overlapping cabinet bottom", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.008, "segments": 2}, "profile2D": {"points": [[-0.152, -0.087], [0.152, -0.087], [0.135, 0.087], [-0.135, 0.087]], "depth": 0.18}, "deformationStack": [], "uvStrategy": "planar uv", "normalStrategy": "smooth normals"}, "parent": null, "attachment": null, "transform": {"position": [0.0, 0.3, -0.09], "rotation": [0, 0, 0]}, "material": "maroon_felt", "materialLayers": ["maroon_felt"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(94, 34, 43, 1.0)", "secondaryAlbedo": "rgba(77, 22, 30, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.9, "roughnessEstimate": 0.88, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(94, 34, 43, 1.0)"}, {"offset": 1.0, "color": "rgba(77, 22, 30, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/maroon_felt.png"}, "localFeatures": [{"id": "apron-brass-corner-rivets", "kind": "fastener", "description": "Brass rivets securing upper apron corners"}], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "garment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "apron-panel", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "maroon_felt"}}, "dimensions": {"width": 1.0, "height": 1.0, "depth": 1.0, "units": "relative", "confidence": 0.85}};
-  node_apron_panel_18.userData.actionProfile = {"animationRole": "garment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "apron-panel", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "maroon_felt"}};
-  (nodes["root"] ?? root).add(node_apron_panel_18);
-  nodes["apron-panel"] = node_apron_panel_18;
-  const mesh_apron_panel_18Geometry = endpoint_apron_panel_18
-    ? new THREE.CylinderGeometry(endpoint_apron_panel_18.endRadius, endpoint_apron_panel_18.baseRadius, endpoint_apron_panel_18.length, 32, 12)
-    : buildExtrudeGeometry({"points": [[-0.152, -0.087], [0.152, -0.087], [0.135, 0.087], [-0.135, 0.087]], "depth": 0.18});
-  if (!endpoint_apron_panel_18) {
-    mesh_apron_panel_18Geometry.scale(1.0, 1.0, 1.0);
-  }
-  const mesh_apron_panel_18 = new THREE.Mesh(
-    mesh_apron_panel_18Geometry,
-    materialMap["maroon_felt"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_apron_panel_18.name = "Maroon utility apron skirt";
-  if (endpoint_apron_panel_18) {
-    mesh_apron_panel_18.position.copy(endpoint_apron_panel_18.midpoint);
-    mesh_apron_panel_18.quaternion.copy(endpoint_apron_panel_18.quaternion);
-  }
-  mesh_apron_panel_18.castShadow = options.castShadow ?? true;
-  mesh_apron_panel_18.receiveShadow = options.receiveShadow ?? true;
-  mesh_apron_panel_18.userData.sculptComponent = {"id": "apron-panel", "name": "Maroon utility apron skirt", "level": "macro", "role": "garment", "importance": 0.9, "confidence": 0.85, "primitive": "extrude", "topologyClass": "conforming-shell", "topologyRationale": "Rigid, slightly flared maroon felt utility apron wrapped around lower cabinet rim.", "geometryDescriptor": {"topologyIntent": "Rigid flared trapezoidal apron body overlapping cabinet bottom", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.008, "segments": 2}, "profile2D": {"points": [[-0.152, -0.087], [0.152, -0.087], [0.135, 0.087], [-0.135, 0.087]], "depth": 0.18}, "deformationStack": [], "uvStrategy": "planar uv", "normalStrategy": "smooth normals"}, "parent": null, "attachment": null, "transform": {"position": [0.0, 0.3, -0.09], "rotation": [0, 0, 0]}, "material": "maroon_felt", "materialLayers": ["maroon_felt"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(94, 34, 43, 1.0)", "secondaryAlbedo": "rgba(77, 22, 30, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.9, "roughnessEstimate": 0.88, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(94, 34, 43, 1.0)"}, {"offset": 1.0, "color": "rgba(77, 22, 30, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/maroon_felt.png"}, "localFeatures": [{"id": "apron-brass-corner-rivets", "kind": "fastener", "description": "Brass rivets securing upper apron corners"}], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "garment", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "apron-panel", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "maroon_felt"}}, "dimensions": {"width": 1.0, "height": 1.0, "depth": 1.0, "units": "relative", "confidence": 0.85}};
-  node_apron_panel_18.add(mesh_apron_panel_18);
-  meshes["apron-panel"] = mesh_apron_panel_18;
-  colliders["apron-panel"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["apron-panel"] ??= [];
-  destructionGroups["apron-panel"].push(node_apron_panel_18);
-
-  const attachment_leg_l_19 = {"parentId": "apron-panel", "parentSocket": "leg-socket-l", "contactType": "socket", "localStart": [0.088, 0.24, 0.0], "localEnd": [0.092, 0.078, 0.0], "embedDepth": 0.02, "gapTolerance": 0.005, "evidenceRefs": ["full-object"], "baseRadius": 0.02, "endRadius": 0.019};
-  const endpoint_leg_l_19 = makeAttachmentEndpoint(attachment_leg_l_19);
-  const node_leg_l_19 = new THREE.Group();
-  node_leg_l_19.name = "Tubular strut leg (left)__pivot";
-  node_leg_l_19.scale.set(1, 1, 1);
-  if (endpoint_leg_l_19) {
-    node_leg_l_19.position.copy(endpoint_leg_l_19.start);
-    node_leg_l_19.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_leg_l_19.position.set(0.0, 0.0, 0.0);
-    node_leg_l_19.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_leg_l_19.userData.sculptComponent = {"id": "leg-l", "name": "Tubular strut leg (left)", "level": "macro", "role": "limb", "importance": 0.9, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Dark tubular leg column connecting apron interior to character-left (+X) boot.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for leg-l", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": null, "attachment": {"parentId": "apron-panel", "parentSocket": "leg-socket-l", "contactType": "socket", "localStart": [0.088, 0.24, 0.0], "localEnd": [0.092, 0.078, 0.0], "embedDepth": 0.02, "gapTolerance": 0.005, "evidenceRefs": ["full-object"], "baseRadius": 0.02, "endRadius": 0.019}, "transform": {"position": [0.0, 0.0, 0.0], "rotation": [0, 0, 0]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "limb", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "leg-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}};
-  node_leg_l_19.userData.actionProfile = {"animationRole": "limb", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "leg-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}};
-  (nodes["root"] ?? root).add(node_leg_l_19);
-  nodes["leg-l"] = node_leg_l_19;
-  const mesh_leg_l_19Geometry = endpoint_leg_l_19
-    ? new THREE.CylinderGeometry(endpoint_leg_l_19.endRadius, endpoint_leg_l_19.baseRadius, endpoint_leg_l_19.length, 32, 12)
-    : new THREE.CylinderGeometry(0.5, 0.5, 1, 48, 16);
-  if (!endpoint_leg_l_19) {
-    mesh_leg_l_19Geometry.scale(1, 1, 1);
-  }
-  const mesh_leg_l_19 = new THREE.Mesh(
-    mesh_leg_l_19Geometry,
-    materialMap["black_rubber"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_leg_l_19.name = "Tubular strut leg (left)";
-  if (endpoint_leg_l_19) {
-    mesh_leg_l_19.position.copy(endpoint_leg_l_19.midpoint);
-    mesh_leg_l_19.quaternion.copy(endpoint_leg_l_19.quaternion);
-  }
-  mesh_leg_l_19.castShadow = options.castShadow ?? true;
-  mesh_leg_l_19.receiveShadow = options.receiveShadow ?? true;
-  mesh_leg_l_19.userData.sculptComponent = {"id": "leg-l", "name": "Tubular strut leg (left)", "level": "macro", "role": "limb", "importance": 0.9, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Dark tubular leg column connecting apron interior to character-left (+X) boot.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for leg-l", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": null, "attachment": {"parentId": "apron-panel", "parentSocket": "leg-socket-l", "contactType": "socket", "localStart": [0.088, 0.24, 0.0], "localEnd": [0.092, 0.078, 0.0], "embedDepth": 0.02, "gapTolerance": 0.005, "evidenceRefs": ["full-object"], "baseRadius": 0.02, "endRadius": 0.019}, "transform": {"position": [0.0, 0.0, 0.0], "rotation": [0, 0, 0]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "limb", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "leg-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}};
-  node_leg_l_19.add(mesh_leg_l_19);
-  meshes["leg-l"] = mesh_leg_l_19;
-  colliders["leg-l"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["leg-l"] ??= [];
-  destructionGroups["leg-l"].push(node_leg_l_19);
-
-  const attachment_leg_r_20 = {"parentId": "apron-panel", "parentSocket": "leg-socket-r", "contactType": "socket", "localStart": [-0.088, 0.24, 0.0], "localEnd": [-0.092, 0.078, 0.0], "embedDepth": 0.02, "gapTolerance": 0.005, "evidenceRefs": ["full-object"], "baseRadius": 0.02, "endRadius": 0.019};
-  const endpoint_leg_r_20 = makeAttachmentEndpoint(attachment_leg_r_20);
-  const node_leg_r_20 = new THREE.Group();
-  node_leg_r_20.name = "Tubular strut leg (right)__pivot";
-  node_leg_r_20.scale.set(1, 1, 1);
-  if (endpoint_leg_r_20) {
-    node_leg_r_20.position.copy(endpoint_leg_r_20.start);
-    node_leg_r_20.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_leg_r_20.position.set(0.0, 0.0, 0.0);
-    node_leg_r_20.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_leg_r_20.userData.sculptComponent = {"id": "leg-r", "name": "Tubular strut leg (right)", "level": "macro", "role": "limb", "importance": 0.9, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Dark tubular leg column connecting apron interior to character-right (-X) boot.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for leg-r", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": null, "attachment": {"parentId": "apron-panel", "parentSocket": "leg-socket-r", "contactType": "socket", "localStart": [-0.088, 0.24, 0.0], "localEnd": [-0.092, 0.078, 0.0], "embedDepth": 0.02, "gapTolerance": 0.005, "evidenceRefs": ["full-object"], "baseRadius": 0.02, "endRadius": 0.019}, "transform": {"position": [0.0, 0.0, 0.0], "rotation": [0, 0, 0]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "limb", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "leg-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}};
-  node_leg_r_20.userData.actionProfile = {"animationRole": "limb", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "leg-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}};
-  (nodes["root"] ?? root).add(node_leg_r_20);
-  nodes["leg-r"] = node_leg_r_20;
-  const mesh_leg_r_20Geometry = endpoint_leg_r_20
-    ? new THREE.CylinderGeometry(endpoint_leg_r_20.endRadius, endpoint_leg_r_20.baseRadius, endpoint_leg_r_20.length, 32, 12)
-    : new THREE.CylinderGeometry(0.5, 0.5, 1, 48, 16);
-  if (!endpoint_leg_r_20) {
-    mesh_leg_r_20Geometry.scale(1, 1, 1);
-  }
-  const mesh_leg_r_20 = new THREE.Mesh(
-    mesh_leg_r_20Geometry,
-    materialMap["black_rubber"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_leg_r_20.name = "Tubular strut leg (right)";
-  if (endpoint_leg_r_20) {
-    mesh_leg_r_20.position.copy(endpoint_leg_r_20.midpoint);
-    mesh_leg_r_20.quaternion.copy(endpoint_leg_r_20.quaternion);
-  }
-  mesh_leg_r_20.castShadow = options.castShadow ?? true;
-  mesh_leg_r_20.receiveShadow = options.receiveShadow ?? true;
-  mesh_leg_r_20.userData.sculptComponent = {"id": "leg-r", "name": "Tubular strut leg (right)", "level": "macro", "role": "limb", "importance": 0.9, "confidence": 0.85, "primitive": "cylinder", "topologyClass": "assembled-solid", "topologyRationale": "Dark tubular leg column connecting apron interior to character-right (-X) boot.", "geometryDescriptor": {"topologyIntent": "assembled-solid cylinder for leg-r", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": null, "attachment": {"parentId": "apron-panel", "parentSocket": "leg-socket-r", "contactType": "socket", "localStart": [-0.088, 0.24, 0.0], "localEnd": [-0.092, 0.078, 0.0], "embedDepth": 0.02, "gapTolerance": 0.005, "evidenceRefs": ["full-object"], "baseRadius": 0.02, "endRadius": 0.019}, "transform": {"position": [0.0, 0.0, 0.0], "rotation": [0, 0, 0]}, "material": "black_rubber", "materialLayers": ["black_rubber"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(24, 23, 20, 1.0)", "secondaryAlbedo": "rgba(38, 36, 33, 1.0)", "materialClass": "rubber", "materialClassConfidence": 0.86, "roughnessEstimate": 0.68, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(24, 23, 20, 1.0)"}, {"offset": 1.0, "color": "rgba(38, 36, 33, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "limb", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "leg-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "black_rubber"}}};
-  node_leg_r_20.add(mesh_leg_r_20);
-  meshes["leg-r"] = mesh_leg_r_20;
-  colliders["leg-r"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["leg-r"] ??= [];
-  destructionGroups["leg-r"].push(node_leg_r_20);
-
-  const endpoint_boot_l_21 = makeAttachmentEndpoint(null);
-  const node_boot_l_21 = new THREE.Group();
-  node_boot_l_21.name = "Laced leather work boot (left)__pivot";
-  node_boot_l_21.scale.set(1, 1, 1);
-  if (endpoint_boot_l_21) {
-    node_boot_l_21.position.copy(endpoint_boot_l_21.start);
-    node_boot_l_21.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_boot_l_21.position.set(0.092, 0.072, 0.0);
-    node_boot_l_21.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_boot_l_21.userData.sculptComponent = {"id": "boot-l", "name": "Laced leather work boot (left)", "level": "macro", "role": "foot", "importance": 0.9, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Blocky ankle work boot shaft without pinch subdivision, character-left (+X).", "geometryDescriptor": {"topologyIntent": "assembled-solid box for boot-l", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": null, "attachment": null, "transform": {"position": [0.092, 0.072, 0.0], "rotation": [0, 0, 0]}, "material": "boot_leather", "materialLayers": ["boot_leather"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(63, 55, 48, 1.0)", "secondaryAlbedo": "rgba(45, 39, 32, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.85, "roughnessEstimate": 0.72, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(63, 55, 48, 1.0)"}, {"offset": 1.0, "color": "rgba(45, 39, 32, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/boot_leather.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "foot", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "boot_leather"}}, "dimensions": {"width": 0.096, "height": 0.106, "depth": 0.118, "units": "relative", "confidence": 0.85}};
-  node_boot_l_21.userData.actionProfile = {"animationRole": "foot", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "boot_leather"}};
-  (nodes["root"] ?? root).add(node_boot_l_21);
-  nodes["boot-l"] = node_boot_l_21;
-  const mesh_boot_l_21Geometry = endpoint_boot_l_21
-    ? new THREE.CylinderGeometry(endpoint_boot_l_21.endRadius, endpoint_boot_l_21.baseRadius, endpoint_boot_l_21.length, 32, 12)
-    : new THREE.BoxGeometry(1, 1, 1, 12, 12, 12);
-  if (!endpoint_boot_l_21) {
-    mesh_boot_l_21Geometry.scale(0.096, 0.106, 0.118);
-  }
-  const mesh_boot_l_21 = new THREE.Mesh(
-    mesh_boot_l_21Geometry,
-    materialMap["boot_leather"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_boot_l_21.name = "Laced leather work boot (left)";
-  if (endpoint_boot_l_21) {
-    mesh_boot_l_21.position.copy(endpoint_boot_l_21.midpoint);
-    mesh_boot_l_21.quaternion.copy(endpoint_boot_l_21.quaternion);
-  }
-  mesh_boot_l_21.castShadow = options.castShadow ?? true;
-  mesh_boot_l_21.receiveShadow = options.receiveShadow ?? true;
-  mesh_boot_l_21.userData.sculptComponent = {"id": "boot-l", "name": "Laced leather work boot (left)", "level": "macro", "role": "foot", "importance": 0.9, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Blocky ankle work boot shaft without pinch subdivision, character-left (+X).", "geometryDescriptor": {"topologyIntent": "assembled-solid box for boot-l", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": null, "attachment": null, "transform": {"position": [0.092, 0.072, 0.0], "rotation": [0, 0, 0]}, "material": "boot_leather", "materialLayers": ["boot_leather"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(63, 55, 48, 1.0)", "secondaryAlbedo": "rgba(45, 39, 32, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.85, "roughnessEstimate": 0.72, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(63, 55, 48, 1.0)"}, {"offset": 1.0, "color": "rgba(45, 39, 32, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/boot_leather.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "foot", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "boot_leather"}}, "dimensions": {"width": 0.096, "height": 0.106, "depth": 0.118, "units": "relative", "confidence": 0.85}};
-  node_boot_l_21.add(mesh_boot_l_21);
-  meshes["boot-l"] = mesh_boot_l_21;
-  colliders["boot-l"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["boot-l"] ??= [];
-  destructionGroups["boot-l"].push(node_boot_l_21);
-
-  const endpoint_boot_r_22 = makeAttachmentEndpoint(null);
-  const node_boot_r_22 = new THREE.Group();
-  node_boot_r_22.name = "Laced leather work boot (right)__pivot";
-  node_boot_r_22.scale.set(1, 1, 1);
-  if (endpoint_boot_r_22) {
-    node_boot_r_22.position.copy(endpoint_boot_r_22.start);
-    node_boot_r_22.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_boot_r_22.position.set(-0.092, 0.072, 0.0);
-    node_boot_r_22.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_boot_r_22.userData.sculptComponent = {"id": "boot-r", "name": "Laced leather work boot (right)", "level": "macro", "role": "foot", "importance": 0.9, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Blocky ankle work boot shaft without pinch subdivision, character-right (-X).", "geometryDescriptor": {"topologyIntent": "assembled-solid box for boot-r", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": null, "attachment": null, "transform": {"position": [-0.092, 0.072, 0.0], "rotation": [0, 0, 0]}, "material": "boot_leather", "materialLayers": ["boot_leather"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(63, 55, 48, 1.0)", "secondaryAlbedo": "rgba(45, 39, 32, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.85, "roughnessEstimate": 0.72, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(63, 55, 48, 1.0)"}, {"offset": 1.0, "color": "rgba(45, 39, 32, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/boot_leather.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "foot", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "boot_leather"}}, "dimensions": {"width": 0.096, "height": 0.106, "depth": 0.118, "units": "relative", "confidence": 0.85}};
-  node_boot_r_22.userData.actionProfile = {"animationRole": "foot", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "boot_leather"}};
-  (nodes["root"] ?? root).add(node_boot_r_22);
-  nodes["boot-r"] = node_boot_r_22;
-  const mesh_boot_r_22Geometry = endpoint_boot_r_22
-    ? new THREE.CylinderGeometry(endpoint_boot_r_22.endRadius, endpoint_boot_r_22.baseRadius, endpoint_boot_r_22.length, 32, 12)
-    : new THREE.BoxGeometry(1, 1, 1, 12, 12, 12);
-  if (!endpoint_boot_r_22) {
-    mesh_boot_r_22Geometry.scale(0.096, 0.106, 0.118);
-  }
-  const mesh_boot_r_22 = new THREE.Mesh(
-    mesh_boot_r_22Geometry,
-    materialMap["boot_leather"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_boot_r_22.name = "Laced leather work boot (right)";
-  if (endpoint_boot_r_22) {
-    mesh_boot_r_22.position.copy(endpoint_boot_r_22.midpoint);
-    mesh_boot_r_22.quaternion.copy(endpoint_boot_r_22.quaternion);
-  }
-  mesh_boot_r_22.castShadow = options.castShadow ?? true;
-  mesh_boot_r_22.receiveShadow = options.receiveShadow ?? true;
-  mesh_boot_r_22.userData.sculptComponent = {"id": "boot-r", "name": "Laced leather work boot (right)", "level": "macro", "role": "foot", "importance": 0.9, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Blocky ankle work boot shaft without pinch subdivision, character-right (-X).", "geometryDescriptor": {"topologyIntent": "assembled-solid box for boot-r", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": null, "attachment": null, "transform": {"position": [-0.092, 0.072, 0.0], "rotation": [0, 0, 0]}, "material": "boot_leather", "materialLayers": ["boot_leather"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(63, 55, 48, 1.0)", "secondaryAlbedo": "rgba(45, 39, 32, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.85, "roughnessEstimate": 0.72, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(63, 55, 48, 1.0)"}, {"offset": 1.0, "color": "rgba(45, 39, 32, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/boot_leather.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "foot", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "boot_leather"}}, "dimensions": {"width": 0.096, "height": 0.106, "depth": 0.118, "units": "relative", "confidence": 0.85}};
-  node_boot_r_22.add(mesh_boot_r_22);
-  meshes["boot-r"] = mesh_boot_r_22;
-  colliders["boot-r"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["boot-r"] ??= [];
-  destructionGroups["boot-r"].push(node_boot_r_22);
-
-  const endpoint_boot_toe_l_23 = makeAttachmentEndpoint(null);
-  const node_boot_toe_l_23 = new THREE.Group();
-  node_boot_toe_l_23.name = "Rounded leather boot toe cap (left)__pivot";
-  node_boot_toe_l_23.scale.set(1, 1, 1);
-  if (endpoint_boot_toe_l_23) {
-    node_boot_toe_l_23.position.copy(endpoint_boot_toe_l_23.start);
-    node_boot_toe_l_23.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_boot_toe_l_23.position.set(0.0, -0.022, 0.05);
-    node_boot_toe_l_23.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_boot_toe_l_23.userData.sculptComponent = {"id": "boot-toe-l", "name": "Rounded leather boot toe cap (left)", "level": "meso", "role": "foot", "importance": 0.7, "confidence": 0.85, "primitive": "sphere", "topologyClass": "continuous-sculpt", "topologyRationale": "Rounded protruding leather toe box on character-left (+X) boot.", "geometryDescriptor": {"topologyIntent": "continuous-sculpt sphere for boot-toe-l", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "boot-l", "attachment": null, "transform": {"position": [0.0, -0.022, 0.05], "rotation": [0, 0, 0]}, "material": "boot_leather", "materialLayers": ["boot_leather"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(63, 55, 48, 1.0)", "secondaryAlbedo": "rgba(45, 39, 32, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.85, "roughnessEstimate": 0.72, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(63, 55, 48, 1.0)"}, {"offset": 1.0, "color": "rgba(45, 39, 32, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/boot_leather.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "foot", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "boot_leather"}}, "dimensions": {"width": 0.102, "height": 0.064, "depth": 0.092, "units": "relative", "confidence": 0.85}};
-  node_boot_toe_l_23.userData.actionProfile = {"animationRole": "foot", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "boot_leather"}};
-  (nodes["boot-l"] ?? root).add(node_boot_toe_l_23);
-  nodes["boot-toe-l"] = node_boot_toe_l_23;
-  const mesh_boot_toe_l_23Geometry = endpoint_boot_toe_l_23
-    ? new THREE.CylinderGeometry(endpoint_boot_toe_l_23.endRadius, endpoint_boot_toe_l_23.baseRadius, endpoint_boot_toe_l_23.length, 32, 12)
-    : new THREE.SphereGeometry(0.5, 64, 40);
-  if (!endpoint_boot_toe_l_23) {
-    mesh_boot_toe_l_23Geometry.scale(0.102, 0.064, 0.092);
-  }
-  const mesh_boot_toe_l_23 = new THREE.Mesh(
-    mesh_boot_toe_l_23Geometry,
-    materialMap["boot_leather"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_boot_toe_l_23.name = "Rounded leather boot toe cap (left)";
-  if (endpoint_boot_toe_l_23) {
-    mesh_boot_toe_l_23.position.copy(endpoint_boot_toe_l_23.midpoint);
-    mesh_boot_toe_l_23.quaternion.copy(endpoint_boot_toe_l_23.quaternion);
-  }
-  mesh_boot_toe_l_23.castShadow = options.castShadow ?? true;
-  mesh_boot_toe_l_23.receiveShadow = options.receiveShadow ?? true;
-  mesh_boot_toe_l_23.userData.sculptComponent = {"id": "boot-toe-l", "name": "Rounded leather boot toe cap (left)", "level": "meso", "role": "foot", "importance": 0.7, "confidence": 0.85, "primitive": "sphere", "topologyClass": "continuous-sculpt", "topologyRationale": "Rounded protruding leather toe box on character-left (+X) boot.", "geometryDescriptor": {"topologyIntent": "continuous-sculpt sphere for boot-toe-l", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "boot-l", "attachment": null, "transform": {"position": [0.0, -0.022, 0.05], "rotation": [0, 0, 0]}, "material": "boot_leather", "materialLayers": ["boot_leather"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(63, 55, 48, 1.0)", "secondaryAlbedo": "rgba(45, 39, 32, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.85, "roughnessEstimate": 0.72, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(63, 55, 48, 1.0)"}, {"offset": 1.0, "color": "rgba(45, 39, 32, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/boot_leather.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "foot", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "boot_leather"}}, "dimensions": {"width": 0.102, "height": 0.064, "depth": 0.092, "units": "relative", "confidence": 0.85}};
-  node_boot_toe_l_23.add(mesh_boot_toe_l_23);
-  meshes["boot-toe-l"] = mesh_boot_toe_l_23;
-  colliders["boot-toe-l"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["boot-l"] ??= [];
-  destructionGroups["boot-l"].push(node_boot_toe_l_23);
-
-  const endpoint_boot_toe_r_24 = makeAttachmentEndpoint(null);
-  const node_boot_toe_r_24 = new THREE.Group();
-  node_boot_toe_r_24.name = "Rounded leather boot toe cap (right)__pivot";
-  node_boot_toe_r_24.scale.set(1, 1, 1);
-  if (endpoint_boot_toe_r_24) {
-    node_boot_toe_r_24.position.copy(endpoint_boot_toe_r_24.start);
-    node_boot_toe_r_24.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_boot_toe_r_24.position.set(0.0, -0.022, 0.05);
-    node_boot_toe_r_24.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_boot_toe_r_24.userData.sculptComponent = {"id": "boot-toe-r", "name": "Rounded leather boot toe cap (right)", "level": "meso", "role": "foot", "importance": 0.7, "confidence": 0.85, "primitive": "sphere", "topologyClass": "continuous-sculpt", "topologyRationale": "Rounded protruding leather toe box on character-right (-X) boot.", "geometryDescriptor": {"topologyIntent": "continuous-sculpt sphere for boot-toe-r", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "boot-r", "attachment": null, "transform": {"position": [0.0, -0.022, 0.05], "rotation": [0, 0, 0]}, "material": "boot_leather", "materialLayers": ["boot_leather"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(63, 55, 48, 1.0)", "secondaryAlbedo": "rgba(45, 39, 32, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.85, "roughnessEstimate": 0.72, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(63, 55, 48, 1.0)"}, {"offset": 1.0, "color": "rgba(45, 39, 32, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/boot_leather.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "foot", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "boot_leather"}}, "dimensions": {"width": 0.102, "height": 0.064, "depth": 0.092, "units": "relative", "confidence": 0.85}};
-  node_boot_toe_r_24.userData.actionProfile = {"animationRole": "foot", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "boot_leather"}};
-  (nodes["boot-r"] ?? root).add(node_boot_toe_r_24);
-  nodes["boot-toe-r"] = node_boot_toe_r_24;
-  const mesh_boot_toe_r_24Geometry = endpoint_boot_toe_r_24
-    ? new THREE.CylinderGeometry(endpoint_boot_toe_r_24.endRadius, endpoint_boot_toe_r_24.baseRadius, endpoint_boot_toe_r_24.length, 32, 12)
-    : new THREE.SphereGeometry(0.5, 64, 40);
-  if (!endpoint_boot_toe_r_24) {
-    mesh_boot_toe_r_24Geometry.scale(0.102, 0.064, 0.092);
-  }
-  const mesh_boot_toe_r_24 = new THREE.Mesh(
-    mesh_boot_toe_r_24Geometry,
-    materialMap["boot_leather"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_boot_toe_r_24.name = "Rounded leather boot toe cap (right)";
-  if (endpoint_boot_toe_r_24) {
-    mesh_boot_toe_r_24.position.copy(endpoint_boot_toe_r_24.midpoint);
-    mesh_boot_toe_r_24.quaternion.copy(endpoint_boot_toe_r_24.quaternion);
-  }
-  mesh_boot_toe_r_24.castShadow = options.castShadow ?? true;
-  mesh_boot_toe_r_24.receiveShadow = options.receiveShadow ?? true;
-  mesh_boot_toe_r_24.userData.sculptComponent = {"id": "boot-toe-r", "name": "Rounded leather boot toe cap (right)", "level": "meso", "role": "foot", "importance": 0.7, "confidence": 0.85, "primitive": "sphere", "topologyClass": "continuous-sculpt", "topologyRationale": "Rounded protruding leather toe box on character-right (-X) boot.", "geometryDescriptor": {"topologyIntent": "continuous-sculpt sphere for boot-toe-r", "edgeTreatment": {"type": "none", "bevelRadius": 0.0, "segments": 1}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": "boot-r", "attachment": null, "transform": {"position": [0.0, -0.022, 0.05], "rotation": [0, 0, 0]}, "material": "boot_leather", "materialLayers": ["boot_leather"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(63, 55, 48, 1.0)", "secondaryAlbedo": "rgba(45, 39, 32, 1.0)", "materialClass": "fabric", "materialClassConfidence": 0.85, "roughnessEstimate": 0.72, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(63, 55, 48, 1.0)"}, {"offset": 1.0, "color": "rgba(45, 39, 32, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/boot_leather.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "foot", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "boot_leather"}}, "dimensions": {"width": 0.102, "height": 0.064, "depth": 0.092, "units": "relative", "confidence": 0.85}};
-  node_boot_toe_r_24.add(mesh_boot_toe_r_24);
-  meshes["boot-toe-r"] = mesh_boot_toe_r_24;
-  colliders["boot-toe-r"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["boot-r"] ??= [];
-  destructionGroups["boot-r"].push(node_boot_toe_r_24);
-
-  const endpoint_boot_sole_l_25 = makeAttachmentEndpoint(null);
-  const node_boot_sole_l_25 = new THREE.Group();
-  node_boot_sole_l_25.name = "Lugged boot sole (left)__pivot";
-  node_boot_sole_l_25.scale.set(1, 1, 1);
-  if (endpoint_boot_sole_l_25) {
-    node_boot_sole_l_25.position.copy(endpoint_boot_sole_l_25.start);
-    node_boot_sole_l_25.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_boot_sole_l_25.position.set(0.092, 0.01, 0.015);
-    node_boot_sole_l_25.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_boot_sole_l_25.userData.sculptComponent = {"id": "boot-sole-l", "name": "Lugged boot sole (left)", "level": "meso", "role": "sole", "importance": 0.7, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Heavy treaded rubber sole sitting flush at ground y=0 under character-left boot.", "geometryDescriptor": {"topologyIntent": "assembled-solid box for boot-sole-l", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": null, "attachment": null, "transform": {"position": [0.092, 0.01, 0.015], "rotation": [0, 0, 0]}, "material": "dark_bezel", "materialLayers": ["dark_bezel"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(36, 32, 28, 1.0)", "secondaryAlbedo": "rgba(28, 24, 20, 1.0)", "materialClass": "plastic", "materialClassConfidence": 0.85, "roughnessEstimate": 0.65, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(36, 32, 28, 1.0)"}, {"offset": 1.0, "color": "rgba(28, 24, 20, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "sole", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-sole-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "dark_bezel"}}, "dimensions": {"width": 0.114, "height": 0.02, "depth": 0.172, "units": "relative", "confidence": 0.85}};
-  node_boot_sole_l_25.userData.actionProfile = {"animationRole": "sole", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-sole-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "dark_bezel"}};
-  (nodes["root"] ?? root).add(node_boot_sole_l_25);
-  nodes["boot-sole-l"] = node_boot_sole_l_25;
-  const mesh_boot_sole_l_25Geometry = endpoint_boot_sole_l_25
-    ? new THREE.CylinderGeometry(endpoint_boot_sole_l_25.endRadius, endpoint_boot_sole_l_25.baseRadius, endpoint_boot_sole_l_25.length, 32, 12)
-    : new THREE.BoxGeometry(1, 1, 1, 12, 12, 12);
-  if (!endpoint_boot_sole_l_25) {
-    mesh_boot_sole_l_25Geometry.scale(0.114, 0.02, 0.172);
-  }
-  const mesh_boot_sole_l_25 = new THREE.Mesh(
-    mesh_boot_sole_l_25Geometry,
-    materialMap["dark_bezel"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_boot_sole_l_25.name = "Lugged boot sole (left)";
-  if (endpoint_boot_sole_l_25) {
-    mesh_boot_sole_l_25.position.copy(endpoint_boot_sole_l_25.midpoint);
-    mesh_boot_sole_l_25.quaternion.copy(endpoint_boot_sole_l_25.quaternion);
-  }
-  mesh_boot_sole_l_25.castShadow = options.castShadow ?? true;
-  mesh_boot_sole_l_25.receiveShadow = options.receiveShadow ?? true;
-  mesh_boot_sole_l_25.userData.sculptComponent = {"id": "boot-sole-l", "name": "Lugged boot sole (left)", "level": "meso", "role": "sole", "importance": 0.7, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Heavy treaded rubber sole sitting flush at ground y=0 under character-left boot.", "geometryDescriptor": {"topologyIntent": "assembled-solid box for boot-sole-l", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": null, "attachment": null, "transform": {"position": [0.092, 0.01, 0.015], "rotation": [0, 0, 0]}, "material": "dark_bezel", "materialLayers": ["dark_bezel"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(36, 32, 28, 1.0)", "secondaryAlbedo": "rgba(28, 24, 20, 1.0)", "materialClass": "plastic", "materialClassConfidence": 0.85, "roughnessEstimate": 0.65, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(36, 32, 28, 1.0)"}, {"offset": 1.0, "color": "rgba(28, 24, 20, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "sole", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-sole-l", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "dark_bezel"}}, "dimensions": {"width": 0.114, "height": 0.02, "depth": 0.172, "units": "relative", "confidence": 0.85}};
-  node_boot_sole_l_25.add(mesh_boot_sole_l_25);
-  meshes["boot-sole-l"] = mesh_boot_sole_l_25;
-  colliders["boot-sole-l"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["boot-sole-l"] ??= [];
-  destructionGroups["boot-sole-l"].push(node_boot_sole_l_25);
-
-  const endpoint_boot_sole_r_26 = makeAttachmentEndpoint(null);
-  const node_boot_sole_r_26 = new THREE.Group();
-  node_boot_sole_r_26.name = "Lugged boot sole (right)__pivot";
-  node_boot_sole_r_26.scale.set(1, 1, 1);
-  if (endpoint_boot_sole_r_26) {
-    node_boot_sole_r_26.position.copy(endpoint_boot_sole_r_26.start);
-    node_boot_sole_r_26.rotation.set(0.0, 0.0, 0.0);
-  } else {
-    node_boot_sole_r_26.position.set(-0.092, 0.01, 0.015);
-    node_boot_sole_r_26.rotation.set(0.0, 0.0, 0.0);
-  }
-  node_boot_sole_r_26.userData.sculptComponent = {"id": "boot-sole-r", "name": "Lugged boot sole (right)", "level": "meso", "role": "sole", "importance": 0.7, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Heavy treaded rubber sole sitting flush at ground y=0 under character-right boot.", "geometryDescriptor": {"topologyIntent": "assembled-solid box for boot-sole-r", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": null, "attachment": null, "transform": {"position": [-0.092, 0.01, 0.015], "rotation": [0, 0, 0]}, "material": "dark_bezel", "materialLayers": ["dark_bezel"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(36, 32, 28, 1.0)", "secondaryAlbedo": "rgba(28, 24, 20, 1.0)", "materialClass": "plastic", "materialClassConfidence": 0.85, "roughnessEstimate": 0.65, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(36, 32, 28, 1.0)"}, {"offset": 1.0, "color": "rgba(28, 24, 20, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "sole", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-sole-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "dark_bezel"}}, "dimensions": {"width": 0.114, "height": 0.02, "depth": 0.172, "units": "relative", "confidence": 0.85}};
-  node_boot_sole_r_26.userData.actionProfile = {"animationRole": "sole", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-sole-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "dark_bezel"}};
-  (nodes["root"] ?? root).add(node_boot_sole_r_26);
-  nodes["boot-sole-r"] = node_boot_sole_r_26;
-  const mesh_boot_sole_r_26Geometry = endpoint_boot_sole_r_26
-    ? new THREE.CylinderGeometry(endpoint_boot_sole_r_26.endRadius, endpoint_boot_sole_r_26.baseRadius, endpoint_boot_sole_r_26.length, 32, 12)
-    : new THREE.BoxGeometry(1, 1, 1, 12, 12, 12);
-  if (!endpoint_boot_sole_r_26) {
-    mesh_boot_sole_r_26Geometry.scale(0.114, 0.02, 0.172);
-  }
-  const mesh_boot_sole_r_26 = new THREE.Mesh(
-    mesh_boot_sole_r_26Geometry,
-    materialMap["dark_bezel"] ?? new THREE.MeshStandardMaterial({ color: 0x888888 })
-  );
-  mesh_boot_sole_r_26.name = "Lugged boot sole (right)";
-  if (endpoint_boot_sole_r_26) {
-    mesh_boot_sole_r_26.position.copy(endpoint_boot_sole_r_26.midpoint);
-    mesh_boot_sole_r_26.quaternion.copy(endpoint_boot_sole_r_26.quaternion);
-  }
-  mesh_boot_sole_r_26.castShadow = options.castShadow ?? true;
-  mesh_boot_sole_r_26.receiveShadow = options.receiveShadow ?? true;
-  mesh_boot_sole_r_26.userData.sculptComponent = {"id": "boot-sole-r", "name": "Lugged boot sole (right)", "level": "meso", "role": "sole", "importance": 0.7, "confidence": 0.85, "primitive": "box", "topologyClass": "assembled-solid", "topologyRationale": "Heavy treaded rubber sole sitting flush at ground y=0 under character-right boot.", "geometryDescriptor": {"topologyIntent": "assembled-solid box for boot-sole-r", "edgeTreatment": {"type": "chamfer", "bevelRadius": 0.012, "segments": 2}, "deformationStack": [], "uvStrategy": "generated procedural uv", "normalStrategy": "smooth weighted normals"}, "parent": null, "attachment": null, "transform": {"position": [-0.092, 0.01, 0.015], "rotation": [0, 0, 0]}, "material": "dark_bezel", "materialLayers": ["dark_bezel"], "colorMaterialRecipe": {"dominantAlbedo": "rgba(36, 32, 28, 1.0)", "secondaryAlbedo": "rgba(28, 24, 20, 1.0)", "materialClass": "plastic", "materialClassConfidence": 0.85, "roughnessEstimate": 0.65, "metalnessEstimate": 0.0, "colorGradient": {"type": "linear", "stops": [{"offset": 0.0, "color": "rgba(36, 32, 28, 1.0)"}, {"offset": 1.0, "color": "rgba(28, 24, 20, 1.0)"}]}, "sourceCropPath": "/run/media/jesse/Speedy/Work/moppet-choir/scratch/img2threejs/click/pbr-crops/black_rubber.png"}, "localFeatures": [], "surfaceDetail": {"macroRoughness": 0.45, "microRoughness": 0.65, "bumpAmplitude": 0.02, "normalPattern": "subtle surface wear", "displacementPattern": "none", "occlusionPattern": "cavity darkening", "edgeWearPattern": "brass rim highlights", "notes": ""}, "evidenceRefs": ["full-object"], "actionProfile": {"animationRole": "sole", "pivot": {"mode": "center", "localPosition": [0, 0, 0], "axis": [0, 1, 0], "confidence": 0.85}, "transformChannels": {"translate": true, "rotate": true, "scale": true, "bend": false, "twist": false, "detach": false, "visibility": true, "materialState": true}, "sockets": [], "collider": {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false}, "constraints": [], "destruction": {"breakable": false, "fractureGroup": "boot-sole-r", "seamRefs": [], "detachableFragments": [], "breakImpulse": 0.0, "debrisMaterial": "dark_bezel"}}, "dimensions": {"width": 0.114, "height": 0.02, "depth": 0.172, "units": "relative", "confidence": 0.85}};
-  node_boot_sole_r_26.add(mesh_boot_sole_r_26);
-  meshes["boot-sole-r"] = mesh_boot_sole_r_26;
-  colliders["boot-sole-r"] = {"type": "box", "offset": [0, 0, 0], "scale": [1, 1, 1], "isTrigger": false};
-  destructionGroups["boot-sole-r"] ??= [];
-  destructionGroups["boot-sole-r"].push(node_boot_sole_r_26);
-
-  root.userData.sculptRuntime = { nodes, meshes, sockets, colliders, destructionGroups } satisfies ProceduralModelRuntime;
-  root.userData.lookDevTargets = {"qualityPriority": "reference-fidelity", "materialPass": {"albedoPaletteRequired": true, "roughnessVariationRequired": true, "normalOrBumpRequired": true, "localOverridesRequired": true, "minimumTextureResolution": 1024, "preferredTextureResolution": 2048, "independentMapChannels": ["albedo", "roughness", "height", "normal", "ambient-occlusion"], "requiredSurfaceFrequencyBands": ["macro", "meso", "micro"], "geometryReliefRequiredWhenSilhouetteAffected": true, "referencePbrExtraction": {"requiredWhenSourceImagePresent": true, "targetThreshold": 0.7, "stopOnLowConfidence": true, "script": "forge/stage1_intake/extract_pbr_evidence.py", "acceptedLimitation": "single-image extraction is reference-derived inference, not exact photogrammetry"}, "mustAvoid": ["single flat albedo per material", "uniform roughness", "albedo texture reused as roughness/height/normal/AO", "single-frequency random noise", "plastic-looking smooth bark, stone, cloth, foliage, or aged material", "local color/detail described only in prose without material masks", "claiming exact PBR recovery when confidence is below the target threshold"]}, "lightingPass": {"requiredTerms": ["key light", "fill light", "rim or environment light", "exposure", "tone mapping", "background", "contact shadow"], "mustAvoid": ["ambient-only lighting", "flat value range", "missing contact shadow", "reference lighting copied without separating material readability"]}, "screenshotReview": ["Compare albedo palette and local color zones.", "Compare roughness/normal/bump response under light.", "Compare cavity dirt, edge wear, stains, moss, scratches, or other local masks.", "Compare key/fill/rim structure, exposure, tone mapping, background, and contact shadows.", "Capture a neutral-light render to verify material readability without reference lighting.", "Capture a grazing-light close-up to expose flat normals, uniform roughness, tiling, and plastic highlights.", "Capture a reference-matched render from the same camera framing as the source."]};
-  root.userData.actionReadiness = {
-    note: 'Use root.userData.sculptRuntime.nodes for transforms, sockets for attachments, colliders for physics proxies, and destructionGroups for breakable sets.',
+  const makeMat = (
+    name: string,
+    baseHex: string,
+    opts: {
+      metalness?: number;
+      roughness?: number;
+      map?: THREE.Texture;
+      normalMap?: THREE.Texture;
+      normalScale?: number;
+      clearcoat?: number;
+      clearcoatRoughness?: number;
+      side?: THREE.Side;
+      emissive?: number;
+      emissiveIntensity?: number;
+      tintStrength?: number;
+    } = {},
+  ): THREE.MeshPhysicalMaterial => {
+    const hasMap = Boolean(opts.map);
+    const m = new THREE.MeshPhysicalMaterial({
+      name,
+      color: new THREE.Color().setStyle(hasMap ? "#ffffff" : baseHex, THREE.SRGBColorSpace),
+      metalness: opts.metalness ?? 0,
+      roughness: opts.roughness ?? 0.65,
+      map: opts.map ?? null,
+      normalMap: opts.normalMap ?? null,
+      clearcoat: opts.clearcoat ?? 0,
+      clearcoatRoughness: opts.clearcoatRoughness ?? 0.35,
+      side: opts.side ?? THREE.FrontSide,
+      wireframe: wire,
+    });
+    if (opts.map) {
+      m.color.setStyle(baseHex, THREE.SRGBColorSpace).lerp(new THREE.Color(1, 1, 1), opts.tintStrength ?? 0.80);
+    }
+    if (opts.normalMap && opts.normalScale !== undefined) {
+      m.normalScale.setScalar(opts.normalScale);
+    }
+    if (opts.emissive !== undefined) {
+      m.emissive.setHex(opts.emissive);
+      m.emissiveIntensity = opts.emissiveIntensity ?? 1.0;
+    }
+    m.userData.sculptMaterial = { id: name, baseColor: baseHex };
+    return m;
   };
+
+  // High-resolution non-kaleidoscopic 4K macro PBR materials
+  const mahoganyMat = makeMat("mahogany_bakelite", "#8d4925", {
+    roughness: 0.44,
+    clearcoat: 0.20,
+    clearcoatRoughness: 0.38,
+    map: loadSurfaceMap("mahogany", false, 1.15, 1.15, aniso),
+    normalMap: loadSurfaceMap("mahogany", true, 1.15, 1.15, aniso),
+    normalScale: 0.34,
+  });
+  const mahoganyTrimMat = makeMat("mahogany_recess", "#5e2e16", {
+    roughness: 0.52,
+    clearcoat: 0.14,
+    map: loadSurfaceMap("mahogany", false, 1.4, 1.4, aniso),
+    normalMap: loadSurfaceMap("mahogany", true, 1.4, 1.4, aniso),
+    normalScale: 0.25,
+    tintStrength: 0.55,
+  });
+  const brassMat = makeMat("brushed_brass", "#c89d50", {
+    metalness: 0.88,
+    roughness: 0.32,
+    map: loadSurfaceMap("brass", false, 1, 1, aniso),
+    normalMap: loadSurfaceMap("brass", true, 1, 1, aniso),
+    normalScale: 0.20,
+  });
+  const knurledBrassMat = makeMat("knurled_brass", "#be9246", {
+    metalness: 0.86,
+    roughness: 0.38,
+    map: loadSurfaceMap("brass", false, 1, 1, aniso),
+    normalMap: loadSurfaceMap("knurl", true, 2, 1, aniso),
+    normalScale: 0.45,
+  });
+  const darkBrassMat = makeMat("aged_bronze_scale", "#382c20", {
+    metalness: 0.48,
+    roughness: 0.52,
+  });
+  const steelMat = makeMat("weathered_steel", "#767a7e", {
+    metalness: 0.85,
+    roughness: 0.38,
+    normalMap: loadSurfaceMap("pewter", true, 2, 2, aniso),
+    normalScale: 0.22,
+  });
+  const pewterCapMat = makeMat("tarnished_pewter_cap", "#8c8982", {
+    metalness: 0.80,
+    roughness: 0.34,
+    map: loadSurfaceMap("pewter", false, 1, 1, aniso),
+    normalMap: loadSurfaceMap("pewter", true, 1, 1, aniso),
+    normalScale: 0.28,
+    tintStrength: 0.72,
+  });
+  const polymerShellMat = makeMat("headphone_polymer", "#222528", {
+    metalness: 0.18,
+    roughness: 0.44,
+    clearcoat: 0.16,
+    normalMap: loadSurfaceMap("headband", true, 2, 2, aniso),
+    normalScale: 0.16,
+  });
+  const blackRubberMat = makeMat("corrugated_rubber", "#1d1f22", {
+    roughness: 0.56,
+    clearcoat: 0.12,
+    normalMap: loadSurfaceMap("headband", true, 3, 3, aniso),
+    normalScale: 0.18,
+  });
+  const headbandLeatherMat = makeMat("stitched_headband", "#191b1e", {
+    roughness: 0.62,
+    clearcoat: 0.08,
+    map: loadSurfaceMap("headband", false, 2.4, 1.0, aniso),
+    normalMap: loadSurfaceMap("headband", true, 2.4, 1.0, aniso),
+    normalScale: 0.42,
+    tintStrength: 0.26,
+  });
+  const earcupFoamMat = makeMat("earcup_foam", "#434640", {
+    roughness: 0.96,
+    map: loadSurfaceMap("foam", false, 2.2, 2.2, aniso),
+    normalMap: loadSurfaceMap("foam", true, 2.2, 2.2, aniso),
+    normalScale: 0.65,
+    tintStrength: 0.85,
+  });
+  const apronMat = makeMat("burgundy_apron", "#7c2639", {
+    roughness: 0.92,
+    side: THREE.DoubleSide,
+    map: loadSurfaceMap("apron", false, 1.8, 1.3, aniso),
+    normalMap: loadSurfaceMap("apron", true, 1.8, 1.3, aniso),
+    normalScale: 0.52,
+  });
+  const burlapMat = makeMat("tan_burlap_patch", "#b99a6b", {
+    roughness: 0.95,
+    map: loadSurfaceMap("burlap", false, 1.4, 1.4, aniso),
+    normalMap: loadSurfaceMap("burlap", true, 1.4, 1.4, aniso),
+    normalScale: 0.58,
+  });
+  const gaffTapeMat = makeMat("silver_gaff_tape", "#989ea4", {
+    metalness: 0.14,
+    roughness: 0.56,
+    map: paintGaffTapeTexture(),
+    side: THREE.DoubleSide,
+  });
+  const electricalTapeMat = makeMat("black_electrical_tape", "#18191b", {
+    roughness: 0.40,
+    clearcoat: 0.24,
+    side: THREE.DoubleSide,
+  });
+  const bootLeatherMat = makeMat("scuffed_boot_leather", "#523a29", {
+    roughness: 0.62,
+    clearcoat: 0.08,
+    map: loadSurfaceMap("leather", false, 1.4, 1.2, aniso),
+    normalMap: loadSurfaceMap("leather", true, 1.4, 1.2, aniso),
+    normalScale: 0.48,
+    tintStrength: 0.82,
+  });
+  const bootOverlayLeatherMat = makeMat("boot_cap_leather", "#432e20", {
+    roughness: 0.58,
+    clearcoat: 0.10,
+    map: loadSurfaceMap("leather", false, 1.2, 1.2, aniso),
+    normalMap: loadSurfaceMap("leather", true, 1.2, 1.2, aniso),
+    normalScale: 0.52,
+    tintStrength: 0.62,
+  });
+  const bootCollarMat = makeMat("espresso_padded_collar", "#2a1d15", {
+    roughness: 0.54,
+    normalMap: loadSurfaceMap("leather", true, 2.0, 2.0, aniso),
+    normalScale: 0.32,
+  });
+  const bootWeltMat = makeMat("stitched_storm_welt", "#6b4c35", {
+    roughness: 0.72,
+    map: loadSurfaceMap("leather", false, 2.0, 1.0, aniso),
+    tintStrength: 0.55,
+  });
+  const stitchThreadMat = makeMat("tan_welt_stitch", "#cbb089", {
+    roughness: 0.88,
+  });
+  const bootLaceMat = makeMat("waxed_cord_lace", "#302219", {
+    roughness: 0.68,
+    normalMap: loadSurfaceMap("burlap", true, 4.0, 1.0, aniso),
+    normalScale: 0.30,
+  });
+  const bootSoleMat = makeMat("lugged_boot_sole", "#1c1917", {
+    roughness: 0.84,
+  });
+  const hardwoodMat = makeMat("turned_mallet_wood", "#a87748", {
+    roughness: 0.54,
+    map: loadSurfaceMap("wood", false, 1.0, 2.2, aniso),
+    normalMap: loadSurfaceMap("wood", true, 1.0, 2.2, aniso),
+    normalScale: 0.28,
+  });
+  const malletHeadMat = makeMat("knurled_mallet_knob", "#8b5832", {
+    roughness: 0.58,
+    map: loadSurfaceMap("wood", false, 1.5, 1.5, aniso),
+    normalMap: loadSurfaceMap("knurl", true, 2.2, 1.4, aniso),
+    normalScale: 0.62,
+    tintStrength: 0.72,
+  });
+  const cavityDarkMat = makeMat("acoustic_cavity", "#120b08", {
+    roughness: 0.94,
+  });
+  const amberEyeMat = makeMat("amber_pilot_eye", "#f5881f", {
+    roughness: 0.14,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.08,
+    emissive: 0xd95b08,
+    emissiveIntensity: 0.95,
+  });
+
+  const led120Tex = paintSevenSegmentTexture("120");
+  const led120Mat = new THREE.MeshStandardMaterial({
+    name: "led_display_120",
+    color: 0xffffff,
+    roughness: 0.22,
+    map: led120Tex ?? null,
+    emissive: new THREE.Color(0xff4219),
+    emissiveMap: led120Tex ?? null,
+    emissiveIntensity: 1.55,
+    wireframe: wire,
+  });
+
+  const led999Tex = paintSevenSegmentTexture("999");
+  const led999Mat = new THREE.MeshStandardMaterial({
+    name: "led_display_999",
+    color: 0xffffff,
+    roughness: 0.22,
+    transparent: true,
+    opacity: 0,
+    map: led999Tex ?? null,
+    emissive: new THREE.Color(0xff2a08),
+    emissiveMap: led999Tex ?? null,
+    emissiveIntensity: 2.1,
+    wireframe: wire,
+  });
+
+  const addBone = (parent: THREE.Object3D, name: string, x: number, y: number, z: number): THREE.Bone => {
+    const b = new THREE.Bone();
+    b.name = name;
+    b.position.set(x, y, z);
+    parent.add(b);
+    bones[name] = b;
+    nodes[name] = b;
+    return b;
+  };
+
+  const addMesh = (
+    parent: THREE.Object3D,
+    id: string,
+    label: string,
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    x = 0,
+    y = 0,
+    z = 0,
+  ): THREE.Mesh => {
+    const m = new THREE.Mesh(geo, mat);
+    m.name = label;
+    m.position.set(x, y, z);
+    m.castShadow = castShadow;
+    m.receiveShadow = receiveShadow;
+    m.userData.sculptComponent = { id, name: label };
+    parent.add(m);
+    meshes[id] = m;
+    nodes[id] = m;
+    destructionGroups[id] = [m];
+    return m;
+  };
+
+  const addDetail = (
+    parent: THREE.Object3D,
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    x = 0,
+    y = 0,
+    z = 0,
+    name = "",
+  ): THREE.Mesh => {
+    const m = new THREE.Mesh(geo, mat);
+    if (name) m.name = name;
+    m.position.set(x, y, z);
+    m.castShadow = castShadow;
+    m.receiveShadow = receiveShadow;
+    m.userData.explodeWithParent = true;
+    parent.add(m);
+    return m;
+  };
+
+  // =========================================================================
+  // 1. HIERARCHICAL BONE ARMATURE (Left = +X, Right = -X)
+  // =========================================================================
+  const rootBone = addBone(root, "RootBone", 0, 0, 0);
+  const pelvisBone = addBone(rootBone, "PelvisBone", 0, 0.36, 0);
+  const cabinetBone = addBone(pelvisBone, "CabinetBone", 0, 0.08, 0);
+  const headTopBone = addBone(cabinetBone, "HeadTopBone", 0, 0.42, 0);
+  headTopBone.userData.landmark = "head-top";
+  const pendulumBone = addBone(cabinetBone, "PendulumBone", 0, 0.455, -0.068);
+  pendulumBone.rotation.z = -0.56;
+  const tempoDialBone = addBone(cabinetBone, "TempoDialBone", 0, 0.195, 0.094);
+  const batteryHatchBone = addBone(cabinetBone, "BatteryHatchBone", 0.136, 0.165, -0.028);
+
+  // =========================================================================
+  // 2. MAHOGANY BAKELITE CABINET, UNDER-CHASSIS HIP SEAL, HANDLE & PENDULUM
+  // =========================================================================
+  // Sealed under-chassis pelvis/hip core inside work apron (eliminates any hollow skirt gap!)
+  addDetail(
+    pelvisBone,
+    new RoundedBoxGeometry(0.242, 0.135, 0.156, 4, 0.022),
+    mahoganyTrimMat,
+    0,
+    0.032,
+    0,
+    "Under-Apron Pelvis Core",
+  );
+
+  const cabinetShell = addMesh(
+    cabinetBone,
+    "cabinet-body",
+    "Mahogany Metronome Cabinet",
+    new RoundedBoxGeometry(0.272, 0.428, 0.178, 5, 0.026),
+    mahoganyMat,
+    0,
+    0.210,
+    0,
+  );
+  addDetail(
+    cabinetShell,
+    new RoundedBoxGeometry(0.232, 0.384, 0.014, 4, 0.018),
+    mahoganyTrimMat,
+    0,
+    0,
+    0.086,
+    "Front Face Bezel",
+  );
+  // Four slotted brass rear corner screws
+  for (const sx of [-0.096, 0.096]) {
+    for (const sy of [-0.165, 0.165]) {
+      const screw = addDetail(
+        cabinetShell,
+        new THREE.CylinderGeometry(0.0085, 0.0085, 0.007, 18),
+        brassMat,
+        sx,
+        sy,
+        -0.090,
+      );
+      screw.rotation.x = Math.PI / 2;
+      const slot = addDetail(
+        cabinetShell,
+        new THREE.BoxGeometry(0.012, 0.0022, 0.003),
+        cavityDarkMat,
+        sx,
+        sy,
+        -0.094,
+      );
+      slot.rotation.z = sx * sy > 0 ? 0.45 : -0.45;
+    }
+  }
+  // Recessed lower-right (+X) brass output jack collar
+  const jackCollar = addDetail(
+    cabinetShell,
+    new THREE.CylinderGeometry(0.013, 0.013, 0.010, 20),
+    brassMat,
+    0.106,
+    -0.166,
+    0.089,
+  );
+  jackCollar.rotation.x = Math.PI / 2;
+  const jackHole = addDetail(
+    cabinetShell,
+    new THREE.CylinderGeometry(0.0068, 0.0068, 0.012, 16),
+    cavityDarkMat,
+    0.106,
+    -0.166,
+    0.090,
+  );
+  jackHole.rotation.x = Math.PI / 2;
+
+  // Molded top carry handle seated deep into brass side trunnions (zero air gap!)
+  const handleCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.108, 0.406, 0.0),
+    new THREE.Vector3(-0.105, 0.464, 0.0),
+    new THREE.Vector3(-0.070, 0.478, 0.0),
+    new THREE.Vector3(0.070, 0.478, 0.0),
+    new THREE.Vector3(0.105, 0.464, 0.0),
+    new THREE.Vector3(0.108, 0.406, 0.0),
+  ]);
+  const handleMesh = addMesh(
+    cabinetBone,
+    "carry-handle",
+    "Top Carry Handle",
+    new THREE.TubeGeometry(handleCurve, 44, 0.0148, 16, false),
+    mahoganyMat,
+  );
+  for (const side of [-1, 1]) {
+    const mountBoss = addDetail(
+      handleMesh,
+      new RoundedBoxGeometry(0.024, 0.032, 0.032, 3, 0.006),
+      mahoganyTrimMat,
+      side * 0.108,
+      0.420,
+      0,
+    );
+    const trunnion = addDetail(
+      mountBoss,
+      new THREE.CylinderGeometry(0.012, 0.012, 0.028, 18),
+      brassMat,
+      side * 0.004,
+      0.004,
+      0,
+    );
+    trunnion.rotation.z = Math.PI / 2;
+    const slot = addDetail(
+      mountBoss,
+      new THREE.BoxGeometry(0.003, 0.016, 0.003),
+      cavityDarkMat,
+      side * 0.018,
+      0.004,
+      0,
+    );
+    slot.rotation.x = 0.55;
+  }
+
+  // Rear two-screw brass pendulum bracket + swinging rod + sliding trapezoidal weight
+  const pendBracket = addMesh(
+    cabinetBone,
+    "pendulum-pivot",
+    "Brass Pendulum Bracket",
+    new RoundedBoxGeometry(0.036, 0.102, 0.026, 3, 0.005),
+    brassMat,
+    0,
+    0.448,
+    -0.068,
+  );
+  for (const dy of [-0.024, 0.024]) {
+    const pScrew = addDetail(
+      pendBracket,
+      new THREE.CylinderGeometry(0.0058, 0.0058, 0.030, 14),
+      darkBrassMat,
+      0,
+      dy,
+      0,
+    );
+    pScrew.rotation.x = Math.PI / 2;
+  }
+
+  const pendRod = addMesh(
+    pendulumBone,
+    "pendulum-rod",
+    "Metronome Pendulum Rod",
+    new THREE.CylinderGeometry(0.0048, 0.0058, 0.285, 16),
+    steelMat,
+    0,
+    0.138,
+    0,
+  );
+  const weightShape = new THREE.Shape();
+  weightShape.moveTo(-0.019, -0.022);
+  weightShape.lineTo(0.019, -0.022);
+  weightShape.lineTo(0.025, 0.022);
+  weightShape.lineTo(-0.025, 0.022);
+  weightShape.closePath();
+  const weightGeo = new THREE.ExtrudeGeometry(weightShape, {
+    depth: 0.020,
+    bevelEnabled: true,
+    bevelThickness: 0.003,
+    bevelSize: 0.003,
+    bevelSegments: 2,
+  });
+  weightGeo.center();
+  addMesh(pendRod, "pendulum-weight", "Sliding Brass Pendulum Weight", weightGeo, brassMat, 0, 0.072, 0);
+
+  // =========================================================================
+  // 3. MACRO-DETAILED WIRELESS HEADPHONES (ZERO HEADBAND/EARCUP/CHEEK GAPS!)
+  // =========================================================================
+  // Arch sweeps continuously down to y = 0.354 directly inside the upper slider housings!
+  const bandPts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 32; i += 1) {
+    const a = THREE.MathUtils.lerp(Math.PI * 1.03, -Math.PI * 0.03, i / 32);
+    bandPts.push(new THREE.Vector3(Math.cos(a) * 0.184, 0.362 + Math.sin(a) * 0.214, 0.0));
+  }
+  const bandCurve = new THREE.CatmullRomCurve3(bandPts);
+  const headbandGeo = new THREE.TubeGeometry(bandCurve, 56, 0.0165, 18, false);
+  headbandGeo.scale(1, 1, 1.48);
+  const headbandMesh = addMesh(
+    cabinetBone,
+    "headphone-band",
+    "Stitched Leatherette Headband",
+    headbandGeo,
+    headbandLeatherMat,
+  );
+
+  // Raised front & rear stitched leather edge welts along the headband arch + quilted underside cushion
+  for (const zEdge of [-0.021, 0.021]) {
+    const weltPts = bandPts.map((p) => new THREE.Vector3(p.x, p.y, zEdge));
+    addDetail(
+      headbandMesh,
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(weltPts), 48, 0.0034, 10, false),
+      polymerShellMat,
+    );
+  }
+  const innerPadPts: THREE.Vector3[] = [];
+  for (let i = 4; i <= 28; i += 1) {
+    const p = bandPts[i]!;
+    innerPadPts.push(new THREE.Vector3(p.x * 0.94, p.y - 0.011, 0));
+  }
+  const innerPadGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(innerPadPts), 36, 0.011, 12, false);
+  innerPadGeo.scale(1, 0.72, 1.75);
+  addDetail(headbandMesh, innerPadGeo, earcupFoamMat, 0, 0, 0, "Headband Cushion");
+
+  for (const side of [-1, 1] as const) {
+    const tag = side > 0 ? "l" : "r";
+    const sideLabel = side > 0 ? "Left" : "Right";
+
+    // 3a. Upper matte-black slider housing (swallows headband tip with 2 silver rivets — zero gap!)
+    const upperSlider = addDetail(
+      headbandMesh,
+      new RoundedBoxGeometry(0.028, 0.036, 0.044, 3, 0.005),
+      polymerShellMat,
+      side * 0.184,
+      0.354,
+      0,
+    );
+    upperSlider.rotation.z = -side * 0.08;
+    for (const rz of [-0.011, 0.011]) {
+      const riv = addDetail(
+        upperSlider,
+        new THREE.CylinderGeometry(0.0028, 0.0028, 0.031, 12),
+        steelMat,
+        0,
+        -0.006,
+        rz,
+      );
+      riv.rotation.z = Math.PI / 2;
+    }
+
+    // 3b. Flat brushed-steel telescoping detent blade + lower gimbal pivot block
+    addDetail(
+      headbandMesh,
+      new RoundedBoxGeometry(0.007, 0.044, 0.022, 2, 0.002),
+      steelMat,
+      side * 0.186,
+      0.326,
+      0,
+    );
+    addDetail(
+      headbandMesh,
+      new RoundedBoxGeometry(0.024, 0.024, 0.034, 3, 0.004),
+      polymerShellMat,
+      side * 0.187,
+      0.304,
+      0,
+    );
+
+    // 3c. Curved C-shaped forked gimbal yoke hugging front (+Z) & rear (-Z) of earcup into pivot pins!
+    for (const zFork of [-1, 1]) {
+      const forkCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.187, 0.304, zFork * 0.012),
+        new THREE.Vector3(side * 0.189, 0.296, zFork * 0.056),
+        new THREE.Vector3(side * 0.184, 0.274, zFork * 0.072),
+      ]);
+      addDetail(
+        headbandMesh,
+        new THREE.TubeGeometry(forkCurve, 20, 0.0055, 10, false),
+        polymerShellMat,
+      );
+      const gPin = addDetail(
+        headbandMesh,
+        new THREE.CylinderGeometry(0.0075, 0.0075, 0.012, 16),
+        steelMat,
+        side * 0.182,
+        0.274,
+        zFork * 0.070,
+      );
+      gPin.rotation.x = Math.PI / 2;
+    }
+
+    // 3d. Porous open-cell charcoal foam cushion seated 8mm inside cabinet cheek (ZERO cheek air gap!)
+    const padOuter = new THREE.TorusGeometry(0.064, 0.024, 22, 44);
+    padOuter.rotateY(Math.PI / 2);
+    padOuter.scale(0.95, 1.22, 0.92);
+    const padMesh = addMesh(
+      cabinetBone,
+      `headphone-pad-${tag}`,
+      `Wireless Earcup Cushion (${sideLabel})`,
+      padOuter,
+      earcupFoamMat,
+      side * 0.144,
+      0.274,
+      0.002,
+    );
+    // Inner foam seal cylinder bridges torus center straight into mahogany cabinet wall
+    const sealPlug = new THREE.CylinderGeometry(0.076, 0.076, 0.032, 32);
+    sealPlug.rotateZ(Math.PI / 2);
+    sealPlug.scale(1, 1.18, 0.88);
+    addDetail(padMesh, sealPlug, earcupFoamMat, -side * 0.008, 0, 0);
+
+    // 3e. Stepped matte-black wireless cup housing + domed tarnished brushed-pewter cap
+    const cupGeo = new THREE.CylinderGeometry(0.070, 0.078, 0.026, 40);
+    cupGeo.rotateZ(Math.PI / 2);
+    cupGeo.scale(1, 1.18, 0.88);
+    const cup = addMesh(
+      cabinetBone,
+      `headphone-cup-${tag}`,
+      `Wireless Earcup Shell (${sideLabel})`,
+      cupGeo,
+      polymerShellMat,
+      side * 0.174,
+      0.274,
+      0.002,
+    );
+    const rimRing = new THREE.TorusGeometry(0.058, 0.0055, 14, 36);
+    rimRing.rotateY(Math.PI / 2);
+    rimRing.scale(1, 1.16, 0.88);
+    addDetail(cup, rimRing, polymerShellMat, side * 0.013, 0, 0);
+
+    const pewterDome = new THREE.SphereGeometry(0.058, 32, 24);
+    pewterDome.scale(0.24, 1.14, 0.86);
+    addDetail(cup, pewterDome, pewterCapMat, side * 0.012, 0, 0);
+  }
+
+  // =========================================================================
+  // 4. EXPRESSIVE FACE, BROW LAMPS, BRASS TEMPO DIAL & 120 LED DISPLAY
+  // =========================================================================
+  const browBezel = addMesh(
+    cabinetBone,
+    "led-strip-housing",
+    "Gaff-Taped Count-Lamp Bezel",
+    new RoundedBoxGeometry(0.158, 0.028, 0.016, 3, 0.004),
+    darkBrassMat,
+    0,
+    0.362,
+    0.094,
+  );
+  for (const side of [-1, 1]) {
+    const tapeTab = addMesh(
+      browBezel,
+      side > 0 ? "led-tape-l" : "led-tape-r",
+      side > 0 ? "Brow Gaff Tape (Left)" : "Brow Gaff Tape (Right)",
+      new RoundedBoxGeometry(0.026, 0.026, 0.006, 2, 0.002),
+      gaffTapeMat,
+      side * 0.080,
+      0,
+      0.006,
+    );
+    tapeTab.rotation.z = side * 0.06;
+  }
+
+  const lampColors = [
+    { base: "#ffcf33", emit: 0xffaa00, initial: 2.3 },
+    { base: "#d97a1e", emit: 0xe66800, initial: 0.18 },
+    { base: "#b83a1b", emit: 0xd92b08, initial: 0.18 },
+    { base: "#a82418", emit: 0xd91808, initial: 0.18 },
+  ] as const;
+
+  for (let i = 0; i < 4; i += 1) {
+    const lx = -0.045 + i * 0.030;
+    const spec = lampColors[i]!;
+    const collar = addDetail(
+      browBezel,
+      new THREE.CylinderGeometry(0.0105, 0.0115, 0.006, 20),
+      brassMat,
+      lx,
+      0,
+      0.007,
+    );
+    collar.rotation.x = Math.PI / 2;
+
+    const glowMat = new THREE.MeshPhysicalMaterial({
+      name: `count_lamp_${i + 1}`,
+      color: new THREE.Color().setStyle(spec.base, THREE.SRGBColorSpace),
+      roughness: 0.15,
+      clearcoat: 0.85,
+      emissive: new THREE.Color(spec.emit),
+      emissiveIntensity: spec.initial,
+      wireframe: wire,
+    });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.0086, 20, 16), glowMat);
+    dome.name = `CountLampGlow${i + 1}`;
+    dome.position.set(lx, 0, 0.010);
+    dome.userData.sculptComponent = { id: `led-lamp-${i + 1}`, name: `Count Lamp ${i + 1}` };
+    browBezel.add(dome);
+    meshes[`led-lamp-${i + 1}`] = dome;
+    nodes[`CountLampGlow${i + 1}`] = dome;
+  }
+
+  const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xfff5d6, toneMapped: false });
+  for (const side of [-1, 1] as const) {
+    const tag = side > 0 ? "l" : "r";
+    const ex = side * 0.043;
+    const ey = 0.320;
+    const bezel = addMesh(
+      cabinetBone,
+      `eye-bezel-${tag}`,
+      side > 0 ? "Pilot Eye Bezel (Left)" : "Pilot Eye Bezel (Right)",
+      new THREE.TorusGeometry(0.0175, 0.0042, 14, 28),
+      brassMat,
+      ex,
+      ey,
+      0.094,
+    );
+    const eye = addMesh(
+      cabinetBone,
+      `lamp-eye-${tag}`,
+      side > 0 ? "Amber Pilot Eye (Left)" : "Amber Pilot Eye (Right)",
+      new THREE.SphereGeometry(0.0155, 24, 18),
+      amberEyeMat,
+      ex,
+      ey,
+      0.094,
+    );
+    eye.scale.set(1, 1, 0.72);
+    addDetail(bezel, new THREE.SphereGeometry(0.0032, 10, 8), catchlightMat, -0.005, 0.005, 0.012);
+  }
+
+  const smileCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.036, 0.292, 0.093),
+    new THREE.Vector3(-0.018, 0.278, 0.094),
+    new THREE.Vector3(0.0, 0.274, 0.094),
+    new THREE.Vector3(0.018, 0.278, 0.094),
+    new THREE.Vector3(0.036, 0.292, 0.093),
+  ]);
+  addMesh(
+    cabinetBone,
+    "smile-groove",
+    "Curved Smile Slot",
+    new THREE.TubeGeometry(smileCurve, 28, 0.0048, 12, false),
+    cavityDarkMat,
+  );
+
+  const dialScalePlate = addMesh(
+    cabinetBone,
+    "dial-backing",
+    "Tempo Scale Ring",
+    new THREE.CylinderGeometry(0.076, 0.079, 0.010, 48),
+    darkBrassMat,
+    0,
+    0.195,
+    0.093,
+  );
+  dialScalePlate.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 17; i += 1) {
+    const a = THREE.MathUtils.degToRad(-132 + (i * 264) / 16);
+    const r = 0.066;
+    const tick = addDetail(
+      cabinetBone,
+      new THREE.BoxGeometry(i % 4 === 0 ? 0.0036 : 0.0022, i % 4 === 0 ? 0.011 : 0.007, 0.003),
+      brassMat,
+      Math.sin(a) * r,
+      0.195 + Math.cos(a) * r,
+      0.099,
+    );
+    tick.rotation.z = -a;
+  }
+
+  const tempoKnobGeo = new THREE.CylinderGeometry(0.050, 0.054, 0.026, 48);
+  tempoKnobGeo.rotateX(Math.PI / 2);
+  const tempoKnob = addMesh(
+    tempoDialBone,
+    "tempo-dial",
+    "Brushed Brass Tempo Dial",
+    tempoKnobGeo,
+    brassMat,
+    0,
+    0,
+    0.014,
+  );
+  for (let i = 0; i < 28; i += 1) {
+    const a = (i / 28) * Math.PI * 2;
+    const flute = addDetail(
+      tempoKnob,
+      new THREE.BoxGeometry(0.0026, 0.0032, 0.023),
+      darkBrassMat,
+      Math.sin(a) * 0.0525,
+      Math.cos(a) * 0.0525,
+      0,
+    );
+    flute.rotation.z = -a;
+  }
+  addMesh(
+    tempoDialBone,
+    "dial-pointer",
+    "Tempo Dial Pointer Ridge",
+    new RoundedBoxGeometry(0.009, 0.028, 0.009, 2, 0.002),
+    brassMat,
+    0,
+    0.032,
+    0.027,
+  );
+
+  const displayHousing = addMesh(
+    cabinetBone,
+    "display-120",
+    "7-Segment Tempo Window",
+    new RoundedBoxGeometry(0.072, 0.034, 0.012, 2, 0.003),
+    darkBrassMat,
+    0,
+    0.092,
+    0.092,
+  );
+  addMesh(
+    displayHousing,
+    "display-120-bars",
+    "LED 120 Readout",
+    new THREE.PlaneGeometry(0.062, 0.026),
+    led120Mat,
+    0,
+    0,
+    0.0065,
+  );
+  const led999Plane = new THREE.Mesh(new THREE.PlaneGeometry(0.062, 0.026), led999Mat);
+  led999Plane.name = "LedDisplay999";
+  led999Plane.position.set(0, 0, 0.0072);
+  led999Plane.userData.explodeWithParent = true;
+  displayHousing.add(led999Plane);
+  nodes.LedDisplay999 = led999Plane;
+
+  const grilleAnchor = addMesh(
+    cabinetBone,
+    "speaker-grille",
+    "Speaker Perforation Rosette",
+    new THREE.CylinderGeometry(0.0042, 0.0042, 0.006, 14),
+    cavityDarkMat,
+    0,
+    0.044,
+    0.091,
+  );
+  grilleAnchor.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 6; i += 1) {
+    const a = (i / 6) * Math.PI * 2;
+    const h = addDetail(
+      cabinetBone,
+      new THREE.CylinderGeometry(0.0038, 0.0038, 0.006, 12),
+      cavityDarkMat,
+      Math.cos(a) * 0.013,
+      0.044 + Math.sin(a) * 0.013,
+      0.091,
+    );
+    h.rotation.x = Math.PI / 2;
+  }
+  for (let i = 0; i < 12; i += 1) {
+    const a = (i / 12) * Math.PI * 2 + Math.PI / 12;
+    const h = addDetail(
+      cabinetBone,
+      new THREE.CylinderGeometry(0.0034, 0.0034, 0.006, 12),
+      cavityDarkMat,
+      Math.cos(a) * 0.025,
+      0.044 + Math.sin(a) * 0.025,
+      0.091,
+    );
+    h.rotation.x = Math.PI / 2;
+  }
+
+  // Side O/I slide switch + hinged battery hatch
+  const switchBezel = addMesh(
+    cabinetBone,
+    "side-switch-panel",
+    "Side O/I Switch Bezel",
+    new RoundedBoxGeometry(0.010, 0.064, 0.032, 2, 0.003),
+    mahoganyTrimMat,
+    0.136,
+    0.295,
+    0.026,
+  );
+  addMesh(
+    switchBezel,
+    "side-rocker-switch",
+    "Knurled Brass Slide Switch",
+    new RoundedBoxGeometry(0.010, 0.020, 0.016, 2, 0.002),
+    knurledBrassMat,
+    0.005,
+    0.002,
+    0,
+  );
+
+  addDetail(
+    cabinetBone,
+    new RoundedBoxGeometry(0.012, 0.118, 0.056, 2, 0.003),
+    cavityDarkMat,
+    0.132,
+    0.165,
+    0.0,
+  );
+  const aaCell = addDetail(
+    cabinetBone,
+    new THREE.CylinderGeometry(0.010, 0.010, 0.078, 18),
+    polymerShellMat,
+    0.131,
+    0.165,
+    0.005,
+  );
+  addDetail(aaCell, new THREE.CylinderGeometry(0.0102, 0.0102, 0.022, 18), brassMat, 0, 0.028, 0);
+
+  const hatchDoor = addMesh(
+    batteryHatchBone,
+    "battery-hatch-door",
+    "Hinged Side Battery Hatch",
+    new RoundedBoxGeometry(0.009, 0.118, 0.056, 2, 0.003),
+    mahoganyTrimMat,
+    0.002,
+    0,
+    0.028,
+  );
+  const hatchScrew = addDetail(
+    hatchDoor,
+    new THREE.CylinderGeometry(0.0048, 0.0048, 0.006, 14),
+    brassMat,
+    0.004,
+    -0.044,
+    0.016,
+  );
+  hatchScrew.rotation.z = Math.PI / 2;
+
+  // =========================================================================
+  // 5. SNUG BURGUNDY WORK APRON, 4-PIN BURLAP PATCH & GREY GAFF TAPE FOLD
+  // =========================================================================
+  const apronMesh = addMesh(
+    pelvisBone,
+    "apron-panel",
+    "Burgundy Cloth Work Apron",
+    buildDrapedApronGeometry(),
+    apronMat,
+    0,
+    -0.36,
+    0,
+  );
+  // Stitched top waistband belt collar sealing cabinet-to-apron transition (zero waist gap!)
+  const waistBandRing = new THREE.TorusGeometry(0.126, 0.009, 14, 56);
+  waistBandRing.rotateX(Math.PI / 2);
+  waistBandRing.scale(1.14, 0.78, 1.0);
+  addDetail(apronMesh, waistBandRing, apronMat, 0, 0.452, 0);
+
+  for (const zSign of [1, -1]) {
+    for (const side of [-1, 1]) {
+      const id = zSign > 0 ? (side > 0 ? "apron-rivet-l" : "apron-rivet-r") : "";
+      if (id) {
+        const snap = addMesh(
+          pelvisBone,
+          id,
+          side > 0 ? "Brass Apron Snap (Left)" : "Brass Apron Snap (Right)",
+          new THREE.SphereGeometry(0.0095, 16, 12),
+          brassMat,
+          side * 0.100,
+          0.074,
+          0.098,
+        );
+        snap.scale.set(1, 1, 0.55);
+      } else {
+        const rearSnap = addDetail(
+          apronMesh,
+          new THREE.SphereGeometry(0.0085, 14, 10),
+          brassMat,
+          side * 0.094,
+          0.434,
+          -0.098,
+        );
+        rearSnap.scale.set(1, 1, 0.55);
+      }
+    }
+  }
+
+  const patchGroup = addMesh(
+    pelvisBone,
+    "apron-patch",
+    "Four-Pin Burlap Repair Patch",
+    new RoundedBoxGeometry(0.076, 0.070, 0.008, 3, 0.003),
+    burlapMat,
+    -0.078,
+    -0.012,
+    0.118,
+  );
+  patchGroup.rotation.set(-0.10, -0.34, -0.22);
+  const pinOffsets: readonly [number, number, number][] = [
+    [0.0, 0.032, 0.08],
+    [0.0, -0.032, -0.06],
+    [-0.034, 0.0, 1.52],
+    [0.034, 0.0, -1.55],
+  ];
+  for (const [px, py, rotZ] of pinOffsets) {
+    const pinBar = addDetail(
+      patchGroup,
+      new THREE.CapsuleGeometry(0.0018, 0.020, 4, 10),
+      steelMat,
+      px,
+      py,
+      0.0055,
+    );
+    pinBar.rotation.z = rotZ + Math.PI / 2;
+    addDetail(pinBar, new THREE.TorusGeometry(0.0032, 0.0012, 8, 14), steelMat, 0, 0.011, 0);
+  }
+
+  const gaffHem = addMesh(
+    pelvisBone,
+    "apron-tape",
+    "Diagonal Grey Gaff-Tape Fold",
+    new RoundedBoxGeometry(0.082, 0.032, 0.007, 2, 0.002),
+    gaffTapeMat,
+    0.102,
+    -0.042,
+    0.116,
+  );
+  gaffHem.rotation.set(-0.10, 0.42, 0.68);
+
+  // =========================================================================
+  // 6. SEALED SHOULDER GROMMETS, BELLOWS ARMS, STAMPED BRASS ALLIGATOR HANDS
+  //    & LATHE-TURNED KNURLED MALLETS (ZERO ARMPIT/ELBOW/WRIST GAPS!)
+  // =========================================================================
+  for (const side of [-1, 1] as const) {
+    const sideName = side > 0 ? "Left" : "Right";
+    const tag = side > 0 ? "l" : "r";
+
+    // 4-screw bolted brass shoulder flange + conical 3-step rubber bellows grommet (Study 4!)
+    const flange = addDetail(
+      cabinetBone,
+      new THREE.CylinderGeometry(0.034, 0.036, 0.014, 28),
+      brassMat,
+      side * 0.134,
+      0.095,
+      0.0,
+    );
+    flange.rotation.z = Math.PI / 2;
+    for (let sIdx = 0; sIdx < 4; sIdx += 1) {
+      const sa = (sIdx / 4) * Math.PI * 2 + Math.PI / 4;
+      const bScrew = addDetail(
+        cabinetBone,
+        new THREE.CylinderGeometry(0.0035, 0.0035, 0.018, 10),
+        darkBrassMat,
+        side * 0.135,
+        0.095 + Math.cos(sa) * 0.027,
+        Math.sin(sa) * 0.027,
+      );
+      bScrew.rotation.z = Math.PI / 2;
+    }
+    for (let bTier = 0; bTier < 2; bTier += 1) {
+      const grommet = addDetail(
+        cabinetBone,
+        new THREE.TorusGeometry(0.024 - bTier * 0.003, 0.0065, 12, 24),
+        blackRubberMat,
+        side * (0.140 + bTier * 0.007),
+        0.095,
+        0,
+      );
+      grommet.rotation.y = Math.PI / 2;
+    }
+
+    const shoulderBone = addBone(cabinetBone, `Shoulder${sideName}`, side * 0.140, 0.095, 0.0);
+    shoulderBone.rotation.set(-0.14, 0, side * 0.22);
+
+    // Spherical rubber ball-joint seal inside shoulder + overlapping conduit curve (zero armpit gap at any angle!)
+    addDetail(shoulderBone, new THREE.SphereGeometry(0.0225, 20, 16), blackRubberMat, 0, 0, 0);
+
+    const upperCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-side * 0.012, 0, 0),
+      new THREE.Vector3(side * 0.048, -0.022, 0.008),
+      new THREE.Vector3(side * 0.086, -0.068, 0.016),
+    ]);
+    const upperTube = addMesh(
+      shoulderBone,
+      `arm-${tag}`,
+      `Corrugated Conduit Arm (${sideName})`,
+      new THREE.TubeGeometry(upperCurve, 28, 0.0175, 16, false),
+      blackRubberMat,
+    );
+    for (let k = 1; k <= 7; k += 1) {
+      const t = k / 8;
+      const pt = upperCurve.getPoint(t);
+      const tan = upperCurve.getTangent(t);
+      const ring = addDetail(
+        upperTube,
+        new THREE.TorusGeometry(0.020, 0.0046, 12, 24),
+        blackRubberMat,
+        pt.x,
+        pt.y,
+        pt.z,
+      );
+      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
+    }
+
+    const elbowBone = addBone(shoulderBone, `Elbow${sideName}`, side * 0.086, -0.068, 0.016);
+    elbowBone.rotation.set(-0.22, 0, side * 0.12);
+    // Spherical elbow bellows seal prevents any joint split under deep bend
+    addDetail(elbowBone, new THREE.SphereGeometry(0.019, 18, 14), blackRubberMat, 0, 0, 0);
+
+    const foreCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-side * 0.008, 0.004, -0.002),
+      new THREE.Vector3(side * 0.022, -0.042, 0.012),
+      new THREE.Vector3(side * 0.032, -0.084, 0.024),
+    ]);
+    const foreTube = addMesh(
+      elbowBone,
+      `forearm-${tag}`,
+      `Lower Conduit Sleeve (${sideName})`,
+      new THREE.TubeGeometry(foreCurve, 24, 0.0162, 16, false),
+      blackRubberMat,
+    );
+    for (let k = 1; k <= 6; k += 1) {
+      const t = k / 7;
+      const pt = foreCurve.getPoint(t);
+      const tan = foreCurve.getTangent(t);
+      const ring = addDetail(
+        foreTube,
+        new THREE.TorusGeometry(0.0185, 0.0042, 12, 24),
+        blackRubberMat,
+        pt.x,
+        pt.y,
+        pt.z,
+      );
+      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
+    }
+
+    const wristBone = addBone(elbowBone, `Wrist${sideName}`, side * 0.032, -0.084, 0.024);
+    wristBone.rotation.set(0.08, 0, 0);
+
+    // Stepped knurled brass wrist ferrule + helical torsion spring + stamped scissor alligator jaws (Study 2!)
+    const clampHub = addMesh(
+      wristBone,
+      `clamp-hand-${tag}`,
+      `Stamped Brass Alligator Clamp (${sideName})`,
+      new THREE.CylinderGeometry(0.0185, 0.0165, 0.022, 24),
+      knurledBrassMat,
+      0,
+      -0.006,
+      0,
+    );
+    // Brass clevis bridge + 6-turn 3D helical steel spring coil + domed brass center pivot pin
+    addDetail(clampHub, buildHelicalSpringGeometry(6, 0.0088, 0.020, 0.0017), steelMat, 0, -0.014, 0);
+    const pivotBoss = addDetail(
+      clampHub,
+      new THREE.CylinderGeometry(0.0072, 0.0072, 0.026, 18),
+      brassMat,
+      0,
+      -0.022,
+      0,
+    );
+    pivotBoss.rotation.x = Math.PI / 2;
+    for (const zCap of [-0.013, 0.013]) {
+      const domeRivet = addDetail(
+        clampHub,
+        new THREE.SphereGeometry(0.0055, 14, 10),
+        darkBrassMat,
+        0,
+        -0.022,
+        zCap,
+      );
+      domeRivet.scale.set(1, 1, 0.55);
+    }
+
+    // Articulated outer & inner sculpted stamped-brass scissor alligator jaws with serrated teeth!
+    const jawOuterBone = addBone(wristBone, `ClampJawOuter${sideName}`, 0, -0.028, 0.002);
+    const jawInnerBone = addBone(wristBone, `ClampJawInner${sideName}`, 0, -0.028, -0.002);
+    addDetail(jawOuterBone, buildAlligatorJawGeometry(side), brassMat, 0, 0, 0);
+    addDetail(jawInnerBone, buildAlligatorJawGeometry((-side) as 1 | -1), brassMat, 0, 0, 0);
+
+    // Lathe-turned hardwood knob mallet with diamond-knurled spherical head & stepped brass ferrule!
+    const malletSocket = new THREE.Group();
+    malletSocket.name = `MalletSocket${sideName}`;
+    malletSocket.position.set(0, -0.062, 0.002);
+    malletSocket.rotation.set(0.28, 0, -side * 0.34);
+    wristBone.add(malletSocket);
+    sockets[`mallet-${tag}`] = malletSocket;
+
+    const shaftLathePts: [number, number][] = [
+      [0.0094, -0.075],
+      [0.0102, -0.020],
+      [0.0096, 0.045],
+      [0.0084, 0.115],
+      [0.0108, 0.132], // Turned neck collar ring beneath knob
+      [0.0078, 0.138],
+      [0.0105, 0.145],
+    ];
+    addMesh(
+      malletSocket,
+      `mallet-shaft-${tag}`,
+      `Turned Hardwood Mallet Shaft (${sideName})`,
+      new THREE.LatheGeometry(
+        shaftLathePts.map(([r, y]) => new THREE.Vector2(r, y)),
+        28,
+      ),
+      hardwoodMat,
+      0,
+      0.022,
+      0,
+    );
+
+    const ferruleLathePts: [number, number][] = [
+      [0.0001, -0.114],
+      [0.0075, -0.112],
+      [0.0102, -0.106], // Rounded brass pommel tip
+      [0.0106, -0.098],
+      [0.0094, -0.095], // Turned brass groove
+      [0.0110, -0.091],
+      [0.0112, -0.052],
+      [0.0096, -0.050],
+    ];
+    addMesh(
+      malletSocket,
+      `mallet-ferrule-${tag}`,
+      `Stepped Brass Mallet Ferrule (${sideName})`,
+      new THREE.LatheGeometry(
+        ferruleLathePts.map(([r, y]) => new THREE.Vector2(r, y)),
+        28,
+      ),
+      brassMat,
+      0,
+      0.022,
+      0,
+    );
+
+    const knobGeo = new THREE.SphereGeometry(0.0235, 36, 28);
+    knobGeo.scale(1, 0.96, 1);
+    const knob = addMesh(
+      malletSocket,
+      `mallet-head-${tag}`,
+      `Diamond-Knurled Mallet Head (${sideName})`,
+      knobGeo,
+      malletHeadMat,
+      0,
+      0.184,
+      0,
+    );
+    for (const dy of [-0.011, 0.011]) {
+      const collarRing = addDetail(
+        knob,
+        new THREE.TorusGeometry(0.0205, 0.0018, 10, 32),
+        hardwoodMat,
+        0,
+        dy,
+        0,
+      );
+      collarRing.rotation.x = Math.PI / 2;
+    }
+  }
+
+  // =========================================================================
+  // 7. TAPED STEEL SHINS & MACRO-SCULPTED CAP-TOE LEATHER WORK BOOTS
+  //    (WATERTIGHT LOFTED UPPER + STITCHED CAP-TOE + BOW LACES + VIBRAM LUGS!)
+  // =========================================================================
+  for (const side of [-1, 1] as const) {
+    const sideName = side > 0 ? "Left" : "Right";
+    const tag = side > 0 ? "l" : "r";
+    const lx = side * 0.088;
+
+    const thighBone = addBone(pelvisBone, `Thigh${sideName}`, lx, -0.04, 0);
+    const shinBone = addBone(thighBone, `Shin${sideName}`, 0, -0.10, 0);
+    const bootBone = addBone(shinBone, `Boot${sideName}`, 0, -0.14, 0);
+
+    // Steel shin extends deep from pelvis core down inside the boot collar (`len = 0.255`) — zero shin gap!
+    const shinMesh = addMesh(
+      shinBone,
+      `leg-${tag}`,
+      `Taped Steel Shin (${sideName})`,
+      new THREE.CylinderGeometry(0.023, 0.0215, 0.255, 28),
+      steelMat,
+      0,
+      0.020,
+      0,
+    );
+    for (let k = 0; k < 5; k += 1) {
+      const band = addDetail(
+        shinMesh,
+        new THREE.CylinderGeometry(0.0246, 0.0242, 0.017, 28),
+        electricalTapeMat,
+        0,
+        -0.022 + k * 0.013,
+        0,
+      );
+      band.rotation.z = side * (0.10 - k * 0.04);
+    }
+
+    // 7a. Continuous watertight sculpted leather boot upper (extends inside welt — zero heel slit!)
+    const bootUpper = addMesh(
+      bootBone,
+      `boot-${tag}`,
+      `Full-Grain Leather Boot Upper (${sideName})`,
+      buildSculptedBootUpperGeometry(),
+      bootLeatherMat,
+    );
+
+    // Thick rolled dark-espresso padded leather ankle collar + solid inner cuff seal centered on shin
+    const ankleCollar = addDetail(
+      bootUpper,
+      new THREE.TorusGeometry(0.031, 0.0135, 18, 36),
+      bootCollarMat,
+      0,
+      0.062,
+      0.0,
+    );
+    ankleCollar.rotation.x = Math.PI / 2 + 0.03;
+    ankleCollar.scale.set(1.06, 1.08, 1.0);
+    addDetail(
+      bootUpper,
+      new THREE.CylinderGeometry(0.033, 0.035, 0.018, 28),
+      bootCollarMat,
+      0,
+      0.058,
+      0.0,
+    );
+
+    const pullLoopCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.040, -0.044),
+      new THREE.Vector3(0, 0.058, -0.056),
+      new THREE.Vector3(0, 0.072, -0.050),
+      new THREE.Vector3(0, 0.062, -0.038),
+    ]);
+    addDetail(
+      bootUpper,
+      new THREE.TubeGeometry(pullLoopCurve, 16, 0.0038, 8, false),
+      bootOverlayLeatherMat,
+    );
+
+    // 7b. Sculpted stitched Cap-Toe overlay + double stitch seam across forefoot (`Study 3`!)
+    const capToeGeo = new THREE.SphereGeometry(0.0515, 36, 26, 0, Math.PI * 2, 0, Math.PI * 0.58);
+    capToeGeo.scale(1.02, 0.66, 1.18);
+    const capToe = addMesh(
+      bootBone,
+      `boot-toe-${tag}`,
+      `Stitched Cap-Toe Overlay (${sideName})`,
+      capToeGeo,
+      bootOverlayLeatherMat,
+      0,
+      -0.036,
+      0.064,
+    );
+    for (const zSeam of [-0.015, -0.010]) {
+      for (let st = -6; st <= 6; st += 1) {
+        const a = (st / 7) * 1.12;
+        addDetail(
+          capToe,
+          new THREE.BoxGeometry(0.0040, 0.0022, 0.0026),
+          stitchThreadMat,
+          Math.sin(a) * 0.049,
+          0.031 * Math.cos(a * 0.65),
+          zSeam + (1 - Math.cos(a)) * 0.016,
+        );
+      }
+    }
+
+    // 7c. Gusseted leather tongue + raised eyestay facings + 5 pairs of brass eyelets + crisscrossed cord laces + 3D bow!
+    const tongue = addDetail(
+      bootUpper,
+      new RoundedBoxGeometry(0.036, 0.080, 0.012, 3, 0.005),
+      bootOverlayLeatherMat,
+      0,
+      0.022,
+      0.062,
+    );
+    tongue.rotation.x = -0.72;
+
+    for (const fSide of [-1, 1]) {
+      const facing = addDetail(
+        bootUpper,
+        new RoundedBoxGeometry(0.014, 0.076, 0.014, 2, 0.004),
+        bootOverlayLeatherMat,
+        fSide * 0.023,
+        0.022,
+        0.067,
+      );
+      facing.rotation.x = -0.72;
+      facing.rotation.z = -fSide * 0.12;
+    }
+
+    const eyeletPos = (idx: number): [number, number] => {
+      const ey = -0.002 + idx * 0.0125;
+      const ez = 0.084 - 0.90 * ey + 0.008;
+      return [ey, ez];
+    };
+
+    for (let e = 0; e < 5; e += 1) {
+      const [ey, ez] = eyeletPos(e);
+      for (const ex of [-0.022, 0.022]) {
+        const eyelet = addDetail(
+          bootUpper,
+          new THREE.TorusGeometry(0.0040, 0.0015, 10, 16),
+          brassMat,
+          ex,
+          ey,
+          ez,
+        );
+        eyelet.rotation.y = ex > 0 ? 0.34 : -0.34;
+        eyelet.rotation.x = -0.72;
+      }
+      if (e < 4) {
+        const [nextY, nextZ] = eyeletPos(e + 1);
+        for (const cross of [-1, 1]) {
+          const laceCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(cross * 0.021, ey, ez + 0.002),
+            new THREE.Vector3(0, 0.5 * (ey + nextY) + 0.002, 0.5 * (ez + nextZ) + 0.006 + (cross > 0 ? 0.0020 : 0)),
+            new THREE.Vector3(-cross * 0.021, nextY, nextZ + 0.002),
+          ]);
+          addDetail(
+            bootUpper,
+            new THREE.TubeGeometry(laceCurve, 14, 0.0022, 8, false),
+            bootLaceMat,
+          );
+        }
+      }
+    }
+
+    // 3D Tied Bow Knot (2 loops + center knot + 2 hanging aglet-tipped ends right in front of top eyelets!)
+    const knotY = 0.050;
+    const knotZ = 0.051;
+    addDetail(bootUpper, new THREE.SphereGeometry(0.0046, 12, 10), bootLaceMat, 0, knotY, knotZ);
+    for (const bSide of [-1, 1]) {
+      const loopCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, knotY, knotZ),
+        new THREE.Vector3(bSide * 0.022, knotY + 0.010, knotZ + 0.008),
+        new THREE.Vector3(bSide * 0.030, knotY - 0.002, knotZ + 0.012),
+        new THREE.Vector3(bSide * 0.014, knotY - 0.006, knotZ + 0.005),
+        new THREE.Vector3(0, knotY, knotZ),
+      ]);
+      addDetail(bootUpper, new THREE.TubeGeometry(loopCurve, 20, 0.0021, 8, true), bootLaceMat);
+
+      const tailCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, knotY - 0.001, knotZ + 0.002),
+        new THREE.Vector3(bSide * 0.016, knotY - 0.018, knotZ + 0.014),
+        new THREE.Vector3(bSide * 0.024, knotY - 0.036, knotZ + 0.020),
+      ]);
+      addDetail(bootUpper, new THREE.TubeGeometry(tailCurve, 14, 0.0019, 8, false), bootLaceMat);
+    }
+
+    // 7d. Stitched Storm-Welt lip + stacked leather midsole + deep Vibram commando lug outsole (`Y = 0.000`!)
+    const weltMesh = addDetail(
+      bootBone,
+      buildContouredBootSlabGeometry(0.051, 0.062, 0.120, 0.009, 0.002),
+      bootWeltMat,
+      0,
+      -0.052,
+      0.002,
+      "Stitched Storm Welt",
+    );
+    // 26 perimeter tan welt stitches around the storm welt!
+    const weltPts = buildBootFootprintShape(0.049, 0.059, 0.117).getSpacedPoints(26);
+    for (let wIdx = 0; wIdx < weltPts.length - 1; wIdx += 1) {
+      const wp = weltPts[wIdx]!;
+      const wn = weltPts[wIdx + 1]!;
+      const ang = Math.atan2(wn.y - wp.y, wn.x - wp.x);
+      const st = addDetail(
+        weltMesh,
+        new THREE.BoxGeometry(0.0052, 0.0018, 0.0022),
+        stitchThreadMat,
+        wp.x,
+        0.0052,
+        wp.y,
+      );
+      st.rotation.y = -ang;
+    }
+
+    const sole = addMesh(
+      bootBone,
+      `boot-sole-${tag}`,
+      `Vibram Lugged Boot Outsole (${sideName})`,
+      buildContouredBootSlabGeometry(0.053, 0.064, 0.123, 0.016, 0.002),
+      bootSoleMat,
+      0,
+      -0.063,
+      0.002,
+    );
+    // Raised heel block (`z = -0.056..-0.018`) + forefoot commando tread lugs (`bottom flush at local Y = -0.080 -> world Y = 0.000`)
+    addDetail(
+      sole,
+      new RoundedBoxGeometry(0.084, 0.009, 0.042, 2, 0.002),
+      bootSoleMat,
+      0,
+      -0.0125,
+      -0.036,
+    );
+    for (let fl = 0; fl < 4; fl += 1) {
+      const fz = 0.018 + fl * 0.024;
+      const lugW = fl === 3 ? 0.068 : 0.092;
+      for (const sideCleat of [-1, 1]) {
+        addDetail(
+          sole,
+          new RoundedBoxGeometry(lugW * 0.42, 0.009, 0.014, 2, 0.002),
+          bootSoleMat,
+          sideCleat * (lugW * 0.26),
+          -0.0125,
+          fz,
+        );
+      }
+    }
+  }
+
+  // Batch stationary anonymous micro-details per parent & material so Inspector Segments stays clean (~105 meshes)
+  const parentsToBatch: THREE.Object3D[] = [];
+  root.traverse((o) => {
+    if (
+      o.children.some(
+        (ch) =>
+          (ch as THREE.Mesh).isMesh &&
+          ch.userData.explodeWithParent &&
+          !ch.userData.sculptComponent &&
+          ch.name !== "LedDisplay999",
+      )
+    ) {
+      parentsToBatch.push(o);
+    }
+  });
+  for (const parentObj of parentsToBatch) {
+    const groups = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    const removable: THREE.Mesh[] = [];
+    for (const ch of parentObj.children) {
+      const m = ch as THREE.Mesh;
+      if (
+        !m.isMesh ||
+        !m.userData.explodeWithParent ||
+        m.userData.sculptComponent ||
+        m.name === "LedDisplay999" ||
+        m.children.length > 0
+      ) {
+        continue;
+      }
+      const mat = m.material as THREE.Material;
+      m.updateMatrix();
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      g.applyMatrix4(m.matrix);
+      for (const attr of Object.keys(g.attributes)) {
+        if (attr !== "position" && attr !== "normal" && attr !== "uv") g.deleteAttribute(attr);
+      }
+      if (!g.getAttribute("uv")) {
+        const count = g.getAttribute("position").count;
+        g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(count * 2), 2));
+      }
+      const list = groups.get(mat) ?? [];
+      list.push(g);
+      groups.set(mat, list);
+      removable.push(m);
+    }
+    if (removable.length > 1) {
+      for (const m of removable) {
+        parentObj.remove(m);
+        m.geometry.dispose();
+      }
+      for (const [mat, geos] of groups) {
+        if (geos.length === 0) continue;
+        const merged = geos.length === 1 ? geos[0]! : mergeGeometries(geos, false);
+        if (merged) {
+          const batched = new THREE.Mesh(merged, mat);
+          batched.name = `${parentObj.name || "Part"} Details`;
+          batched.castShadow = castShadow;
+          batched.receiveShadow = receiveShadow;
+          batched.userData.explodeWithParent = true;
+          parentObj.add(batched);
+        }
+      }
+    }
+  }
+
+  root.animations = createClickAnimationSuite();
+
+  root.userData.sculptRuntime = {
+    nodes,
+    meshes,
+    sockets,
+    colliders,
+    destructionGroups,
+    bones,
+  } satisfies ProceduralModelRuntime;
+  root.userData.actionReadiness = {
+    rigType: "hierarchical-bone-pivots",
+    boneCount: Object.keys(bones).length,
+    clipNames: root.animations.map((c) => c.name),
+  };
+
+  root.updateMatrixWorld(true);
   return root;
 }
 
 export function createClickLookDevLights(
-  mode: 'neutral' | 'grazing' | 'reference' = 'neutral',
+  mode: "neutral" | "grazing" | "reference" = "neutral",
 ): THREE.Group {
   const lights = new THREE.Group();
   lights.name = "Click look-dev lights";
   const hemi = new THREE.HemisphereLight(
-    mode === 'reference' ? 0xfff0d6 : 0xf2f4ff,
-    0x363b42,
-    mode === 'grazing' ? 0.28 : mode === 'reference' ? 0.72 : 0.85,
+    mode === "reference" ? 0xfff3e0 : 0xf2f4ff,
+    0x3a3632,
+    mode === "grazing" ? 0.28 : mode === "reference" ? 0.82 : 0.88,
   );
   lights.add(hemi);
+
   const key = new THREE.DirectionalLight(
-    mode === 'reference' ? 0xffcf8a : 0xfff4e8,
-    mode === 'grazing' ? 4.2 : mode === 'reference' ? 2.6 : 2.15,
+    mode === "reference" ? 0xfff1dc : 0xfff6ec,
+    mode === "grazing" ? 4.0 : mode === "reference" ? 2.35 : 2.15,
   );
-  if (mode === 'grazing') key.position.set(7.5, 1.1, 4.0);
-  else if (mode === 'reference') key.position.set(-4.5, 7.5, 5.0);
+  if (mode === "grazing") key.position.set(7.5, 1.2, 4.0);
+  else if (mode === "reference") key.position.set(-3.8, 6.8, 5.4);
   else key.position.set(-4.0, 6.0, 5.5);
+
   key.castShadow = true;
-  key.shadow.mapSize.set(4096, 4096);
+  key.shadow.mapSize.set(2048, 2048);
   key.shadow.bias = -0.00025;
-  key.shadow.normalBias = 0.018;
-  key.shadow.radius = 7;
-  key.shadow.blurSamples = 24;
+  key.shadow.normalBias = 0.016;
   key.shadow.camera.near = 0.5;
-  key.shadow.camera.far = 30;
-  key.shadow.camera.left = -2.6;
-  key.shadow.camera.right = 2.6;
-  key.shadow.camera.top = 2.6;
-  key.shadow.camera.bottom = -2.6;
+  key.shadow.camera.far = 25;
+  key.shadow.camera.left = -2.2;
+  key.shadow.camera.right = 2.2;
+  key.shadow.camera.top = 2.2;
+  key.shadow.camera.bottom = -2.2;
   key.shadow.camera.updateProjectionMatrix();
   lights.add(key);
-  const fill = new THREE.DirectionalLight(0xa8c4ff, mode === 'grazing' ? 0.12 : 0.42);
-  fill.position.set(4.0, 3.0, 3.5);
+
+  const fill = new THREE.DirectionalLight(0xb8cfff, mode === "grazing" ? 0.14 : 0.48);
+  fill.position.set(4.2, 3.2, 3.8);
   lights.add(fill);
-  const rim = new THREE.DirectionalLight(0xfff1c4, mode === 'grazing' ? 0.28 : 0.85);
-  rim.position.set(0.5, 4.5, -6.0);
+
+  const rim = new THREE.DirectionalLight(0xffeec4, mode === "grazing" ? 0.32 : 0.85);
+  rim.position.set(0.5, 4.5, -5.8);
   lights.add(rim);
+
   lights.userData.reviewMode = mode;
-  lights.userData.lightingFromPhoto = ["Primary key light warm overhead-right directional lighting modeling upper cabinet bevels and brushed brass dial highlights", "Cool-neutral soft hemisphere fill light lifting shadow crevices under apron hem and behind headphone pads", "Subtle rear rim light separating headphone headband, pendulum wand, and silhouette against neutral grey background", "ACESFilmic tone mapping enabled with exposure ~1.05 and soft floor contact shadow directly beneath boots at y=0"];
-  lights.userData.lookDevTargets = {"qualityPriority": "reference-fidelity", "materialPass": {"albedoPaletteRequired": true, "roughnessVariationRequired": true, "normalOrBumpRequired": true, "localOverridesRequired": true, "minimumTextureResolution": 1024, "preferredTextureResolution": 2048, "independentMapChannels": ["albedo", "roughness", "height", "normal", "ambient-occlusion"], "requiredSurfaceFrequencyBands": ["macro", "meso", "micro"], "geometryReliefRequiredWhenSilhouetteAffected": true, "referencePbrExtraction": {"requiredWhenSourceImagePresent": true, "targetThreshold": 0.7, "stopOnLowConfidence": true, "script": "forge/stage1_intake/extract_pbr_evidence.py", "acceptedLimitation": "single-image extraction is reference-derived inference, not exact photogrammetry"}, "mustAvoid": ["single flat albedo per material", "uniform roughness", "albedo texture reused as roughness/height/normal/AO", "single-frequency random noise", "plastic-looking smooth bark, stone, cloth, foliage, or aged material", "local color/detail described only in prose without material masks", "claiming exact PBR recovery when confidence is below the target threshold"]}, "lightingPass": {"requiredTerms": ["key light", "fill light", "rim or environment light", "exposure", "tone mapping", "background", "contact shadow"], "mustAvoid": ["ambient-only lighting", "flat value range", "missing contact shadow", "reference lighting copied without separating material readability"]}, "screenshotReview": ["Compare albedo palette and local color zones.", "Compare roughness/normal/bump response under light.", "Compare cavity dirt, edge wear, stains, moss, scratches, or other local masks.", "Compare key/fill/rim structure, exposure, tone mapping, background, and contact shadows.", "Capture a neutral-light render to verify material readability without reference lighting.", "Capture a grazing-light close-up to expose flat normals, uniform roughness, tiling, and plastic highlights.", "Capture a reference-matched render from the same camera framing as the source."]};
   return lights;
 }
 
-// PBR materials (clearcoat/iridescence/transmission/anisotropy) need an environment
-// map to visually behave as intended — call this once per renderer and assign the
-// result to scene.environment before rendering. No external HDR asset required.
 export function createClickEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const texture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -1860,12 +2027,6 @@ export function createClickEnvironment(renderer: THREE.WebGLRenderer): THREE.Tex
   return texture;
 }
 
-// Plan 1.3 §3.2 — auto-framing by bounding box. The Divine Eye can only compare a
-// render to the reference if the object is FRAMED consistently (an object framed
-// differently scores as wrong even when its shape is right). This positions the camera
-// deterministically from the object's bounding box so it fills the frame at a stable
-// margin, and sets near/far to the object scale. Call after adding the model to the
-// scene, and again on resize (after updating camera.aspect).
 export function frameClickCamera(
   camera: THREE.PerspectiveCamera,
   object: THREE.Object3D,
@@ -1878,8 +2039,7 @@ export function frameClickCamera(
   const margin = options.margin ?? 1.15;
   const maxDim = Math.max(size.x, size.y, size.z) * margin;
   const fov = (camera.fov * Math.PI) / 180;
-  // distance so the largest object dimension fits vertically in the frame
-  const distance = (maxDim / 2) / Math.tan(fov / 2);
+  const distance = maxDim / 2 / Math.tan(fov / 2);
   const az = ((options.azimuthDeg ?? 0) * Math.PI) / 180;
   const el = ((options.elevationDeg ?? 0) * Math.PI) / 180;
   const dir = new THREE.Vector3(
@@ -1894,11 +2054,6 @@ export function frameClickCamera(
   camera.updateProjectionMatrix();
 }
 
-// Plan 1.3 §3.2c — PRESENTATION composer (DOF + bloom). CRITICAL (R-POSTFX): this is
-// for the showcase/hero render ONLY. The Divine Eye's EVALUATION render MUST use a
-// plain renderer with NO composer — bloom blows highlights and DOF blurs edges, which
-// would corrupt the deterministic IoU/DCD/edge/blowout signals. Enable dof/bloom ONLY
-// when the reference photo actually exhibits them (detect_reference_effects.py authorizes).
 export function createClickPresentationComposer(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
@@ -1908,23 +2063,23 @@ export function createClickPresentationComposer(
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   if (options.dof) {
-    composer.addPass(new BokehPass(scene, camera, {
-      focus: options.dofFocus ?? 10.0,
-      aperture: options.dofAperture ?? 0.0002,
-      maxblur: 0.01,
-    }));
+    composer.addPass(
+      new BokehPass(scene, camera, {
+        focus: options.dofFocus ?? 10.0,
+        aperture: options.dofAperture ?? 0.0002,
+        maxblur: 0.01,
+      }),
+    );
   }
   if (options.bloom) {
     const size = new THREE.Vector2();
     renderer.getSize(size);
-    composer.addPass(new UnrealBloomPass(size, options.bloomStrength ?? 0.4, 0.4, 0.85));
+    composer.addPass(new UnrealBloomPass(size, options.bloomStrength ?? 0.35, 0.4, 0.85));
   }
   return composer;
 }
 
 export function configureClickRenderer(renderer: THREE.WebGLRenderer): void {
-  // Load-bearing for view-dependent finishes (anodized / Doppler): without ACES + sRGB
-  // the environment reflection reads flat/washed instead of a believable metal response.
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 }
@@ -1933,11 +2088,9 @@ export function createClickInspectControls(
   camera: THREE.Camera,
   domElement: HTMLElement,
 ): OrbitControls {
-  // View-dependent finishes only read correctly once the user orbits — their color
-  // comes from the environment reflection, not albedo, so free rotation matters here.
   const controls = new OrbitControls(camera, domElement);
   controls.enableDamping = true;
-  controls.minDistance = 1.0;
+  controls.minDistance = 0.4;
   controls.maxDistance = 8.0;
   controls.autoRotate = false;
   return controls;

@@ -94,16 +94,25 @@ export function VintageConsoleHeader({
       <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {readerMode ? (
-            <a
-              href={`?act=${encodeURIComponent(lesson)}`}
-              className="flex items-center gap-2 rounded-lg border border-[#443C30] bg-[#121110] px-2.5 py-1.5 text-[#F4EFE6] no-underline hover:border-[#D9A75C]"
-            >
-              <span className="size-2 rounded-full bg-[#D9A75C]" aria-hidden="true" />
-              <span className="text-sm font-bold tracking-[0.14em] text-[#F4EFE6]">STUDIO 404</span>
-              <span className="rounded bg-[#26211A] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#D9A75C]">
-                READER
-              </span>
-            </a>
+            <>
+              <a
+                href={`?act=${encodeURIComponent(lesson)}`}
+                className="flex items-center gap-2 rounded-lg border border-[#443C30] bg-[#121110] px-2.5 py-1.5 text-[#F4EFE6] no-underline hover:border-[#D9A75C]"
+              >
+                <span className="size-2 rounded-full bg-[#D9A75C]" aria-hidden="true" />
+                <span className="text-sm font-bold tracking-[0.14em] text-[#F4EFE6]">STUDIO 404</span>
+                <span className="rounded bg-[#26211A] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#D9A75C]">
+                  READER
+                </span>
+              </a>
+              <a
+                href="?review"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B362E] bg-[#1E1C19] px-2.5 py-1.5 text-xs font-semibold text-[#D9A75C] no-underline hover:border-[#D9A75C] hover:bg-[#26231E]"
+              >
+                <Film className="size-3.5" />
+                Review Cuts
+              </a>
+            </>
           ) : null}
 
           <SongCommandPicker live compact variant="console" />
@@ -290,15 +299,24 @@ export function VintageConsoleHeader({
                     </a>
                   </>
                 ) : (
-                  <a
-                    href="https://www.youtube.com/channel/UChJbuXeY6rdxaq4UfllTeKg"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between rounded-md px-2.5 py-2 text-[#D9A75C] no-underline hover:bg-[#24211D]"
-                  >
-                    <span>Studio 404 YouTube</span>
-                    <ExternalLink className="size-3.5 text-[#D9A75C]" />
-                  </a>
+                  <>
+                    <a
+                      href="?review"
+                      className="flex items-center justify-between rounded-md px-2.5 py-2 text-[#D9A75C] no-underline hover:bg-[#24211D]"
+                    >
+                      <span>Review Screening</span>
+                      <ExternalLink className="size-3.5 text-[#D9A75C]" />
+                    </a>
+                    <a
+                      href="https://www.youtube.com/channel/UChJbuXeY6rdxaq4UfllTeKg"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between rounded-md px-2.5 py-2 text-[#D9A75C] no-underline hover:bg-[#24211D]"
+                    >
+                      <span>Studio 404 YouTube</span>
+                      <ExternalLink className="size-3.5 text-[#D9A75C]" />
+                    </a>
+                  </>
                 )}
                 <div className="my-1 border-t border-[#2E2B26]" />
                 <button

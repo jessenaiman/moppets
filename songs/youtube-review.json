@@ -1,0 +1,77 @@
+{
+  "playlistTitle": "Studio 404 — Review Cut Screening",
+  "playlistId": "",
+  "channelUrl": "https://www.youtube.com/channel/UChJbuXeY6rdxaq4UfllTeKg",
+  "clips": [
+    {
+      "slug": "tally-and-splice",
+      "title": "Studio 404: Tally & Splice — Scenes 01 & 02",
+      "subtitle": "Tally's Grand Tour · Splice's Origin Story (24fps HyperFrames)",
+      "duration": "0:38",
+      "aspect": "16:9",
+      "resolution": "1920x1080",
+      "videoId": "",
+      "sourcePath": "projects/studio-404-tally-tour/hyperframes/out/studio-404-tally-and-splice-24fps.mp4"
+    },
+    {
+      "slug": "studio-404-field-manual",
+      "title": "Studio 404: Field Manual",
+      "subtitle": "Visual rules, axis law, scale ladder & cinematography breakdown",
+      "duration": "4:10",
+      "aspect": "16:9",
+      "resolution": "1920x1080",
+      "videoId": "",
+      "sourcePath": "projects/studio-404-field-manual/out/studio-404-field-manual.mp4"
+    },
+    {
+      "slug": "take-404-the-audit",
+      "title": "Studio 404 · Take 404: The Audit",
+      "subtitle": "Remi, Hype & Carbon across 12 optical and acoustic proofs",
+      "duration": "4:41",
+      "aspect": "16:9",
+      "resolution": "1920x1080",
+      "videoId": "",
+      "sourcePath": "projects/take-404-the-audit/out/take-404-the-audit.mp4"
+    },
+    {
+      "slug": "ten-design-skills",
+      "title": "Remi & Hype: 10 Design Skills",
+      "subtitle": "10 EffectCraft motion-design techniques & fine print",
+      "duration": "2:33",
+      "aspect": "16:9",
+      "resolution": "1920x1080",
+      "videoId": "",
+      "sourcePath": "projects/ten-design-skills/remotion/out/ten-design-skills.mp4"
+    },
+    {
+      "slug": "ten-trick-gauntlet",
+      "title": "Remi & Hype: The 10-Trick Gauntlet",
+      "subtitle": "Remi, Hype & Carbon gauntlet showcase",
+      "duration": "2:24",
+      "aspect": "16:9",
+      "resolution": "1920x1080",
+      "videoId": "",
+      "sourcePath": "projects/the-10-trick-gauntlet/remotion/out/the-10-trick-gauntlet.mp4"
+    },
+    {
+      "slug": "get-in-the-box-remi",
+      "title": "Get in the Box, Remi!",
+      "subtitle": "Remi, Hype & Carbon studio episode",
+      "duration": "3:13",
+      "aspect": "16:9",
+      "resolution": "1920x1080",
+      "videoId": "",
+      "sourcePath": "projects/get-in-the-box-remi/remotion/out/get-in-the-box-remi.mp4"
+    },
+    {
+      "slug": "the-last-frame",
+      "title": "The Last Frame",
+      "subtitle": "18s vertical 9:16 shadow rock-paper-scissors short",
+      "duration": "0:18",
+      "aspect": "9:16",
+      "resolution": "1080x1920",
+      "videoId": "",
+      "sourcePath": "projects/the-last-frame/The-Last-Frame.mp4"
+    }
+  ]
+}

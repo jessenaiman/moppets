@@ -27,6 +27,7 @@ Every line points to its source; when a link breaks or a source changes, fix the
 - Body rig and playground: [docs/rig.md](docs/rig.md), [rig.html](rig.html).
 
 ## [Moppets](docs/writing-songs.md)
+- World Bible and Studio 404 Canon: [docs/world-bible.md](docs/world-bible.md).
 - Songs, words, skits, MIDI editing: [docs/writing-songs.md](docs/writing-songs.md).
 - Cast data: [public/cast/manifest.json](public/cast/manifest.json), typed by [src/choir/castManifest.ts](src/choir/castManifest.ts).
 - Stage actor tiers (GLB / multiplane / atlas): [src/stage/actors/stageActorsManager.ts](src/stage/actors/stageActorsManager.ts).

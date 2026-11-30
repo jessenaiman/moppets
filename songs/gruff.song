@@ -1,44 +1,48 @@
 title: Left in the Workshop
 id: gruff
 tab: 05 · Gruff’s song
-about: Gruff stomps steady bass lines while Watt and Neon trace his loose cable tag and lead the gentle workshop monster home
+about: 05 · Gruff and his robot tenor, left on a shelf until the Moppets arrive
 lead: gruff
 key: A aeolian
-bpm: 74
-backing: neon +0, watt +2, tabby +4
-stage: gruff, tabby, watt, neon
+bpm: 66
+bass: none
+backing: neon +0, watt +2, tabby +4, cue +2
+tracks: gruff neon cue watt tabby zap clank
+stage: gruff, tabby, watt, neon, cue, clank
 registers: gruff -24
 breath: .25
 finale: "Hum" on 7
-bass: neon
+double: clank 2 -12
 figure neon = 0/1.5 4/.5 0 2
 figure watt = 0 1/.5 0/.5 2 1/.5 2/.5
 figure tabby = 3 2 5/.5 4/.5 4
+figure cue = 0/.5 1/.5 2/.5 3/.5 4/.5 3/.5 2
 
 [verse 1]
-gruff: "Left upon a dusty old shelf" = 0/1.5 2/0.5 4 4 7 5/0.5 4/0.5 2/1.75 | I 4, I 4 ; do nod ; move wide-left 4 ; cam wide
-  + watt @5: "Way up high!" = 4 2 0/0.75
+gruff: "Left upon a dusty old shelf" = 0/1.5 2/0.5 4 4 7 5/0.5 4/0.5 2/1.75 | I 4, I 4 ; do nod ; cam wide
 gruff: "Nobody there but me myself" = 4/1.5 2/0.5 0 2 3 2/0.5 1/0.5 0/1.75 | I 4, IV 4 ; do shrug ; take toaster-shrug ; cam closeup
-  + tabby @5: "Wait for light!" = 4 5 4/0.75 ; move right 3
-gruff: "Found a manual on the floor" = 0/1.5 2/0.5 4 5 7 6/0.5 5/0.5 4/1.75 | I 4, IV 4 ; do tilt ; move left 4 ; cam two-shot
-gruff: "And taught my rusty heart some more" = 7/1.5 5/0.5 4 2 1 -1/0.5 -1/0.5 0/1.75 | I 4, V 2, I 2 ; do laugh ; move center 4 ; cam low-angle
-  + neon @5: "Warm and bright!" = 7 5 4/0.75 ; take walk
+gruff: "Found a manual on the floor" = 0/1.5 2/0.5 4 5 7 6/0.5 5/0.5 4/1.75 | I 4, I 4 ; do tilt ; cam two-shot
+gruff: "And taught my rusty heart some more" = 7/1.5 5/0.5 4 2 1 -1/0.5 -1/0.5 0/1.75 | I 4, V 2, I 2 ; do laugh ; cam low-angle
 
-[chorus, choir]
-gruff: "We stitched a friend from scraps of thread" = 7/1.5 7/0.5 4 4 5 4/0.5 2/0.5 0/1.75 | I 4, IV 4 ; do cheer ; dance 6 ; cam wide
-  + tabby @5: "Scraps of thread!" = 7 5 4/0.75 ; take toast
-gruff: "And lit a lamp above my head" = 4/1.5 4/0.5 2 0 1 2/0.5 1/0.5 4/1.75 | I 4, V 4 ; do nod ; move left 4 ; cam two-shot
-  + watt @5: "Warm as toast!" = 5 4 2/0.75 ; jump 1.5
-gruff: "Now all the workshop's full of song" = 7/1.5 7/0.5 4 4 7 5/0.5 4/0.5 2/1.75 | I 4, VI 4 ; do laugh ; move center 4 ; cam low-angle
-  + neon @5: "Full of song!" = 7 5 2/0.75 ; take alt-idle
-gruff: "We were alone, though not for long" = 4/1.5 2/0.5 0 2 3 2/0.5 1/0.5 0/1.75 | IV 4, V 2, I 2 ; do bow ; celebrate 4 ; cam wide
+[chorus 1, choir]
+gruff: "We stitched a friend from scraps of thread" = 7/1.5 7/0.5 4 4 5 4/0.5 2/0.5 0/1.75 | I 4, IV 4 ; do nod ; cam wide
+gruff: "And lit a lamp above my head" = 4/1.5 4/0.5 2 0 1 2/0.5 1/0.5 4/1.75 | I 4, V 4 ; cam two-shot
+gruff: "Now all the workshop's full of song" = 7/1.5 7/0.5 4 4 7 5/0.5 4/0.5 2/1.75 | I 4, I 4 ; do laugh ; cam wide
+gruff: "We were alone but not for long" = 4/1.5 2/0.5 0 2 3 2/0.5 1/0.5 0/1.75 | I 4, IV 2, I 2 ; do bow ; cam wide
 
 [verse 2]
-watt: "Whose loose cable tag drags down here?" = 4/1.5 5/0.5 7 5 4 2/0.5 1/0.5 0/1.75 | I 4, IV 4 ; do gasp ; move right 4 ; cam two-shot
+gruff: "Found a loose cable tag right here" = 0/1.5 2/0.5 4 4 7 5/0.5 4/0.5 2/1.75 | I 4, I 4 ; do tilt ; cam two-shot
   + tabby @5: "Says: Bass End!" = 7 5 4/0.75 ; take bow
-gruff: "Looks like mine—both plugs wait right near!" = 0/1.5 2/0.5 4 5 7 5/0.5 4/0.5 2/1.75 | I 4, V 4 ; do shrug ; take toaster-shrug ; move wide-left 4 ; cam reaction
-neon: "Grab that copper clip, take your stand!" = 4/1.5 5/0.5 7 7 5 4/0.5 2/0.5 4/1.75 | VI 4, IV 4 ; do nod ; move center 4 ; jump 1.5 ; cam closeup
-  + watt @5: "Hold the band!" = 4 5 7/0.75 ; move right 3
-gruff: "Hand you one red plug—watch me land!" = 7/1.5 5/0.5 4 2 1 2/0.5 1/0.5 0/1.75 | II 4, V 2, I 2 ; do cheer ; move center 4 ; celebrate 4 ; cam low-angle
+gruff: "Looks like mine, both plugs wait right near" = 4/1.5 2/0.5 0 2 3 2/0.5 1/0.5 0/1.75 | I 4, IV 4 ; do shrug ; take toaster-shrug ; cam reaction
+gruff: "Grab that copper clip, take your stand" = 0/1.5 2/0.5 4 5 7 6/0.5 5/0.5 4/1.75 | I 4, I 4 ; do nod ; cam closeup
+  + watt @5: "Hold the band!" = 4 5 7/0.75 ; jump 1.2
+gruff: "Plugged in my red cord, loud and clear" = 7/1.5 5/0.5 4 2 1 -1/0.5 -1/0.5 0/1.75 | I 4, V 2, I 2 ; do cheer ; cam low-angle
 
-[repeat chorus]
+[chorus 2, choir]
+gruff: "We stitched a friend from scraps of thread" = 7/1.5 7/0.5 4 4 5 4/0.5 2/0.5 0/1.75 | I 4, IV 4 ; do cheer ; dance 6 ; cam wide
+  + tabby @5: "Scraps of thread!" = 7 5 4/0.75 ; take toast
+gruff: "And lit a lamp above my head" = 4/1.5 4/0.5 2 0 1 2/0.5 1/0.5 4/1.75 | I 4, V 4 ; do nod ; cam two-shot
+  + watt @5: "Warm as toast!" = 5 4 2/0.75 ; jump 1.2
+gruff: "Now all the workshop's full of song" = 7/1.5 7/0.5 4 4 7 5/0.5 4/0.5 2/1.75 | I 4, I 4 ; do laugh ; cam low-angle
+  + neon @5: "Full of song!" = 7 5 2/0.75 ; take alt-idle
+gruff: "We were alone but not for long" = 4/1.5 2/0.5 0 2 3 2/0.5 1/0.5 0/1.75 | I 4, IV 2, I 2 ; do bow ; celebrate 4 ; cam wide

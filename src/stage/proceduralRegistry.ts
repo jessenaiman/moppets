@@ -26,7 +26,7 @@ const PROCEDURAL_CHARACTERS: Readonly<Record<string, ProceduralCharacterEntry>> 
   },
   click: {
     castId: "click",
-    label: "Click (img2threejs procedural)",
+    label: "Click · Spare Parts metronome",
     sourcePath: "src/stage/procedural/click/createClickModel.ts",
     createModel: (options) =>
       createClickModel({

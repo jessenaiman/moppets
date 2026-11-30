@@ -190,14 +190,30 @@ export function CharacterInspectorPage() {
 
   const castEntry = CAST_MANIFEST.characters[selectedId];
   const proceduralEntry = getProceduralCharacter(selectedId);
-  const thrumStudy = selectedId === "thrum" && sourceMode === "procedural"
-    ? activeClip === "patch return" ? {
-      image: "/rehearsal/cast/thrum/acting/patch-return.webp",
-      poses: [["Listen", .15], ["Reach", 1.28], ["Catch", 1.68], ["Settle", 3.85]] as const,
-    } : activeClip === "piano" ? {
-      image: "/rehearsal/cast/thrum/acting/piano.webp",
-      poses: [["Prepare", .82], ["Strike", 0], ["Release", .18]] as const,
-    } : undefined : undefined;
+  const poseStudy = sourceMode === "procedural"
+    ? selectedId === "thrum"
+      ? activeClip === "patch return" ? {
+        image: "/rehearsal/cast/thrum/acting/patch-return.webp",
+        poses: [["Listen", .15], ["Reach", 1.28], ["Catch", 1.68], ["Settle", 3.85]] as const,
+      } : activeClip === "piano" ? {
+        image: "/rehearsal/cast/thrum/acting/piano.webp",
+        poses: [["Prepare", .82], ["Strike", 0], ["Release", .18]] as const,
+      } : undefined
+      : selectedId === "click"
+        ? activeClip === "count-in" ? {
+          image: "/rehearsal/cast/click/acting/count-in.webp",
+          poses: [["Ready", .20], ["Lift", 1.20], ["Cue", 2.20], ["Downbeat", 3.15]] as const,
+        } : activeClip === "box-drums" ? {
+          image: "/rehearsal/cast/click/acting/box-drums.webp",
+          poses: [["Prepare", .15], ["Low Box", .75], ["Answer", 1.35], ["Rebound", 1.95]] as const,
+        } : undefined
+        : selectedId === "clank"
+          ? activeClip === "late answer" ? {
+            image: "/rehearsal/cast/clank/acting/late-answer.webp",
+            poses: [["Thinking", .20], ["Wake", .85], ["Answer", 1.90], ["Settle", 3.00]] as const,
+          } : undefined
+          : undefined
+    : undefined;
 
   // Sync URL query param smoothly without reload
   useEffect(() => {
@@ -214,7 +230,7 @@ export function CharacterInspectorPage() {
     [parts, selectedPartId],
   );
 
-  const frameCamera = useCallback((azDeg: number, elDeg: number, detail = false) => {
+  const frameCamera = useCallback((azDeg: number, elDeg: number, detail: boolean | "head" | "hands" | "boots" = false) => {
     const ctx = threeRef.current;
     const st = ctx?.stage;
     if (!ctx || !st) return;
@@ -226,9 +242,21 @@ export function CharacterInspectorPage() {
     box.getSize(size);
     box.getCenter(center);
 
-    if (detail) center.y = box.min.y + size.y * .72;
-    const maxDim = detail ? Math.max(size.y * .59, size.x / Math.max(.5, ctx.camera.aspect))
-      : Math.max(size.x, size.y, size.z, 0.5) * 1.3;
+    let maxDim = Math.max(size.x, size.y, size.z, 0.5) * 1.3;
+    if (detail === true) {
+      center.y = box.min.y + size.y * .72;
+      maxDim = Math.max(size.y * .59, size.x / Math.max(.5, ctx.camera.aspect));
+    } else if (detail === "head") {
+      center.y = box.min.y + size.y * .76;
+      maxDim = size.y * .44;
+    } else if (detail === "hands") {
+      center.x -= size.x * .24;
+      center.y = box.min.y + size.y * .44;
+      maxDim = size.y * .34;
+    } else if (detail === "boots") {
+      center.y = box.min.y + size.y * .13;
+      maxDim = size.y * .32;
+    }
     const fovRad = THREE.MathUtils.degToRad(ctx.camera.fov);
     const dist = maxDim / 2 / Math.tan(fovRad / 2);
     const az = THREE.MathUtils.degToRad(azDeg);
@@ -524,8 +552,10 @@ export function CharacterInspectorPage() {
       };
 
       const thrumStudyOnOpen = selectedId === "thrum" && sourceMode === "procedural";
+      const clickStudyOnOpen = selectedId === "click" && sourceMode === "procedural";
+      const preferredClip = thrumStudyOnOpen ? "patch return" : clickStudyOnOpen ? "count-in" : "idle";
       const defaultClip =
-        animations.find((c) => c.name === (thrumStudyOnOpen ? "patch return" : "idle"))?.name ?? animations[0]?.name ?? "";
+        animations.find((c) => c.name === preferredClip)?.name ?? animations[0]?.name ?? "";
       if (defaultClip) {
         const act = actions.get(defaultClip);
         act?.reset().play();
@@ -845,8 +875,18 @@ export function CharacterInspectorPage() {
           {/* Top-left camera & display controls */}
           <div className="pointer-events-auto absolute left-3 top-3 right-3 flex items-center justify-between gap-2 overflow-x-auto whitespace-nowrap lg:pointer-events-none lg:flex-wrap lg:overflow-visible">
             <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-lg border border-[#3B352D] bg-[#181614]/85 p-1 backdrop-blur-sm">
-              {selectedId === "thrum" && <button type="button" onClick={() => frameCamera(12, 4, true)}
-                className="rounded px-2 py-1 text-xs text-[#E6DDD0] hover:bg-[#36302A]">Detail</button>}
+              {(selectedId === "thrum" || selectedId === "click") && <button type="button" onClick={() => frameCamera(12, 4, true)}
+                className="rounded px-2 py-1 text-xs text-[#E6DDD0] hover:bg-[#36302A] cursor-pointer">Detail</button>}
+              {selectedId === "click" && (
+                <>
+                  <button type="button" onClick={() => frameCamera(26, 8, "head")}
+                    className="rounded px-2 py-1 text-[11px] text-[#E6DDD0] hover:bg-[#36302A] cursor-pointer">Headphones</button>
+                  <button type="button" onClick={() => frameCamera(22, 6, "hands")}
+                    className="rounded px-2 py-1 text-[11px] text-[#E6DDD0] hover:bg-[#36302A] cursor-pointer">Hands</button>
+                  <button type="button" onClick={() => frameCamera(28, 12, "boots")}
+                    className="rounded px-2 py-1 text-[11px] text-[#E6DDD0] hover:bg-[#36302A] cursor-pointer">Boots</button>
+                </>
+              )}
               {CAMERA_VIEWS.map((v) => (
                 <button
                   key={v.label}
@@ -1061,8 +1101,8 @@ export function CharacterInspectorPage() {
                     alt={`${castEntry.displayName} Bible Hero reference`}
                     className="mx-auto max-h-44 object-contain"
                   />
-                  {selectedId === "thrum" && (
-                    <a href="/rehearsal/cast/thrum/acting/material-study.jpg" target="_blank" rel="noreferrer"
+                  {(selectedId === "thrum" || selectedId === "click" || selectedId === "clank" || selectedId === "chip" || selectedId === "tally" || selectedId === "deck" || selectedId === "watt") && (
+                    <a href={`/rehearsal/cast/${selectedId}/acting/material-study.jpg`} target="_blank" rel="noreferrer"
                       className="mt-2 block text-center text-xs text-[#D9A75C]">Open the full-size Flow material study</a>
                   )}
                 </div>
@@ -1204,9 +1244,9 @@ export function CharacterInspectorPage() {
                       </button>
                     ))}
                   </div>
-                  {thrumStudy && (
+                  {poseStudy && (
                     <div>
-                      {activeClip === "piano" && (
+                      {selectedId === "thrum" && activeClip === "piano" && (
                         <details className="mb-2">
                           <summary className="cursor-pointer text-xs text-[#E6DDD0]">Play the Google Flow motion reference</summary>
                           <video controls muted playsInline preload="none" className="mx-auto mt-1 max-h-64 rounded-md"
@@ -1215,9 +1255,9 @@ export function CharacterInspectorPage() {
                         </details>
                       )}
                       <p className="mb-1 text-xs text-[#C7B194]">Pose reference · Google Flow still</p>
-                      <img src={thrumStudy.image} className="w-full rounded-md" alt={activeClip + " acting poses in sequence"} />
+                      <img src={poseStudy.image} className="w-full rounded-md" alt={activeClip + " acting poses in sequence"} />
                       <div className="mt-1 flex gap-1">
-                        {thrumStudy.poses.map(([label, time]) => (
+                        {poseStudy.poses.map(([label, time]) => (
                           <button key={label} type="button" className="flex-1 rounded border border-[#443C30] py-1 text-xs"
                             title={`Pause at the ${label.toLowerCase()} pose`}
                             onClick={() => {

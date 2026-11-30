@@ -12,7 +12,24 @@ import moppetWasm from "../audio/moppet.wasm?url";
 
 const root = document.getElementById("root")!;
 
+function isReviewRoute(): boolean {
+  const params = new URLSearchParams(window.location.search);
+  const path = window.location.pathname.replace(/\/+$/, "");
+  return params.has("review") || path === "/review";
+}
+
 async function bootReader(): Promise<void> {
+  if (isReviewRoute()) {
+    const { ReviewScreeningView } = await import("./ReviewScreeningView.tsx");
+    root.replaceChildren();
+    createRoot(root).render(
+      <StrictMode>
+        <ReviewScreeningView />
+      </StrictMode>,
+    );
+    return;
+  }
+
   try {
     await initChimera(moppetWasm);
   } catch (err) {

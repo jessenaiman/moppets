@@ -10,6 +10,7 @@
     }
   },
   "redirects": [{ "source": "/plugin", "destination": "/plugin/", "permanent": true }],
+  "rewrites": [{ "source": "/review", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/assets/(.*)",

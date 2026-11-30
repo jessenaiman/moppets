@@ -14,11 +14,16 @@ import "../ui/moppet.css";
 import { YouTubeReaderStage } from "./YouTubeReaderStage.tsx";
 
 const ChimeraWorkbench = lazy(() => import("@chimera/ui/App.tsx").then((m) => ({ default: m.App })));
+const ReviewScreeningView = lazy(() =>
+  import("./ReviewScreeningView.tsx").then((m) => ({ default: m.ReviewScreeningView })),
+);
 
-function resolveReaderSurface(): { chimera: boolean; act: string | null } {
+function resolveReaderSurface(): { chimera: boolean; review: boolean; act: string | null } {
   const params = new URLSearchParams(window.location.search);
+  const path = window.location.pathname.replace(/\/+$/, "");
   return {
     chimera: params.has("chimera") || params.has("show"),
+    review: params.has("review") || path === "/review",
     act: params.get("act"),
   };
 }
@@ -33,18 +38,20 @@ export function ReaderApp() {
   }, []);
 
   useEffect(() => {
-    if (!route.act) return;
+    if (route.review || !route.act) return;
     const state = useMoppet.getState();
     const valid = buildCatalog(state.studio404, state.freshSkit?.title).some((item) => item.id === route.act);
     if (valid && state.lesson !== route.act) {
       state.setLesson(route.act as Lesson);
     }
-  }, [route.act]);
+  }, [route.act, route.review]);
 
   return (
     <TooltipProvider>
       <Suspense fallback={null}>
-        {route.chimera ? (
+        {route.review ? (
+          <ReviewScreeningView />
+        ) : route.chimera ? (
           <ChimeraWorkbench />
         ) : (
           <div className="app text-colors mode-moppet">
