@@ -7,13 +7,12 @@ import { isStageWorldId } from "../stage/stageWorlds.ts";
 const MoppetRight = lazy(() => import("./MoppetPanel.tsx").then((m) => ({ default: m.MoppetRight })));
 const CastGallery = lazy(() => import("./CastGallery.tsx").then((m) => ({ default: m.CastGallery })));
 const SizeComparisonPage = lazy(() => import("./SizeComparisonPage.tsx"));
-const KidsFarmStagePage = lazy(() => import("../kids-farm/KidsFarmStagePage.tsx"));
 const CharacterInspectorPage = lazy(() =>
   import("./CharacterInspectorPage.tsx").then((m) => ({ default: m.CharacterInspectorPage })),
 );
 const ChimeraWorkbench = lazy(() => import("@chimera/ui/App.tsx").then((m) => ({ default: m.App })));
 
-type Surface = "cast" | "scale" | "inspector" | "kids" | "chimera" | "live";
+type Surface = "cast" | "scale" | "inspector" | "chimera" | "live";
 
 interface RouteState {
   surface: Surface;
@@ -24,9 +23,6 @@ function resolveRoute(): RouteState {
   const params = new URLSearchParams(window.location.search);
   if (params.has("chimera") || params.has("show")) {
     return { surface: "chimera", lessonParam: null };
-  }
-  if (params.has("kids")) {
-    return { surface: "kids", lessonParam: null };
   }
   if (params.has("scale")) {
     return { surface: "scale", lessonParam: null };
@@ -73,8 +69,6 @@ export function App() {
           <SizeComparisonPage />
         ) : route.surface === "inspector" ? (
           <CharacterInspectorPage />
-        ) : route.surface === "kids" ? (
-          <KidsFarmStagePage />
         ) : (
           <div className="app text-colors mode-moppet">
             <MoppetRight />

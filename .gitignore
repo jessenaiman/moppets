@@ -18,5 +18,5 @@ public/shows/
 scratch/
 __pycache__/
 
-# embeds third-party images (img2threejs showcase); kept local only
-docs/mockups/img2threejs.figcraft
+# embeds third-party images (img2threejs showcase) & large FigCraft mockups; kept in magic-studio-assets
+docs/mockups/*.figcraft

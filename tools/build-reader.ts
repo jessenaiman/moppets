@@ -3,7 +3,7 @@
  * Builds the lightweight Studio 404 YouTube + CHIMERA Score Reader (`dist-reader/`)
  * for Vercel deployment (~4 MB total instead of the 328 MB local 3D asset build).
  *
- * Copies ONLY essential runtime static assets (`public/data`, `public/fonts`, `public/layouts`,
+ * Copies ONLY essential runtime static assets (`public/data`, `public/fonts`,
  * `favicon.svg`, `apple-touch-icon.png`) while skipping the ~300 MB 3D `.glb` and sprite directories.
  */
 import { cpSync, existsSync, mkdirSync } from "node:fs";
@@ -31,7 +31,6 @@ if (existsSync(readerHtml)) {
 const LIGHTWEIGHT_PUBLIC_PATHS = [
   "data",
   "fonts",
-  "layouts",
   "favicon.svg",
   "apple-touch-icon.png",
 ];
