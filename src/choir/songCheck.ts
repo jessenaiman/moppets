@@ -7,7 +7,10 @@ import { beatsPerBar } from "./meter.ts";
  */
 import { sungSyllables } from "./plan.ts";
 import { lyricsToSyllables } from "@chimera/wasm/engine.ts";
+import type { Lang } from "@chimera/wasm/types.ts";
 import type { Line, Rest, Song, Sung } from "./songbook.ts";
+
+const WORD_RUN = /[^\s.,;:!?，。！？；：、\uFF64\uFF61]+/gu;
 
 export interface LineCheck {
   /** the syllables as the dictionary splits the words */
@@ -25,8 +28,8 @@ export interface LineCheck {
  * `start`: the line's beat in the song (from `lineStarts`), to tell strong beats from weak; a note
  * on a whole beat is strong, one between beats weak.
  */
-export function checkSung(s: Pick<Sung, "words" | "rhythm">, start?: number): LineCheck {
-  const syl = s.words.trim() ? sungSyllables(s.words) : [];
+export function checkSung(s: Pick<Sung, "words" | "rhythm">, start?: number, lang: Lang = "en"): LineCheck {
+  const syl = s.words.trim() ? sungSyllables(s.words, lang) : [];
   const syllables = syl.map((x) => x.text);
   const notes = s.rhythm.length;
   const diff = syllables.length - notes;
@@ -55,7 +58,7 @@ export function checkSung(s: Pick<Sung, "words" | "rhythm">, start?: number): Li
  * marks by hand to hold another syllable instead ("ma_ny").
  */
 export function holdFix(words: string, notesSpare: number): string {
-  return words.replace(/([A-Za-z'_])([^A-Za-z'_]*)$/, `$1${"_".repeat(notesSpare)}$2`);
+  return words.replace(/([\p{L}\p{M}'_~-])([^\p{L}\p{M}'_~-]*)$/u, `$1${"_".repeat(notesSpare)}$2`);
 }
 
 /**
@@ -79,21 +82,36 @@ export function splitFix(s: Pick<Sung, "degrees" | "rhythm">, extra: number): Pi
  * syllable, holds included): `_` inserted at offset k holds syllable k over one more note.
  * Null when the words can't be split (the dictionary and the spelling disagree).
  */
-export function syllableEnds(words: string): number[] | null {
+export function syllableEnds(words: string, lang: Lang = "en"): number[] | null {
   const ends: number[] = [];
-  for (const m of words.matchAll(/[A-Za-z'][A-Za-z'\-_]*/g)) {
+  for (const m of words.matchAll(WORD_RUN)) {
     const word = m[0], clean = word.replace(/_/g, "");
-    const lengths = lyricsToSyllables(clean).map((x) => x.text.replace(/~/g, "").length);
-    // walk the word's letters, closing a syllable when its spelling is used up; each _ is its own
-    let k = 0, used = 0;
-    for (let i = 0; i < word.length; i++) {
-      if (word[i] === "_") {
-        ends.push(m.index! + i + 1);
+    if (!clean) {
+      let pos = 0;
+      for (const ch of word) {
+        pos += ch.length;
+        ends.push(m.index! + pos);
+      }
+      continue;
+    }
+    if (clean === "-" || clean === "~") {
+      const tail = word.length - word.match(/_*$/)![0].length;
+      ends.push(m.index! + tail);
+      for (let i = tail; i < word.length; i++) ends.push(m.index! + i + 1);
+      continue;
+    }
+    const lengths = lyricsToSyllables(clean, lang).map((x) => [...x.text.replace(/~/g, "")].length);
+    // walk the word's code points, closing a syllable when its spelling is used up; each _ is its own
+    let k = 0, used = 0, pos = 0;
+    for (const ch of word) {
+      pos += ch.length;
+      if (ch === "_") {
+        ends.push(m.index! + pos);
         continue;
       }
       used++;
       if (k < lengths.length - 1 && used >= lengths[k]) {
-        ends.push(m.index! + i + 1);
+        ends.push(m.index! + pos);
         k++;
         used = 0;
       }
@@ -102,18 +120,18 @@ export function syllableEnds(words: string): number[] | null {
     const tail = word.length - (word.match(/_*$/)![0].length);
     ends.splice(ends.length - (word.length - tail), 0, m.index! + tail);
   }
-  return ends.length === sungSyllables(words).length ? ends : null;
+  return ends.length === sungSyllables(words, lang).length ? ends : null;
 }
 
 /** Hold syllable `k` over one more note (its `_` mark). */
-export const holdAt = (words: string, k: number): string | null => {
-  const ends = syllableEnds(words);
+export const holdAt = (words: string, k: number, lang: Lang = "en"): string | null => {
+  const ends = syllableEnds(words, lang);
   return ends && ends[k] !== undefined ? words.slice(0, ends[k]) + "_" + words.slice(ends[k]) : null;
 };
 
 /** Remove one hold, the one sung as syllable `k` (it must be a hold). */
-export const unholdAt = (words: string, k: number): string | null => {
-  const ends = syllableEnds(words);
+export const unholdAt = (words: string, k: number, lang: Lang = "en"): string | null => {
+  const ends = syllableEnds(words, lang);
   return ends && words[ends[k] - 1] === "_" ? words.slice(0, ends[k] - 1) + words.slice(ends[k]) : null;
 };
 
@@ -141,11 +159,12 @@ export function lineStarts(song: Song): Map<Line | Rest, number> {
 /** Every problem in a song, as "line: problem" (empty when it can all be sung). */
 export function songProblems(song: Song): string[] {
   const out: string[] = [];
+  const lang = song.lang ?? "en";
   for (const section of new Set(song.sections))
     for (const l of section.lines) {
       if ("rest" in l) continue;
       for (const s of [l, ...(l.with ?? [])]) {
-        const c = checkSung(s);
+        const c = checkSung(s, undefined, lang);
         if (!c.ok) out.push(`"${s.words}": ${c.problem}`);
       }
     }

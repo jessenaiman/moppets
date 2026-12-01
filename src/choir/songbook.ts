@@ -9,6 +9,7 @@ import {beatsPerBar} from "./meter";
  * own register: a singer's whole part moves by octaves together, so its contour stays as written.
  * Every syllable gets one note; the lyric planner checks the count.
  */
+import type { Lang } from "@chimera/wasm/types.ts";
 import type { GestureName } from "./gestures.ts";
 import { candidates, chordInfo, scalePitch, type Chord, type CinemaCameraCue, type CinemaShotPreset, type KeyName, type Piece, type ScaleMode, type ScoreEvent, type StageActionKind, type StageBlockingCue, type StageMoveTarget, type Track } from "./music.ts";
 import { CAST, introIds } from "./voices.ts";
@@ -53,6 +54,7 @@ export interface Section {
 }
 export interface Song {
   meter?: string;
+  lang?: Lang;
   lead: string;
   title: string;
   description: string;
@@ -248,7 +250,7 @@ export function buildSong(s: Song, options: IntroductionOptions = {}): Piece {
     tracks.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   } else if (!intro) tracks.sort((a, b) => (a.id === s.lead ? -1 : b.id === s.lead ? 1 : 0));
   const pluck = intro ? chords.flatMap(c => Array(c.beats).fill(scalePitch(c.degree, key, mode) - 24)) : undefined;
-  return { kind: intro ? "intro" : "motesong", lead: s.lead, ...(pluck ? {pluck} : {}), sections, title: s.title, key, mode, bpm: s.bpm, ...(s.meter?{meter:s.meter}:{}), beats: at, chords, tracks, description: s.description, beat: s.beat, cues, ...(takes.length ? { takes } : {}), ...(blocking.length ? { blocking } : {}), ...(cameraCues.length ? { cameraCues } : {}), ...(s.stage ? { stage: s.stage } : {}) };
+  return { kind: intro ? "intro" : "motesong", lead: s.lead, ...(s.lang ? { lang: s.lang } : {}), ...(pluck ? {pluck} : {}), sections, title: s.title, key, mode, bpm: s.bpm, ...(s.meter?{meter:s.meter}:{}), beats: at, chords, tracks, description: s.description, beat: s.beat, cues, ...(takes.length ? { takes } : {}), ...(blocking.length ? { blocking } : {}), ...(cameraCues.length ? { cameraCues } : {}), ...(s.stage ? { stage: s.stage } : {}) };
 }
 
 // ---------------------------------------------------------------------------------- the songs

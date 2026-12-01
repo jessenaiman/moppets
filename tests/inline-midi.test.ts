@@ -1,10 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "bun:test";
-import { midiBytes, openMidiPiece, parseMidi, scoreFromMidi } from "../src/choir/midi";
 import type { Piece } from "../src/choir/music";
-import { CAST } from "../src/choir/voices";
-import { initEngine } from "../tools/wasm-harness";
+import { initEngine } from "./harness";
+
+await initEngine();
+
+const { midiBytes, openMidiPiece, parseMidi, scoreFromMidi } = await import("../src/choir/midi");
+const { CAST } = await import("../src/choir/voices");
 
 const song: Piece = {
   kind: "motesong", title: "Test duet", description: "", key: "G", mode: "major",
@@ -30,16 +33,20 @@ test("an inserted sung note survives a MIDI round trip between written syllables
   expect(scoreFromMidi(piece, file).piece.tracks[0]).toBe(track);
 });
 
-test("an unlabelled extra MIDI note retains the existing syllable-count safeguard", () => {
+test("an extra DAW MIDI note fits authored lyrics onto the new notes via fitLine", () => {
   const file = parseMidi(midiBytes(song));
   file.tracks.find(t => t.name === "tabby")!.notes.push({ beat: 3, beats: 1, midi: 67 });
-  const { piece, kept } = scoreFromMidi(song, file);
-  expect(kept.length).toBe(1);
-  expect(piece.tracks[0]).toBe(song.tracks[0]);
+  const { piece, changed, kept } = scoreFromMidi(song, file);
+  expect(kept).toEqual([]);
+  expect(changed).toEqual(["tabby"]);
+  expect(piece.tracks[0].events.map(e => [e.beat, e.midi, e.text])).toEqual([
+    [0, 64, "Clip"],
+    [2, 67, "clop"],
+    [3, 67, "~"],
+  ]);
 });
 
 test("openMidiPiece + planMidiChannelStems map standalone MIDI channels to CHIMERA voices and beatbox", async () => {
-  await initEngine();
   const { planMidiChannelStems } = await import("../src/choir/midiChannels");
   const raw = fs.readFileSync(path.resolve(import.meta.dir, "../songs/pig-went-out-to-dig.mid"));
   const file = parseMidi(new Uint8Array(raw));
@@ -51,7 +58,7 @@ test("openMidiPiece + planMidiChannelStems map standalone MIDI channels to CHIME
 
   const stems = planMidiChannelStems(piece, CAST, 48000, Math.ceil((piece.beats * 60 / piece.bpm + 1) * 48000));
   const stemVoiceIds = stems.map(s => s.voiceId);
-  expect(stemVoiceIds).toContain("thrum");
+  expect(stemVoiceIds).toContain("gruff");
   expect(stemVoiceIds).toContain("fuzz");
   expect(stemVoiceIds).toContain("clacker");
   expect(stemVoiceIds).toContain("zap");

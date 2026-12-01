@@ -199,12 +199,103 @@ describe("S-2..S-4 Official CHIMERA Rust/WASM MIDI & Vocal contract", () => {
     useLive.setState({ mpe: false });
   });
 
-  test("S-4 preliminaries: multilingual syllables", async () => {
-    const { sungSyllables } = await import("../src/choir/plan");
+  test("S-4: scoreFromMidi fitLine, Unicode FF 05 + melisma, songCheck Unicode/lang, MandarinLexicon & Ch 10 Beatbox toggle", async () => {
+    const { planTrack, sungSyllables } = await import("../src/choir/plan");
+    const { checkSung, holdAt, holdFix, unholdAt } = await import("../src/choir/songCheck");
+    const { handleControl, useController } = await import("../src/choir/controller");
+    const { setLiveWords, useLive } = await import("../src/choir/live");
+
+    // 1. scoreFromMidi fits mismatched note counts (fewer notes splits longest; extra notes hold '~')
+    const base: Piece = {
+      kind: "motesong",
+      title: "Fit Test",
+      description: "",
+      key: "C",
+      mode: "major",
+      bpm: 120,
+      beats: 4,
+      chords: [],
+      tracks: [
+        {
+          id: "tabby",
+          phrases: ["One two"],
+          events: [
+            { beat: 0, beats: 2, midi: 60, line: 0, text: "" },
+            { beat: 2, beats: 2, midi: 62, line: 0, text: "" },
+          ],
+        },
+      ],
+    };
+    const fewerSmf = parseMidi(midiBytes(base));
+    fewerSmf.tracks.find((t) => t.name.trim() === "tabby")!.notes = [{ beat: 0, beats: 2, midi: 60, vel: 90 }];
+    const splitFitted = scoreFromMidi(base, fewerSmf).piece;
+    expect(splitFitted.tracks[0]!.events.map((e) => [e.beat, e.beats, e.text])).toEqual([
+      [0, 1, "One"],
+      [1, 1, "two"],
+    ]);
+    // Ensure planTrack plans the fitted track cleanly
+    const tabby = CAST.find((c) => c.id === "tabby")!;
+    expect(planTrack(splitFitted.tracks[0]!, splitFitted, tabby).gestures.length).toBeGreaterThan(0);
+
+    // 2. Unicode FF 05 + '-'/'~' melismas round-trip via midiBytes -> parseMidi -> openMidiPiece
+    const jpMidiPiece: Piece = {
+      ...base,
+      tracks: [
+        {
+          id: "neon",
+          events: [
+            { beat: 0, beats: 1, midi: 64, text: "さ" },
+            { beat: 1, beats: 1, midi: 64, text: "-" },
+            { beat: 2, beats: 1, midi: 66, text: "く" },
+            { beat: 3, beats: 1, midi: 66, text: "~" },
+          ],
+        },
+      ],
+    };
+    const { piece: jpLoaded } = openMidiPiece(base, parseMidi(midiBytes(jpMidiPiece)), CAST);
+    const neonTrack = jpLoaded.tracks.find((t) => t.id === "neon")!;
+    expect(neonTrack.events.map((e) => e.text)).toEqual(["さ", "~", "く", "~"]);
+
+    // 3. Multilingual syllables & Unicode/melisma songCheck
     expect(sungSyllables("さくら").map((s) => s.text)).toEqual(["さ", "く", "ら"]);
     expect(sungSyllables("아리랑").map((s) => s.text)).toEqual(["아", "리", "랑"]);
-    expect(sungSyllables("güneş", "tr").length).toBe(2);
-    expect(sungSyllables("你好").length).toBe(2);
-    expect(BEAT_GM.kch).toBe(49);
+    expect(sungSyllables("güneş", "tr").map((s) => s.text)).toEqual(["gü", "neş"]);
+    expect(checkSung({ words: "güneş", rhythm: [1, 1] }, 0, "tr").ok).toBe(true);
+    expect(holdFix("güneş!", 1)).toBe("güneş_!");
+    const heldTr = holdAt("güneş", 0, "tr");
+    expect(heldTr).toBe("gü_neş");
+    expect(unholdAt(heldTr!, 1, "tr")).toBe("güneş");
+    expect(checkSung({ words: "star ~, how", rhythm: [1, 1, 1] }, 0).ok).toBe(true);
+
+    // 4. Mandarin Han lyrics in setLiveWords + planTrack (MandarinLexicon loaded in beforeAll)
+    const zhPiece: Piece = {
+      ...base,
+      tracks: [
+        {
+          id: "tabby",
+          phrases: ["你好"],
+          events: [
+            { beat: 0, beats: 1, midi: 60, line: 0, text: "" },
+            { beat: 1, beats: 1, midi: 62, line: 0, text: "" },
+          ],
+        },
+      ],
+    };
+    setLiveWords(zhPiece, "tabby");
+    expect(useLive.getState().syllables.map((s) => s.text)).toEqual(["你", "好"]);
+    expect(planTrack(zhPiece.tracks[0]!, zhPiece, tabby).gestures.length).toBeGreaterThan(0);
+
+    // 5. Channel 10 (channel === 9) Beatbox pad mode toggle in controller.ts
+    useController.setState({ padMode: "beatbox", last: "" });
+    expect(handleControl({ kind: "note", channel: 9, number: 36, value: 100 })).toBe(true);
+    expect(useController.getState().last).toContain("Beatbox [B]");
+    expect(handleControl({ kind: "note", channel: 9, number: 49, value: 110 })).toBe(true);
+    expect(useController.getState().last).toContain("Beatbox [kch]");
+    expect(handleControl({ kind: "note", channel: 9, number: 64, value: 96 })).toBe(true);
+    expect(useController.getState().last).toContain("Beatbox Hum (40)");
+    expect(handleControl({ kind: "note", channel: 9, number: 34, value: 100 })).toBe(true);
+    // Unmapped <60 (34) leaves `last` unchanged at Hum (40)
+    expect(useController.getState().last).toContain("Beatbox Hum (40)");
+    useController.setState({ padMode: "stage" });
   });
 });

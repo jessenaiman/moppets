@@ -30,7 +30,7 @@ import { chimeraModule } from "@chimera/wasm/chimera.ts";
 import liveUrl from "../worklet/live.ts?worker&url";
 import type { FromLive, ToLive } from "../worklet/live.ts";
 import { audio, useAudio } from "../audio/audio.ts";
-import { g2p } from "../audio/g2p.ts";
+import { ensureLyricsLexicons, hasHan, mandarin } from "../audio/g2p.ts";
 import { beatAccent, drumPad, HUM_DOWN, HUM_FROM } from "./band.ts";
 import {
   BEND_RANGE,
@@ -687,8 +687,8 @@ export const useLive = create<LiveState>((set, get) => ({
               : "",
     });
     if (mode !== "off") await liveSinger.ensureOutput();
-    if ((mode === "words" || mode === "edit") && !g2p.loaded) {
-      await g2p.load().catch(() => undefined);
+    if (mode === "words" || mode === "edit") {
+      await ensureLyricsLexicons(liveSinger.wordsOf?.piece).catch(() => undefined);
       if (liveSinger.wordsOf) setLiveWords(liveSinger.wordsOf.piece, liveSinger.wordsOf.id);
     }
   },
@@ -702,13 +702,22 @@ export function setLiveVoice(v: MoppetVoice): void {
 
 export function setLiveWords(piece: Piece, id: string): void {
   liveSinger.wordsOf = { piece, id };
+  const lang = piece.lang ?? "en";
   const t =
     piece.tracks.find((x) => x.id === id && (x.phrases ?? x.lines)) ??
     piece.tracks.find((x) => x.phrases ?? x.lines);
   const lines = t?.phrases ?? t?.lines ?? [];
+  if (lines.some(hasHan) && !mandarin.loaded) {
+    void mandarin
+      .load()
+      .then(() => {
+        if (liveSinger.wordsOf?.piece === piece && liveSinger.wordsOf?.id === id) setLiveWords(piece, id);
+      })
+      .catch(() => undefined);
+  }
   const parsed = lines.flatMap((line) => {
     try {
-      return sungSyllables(line);
+      return sungSyllables(line, lang);
     } catch {
       return [];
     }

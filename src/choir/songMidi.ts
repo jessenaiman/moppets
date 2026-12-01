@@ -60,6 +60,7 @@ export function withSongMidi(id: string, sheet: Piece, originalSheet?: Piece): P
         const draft = sheet.tracks[i],
           original = originalSheet.tracks.find((t) => t.id === track.id);
         if (!original || original.events.length !== draft.events.length) return draft;
+        if (track.events.filter((n) => !n.added).length !== original.events.length) return track;
         let sheetIndex = 0;
         return {
           ...track,

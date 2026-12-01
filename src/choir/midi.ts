@@ -342,8 +342,23 @@ export function scoreFromMidi(
     const hasExtras =
       Boolean(m.hasAddedMarker) && m.notes.length > base.length && m.notes.filter((n) => !n.lyric).length === base.length;
     if (!hasExtras && m.notes.length !== base.length) {
-      kept.push(`${t.id} (${m.notes.length} notes for ${base.length} syllables)`);
-      return t;
+      const mono = monophonizeMidiNotes(m.notes);
+      const lyricSource =
+        t.phrases?.join(" ") ||
+        t.lines?.join(" ") ||
+        base.map((e) => e.text).filter(Boolean).join(" ");
+      const syls = splitLyricsSafe(lyricSource.replace(/_/g, ""), piece.lang ?? "en");
+      const fittedEvents = fitSyllablesToMidiNotes(syls, mono, "la");
+      changed.push(t.id);
+      const { phrases: _phrases, ...restTrack } = t;
+      return {
+        ...restTrack,
+        channel: m.channel,
+        program: m.program,
+        ...(m.expression ? { midiExpression: m.expression } : {}),
+        events: fittedEvents,
+        lines: fittedEvents.map((e) => e.text),
+      };
     }
     const same =
       m.notes.length === t.events.length &&
@@ -419,6 +434,21 @@ export function scoreFromMidi(
     changed,
     kept,
   };
+}
+
+function monophonizeMidiNotes(notes: MidiTrackIn["notes"]) {
+  const sorted = notes
+    .filter((n) => n.beats > 0.02)
+    .map((n) => ({ ...n, beats: Math.max(0.08, n.beats) }))
+    .sort((a, b) => a.beat - b.beat || b.midi - a.midi);
+  const out: typeof sorted = [];
+  for (const n of sorted) {
+    const prev = out[out.length - 1];
+    if (prev && Math.abs(n.beat - prev.beat) < 0.02) continue;
+    if (prev && prev.beat + prev.beats > n.beat) prev.beats = Math.max(0.06, n.beat - prev.beat);
+    out.push(n);
+  }
+  return out;
 }
 
 function splitLyricsSafe(text: string, lang: Lang = "en"): Syllable[] {
@@ -562,22 +592,6 @@ export function openMidiPiece(
     vocalMidiTracks.push(t);
   }
 
-  // Monophonize a vocal track's notes so single-throat `planTrack` never receives overlapping notes
-  const monophonize = (notes: MidiTrackIn["notes"]) => {
-    const sorted = notes
-      .filter((n) => n.beats > 0.02)
-      .map((n) => ({ ...n, beats: Math.max(0.08, n.beats) }))
-      .sort((a, b) => a.beat - b.beat || b.midi - a.midi);
-    const out: typeof sorted = [];
-    for (const n of sorted) {
-      const prev = out[out.length - 1];
-      if (prev && Math.abs(n.beat - prev.beat) < 0.02) continue;
-      if (prev && prev.beat + prev.beats > n.beat) prev.beats = Math.max(0.06, n.beat - prev.beat);
-      out.push(n);
-    }
-    return out;
-  };
-
   const usedCast = new Set<string>();
   const pickVoiceForPitch = (notes: MidiTrackIn["notes"]) => {
     const mean = notes.reduce((s, n) => s + n.midi, 0) / Math.max(1, notes.length);
@@ -598,7 +612,7 @@ export function openMidiPiece(
   const loadedLabels: string[] = [];
 
   for (const m of vocalMidiTracks) {
-    const mono = monophonize(m.notes);
+    const mono = monophonizeMidiNotes(m.notes);
     if (!mono.length) continue;
     const rawId = norm(m.name);
     const baseMatch = basePiece.tracks.find((bt) => bt.id === rawId && !usedCast.has(bt.id));
@@ -610,29 +624,14 @@ export function openMidiPiece(
     usedCast.add(voiceId);
     const padWord = castIds.find((c) => c.id === voiceId)?.pad ?? "la";
 
-    if (baseMatch) {
-      const strict = scoreFromMidi({ ...basePiece, tracks: [baseMatch] }, { ...file, tracks: [m] });
-      if (!strict.kept.length && strict.piece.tracks[0]) {
-        builtTracks.push(strict.piece.tracks[0]);
-        loadedLabels.push(voiceId);
-        continue;
-      }
-      // Note count changed without explicit FF 05 lyrics -> fit `baseMatch`'s authored lyrics via `fitLine`!
-      if (!mono.some((n) => n.lyric)) {
-        const lyricSource =
-          baseMatch.phrases?.join(" ") ||
-          baseMatch.lines?.join(" ") ||
-          baseMatch.events.map((e) => e.text).filter(Boolean).join(" ");
-        const syls = splitLyricsSafe(lyricSource, lang);
-        const events = fitSyllablesToMidiNotes(syls, mono, padWord);
-        builtTracks.push({
-          id: voiceId,
-          channel: m.channel,
-          program: m.program,
-          ...(m.expression ? { midiExpression: m.expression } : {}),
-          events,
-          lines: events.map((e) => e.text),
-        });
+    const hasExternalLyrics =
+      Boolean(baseMatch) &&
+      !m.hasAddedMarker &&
+      mono.some((n) => Boolean(n.lyric?.trim()) && !baseMatch!.events.some((be) => be.text === n.lyric));
+    if (baseMatch && !hasExternalLyrics) {
+      const fitted = scoreFromMidi({ ...basePiece, tracks: [baseMatch] }, { ...file, tracks: [m] });
+      if (fitted.piece.tracks[0]) {
+        builtTracks.push(fitted.piece.tracks[0]);
         loadedLabels.push(voiceId);
         continue;
       }
