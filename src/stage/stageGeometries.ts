@@ -4,7 +4,7 @@
  * React Three Fiber destroys and reallocates a GPU BufferGeometry whenever an inline
  * `args={[...]}` array reference changes on render. Reusing module-level unit geometries
  * and sizing meshes via `scale` / `position` / shader uniforms eliminates per-frame GPU
- * buffer churn and stage flickering across both Remotion `<ThreeCanvas>` and live `<Canvas>`.
+ * buffer churn and stage flickering across both offline export and live `<Canvas>`.
  */
 import type React from "react";
 import * as THREE from "three";

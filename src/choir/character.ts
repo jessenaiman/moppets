@@ -8,6 +8,17 @@ import type { MoppetSource, MoppetVoice } from "./voices.ts";
 /** Tag of the held character posture; a live edit replaces it (see SingerCore.setCharacter). */
 export const CHARACTER_TAG = 7001;
 
+export const BEND_RANGE = 2;
+export const MPE_BEND_RANGE = 48;
+export const PRESSURE_DEPTH = 0.75;
+export const SLIDE_LANDING_MS = 50;
+export const BREATH_MAX = 22;
+
+/** Official CHIMERA MIDI velocity -> breath multiplier (`singing.ts:234` & `singer.rs:44`). */
+export function breathFor(velocity: number): number {
+  return 0.62 + 0.4 * Math.min(1, Math.max(0, velocity / 96)) + 0.12 * Math.max(0, (velocity - 96) / 31);
+}
+
 /**
  * For pitched singing, keep the character's timbre near CHIMERA's calibrated DEFAULT_SOURCE
  * while letting the MIDI score own F0 (fry pulls CHIMERA's oscillator toward 45 Hz).

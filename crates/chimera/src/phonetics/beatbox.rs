@@ -37,6 +37,22 @@ pub fn beat_ready(body: BodyMix) -> ArticPatch {
     out
 }
 
+/// The sound a MIDI note plays in Beatbox: General MIDI's drum kit on the ten mouth sounds.
+pub fn drum_pad(midi: u8) -> Option<&'static str> {
+    Some(match midi {
+        35 | 36 => "B",
+        37 => "K",
+        38 => "Pf",
+        39 => "!",
+        40 => "^K",
+        41 | 43 | 45 | 47 | 48 | 50 => "P!",
+        42 | 44 | 51 | 53 | 59 => "t",
+        46 => "tss",
+        49 | 52 | 55 | 57 => "kch",
+        _ => return None,
+    })
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum BeatRole {

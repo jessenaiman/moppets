@@ -1,7 +1,6 @@
 import { choirIds } from "./voices.ts";
 /**
- * Pure Remotion video workbench project model — unified with ShotcraftStage so @remotion/player
- * and on-demand export render the live theatrical React stage directly without a stage.mp4 capture hack.
+ * Pure stage video project model for live theatrical playback and deterministic video export.
  * Pure and engine-free.
  */
 import { makeRound, type Piece } from "./music.ts";
@@ -83,7 +82,7 @@ export type MoppetVideoProps = {
   stageWorld?: StageWorldId;
   /** Toggle graded stage lighting vs pure No-Post diagnostic baseline. */
   lightingEnabled?: boolean;
-  /** Remotion Studio tunable stage lighting controls. */
+  /** Tunable stage lighting controls. */
   tungstenWarmth?: number;
   rimIntensity?: number;
   crtEyeGlow?: number;

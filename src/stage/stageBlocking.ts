@@ -86,7 +86,7 @@ function collectBlockingForActor(piece: Piece, castId: string, voiceId?: string)
  * Pure deterministic stage locomotion solver (`S-56`):
  * Evaluates full-body stage travel (`move L/R/center/forward/back`), 3-phase cartoon `jump`
  * (anticipation -> parabola -> landing squash), beat-synced `dance`, and `celebrate` fireworks.
- * Works identically on both live interactive playback and headless Remotion renders.
+ * Works identically on both live interactive playback and deterministic video exports.
  */
 export function evaluateActorBlocking(
   piece: Piece,

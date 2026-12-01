@@ -21,6 +21,7 @@ import {
   EyeOff,
   FileJson,
   FolderOpen,
+  Image as ImageIcon,
   Layers,
   Pause,
   Play,
@@ -108,6 +109,23 @@ const CAMERA_VIEWS: readonly { readonly label: string; readonly az: number; read
   { label: "Rear", az: 180, el: 8 },
 ];
 
+const CAST_BIBLE_IMAGE_PRESETS: Readonly<Record<string, ReadonlyArray<{ label: string; url: string }>>> = {
+  clank: [
+    { label: "01 Hero 3:4", url: "/rehearsal/cast/clank/bible/clank_01_hero_3x4_4k.webp" },
+    { label: "02 Turnaround 16:9", url: "/rehearsal/cast/clank/bible/clank_02_turnaround_16x9_4k.webp" },
+    { label: "03 Macro + Jumper", url: "/rehearsal/cast/clank/bible/clank_03_macro_borrowed_16x9_4k.webp" },
+    { label: "04 Scale 108 DU", url: "/rehearsal/cast/clank/bible/clank_04_scale_socket_1x1_4k.webp" },
+    { label: "05 Acting Strip", url: "/rehearsal/cast/clank/bible/clank_05_scene_acting_16x9_4k.webp" },
+  ],
+  watt: [
+    { label: "01 Hero 3:4", url: "/rehearsal/cast/watt/bible/watt_01_hero_3x4.jpg" },
+    { label: "02 Turnaround 16:9", url: "/rehearsal/cast/watt/bible/watt_02_turnaround_16x9.jpg" },
+    { label: "03 Macro 3-Point", url: "/rehearsal/cast/watt/bible/watt_03_macro_3points_16x9.jpg" },
+    { label: "04 Workbench Stage", url: "/rehearsal/cast/watt/bible/watt_04_workbench_stage_16x9.jpg" },
+    { label: "05 Stage Acting 4K", url: "/rehearsal/cast/watt/bible/watt_05_stage_acting_16x9_4k.jpg" },
+  ],
+};
+
 function initialCastIdFromUrl(): string {
   if (typeof window === "undefined") return "click";
   const raw = new URLSearchParams(window.location.search).get("inspector")?.trim() ?? "";
@@ -158,6 +176,17 @@ export function CharacterInspectorPage() {
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [showSkeleton, setShowSkeleton] = useState<boolean>(false);
   const [showRefCard, setShowRefCard] = useState<boolean>(false);
+  const [loadedImageUrl, setLoadedImageUrl] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("refImage");
+  });
+  const [loadedImageLabel, setLoadedImageLabel] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    const u = new URLSearchParams(window.location.search).get("refImage") ?? "";
+    return u ? u.split("/").pop() ?? "Reference Image" : "";
+  });
+  const blobImageUrlRef = useRef<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const [explode01, setExplode01] = useState<number>(0);
 
   const [activeClip, setActiveClip] = useState<string>("");
@@ -689,9 +718,35 @@ export function CharacterInspectorPage() {
     setPlaying(false);
   };
 
+  const setInspectorImage = useCallback((url: string | null, label = "", isBlob = false) => {
+    if (blobImageUrlRef.current && blobImageUrlRef.current !== url) {
+      URL.revokeObjectURL(blobImageUrlRef.current);
+      blobImageUrlRef.current = null;
+    }
+    if (isBlob && url) {
+      blobImageUrlRef.current = url;
+    }
+    setLoadedImageUrl(url);
+    setLoadedImageLabel(label);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (blobImageUrlRef.current) {
+        URL.revokeObjectURL(blobImageUrlRef.current);
+      }
+    };
+  }, []);
+
   const handleLocalFile = async (file: File) => {
+    if (/\.(png|webp|jpe?g|gif|avif|svg)$/i.test(file.name) || file.type.startsWith("image/")) {
+      setLoadError(null);
+      const objUrl = URL.createObjectURL(file);
+      setInspectorImage(objUrl, file.name, true);
+      return;
+    }
     if (!/\.(glb|gltf)$/i.test(file.name)) {
-      setLoadError("Drop a .glb or .gltf file to inspect locally.");
+      setLoadError("Drop a .glb, .gltf, or image (.png, .webp, .jpg) file to inspect locally.");
       return;
     }
     try {
@@ -820,11 +875,22 @@ export function CharacterInspectorPage() {
             </div>
           )}
 
-          {/* Local .glb / .gltf file picker */}
+          {/* Local .glb / .gltf & Reference Image file pickers */}
           <input
             ref={fileInputRef}
             type="file"
             accept=".glb,.gltf"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void handleLocalFile(file);
+              e.target.value = "";
+            }}
+          />
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*,.png,.webp,.jpg,.jpeg"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -840,6 +906,26 @@ export function CharacterInspectorPage() {
             <FolderOpen className="size-3.5 text-[#D9A75C]" />
             Load .GLB / .GLTF
           </button>
+          <button
+            type="button"
+            onClick={() => imageInputRef.current?.click()}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#D9A75C]/60 bg-[#262018] px-2.5 text-xs font-semibold text-[#F4EFE6] hover:border-[#D9A75C] cursor-pointer"
+          >
+            <ImageIcon className="size-3.5 text-[#D9A75C]" />
+            Load Image
+          </button>
+          {CAST_BIBLE_IMAGE_PRESETS[selectedId] && !loadedImageUrl && (
+            <button
+              type="button"
+              onClick={() => {
+                const first = CAST_BIBLE_IMAGE_PRESETS[selectedId]![1] ?? CAST_BIBLE_IMAGE_PRESETS[selectedId]![0]!;
+                setInspectorImage(first.url, first.label);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#3B352D] bg-[#181614] px-2.5 text-xs font-medium text-[#D9A75C] hover:border-[#D9A75C] cursor-pointer"
+            >
+              4K Bible Plates ({CAST_BIBLE_IMAGE_PRESETS[selectedId]!.length})
+            </button>
+          )}
         </div>
 
         <nav className="flex flex-wrap items-center gap-3 text-xs text-[#C7B194]">
@@ -1054,11 +1140,78 @@ export function CharacterInspectorPage() {
           {draggingFile && (
             <div className="pointer-events-none absolute inset-3 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#D9A75C] bg-[#181614]/85 text-[#F4EFE6]">
               <Upload className="size-8 text-[#D9A75C]" />
-              <span className="text-sm font-semibold">Drop `.glb` or `.gltf` to inspect locally</span>
+              <span className="text-sm font-semibold">Drop `.glb`, `.gltf`, or `.png`/`.webp`/`.jpg` image to inspect</span>
               <span className="text-xs text-[#B7AEA0]">Runs 100% offline in your browser</span>
             </div>
           )}
         </div>
+
+        {/* Loaded Image Comparison Pane */}
+        {loadedImageUrl && (
+          <div className="flex min-h-[300px] w-full flex-col border-t border-[#2E2B26] bg-[#121110] lg:w-[44%] lg:border-l lg:border-t-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2E2B26] bg-[#181614] px-3 py-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <ImageIcon className="size-3.5 shrink-0 text-[#D9A75C]" />
+                <span className="truncate text-xs font-semibold text-[#F4EFE6]">
+                  {loadedImageLabel || "Loaded Reference Plate"}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => imageInputRef.current?.click()}
+                  className="rounded border border-[#443C30] bg-[#211D18] px-2 py-0.5 text-[11px] text-[#E6DDD0] hover:border-[#D9A75C] cursor-pointer"
+                >
+                  Swap File…
+                </button>
+                <a
+                  href={loadedImageUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded border border-[#443C30] bg-[#211D18] px-2 py-0.5 text-[11px] text-[#D9A75C] hover:border-[#D9A75C]"
+                >
+                  Full Size
+                </a>
+                <button
+                  type="button"
+                  aria-label="Close loaded image"
+                  onClick={() => setInspectorImage(null)}
+                  className="rounded border border-[#443C30] bg-[#211D18] p-1 text-[#C7B194] hover:text-white cursor-pointer"
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            </div>
+            {CAST_BIBLE_IMAGE_PRESETS[selectedId] && (
+              <div className="flex flex-wrap gap-1 border-b border-[#2E2B26] bg-[#151311] px-2.5 py-1.5">
+                {CAST_BIBLE_IMAGE_PRESETS[selectedId]!.map((preset) => {
+                  const active = loadedImageUrl === preset.url;
+                  return (
+                    <button
+                      key={preset.url}
+                      type="button"
+                      onClick={() => setInspectorImage(preset.url, preset.label)}
+                      className={`rounded px-2 py-1 text-[11px] font-medium cursor-pointer ${
+                        active
+                          ? "bg-[#D9A75C] text-[#14110E]"
+                          : "border border-[#2E2B26] bg-[#1C1916] text-[#C7B194] hover:text-white"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-3">
+              <img
+                src={loadedImageUrl}
+                alt={loadedImageLabel || "Inspector reference plate"}
+                className="max-h-full max-w-full rounded-lg border border-[#2E2B26] object-contain shadow-lg"
+              />
+            </div>
+          </div>
+        )}
 
         {/* Right Panel: Component Editor */}
         <aside className="flex w-full shrink-0 flex-col border-t border-[#2E2B26] bg-[#181614] lg:w-[370px] lg:border-l lg:border-t-0">

@@ -9,17 +9,17 @@
     "build": "bun run wasm && tsc --noEmit && vite build",
     "build:reader": "bun run wasm && tsc --noEmit && bun tools/build-reader.ts",
     "preview": "vite preview --host 127.0.0.1",
+    "test": "bun run wasm && cargo test --workspace && bun test tests",
     "typecheck": "tsc --noEmit",
-    "verify:audio-firewall": "bun tools/verify-audio-firewall.ts",
-    "wasm": "cargo build -p moppet-wasm --release --target wasm32-unknown-unknown && cp target/wasm32-unknown-unknown/release/moppet_wasm.wasm src/audio/moppet.wasm",
-    "test": "bun run wasm && cargo test -p chimera -p moppet-wasm && bun tools/moppet-voices.ts out/moppet-voices"
+    "lint:layout": "bun run wasm && bun tools/layout-lint.ts",
+    "wasm": "cargo build -p chimera-wasm -p moppet-wasm --release --target wasm32-unknown-unknown && cp target/wasm32-unknown-unknown/release/chimera_wasm.wasm src/chimera/wasm/chimera.wasm && cp target/wasm32-unknown-unknown/release/moppet_wasm.wasm src/audio/moppet.wasm"
   },
   "dependencies": {
     "@audio-ui/react": "^0.16.2",
     "@fontsource-variable/geist": "^5.3.0",
     "@radix-ui/react-slider": "^1.6.1",
     "@radix-ui/react-switch": "^1.4.1",
-    "@theatre/core": "0.7.2",
+    "@theatre/core": "^0.7.2",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "lucide-react": "^1.80.0",

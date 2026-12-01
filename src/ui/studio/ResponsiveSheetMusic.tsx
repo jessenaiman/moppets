@@ -7,12 +7,14 @@
  * - Direct `.song` editing via `Edit <file>.song` or clicking any note on the staff (`-`/`+`, `ArrowUp`/`ArrowDown`).
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Drum, Expand, Layers, LocateFixed, Minimize, Moon, Music2, Pencil, Printer, RotateCcw, Save, Sun } from "lucide-react";
+import { Drum, Expand, Layers, LocateFixed, Minimize, Moon, Music2, Pause, Pencil, Play, Printer, RotateCcw, Save, Square, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useAudio } from "../../audio/audio.ts";
 import { hasAccompaniment } from "../../choir/mix.ts";
-import { useEnsemble } from "../../choir/ensemble.ts";
+import { play, stop, useEnsemble } from "../../choir/ensemble.ts";
 import { currentFile, useMoppet } from "../../choir/store.ts";
+import { useStageDirector } from "../../stage/stageDirectorStore.ts";
 import { ChoirScore, SpokenSkitScript, type ScoreLayoutMode } from "../ChoirScore.tsx";
 import { buildPublicationPages } from "../vexScore.ts";
 import { buildPieceVoiceSpecs, type PieceVoiceSpec } from "./voiceSpecs.ts";
@@ -33,11 +35,15 @@ export function ResponsiveSheetMusic() {
   const voices = useMoppet((s) => s.voices);
   const select = useMoppet((s) => s.select);
   const studio404 = useMoppet((s) => s.studio404);
+  const startAudio = useAudio((s) => s.start);
   const ensembleStatus = useEnsemble((s) => s.status);
+  const setStagePaused = useStageDirector((s) => s.setStagePaused);
+  const isPlaying = ensembleStatus === "playing";
+  const isBusy = ensembleStatus === "rendering" || ensembleStatus === "buffering";
 
   const [visibleVoiceIds, setVisibleVoiceIds] = useState<string[] | "all">("all");
   const [layoutMode, setLayoutMode] = useState<ScoreLayoutMode>("condensed");
-  const [showBand, setShowBand] = useState(false);
+  const [showBand, setShowBand] = useState(true);
   const [surface, setSurface] = useState<"paper" | "dark">("paper");
   const [standZoom, setStandZoom] = useState(100);
   const [expandedZoom, setExpandedZoom] = useState(80);
@@ -46,6 +52,11 @@ export function ResponsiveSheetMusic() {
   const [editMode, setEditMode] = useState(false);
   const zoom = expanded ? expandedZoom : standZoom;
   const setZoom = expanded ? setExpandedZoom : setStandZoom;
+
+  useEffect(() => {
+    setStagePaused(expanded);
+    return () => setStagePaused(false);
+  }, [expanded, setStagePaused]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -164,6 +175,34 @@ export function ResponsiveSheetMusic() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
+          {expanded && (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                data-testid="sheet-play"
+                disabled={isBusy}
+                onClick={() => void play(startAudio)}
+                title="Play audio and follow the sheet music without 3D stage animation"
+                className="h-7 bg-[#34D399] px-2.5 text-xs font-bold text-[#051A12] hover:bg-[#4ade80]"
+              >
+                {isPlaying ? <Pause className="size-3.5 fill-current" /> : <Play className="size-3.5 fill-current" />}
+                {isPlaying ? "Pause" : isBusy ? "…" : "Play"}
+              </Button>
+              {ensembleStatus !== "idle" && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-label="Stop sheet playback"
+                  onClick={stop}
+                  className="h-7 border-[#3B362E] bg-[#121110] px-2 text-xs text-[#F4EFE6] hover:border-[#D9A75C]"
+                >
+                  <Square className="size-3 fill-current" />
+                </Button>
+              )}
+            </>
+          )}
           {!editMode && piece.kind !== "skit" && allVoiceSpecs.length > 1 && visibleVoiceIds === "all" && (
             <button
               type="button"

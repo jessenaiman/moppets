@@ -5,7 +5,7 @@
  *  - Characters interact playfully with world-specific 3D objects ON AUTOPILOT (zero manual control)
  *  - Walking advances `walk-4x2.webp` strictly by horizontal distance traveled (`0 px` foot slide)
  *  - Jumping & prop bouncing obey each world's real gravity & restitution (`theater`, `cosmic`, `playroom`)
- *  - Every frame `f` is O(1) lookup & bit-identical between Remotion `<Player>` and 1080p MP4 export (`0` useFrame!)
+ *  - Every frame `f` is O(1) lookup & bit-identical between live stage preview and 1080p MP4 export (`0` useFrame!)
  */
 import type { Piece } from "../choir/music.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";

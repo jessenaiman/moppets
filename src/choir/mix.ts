@@ -31,7 +31,7 @@ export function pieceGains(piece: Piece, sampleRate: number, chorusAtSeconds: nu
   const padTracks = piece.tracks.filter((t) => t.events.length > 0 && t.events.every((e) => e.line === undefined));
   const lyricCount = Math.max(1, lyricTracks.length);
   const coLeadScale = solo || lyricCount <= 1 ? 1.02 : lyricCount === 2 ? 0.86 : Math.max(0.68, 0.96 / Math.pow(lyricCount, 0.2));
-  const padScale = 0.68 / Math.sqrt(Math.max(1, padTracks.length));
+  const padScale = 0.56 / Math.sqrt(Math.max(1, padTracks.length));
   const resolvedLeadId = piece.lead ?? (lyricTracks.length === 1 ? lyricTracks[0]!.id : undefined);
 
   const gains = piece.tracks.map((t) => {
@@ -41,14 +41,14 @@ export function pieceGains(piece: Piece, sampleRate: number, chorusAtSeconds: nu
     if (isPadOnly) return base * padScale;
     if (!solo && piece.kind !== "round" && t.id === resolvedLeadId) {
       // Keep the lead singer unmistakably out in front of choir pads and MIDI accompaniment.
-      return base * 1.08;
+      return base * 1.18;
     }
     return base * coLeadScale;
   });
   const accGains = channelStemGains(piece);
   gains.push(...accGains);
   const extras = extraStems(piece);
-  for (const e of extras) gains.push(e === "beat" ? 0.26 : 0.4);
+  for (const e of extras) gains.push(e === "beat" ? 0.14 : 0.4);
   const singers = piece.stage?.filter((id) => id !== "band");
   if (piece.kind === "motesong" && singers && singers.length >= 1 && singers.length <= 2 &&
       singers.length === piece.tracks.length && piece.tracks.every((track) => singers.includes(track.id))) {
@@ -61,7 +61,7 @@ export function pieceGains(piece: Piece, sampleRate: number, chorusAtSeconds: nu
       gains: [
         ...piece.tracks.map((t) => 0.42 * (levels[t.id] ?? 1)),
         ...accGains,
-        ...extras.map((e) => (e === "beat" ? 0.8 : 0.4)),
+        ...extras.map((e) => (e === "beat" ? 0.24 : 0.4)),
       ],
     };
   }

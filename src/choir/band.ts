@@ -37,12 +37,12 @@ export interface BandChannelSpec {
 }
 /** GM channels & Studio 404 CHIMERA cast mapping: each MIDI channel maps to a physical voice or beatbox. */
 export const BAND_SETUP: Record<BandId, BandChannelSpec> = {
-  bass: { program: 33, channel: 10, name: "Bass", voiceId: "gruff", syllable: "du", maxVoices: 1, gain: 0.62 },
-  keys: { program: 4, channel: 11, name: "Electric piano", voiceId: "clacker", syllable: "oo", maxVoices: 3, gain: 0.30 },
-  drums: { program: 0, channel: 9, name: "Drum kit", voiceId: "click", syllable: "B", maxVoices: 1, gain: 0.22 },
-  guitar: { program: 29, channel: 12, name: "Guitar", voiceId: "fuzz", syllable: "oo", maxVoices: 2, gain: 0.24 },
-  arp: { program: 80, channel: 13, name: "Synth", voiceId: "zap", syllable: "oo", maxVoices: 2, gain: 0.22 },
-  xylophone: { program: 13, channel: 14, name: "Xylophone", voiceId: "moonbell", syllable: "oo", maxVoices: 2, gain: 0.24 },
+  bass: { program: 33, channel: 10, name: "Bass", voiceId: "gruff", syllable: "du", maxVoices: 1, gain: 0.36 },
+  keys: { program: 4, channel: 11, name: "Electric piano", voiceId: "clacker", syllable: "oo", maxVoices: 3, gain: 0.20 },
+  drums: { program: 0, channel: 9, name: "Drum kit", voiceId: "click", syllable: "B", maxVoices: 1, gain: 0.12 },
+  guitar: { program: 29, channel: 12, name: "Guitar", voiceId: "fuzz", syllable: "oo", maxVoices: 2, gain: 0.22 },
+  arp: { program: 80, channel: 13, name: "Synth", voiceId: "zap", syllable: "oo", maxVoices: 2, gain: 0.20 },
+  xylophone: { program: 13, channel: 14, name: "Xylophone", voiceId: "moonbell", syllable: "oo", maxVoices: 2, gain: 0.22 },
 };
 /** GM drum notes */
 export const KICK = 36, SIDE_STICK = 37, SNARE = 38, HAT = 42, BRUSH = 44, OPEN_HAT = 46, CRASH = 49;
@@ -189,56 +189,96 @@ export function splitChannelLanes(rawNotes: readonly BandNote[], maxVoices: numb
   return lanes.filter((l) => l.length > 0);
 }
 
-function gmDrumToBeatSound(midi: number): { id: string; priority: number } {
+/** Official CHIMERA Beatbox GM note <-> mouth-sound mapping (`crates/chimera-plugin/src/core.rs:96`). */
+export const BEAT_GM: Readonly<Record<string, number>> = {
+  B: 36,
+  K: 37,
+  Pf: 38,
+  "!": 39,
+  "^K": 40,
+  t: 42,
+  "P!": 45,
+  tss: 46,
+  kch: 49,
+  m: 60,
+};
+
+export const HUM_FROM = 60;
+export const HUM_DOWN = 24;
+
+export function beatAccent(velocity = 100): number {
+  return Math.min(1.25, Math.max(0.4, velocity / 100));
+}
+
+/** Exact port of CHIMERA `drum_pad(midi)` (`crates/chimera-plugin/src/core.rs:96`). */
+export function drumPad(midi: number): string | null {
   switch (midi) {
     case 35:
     case 36:
-      return { id: "B", priority: 5 };
-    case 38:
-      return { id: "Pf", priority: 5 };
-    case 40:
-      return { id: "^K", priority: 5 };
+      return "B";
     case 37:
-      return { id: "K", priority: 4 };
-    case 49:
-    case 52:
-    case 55:
-    case 57:
-      return { id: "kch", priority: 4 };
+      return "K";
+    case 38:
+      return "Pf";
     case 39:
-    case 75:
-    case 76:
-    case 77:
-      return { id: "!", priority: 3 };
+      return "!";
+    case 40:
+      return "^K";
     case 41:
     case 43:
     case 45:
     case 47:
     case 48:
     case 50:
-      return { id: "P!", priority: 3 };
-    case 46:
-      return { id: "tss", priority: 2 };
+      return "P!";
     case 42:
     case 44:
     case 51:
     case 53:
     case 59:
-      return { id: "t", priority: 1 };
+      return "t";
+    case 46:
+      return "tss";
+    case 49:
+    case 52:
+    case 55:
+    case 57:
+      return "kch";
     default:
-      return midi >= 60 && midi <= 66 ? { id: "P!", priority: 3 } : { id: "t", priority: 1 };
+      return null;
   }
+}
+
+const PAD_PRIORITY: Readonly<Record<string, number>> = {
+  B: 5,
+  Pf: 5,
+  "^K": 5,
+  K: 4,
+  kch: 4,
+  "!": 3,
+  "P!": 3,
+  m: 3,
+  tss: 2,
+  t: 1,
+};
+
+function gmDrumToBeatSound(midi: number): { id: string; priority: number } | null {
+  if (midi >= HUM_FROM) return { id: "m", priority: PAD_PRIORITY.m ?? 3 };
+  const pad = drumPad(midi);
+  if (pad) return { id: pad, priority: PAD_PRIORITY[pad] ?? 1 };
+  return null;
 }
 
 /** Convert GM Channel 10 MIDI drum notes to monophonic CHIMERA beatbox hits (`drum_pad`). */
 export function drumNotesFromMidi(notes: readonly BandNote[]): BeatNote[] {
   if (!notes.length) return [];
-  const mapped = notes
-    .map((n) => {
-      const pad = gmDrumToBeatSound(n.midi);
-      return { id: pad.id, priority: pad.priority, beat: n.beat, beats: Math.max(0.1, n.beats), midi: n.midi, vel: n.vel };
-    })
-    .sort((a, b) => a.beat - b.beat || b.priority - a.priority);
+  const mapped: Array<BeatNote & { priority: number }> = [];
+  for (const n of notes) {
+    const pad = gmDrumToBeatSound(n.midi);
+    if (!pad) continue;
+    mapped.push({ id: pad.id, priority: pad.priority, beat: n.beat, beats: Math.max(0.1, n.beats), midi: n.midi, vel: n.vel });
+  }
+  mapped.sort((a, b) => a.beat - b.beat || b.priority - a.priority);
 
   const out: BeatNote[] = [];
   for (const hit of mapped) {

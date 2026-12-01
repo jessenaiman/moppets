@@ -108,6 +108,7 @@ export interface RenderedVexScore {
 
 /** Quantization step in quarter-note beats: 1/16th of a beat = 64th note (exact binary fraction). */
 const STEP = 0.0625;
+const BAND_STEP = 0.25;
 const DUR_TABLE: readonly { beats: number; dur: string; dots: number; token: string; restToken: string }[] = [
   { beats: 4, dur: "w", dots: 0, token: "w", restToken: "w/r" },
   { beats: 3, dur: "h", dots: 1, token: "h.", restToken: "h/r." },
@@ -401,33 +402,53 @@ function buildChordedBandMeasureVoice(
 ): EasyScoreVoiceSpec {
   const barLen = snapBeat(barEnd - barStart);
   const restPitch = clef === "bass" ? "D3" : "B4";
+  const snapBand = (x: number) => Math.round(x / BAND_STEP) * BAND_STEP;
 
-  // Group simultaneous attacks into chords
-  const byStart = new Map<number, { midis: number[]; relEnd: number }>();
+  // Group simultaneous attacks onto a 16th-note band grid so micro-timing doesn't clutter with 32nd/64th rests.
+  const byStart = new Map<number, { midis: number[]; relEnd: number; rawEnd: number }>();
   for (const n of notes) {
-    const s = snapBeat(n.beat);
-    const e = Math.max(s + STEP, snapBeat(n.beat + n.beats));
-    if (e <= barStart + 1e-6 || s >= barEnd - 1e-6) continue;
-    const relStart = Math.max(0, snapBeat(s - barStart));
-    const relEnd = Math.min(barLen, snapBeat(e - barStart));
+    const rawStart = n.beat;
+    const rawStop = Math.max(rawStart + STEP, n.beat + n.beats);
+    if (rawStop <= barStart + 1e-6 || rawStart >= barEnd - 1e-6) continue;
+    const clampedStart = Math.max(0, rawStart - barStart);
+    const clampedEnd = Math.min(barLen, rawStop - barStart);
+    const relStart = snapBand(clampedStart);
+    if (relStart >= barLen - 1e-6) continue;
+    const rawEnd = Math.min(barLen, clampedEnd);
+    const relEnd = Math.min(barLen, Math.max(relStart + BAND_STEP, snapBand(rawEnd)));
     if (relEnd - relStart < STEP - 1e-6) continue;
-    const key = Math.round(relStart / STEP);
+    const key = Math.round(relStart / BAND_STEP);
     const cur = byStart.get(key);
     if (cur) {
       if (!cur.midis.includes(n.midi)) cur.midis.push(n.midi);
       cur.relEnd = Math.min(cur.relEnd, relEnd);
+      cur.rawEnd = Math.min(cur.rawEnd, rawEnd);
     } else {
-      byStart.set(key, { midis: [n.midi], relEnd });
+      byStart.set(key, { midis: [n.midi], relEnd, rawEnd });
     }
   }
 
   const attacks = [...byStart.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([k, v]) => ({ relStart: k * STEP, relEnd: v.relEnd, midis: v.midis.sort((a, b) => a - b).slice(0, 4) }));
+    .map(([k, v]) => ({
+      relStart: k * BAND_STEP,
+      relEnd: v.relEnd,
+      rawEnd: v.rawEnd,
+      midis: v.midis.sort((a, b) => a - b).slice(0, 4),
+    }));
 
-  for (let i = 0; i < attacks.length - 1; i++) {
-    if (attacks[i]!.relEnd > attacks[i + 1]!.relStart) {
-      attacks[i]!.relEnd = attacks[i + 1]!.relStart;
+  for (let i = 0; i < attacks.length; i++) {
+    const att = attacks[i]!;
+    const nextStart = i + 1 < attacks.length ? attacks[i + 1]!.relStart : barLen;
+    if (att.relEnd > nextStart) {
+      att.relEnd = nextStart;
+    } else {
+      // Fill minor articulation gaps (e.g. 0.85/beat walking bass or 3.8-beat ringout) cleanly to the next attack/barline.
+      const interval = nextStart - att.relStart;
+      const rawSpan = Math.min(interval, Math.max(0, att.rawEnd - att.relStart));
+      if (interval > 1e-6 && rawSpan / interval >= 0.72) {
+        att.relEnd = nextStart;
+      }
     }
   }
 
@@ -738,13 +759,13 @@ function buildCombinedClefMeasure(
 
 function gmToKitId(midi: number): string | null {
   if (midi === 35 || midi === KICK) return "kick";
-  if (midi === SIDE_STICK || midi === 39) return "rim";
+  if (midi === SIDE_STICK || midi === 39 || midi === 56 || midi === 75) return "rim";
   if (midi === SNARE || midi === 40) return "snare";
   if (midi === OPEN_HAT) return "openHat";
   if (midi === CRASH || midi === 52 || midi === 55 || midi === 57) return "crash";
   if (midi === 41 || midi === 43 || midi === 45 || midi === 47 || midi === 48 || midi === 50) return "tom";
   if (midi === HAT || midi === 44 || midi === 51 || midi === 53 || midi === 59) return "hat";
-  return null;
+  return Number.isFinite(midi) ? "rim" : null;
 }
 
 function buildDrumMeasureVoice(
@@ -908,7 +929,7 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
       staffGroups.push({
         id: p.id,
         name: p.name,
-        shortName: p.name.slice(0, 4),
+        shortName: p.name.length <= 8 ? p.name : `${p.name.slice(0, 7)}.`,
         clef: p.clef,
         members: [p],
       });
@@ -922,6 +943,7 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
   const prevTails = new Map<string, Map<number, string>>();
   const prevCombinedTails = new Map<string, Map<string, { noteId: string; headIdx: number }>>();
   const emittedTieKeys = new Set<string>();
+  const trebleNormKeysByBar: Set<string>[] = bars.map(() => new Set<string>());
 
   staffGroups.forEach((group, groupIdx) => {
     const groupMeasures: EasyScoreMeasureSpec[] = bars.map((bar, bIdx) => {
@@ -1078,8 +1100,19 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
           }
           continue;
         }
-        const entry = { id: rv.id, syllables: rv.syllables };
-        if (rv.normKey) seenVerseByNorm.set(rv.normKey, entry);
+        // In Condensed Grand Staff mode, skip duplicating identical tutti lyrics under the bass staff
+        if (useGrandStaff && groupIdx === 1 && rv.normKey && trebleNormKeysByBar[bIdx]!.has(rv.normKey)) {
+          continue;
+        }
+        // Normalize verse IDs per lane in Grand Staff mode so sequential soloists share one baseline
+        const verseLaneId = useGrandStaff
+          ? `${groupIdx === 0 ? "lyric" : "bass-lyric"}-${verses.length}`
+          : rv.id;
+        const entry = { id: verseLaneId, syllables: rv.syllables };
+        if (rv.normKey) {
+          seenVerseByNorm.set(rv.normKey, entry);
+          if (useGrandStaff && groupIdx === 0) trebleNormKeysByBar[bIdx]!.add(rv.normKey);
+        }
         const vCol = verseColors.get(rv.id);
         if (vCol) {
           for (const s of rv.syllables) {
@@ -1174,31 +1207,23 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
     }
 
     // Drum-set staff via VexFlow 5.11.0 `PercussionMap` + `addStickingLine`
-    const drumRaw = bandParts.find((b) => b.id === "drums")?.notes ?? [];
+    // Prefer `piece.beat.notes` when defined (matching `accompanimentChannels`), then band/acc drums.
+    const drumRaw = bandParts.find((b) => b.id === "drums" || b.channel === 9)?.notes ?? [];
+    const beatDrums = piece.beat?.notes ?? [];
     const accDrums = accompanimentChannels(piece).drumNotes;
+    const rawDrums = beatDrums.length > 0 ? beatDrums : drumRaw.length > 0 ? drumRaw : accDrums;
     const hitMap = new Map<number, Set<string>>();
-    if (drumRaw.length > 0) {
-      for (const n of drumRaw) {
-        const kid = gmToKitId(n.midi);
-        if (!kid) continue;
-        const key = Math.round(snapBeat(n.beat) / STEP);
-        const set = hitMap.get(key) ?? new Set<string>();
-        set.add(kid);
-        hitMap.set(key, set);
-      }
-    } else if (accDrums.length > 0) {
-      for (const n of accDrums) {
-        const kid = gmToKitId(n.midi);
-        if (!kid) continue;
-        const key = Math.round(snapBeat(n.beat) / STEP);
-        const set = hitMap.get(key) ?? new Set<string>();
-        set.add(kid);
-        hitMap.set(key, set);
-      }
+    for (const n of rawDrums) {
+      const kid = gmToKitId(n.midi);
+      if (!kid) continue;
+      const key = Math.round(n.beat / BAND_STEP);
+      const set = hitMap.get(key) ?? new Set<string>();
+      set.add(kid);
+      hitMap.set(key, set);
     }
     if (hitMap.size > 0) {
       const drumHits = [...hitMap.entries()].map(([k, set]) => ({
-        beat: k * STEP,
+        beat: k * BAND_STEP,
         kitIds: [...set].slice(0, 3),
       }));
       const staveId = "band-drums";
@@ -1346,12 +1371,15 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
         }
       },
     },
+    system: {
+      details: { softmaxFactor: 5 },
+    },
     sheet: {
-      x: 22,
-      y: 22,
-      rowGap: 34,
+      x: 16,
+      y: 20,
+      rowGap: 38,
       measureGap: 0,
-      measurePadding: 10,
+      measurePadding: 4,
       justify: true,
     },
     continuous: {
@@ -1359,6 +1387,7 @@ export function buildPieceCompositionSpec(piece: Piece, opts: BuildScoreOptions)
       verticalSpacing: "profile",
       mode: "balanced",
       compressRests: !useGrandStaff,
+      hideEmptyStaves: !useGrandStaff,
       measureNumbers: true,
       courtesy: true,
       ...(boundaries.length ? { boundaries } : {}),
@@ -1415,7 +1444,7 @@ export function renderVexScoreSheet(
     }
   }
 
-  composition.sheet.setWidth(Math.max(280, safeWidth - 42));
+  composition.sheet.setWidth(Math.max(280, safeWidth - 28));
   composition.sheet.format();
 
   // Apply SVG split gradients for unison noteheads shared by 2+ singers on the same chord attack
@@ -1436,23 +1465,67 @@ export function renderVexScoreSheet(
   easyScore.factory.getContext().resize(safeWidth, totalHeight);
   easyScore.draw();
 
+  // SVGContext.resize sets inline pixel widths on both host and svg; clear them so zoom scales cleanly to container width
+  host.style.width = "100%";
   const svg = host.querySelector("svg")!;
+  svg.removeAttribute("width");
+  svg.removeAttribute("height");
   svg.style.display = "block";
+  svg.style.width = "100%";
   svg.style.maxWidth = "100%";
   svg.style.height = "auto";
-  // Guard left/top margin against negative-X staff labels or brackets so nothing ever clips at x=0!
+
+  // Refit rehearsal mark boxes to actual SVG <text> bounds (ctx.stroke() inserts a <path> between <rect> and <text>)
+  const rehearsalTexts = new Set(
+    (bundle.spec.continuous?.boundaries ?? [])
+      .map((b) => b.rehearsal?.trim())
+      .filter((t): t is string => Boolean(t)),
+  );
+  if (rehearsalTexts.size > 0) {
+    svg.querySelectorAll("text").forEach((textEl) => {
+      const label = textEl.textContent?.trim() ?? "";
+      if (!rehearsalTexts.has(label)) return;
+      let prev: Element | null = textEl.previousElementSibling;
+      for (let hops = 0; hops < 3 && prev; hops++) {
+        if (prev.tagName.toLowerCase() === "rect") {
+          try {
+            const tb = (textEl as SVGGraphicsElement).getBBox();
+            if (Number.isFinite(tb.width) && tb.width > 0) {
+              prev.setAttribute("x", String(tb.x - 5));
+              prev.setAttribute("y", String(tb.y - 2));
+              prev.setAttribute("width", String(tb.width + 10));
+              prev.setAttribute("height", String(tb.height + 4));
+              prev.setAttribute("rx", "3");
+            }
+          } catch {
+            // Offscreen / non-layout SVG fallback
+          }
+          break;
+        }
+        prev = prev.previousElementSibling;
+      }
+    });
+  }
+
+  // Guard viewBox margins on both left (braces/labels) and right (barlines/accidentals)
   let vbMinX = 0;
-  let vbWidth = safeWidth;
+  let vbRight = safeWidth;
+  let vbHeight = totalHeight;
   try {
     const bbox = svg.getBBox();
     if (Number.isFinite(bbox.x) && bbox.x < 4) {
       vbMinX = Math.floor(bbox.x - 8);
-      vbWidth = Math.max(safeWidth, Math.ceil(safeWidth - vbMinX));
+    }
+    if (Number.isFinite(bbox.x) && Number.isFinite(bbox.width)) {
+      vbRight = Math.max(safeWidth, Math.ceil(bbox.x + bbox.width + 8));
+    }
+    if (Number.isFinite(bbox.y) && Number.isFinite(bbox.height)) {
+      vbHeight = Math.max(totalHeight, Math.ceil(bbox.y + bbox.height + 12));
     }
   } catch {
     // Offscreen / non-layout SVG fallback
   }
-  svg.setAttribute("viewBox", `${vbMinX} 0 ${vbWidth} ${totalHeight}`);
+  svg.setAttribute("viewBox", `${vbMinX} 0 ${vbRight - vbMinX} ${vbHeight}`);
 
   const navigation = new ScoreNavigation(composition, bundle.spec.staves);
 

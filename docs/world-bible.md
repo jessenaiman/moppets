@@ -72,7 +72,7 @@ In **After You**, Cue calls places and Clank doubles Latch in harmony. Latch low
 
 ## Cue and Neon’s duet
 
-Cue gives Neon a place to stand by casting his cord as a loop. Neon steps inside the loop on his answering line. When Cue bows early, Neon gives him two beats of silence and a quiet “Too soon.” They get another chorus to try it together. [Acting notes for Right on Cue](studio-404-expressive-acting.md#right-on-cue)
+Cue gives Neon a place to stand by casting his cord as a loop. Neon steps inside the loop on his answering line. When Cue bows early, Neon gives him two beats of silence and a quiet “Too soon.” They get another chorus to try it together.
 
 ## Gruff on the cable shelf
 

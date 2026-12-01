@@ -35,8 +35,8 @@ export const useAudio = create<AppAudio>((set, get) => ({
       set({ starting: true, error: "" });
       try {
         // the voices run in AudioWorklets, which browsers allow only on localhost or HTTPS
-        if (!window.isSecureContext || typeof AudioWorkletNode === "undefined")
-          throw new Error(`No sound here: browsers only allow the voices on localhost or HTTPS, and this page is ${location.origin}. Open it as http://localhost:${location.port || "80"}/ on this computer, or over HTTPS (for example \`tailscale serve\`) from another device.`);
+        if (typeof window === "undefined" || !window.isSecureContext || typeof AudioWorkletNode === "undefined")
+          throw new Error(`No sound here: browsers only allow the voices on localhost or HTTPS, and this page is ${typeof location !== "undefined" ? location.origin : "headless"}. Open it as http://localhost:${typeof location !== "undefined" ? location.port || "80" : "80"}/ on this computer, or over HTTPS (for example \`tailscale serve\`) from another device.`);
         if (!ctx) {
           ctx = new AudioContext({ latencyHint: "interactive", sampleRate: 48000 });
           master = ctx.createGain();

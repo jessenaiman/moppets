@@ -253,9 +253,6 @@ export function TheaterView({
               <a className="hover:text-white hover:underline" href="?scale">
                 Size Chart
               </a>
-              <a className="hover:text-white hover:underline" href={`?songbook=${encodeURIComponent(lesson)}`}>
-                Songbook
-              </a>
             </nav>
           </div>
         </header>

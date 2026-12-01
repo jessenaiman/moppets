@@ -1,0 +1,175 @@
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+import { beforeAll, describe, expect, mock, test } from "bun:test";
+import type { Piece } from "../src/choir/music";
+import { CueCore, type EngineExports } from "../src/choir/singerCore";
+import { initEngine } from "./harness";
+
+mock.module("../src/worklet/mixer.ts?worker&url", () => ({ default: "mixer.js" }));
+mock.module("../src/worklet/live.ts?worker&url", () => ({ default: "live.js" }));
+
+await initEngine();
+
+const { BEAT_GM, beatAccent, drumNotesFromMidi, drumPad } = await import("../src/choir/band");
+const { midiBytes, openMidiPiece, parseMidi, scoreFromMidi } = await import("../src/choir/midi");
+const { midiBytes: perfMidiBytes } = await import("../src/choir/performanceMidi");
+const { CAST } = await import("../src/choir/voices");
+
+beforeAll(async () => {
+  const { g2p } = await import("../src/audio/g2p");
+  const cmuGz = fs.readFileSync(path.resolve(import.meta.dir, "../public/data/cmudict.txt.gz"));
+  g2p.setDictionaryText(zlib.gunzipSync(cmuGz).toString("utf8"));
+  const zhGz = fs.readFileSync(path.resolve(import.meta.dir, "../public/data/mandarin.txt.gz"));
+  const { call } = await import("@chimera/wasm/chimera");
+  call("zhLoad", { text: zlib.gunzipSync(zhGz).toString("utf8") });
+});
+
+describe("S-2..S-4 Official CHIMERA Rust/WASM MIDI & Vocal contract", () => {
+  test("S-2: Rust CloseMic via moppet.wasm (zero TS closeMic.ts) & canonical 10-sound drum_pad + -24st hum round-trip", async () => {
+    expect(fs.existsSync(path.resolve(import.meta.dir, "../src/choir/closeMic.ts"))).toBe(false);
+
+    expect(drumPad(36)).toBe("B");
+    expect(drumPad(37)).toBe("K");
+    expect(drumPad(38)).toBe("Pf");
+    expect(drumPad(39)).toBe("!");
+    expect(drumPad(40)).toBe("^K");
+    expect(drumPad(42)).toBe("t");
+    expect(drumPad(45)).toBe("P!");
+    expect(drumPad(46)).toBe("tss");
+    expect(drumPad(49)).toBe("kch");
+    expect(drumPad(34)).toBeNull();
+    expect(drumPad(75)).toBeNull();
+    expect([41, 43, 45, 47, 48, 50].every((m) => drumPad(m) === "P!")).toBe(true);
+
+    // Unmapped <60 ignored; >=60 maps to hum "m"
+    expect(drumNotesFromMidi([{ beat: 0, beats: 0.25, midi: 34, vel: 100 }])).toEqual([]);
+    const humNotes = drumNotesFromMidi([{ beat: 0, beats: 1, midi: 64, vel: 100 }]);
+    expect(humNotes[0]?.id).toBe("m");
+    expect(humNotes[0]?.midi).toBe(64);
+    expect(beatAccent(10)).toBe(0.4);
+    expect(beatAccent(100)).toBe(1.0);
+    expect(beatAccent(127)).toBe(1.25);
+
+    // Round-trip all 10 beatbox sounds + -24st hum via performanceMidi -> parseMidi -> scoreFromMidi
+    const beatPiece: Piece = {
+      kind: "motesong",
+      title: "Beat Roundtrip",
+      description: "",
+      key: "C",
+      mode: "major",
+      bpm: 120,
+      beats: 4,
+      chords: [],
+      tracks: [],
+      beat: { text: "B K Pf ! ^K t P! tss kch m:43 m", swing: 0 },
+    };
+    const smf = parseMidi(perfMidiBytes(beatPiece));
+    const reimported = scoreFromMidi(beatPiece, smf).piece;
+    const byId = new Map(reimported.beat?.notes?.map((n) => [n.id, n.midi]));
+    const humMidis = reimported.beat?.notes?.filter((n) => n.id === "m").map((n) => n.midi);
+    expect(byId.get("B")).toBe(36);
+    expect(byId.get("K")).toBe(37);
+    expect(byId.get("Pf")).toBe(38);
+    expect(byId.get("!")).toBe(39);
+    expect(byId.get("^K")).toBe(40);
+    expect(byId.get("t")).toBe(42);
+    expect(byId.get("P!")).toBe(45);
+    expect(byId.get("tss")).toBe(46);
+    expect(byId.get("kch")).toBe(49);
+    expect(humMidis).toEqual([67, 64]); // m:43 -> 67 (43 + 24), bare m -> 64 (BASS_NOTE 40 + 24)
+
+    // Deterministic bit-identical Rust CloseMic on CueCore in moppet.wasm
+    const { beatReady } = await import("@chimera/wasm/engine");
+    const moppetBytes = fs.readFileSync(path.resolve(import.meta.dir, "../src/audio/moppet.wasm"));
+    const mod = await WebAssembly.compile(moppetBytes);
+    const renderCue = async (mic: boolean) => {
+      const inst = (await WebAssembly.instantiate(mod, {})).exports as unknown as EngineExports;
+      const cue = new CueCore(inst, {
+        sampleRate: 48000,
+        frames: 24000,
+        hop: 800,
+        beat: {
+          steps: [],
+          notes: [{ id: "B", beat: 0, beats: 0.25, midi: 36, vel: 100 }],
+          bpm: 120,
+          swing: 0,
+          startSeconds: 0.2,
+          ready: { ...beatReady({ female: 0, child: 0 }) } as Record<string, number>,
+          mic,
+        },
+      });
+      while (cue.rendered < 24000) cue.step();
+      const pcm = cue.stem.slice();
+      cue.dispose();
+      return pcm;
+    };
+    const dry = await renderCue(false);
+    const mic1 = await renderCue(true);
+    const mic2 = await renderCue(true);
+    // Bit-identical across runs
+    expect(Buffer.from(mic1.buffer).equals(Buffer.from(mic2.buffer))).toBe(true);
+    let dryPeak = 0,
+      micPeak = 0;
+    for (let i = 0; i < dry.length; i++) {
+      dryPeak = Math.max(dryPeak, Math.abs(dry[i]!));
+      micPeak = Math.max(micPeak, Math.abs(mic1[i]!));
+    }
+    expect(micPeak).toBeGreaterThan(dryPeak * 1.5);
+    expect(micPeak).toBeLessThanOrEqual(0.8911);
+
+    // Verify upstream PR #195 ("star ~, how" holds before punctuation)
+    const { sungSyllables } = await import("../src/choir/plan");
+    expect(sungSyllables("star ~, how").map((s) => s.text)).toEqual(["star", "~", "how"]);
+  });
+
+  test("S-3 & S-4: Scored MIDI expression, fitLine, multilingual FF 05 + Mandarin, and Ch 10 Beatbox pads", async () => {
+    const { planTrack, sungSyllables, LEAD_IN } = await import("../src/choir/plan");
+    const piece: Piece = {
+      kind: "motesong",
+      title: "Expr Test",
+      description: "",
+      key: "C",
+      mode: "major",
+      bpm: 120,
+      beats: 4,
+      chords: [],
+      tracks: [
+        {
+          id: "tabby",
+          channel: 2,
+          phrases: ["Sing loud"],
+          midiExpression: {
+            bends: [{ beat: 0.5, value: 0.5 }],
+            pressures: [{ beat: 2.2, value: 0.8 }],
+            slides: [
+              { beat: 0, value: 0.4 },
+              { beat: 0.5, value: 0.8 },
+            ],
+          },
+          events: [
+            { beat: 0, beats: 2, midi: 60, vel: 40, line: 0, text: "" },
+            { beat: 2, beats: 2, midi: 64, vel: 120, line: 0, text: "" },
+          ],
+        },
+      ],
+    };
+
+    const parsed = parseMidi(midiBytes(piece));
+    const { piece: reloaded } = openMidiPiece(piece, parsed, CAST);
+    const tabby = CAST.find((c) => c.id === "tabby")!;
+    const plan = planTrack(reloaded.tracks[0]!, reloaded, tabby);
+    const breaths = plan.gestures.filter((g) => g.label === "breath");
+    expect(breaths[0]!.targets.breath!).toBeLessThan(0.9);
+    expect(breaths[breaths.length - 1]!.targets.breath!).toBeGreaterThan(1.4);
+    expect(plan.gestures.some((g) => g.label === "bend" && g.strength === 30)).toBe(true);
+    expect(plan.brightnessEvents!.some((ev) => ev.time > LEAD_IN + 0.06 && ev.value > (tabby.source.brightness ?? 0.25) + 0.2)).toBe(true);
+
+    // Multilingual syllables
+    expect(sungSyllables("さくら").map((s) => s.text)).toEqual(["さ", "く", "ら"]);
+    expect(sungSyllables("아리랑").map((s) => s.text)).toEqual(["아", "리", "랑"]);
+    expect(sungSyllables("güneş", "tr").length).toBe(2);
+    expect(sungSyllables("你好").length).toBe(2);
+    expect(BEAT_GM.kch).toBe(49);
+  });
+});

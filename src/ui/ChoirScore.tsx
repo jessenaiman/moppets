@@ -448,7 +448,9 @@ function VexSheetScore({
     return () => obs.disconnect();
   }, []);
 
-  const logicalWidth = Math.max(340, Math.round(containerWidth / (zoom / 100)));
+  // Ensure even the docked side panel has enough logical engraving width for 2+ bars per system
+  const effectiveWidth = Math.max(containerWidth, 1080);
+  const logicalWidth = Math.max(340, Math.round(effectiveWidth / (zoom / 100)));
   const bars = useMemo(() => measures(piece), [piece]);
   const allParts = useMemo(
     () => buildSingerParts(piece, voices, studio, inkTheme, ready),

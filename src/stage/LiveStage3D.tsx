@@ -1,6 +1,6 @@
 import { useMoppet } from "../choir/store";
 import { guestAtPress } from "./worlds/makersBridgeWorld3D";
-import { castCanopyStage, canopyPerformance, tallyPerformanceCel, tallyPerformanceSheets } from "./canopyPerformance";
+import { canopyPerformance, tallyPerformanceCel, tallyPerformanceSheets } from "./canopyPerformance";
 import { createPackingBoxDrums } from "./worlds/packingBoxDrums";
 import { createPostBenchInstruments } from "./postBenchInstruments";
 import { bandEnabled, bandFor } from "../choir/band";
@@ -19,7 +19,7 @@ import { Expression } from "@chimera/ui/render/expression.ts";
 import { useAudio } from "../audio/audio.ts";
 import { canonicalCastId, getCastCharacter } from "../choir/castManifest.ts";
 import type { Actor } from "../choir/choreo.ts";
-import { beatboxPose, livePlaybackClock, pose as sampleEnsemblePose, useEnsemble } from "../choir/ensemble.ts";
+import { livePlaybackClock, pose as sampleEnsemblePose, useEnsemble } from "../choir/ensemble.ts";
 import type { Piece } from "../choir/music.ts";
 import {
   performerAtlasUrls,
@@ -123,7 +123,6 @@ export interface LiveStage3DProps {
 
 interface StageLiveState {
   piece: Piece;
-  sourceVoices: ReadonlyMap<string, string | null>;
   band: ReturnType<typeof bandFor>;
   voices: readonly MoppetVoice[];
   studio404: boolean;
@@ -156,7 +155,7 @@ function lastOnsetIndex(beats: readonly number[], beat: number): number {
 }
 
 export const LiveStage3D: React.FC<LiveStage3DProps> = ({
-  piece: score,
+  piece,
   voices,
   studio404,
   beat,
@@ -167,8 +166,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
   cameraFollow,
   songId,
 }) => {
-  const { piece, sourceVoices } = useMemo(() => castCanopyStage(score), [score]);
-  const band = useMemo(() => bandFor(score), [score]);
+  const band = useMemo(() => bandFor(piece), [piece]);
   const worldId = useAudio((s) => s.world);
   const cameraMode = useStageView((s) => s.cameraMode);
   const rigPreference = useStageView((s) => s.rigPreference);
@@ -292,7 +290,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     );
     const riserIds = resolveRiserCastIds(piece, downstageArtKeys, studio404);
     const activeIds = new Set<string>([...downstageArtKeys, ...riserIds]);
-    if (getSongCastSpec(piece.title)?.setId === "moonlit-canopy") tallyPerformanceSheets.forEach(url => loadStageTexture(url));
+    if (effectiveReactWorldId === "canopy") tallyPerformanceSheets.forEach(url => loadStageTexture(url));
     const secondaryUrls: string[] = [];
 
     for (const castId of activeIds) {
@@ -327,10 +325,10 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       cancelled = true;
       window.clearTimeout(idleTimer);
     };
-  }, [piece, voices, studio404]);
+  }, [piece, voices, studio404, effectiveReactWorldId]);
 
   const liveRef = useRef<StageLiveState>({
-    piece, sourceVoices, band,
+    piece, band,
     voices,
     studio404,
     beat,
@@ -350,7 +348,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     cameraPlan, instrumentBeats,
   });
   liveRef.current = {
-    piece, sourceVoices, band,
+    piece, band,
     voices,
     studio404,
     beat,
@@ -597,7 +595,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         : "warm-spotlight";
       const overrideCam = resolveEffectiveCameraMode(s.cameraMode, varStageOn, sceneOv?.cameraPreset);
 
-      const canopy = effectiveWorldId === "canopy" && getSongCastSpec(s.piece.title)?.setId === "moonlit-canopy"
+      const canopy = effectiveWorldId === "canopy"
         ? canopyPerformance(activeScene.sectionName, scoreBeat - activeScene.startBeat, s.piece.tracks.find(t => t.id === "tally"), scoreBeat)
         : undefined;
       const stageIds: string[] = [];
@@ -649,7 +647,13 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           slotXsByCastId[canonicalCastId(artKey)] = slot.baseX;
         }
       }
-      if (downstageArtKeys.some(id => marks?.[id]?.instrument === "boxes")) {
+      if (
+        downstageArtKeys.some(
+          (id, di) =>
+            marks?.[id]?.instrument === "boxes" &&
+            !s.piece.tracks.some((t) => t.id === castEntries[di]?.voice.id && t.events.length > 0),
+        )
+      ) {
         boxDrums ??= createPackingBoxDrums(scene);
       } else if (boxDrums) { boxDrums.dispose(); boxDrums = undefined; }
       const bandPlaying = livePerforming && scoreTimeSec >= LEAD_IN && bandEnabled() && !ens.soloMix;
@@ -660,31 +664,11 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         postBench.play(bandPlaying ? scoreBeat : -1, s.band, marks.thrum?.instrument === "piano");
       } else if (postBench) { postBench.dispose(); postBench = undefined; }
 
-      const hasClickOnStage =
-        downstageArtKeys.includes("click") || riserIds.includes("click");
-      const activeBeatboxPose = ensActive && !hasClickOnStage ? beatboxPose() : undefined;
-      let beatboxFallbackAssigned = false;
-
       for (let i = 0; i < total; i++) {
         const { voice, idx } = castEntries[i];
         const ident = downstageIdents[i];
         const manifest = getCastCharacter(ident.artKey);
-        const source = s.sourceVoices.get(voice.id);
-        const sourceIndex = source ? s.voices.findIndex(v => v.id === source) : idx;
-        let pose = source === null ? undefined
-          : ensActive ? sampleEnsemblePose(source ?? voice.id) : s.poses?.[sourceIndex];
-        // When `Click` isn't in this song's stage cast, map the CHIMERA beatbox airway telemetry
-        // onto an idle non-lead Moppet's mouth so every beatbox hit is visibly performed on stage!
-        if (
-          !beatboxFallbackAssigned &&
-          activeBeatboxPose &&
-          (activeBeatboxPose.singing || activeBeatboxPose.mouthPressure > 0.35) &&
-          voice.id !== s.piece.lead &&
-          !pose?.singing
-        ) {
-          pose = activeBeatboxPose;
-          beatboxFallbackAssigned = true;
-        }
+        const pose = ensActive ? sampleEnsemblePose(voice.id) : s.poses?.[idx];
         const artic = poseToVocalArtic(pose);
 
         const singing = Boolean(pose?.singing);
@@ -738,7 +722,8 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         let keyStrokeSec: number | undefined;
         let strokePhase: number | undefined;
         let keyPhase = 0;
-        const boxes = mark?.instrument === "boxes";
+        const hasVocalTrack = s.piece.tracks.some((t) => t.id === voice.id && t.events.length > 0);
+        const boxes = mark?.instrument === "boxes" && !hasVocalTrack;
         const keyboard = mark?.instrument === "piano";
         const isBassPlayer = ident.artKey === "gruff" && !singing;
         if ((keyboard || ident.artKey === "click" || ident.artKey === "clacker" || isBassPlayer) && bandPlaying) {
@@ -985,12 +970,6 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           const reaction = livePerforming ? watching?.reaction : null;
           const groove = evaluateRiserBandGroove(animBeat, ri, s.piece.meter, bandPlayingNow);
 
-          const riserPose = ensActive ? sampleEnsemblePose(castId) : undefined;
-          const riserArtic = poseToVocalArtic(riserPose);
-          const riserSinging = Boolean(riserPose?.singing || (riserPose && riserPose.mouthPressure > 0.35));
-          const riserMouthOpen = Boolean(riserPose && riserPose.singing && riserPose.open > 0.06);
-          const riserLevel = riserPose && riserSinging ? clamp(riserPose.level, 0.2, 1) : groove.level;
-
           const perfClip = manifest?.clips?.performance;
           const riserTake =
             bandPlayingNow && perfClip
@@ -1003,10 +982,10 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           const riserCel = resolvePerformerCel(
             castId,
             {
-              singing: riserSinging,
-              level: riserLevel,
-              open: riserPose?.open ?? 0,
-              viseme: riserPose?.viseme ?? 0,
+              singing: false,
+              level: groove.level,
+              open: 0,
+              viseme: 0,
             },
             animBeat,
             animTimeSec,
@@ -1043,14 +1022,14 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
             timeSec: animTimeSec,
             beat: animBeat,
             performing: bandPlayingNow,
-            singing: riserSinging,
-            level: riserLevel,
-            mouthOpen: riserMouthOpen,
+            singing: false,
+            level: groove.level,
+            mouthOpen: false,
             gagActive: false,
             phaseIndex: total + ri,
             actionClip: reaction ?? (bandPlayingNow && perfClip ? "performance" : null),
             actionElapsedSec: reaction && watching ? watching.reactionBeat * beatSeconds(s.piece) : undefined,
-            artic: riserArtic,
+            artic: undefined,
             poseDrivenGroove: true,
             rigPreference: s.rigPreference,
           });
@@ -1314,7 +1293,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       if (s.captionMode === "bubbles" && livePerforming && !pressGuest) {
         for (const hum of s.project.hums ?? []) {
           if (scoreTimeSec < hum.startSec || scoreTimeSec >= hum.startSec + hum.durationSec) continue;
-          const source = s.sourceVoices.get(hum.speakerId) ?? hum.speakerId;
+          const source = hum.speakerId;
           if (voiceLevel(source) <= 0 || (ens.soloMix && useMoppet.getState().voices[useMoppet.getState().selected]?.id !== source)) continue;
           if (!activeBubbles.some(b => b.speakerIds.includes(hum.speakerId))) activeBubbles.push(hum);
         }
@@ -1469,13 +1448,25 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     };
 
     const renderLoop = (now: number) => {
-      if (offlineStageSize) {
+      if (offlineStageSize || useStageDirector.getState().stagePaused) {
         raf = 0;
         return;
       }
       raf = requestAnimationFrame(renderLoop);
       renderOneFrame(now);
     };
+    const unsubStagePause = useStageDirector.subscribe((st, prev) => {
+      if (st.stagePaused === prev.stagePaused) return;
+      if (st.stagePaused) {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      } else if (!raf && !offlineStageSize) {
+        lastNow = performance.now();
+        raf = requestAnimationFrame(renderLoop);
+      }
+    });
     const renderSync = () => renderOneFrame(performance.now());
     stageRenderFrameRegistry.current = renderSync;
     stageOfflineSteppingRegistry.current = {
@@ -1516,9 +1507,12 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         if (!raf) raf = requestAnimationFrame(renderLoop);
       },
     };
-    raf = requestAnimationFrame(renderLoop);
+    if (!useStageDirector.getState().stagePaused) {
+      raf = requestAnimationFrame(renderLoop);
+    }
 
     return () => {
+      unsubStagePause();
       cancelAnimationFrame(raf);
       if (stageRenderFrameRegistry.current === renderSync) {
         stageRenderFrameRegistry.current = null;

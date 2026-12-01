@@ -1,4 +1,5 @@
-import { BEAT_SOUNDS, parseBeat } from "@chimera/wasm/engine.ts";
+import { BASS_NOTE, parseBeat } from "@chimera/wasm/engine.ts";
+import { BEAT_GM, HUM_DOWN, HUM_FROM } from "./band";
 import { midiBytes as encodeMidi } from "./midi";
 import type { BeatNote, Piece } from "./music";
 
@@ -15,15 +16,20 @@ export function midiBytes(piece: Piece) {
     if (beat >= piece.beats) break;
     let length = 1;
     while (length < steps.length && !steps[(i + length) % steps.length]) length++;
-    const role = BEAT_SOUNDS.find((s) => s.id === step.id)?.role;
     const midi =
-      step.note ?? (role === "kick" ? 36 : role === "snare" ? 38 : role === "hat" ? 42 : role === "bass" ? 43 : 39);
+      step.id === "m"
+        ? step.note !== undefined
+          ? step.note >= HUM_FROM
+            ? step.note
+            : step.note + HUM_DOWN
+          : BASS_NOTE + HUM_DOWN
+        : (BEAT_GM[step.id] ?? 39);
     notes.push({
       beat,
       beats: Math.min(length * stepLength, piece.beats - beat),
       id: step.id,
       midi,
-      vel: Math.max(1, Math.min(127, Math.round((step.accent ?? 1) * 96))),
+      vel: Math.max(1, Math.min(127, Math.round((step.accent ?? 1) * 100))),
     });
   }
   return encodeMidi({ ...piece, beat: { ...piece.beat, notes } });

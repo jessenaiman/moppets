@@ -14,6 +14,7 @@ import {
   triggerPad,
   useController,
   type LaunchkeyKnobMode,
+  type LaunchkeyPadMode,
 } from "../choir/controller.ts";
 import { useEnsemble } from "../choir/ensemble.ts";
 import {
@@ -201,6 +202,8 @@ export function ChimeraMidiKeys({
   const slide = useController((s) => s.slide);
   const knobMode = useController((s) => s.knobMode);
   const setKnobMode = useController((s) => s.setKnobMode);
+  const padMode = useController((s) => s.padMode);
+  const setPadMode = useController((s) => s.setPadMode);
   const midiLast = useController((s) => s.last);
   const midiState = useController((s) => s.midi);
   const voiceLevelsMap = useVoiceLevels((s) => s.levels);
@@ -422,6 +425,32 @@ export function ChimeraMidiKeys({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <ToggleGroup
+            type="single"
+            value={padMode}
+            onValueChange={(val) => {
+              if (val === "stage" || val === "beatbox") setPadMode(val as LaunchkeyPadMode);
+            }}
+            size="sm"
+            aria-label="MIDI Channel 10 pad mode"
+            className="rounded-md border border-[#322E28] bg-[#0D0C0A] p-0.5"
+          >
+            <ToggleGroupItem
+              value="stage"
+              title="Channel 10 pads select onstage singers and transport"
+              className="h-6 px-2 text-[11px] text-[#B7AEA0] data-[state=on]:bg-[#34D399] data-[state=on]:text-[#041A12]"
+            >
+              Pads: Stage
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="beatbox"
+              title="Channel 10 plays CHIMERA Beatbox drum_pad (35–59 mouth drums + C4+ hum)"
+              className="h-6 px-2 text-[11px] text-[#B7AEA0] data-[state=on]:bg-[#D9A75C] data-[state=on]:text-[#140F0D]"
+            >
+              Pads: Beatbox
+            </ToggleGroupItem>
+          </ToggleGroup>
+
           <ToggleGroup
             type="single"
             value={knobMode}

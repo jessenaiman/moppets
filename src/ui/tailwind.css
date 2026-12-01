@@ -580,33 +580,6 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-
-/* Studio 404 Illustrated Songbook: isolate crisp typography & pill contrast from CHIMERA's unlayered Hershey/button rules */
-.songbook-reader {
-  font-family: "Instrument Sans", "Archivo", system-ui, -apple-system, sans-serif;
-  color: #1c1410;
-}
-.songbook-reader .font-serif {
-  font-family: "Fraunces", Georgia, serif;
-}
-.songbook-reader .font-mono {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-}
-.songbook-reader [data-sb-tone="dark"] {
-  background-color: #1c1410;
-  background-image: none;
-  color: #faf7f1;
-}
-.songbook-reader [data-sb-tone="teal"] {
-  background-color: #203832;
-  background-image: none;
-  color: #e9fff7;
-}
-.songbook-reader [data-sb-tone="light"] {
-  background-color: #fffdf9;
-  background-image: none;
-  color: #473425;
-}
 /*
  ---break---
  */

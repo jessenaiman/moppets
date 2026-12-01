@@ -1,7 +1,7 @@
 import { useVoiceLevels, voiceLevel } from "./voiceLevels.ts";
 /**
  * The choir on one audio timeline: one singer Worker per voice (the engine is too heavy for six
- * on one audio thread: `bun tools/choir-bench.ts`), one mixer worklet on the app's AudioContext,
+ * on one audio thread: `src/choir/bench.ts`), one mixer worklet on the app's AudioContext,
  * and telemetry tracks recorded while rendering so puppets and instrument views read what sounded.
  * Live mode renders a short way ahead of the playhead; pre-render finishes first, with progress
  * and cancel. Same path, different head start, so a download is exactly what you heard.
@@ -10,7 +10,7 @@ import { create } from "zustand";
 import mixerUrl from "../worklet/mixer.ts?worker&url";
 import { audio } from "../audio/audio.ts";
 import { chimeraModule } from "@chimera/wasm/chimera.ts";
-import { g2p } from "../audio/g2p.ts";
+import { ensureLyricsLexicons } from "../audio/g2p.ts";
 import type { TelemetryMessage } from "@chimera/worklet/protocol.ts";
 import type { MixerIn, MixerOut } from "../worklet/mixerProtocol.ts";
 import type { FromSinger, ToSinger } from "./singer.worker.ts";
@@ -185,7 +185,7 @@ class Session {
       this.singers.push(s);
       ends.push(this.frames);
     };
-    const attachStemTiming = (s: Singer, voiceId: string, isPrimaryVocal: boolean) => {
+    const attachStemTiming = (s: Singer, voiceId: string) => {
       const hopCount = Math.ceil(this.frames / this.hop);
       const envelope = new Array<number>(hopCount).fill(0);
       const visemes = new Array<number>(hopCount).fill(0);
@@ -207,18 +207,16 @@ class Session {
       s.nativeLabiodental = labiodental;
       s.nativeMouthPressure = mouthPressure;
       s.nativeF0 = f0;
-      if (isPrimaryVocal || !this.vocalTiming.envelopes[voiceId]) {
-        this.vocalTiming.envelopes[voiceId] = envelope;
-        this.vocalTiming.visemes![voiceId] = visemes;
-        this.vocalTiming.voicing![voiceId] = voicing;
-        this.vocalTiming.open![voiceId] = open;
-        this.vocalTiming.jaw![voiceId] = jaw;
-        this.vocalTiming.round![voiceId] = round;
-        this.vocalTiming.lipWidth![voiceId] = lipWidth;
-        this.vocalTiming.labiodental![voiceId] = labiodental;
-        this.vocalTiming.mouthPressure![voiceId] = mouthPressure;
-        this.vocalTiming.f0![voiceId] = f0;
-      }
+      this.vocalTiming.envelopes[voiceId] = envelope;
+      this.vocalTiming.visemes![voiceId] = visemes;
+      this.vocalTiming.voicing![voiceId] = voicing;
+      this.vocalTiming.open![voiceId] = open;
+      this.vocalTiming.jaw![voiceId] = jaw;
+      this.vocalTiming.round![voiceId] = round;
+      this.vocalTiming.lipWidth![voiceId] = lipWidth;
+      this.vocalTiming.labiodental![voiceId] = labiodental;
+      this.vocalTiming.mouthPressure![voiceId] = mouthPressure;
+      this.vocalTiming.f0![voiceId] = f0;
     };
 
     const plans = piece.tracks.map((track) => (!track.events.length ? null : planTrack(track, piece, voices.find((v) => v.id === track.id)!)));
@@ -240,19 +238,17 @@ class Session {
           nasal: plan.nasal,
           speech: piece.kind === "skit",
           firstF0: midiToHz(plan.firstMidi),
+          brightnessEvents: plan.brightnessEvents,
         },
         voice,
       );
-      attachStemTiming(this.singers[i], track.id, true);
+      attachStemTiming(this.singers[i], track.id);
     });
-    // Every MIDI accompaniment channel (Gruff bass, Clacker keys, Click CHIMERA beatbox) renders
-    // through its own CHIMERA SingerCore or CueCore worker AND streams airway telemetry to mouths!
+    // Accompaniment MIDI channels render audio only; they never drive singer mouths or vocalTiming.
     for (const chStem of planMidiChannelStems(piece, voices, this.sampleRate, this.frames)) {
       const idx = this.singers.length;
-      const chVoice = voices.find((v) => v.id === chStem.voiceId) ?? null;
-      if (chStem.kind === "singer") spawn(idx, chStem.config, chVoice);
-      else spawn(idx, null, chVoice, undefined, chStem.cue);
-      attachStemTiming(this.singers[idx], chStem.voiceId, false);
+      if (chStem.kind === "singer") spawn(idx, chStem.config, null);
+      else spawn(idx, null, null, undefined, chStem.cue);
     }
     {
       const hop = this.hop, sampleRate = this.sampleRate, frames = this.frames, start = LEAD_IN;
@@ -260,10 +256,7 @@ class Session {
       for (const e of extraStems(piece)) {
         if (e === "beat") {
           const b = piece.beat!;
-          const clickVoice = voices.find((v) => v.id === "click") ?? null;
-          const sIdx = index++;
-          spawn(sIdx, null, clickVoice, undefined, { sampleRate, frames, hop, beat: { steps: parseBeat(b.text), notes: b.notes, bpm: piece.bpm, swing: b.swing, startSeconds: start, ready: { ...beatReady({ female: 0, child: 0 }) } as Record<string, number> } });
-          attachStemTiming(this.singers[sIdx], "click", false);
+          spawn(index++, null, null, undefined, { sampleRate, frames, hop, beat: { steps: parseBeat(b.text), notes: b.notes, bpm: piece.bpm, swing: b.swing, startSeconds: start, ready: { ...beatReady({ female: 0, child: 0 }) } as Record<string, number> } });
         } else {
           const calls = (piece.cameos ?? []).filter((c) => c.creature === e).map((c) => ({ id: c.call, seconds: LEAD_IN + c.beat * beatSeconds(piece) }));
           spawn(index++, null, null, undefined, { sampleRate, frames, hop, creature: { id: e, calls } });
@@ -308,10 +301,6 @@ class Session {
         s.tele.set(m.records, m.from * m.recordSize);
         if (s.nativeEnvelope) {
           const count = m.records.length / m.recordSize;
-          const vid = s.voice?.id;
-          const primarySinger = vid
-            ? this.singers.find((cand) => cand !== s && cand.voice?.id === vid && cand.nativeEnvelope === this.vocalTiming.envelopes[vid])
-            : undefined;
           for (let i = 0; i < count; i++) {
             const hopIdx = m.from + i;
             const off = i * m.recordSize;
@@ -328,20 +317,6 @@ class Session {
               if (s.nativeLabiodental) s.nativeLabiodental[hopIdx] = p.labiodental;
               if (s.nativeMouthPressure) s.nativeMouthPressure[hopIdx] = p.mouthPressure;
               if (s.nativeF0) s.nativeF0[hopIdx] = p.f0;
-              // When a performer has both a vocal track and a MIDI instrument/beatbox stem (e.g. Gruff on bass),
-              // populate shared `vocalTiming` during vocal rests so offline video capture also animates their mouth!
-              if (primarySinger?.nativeEnvelope && (primarySinger.nativeEnvelope[hopIdx] ?? 0) <= 0.012 && (p.singing || p.mouthPressure > 0.35)) {
-                primarySinger.nativeEnvelope[hopIdx] = rms;
-                if (primarySinger.nativeVisemes) primarySinger.nativeVisemes[hopIdx] = p.viseme;
-                if (primarySinger.nativeVoicing) primarySinger.nativeVoicing[hopIdx] = p.voicing;
-                if (primarySinger.nativeOpen) primarySinger.nativeOpen[hopIdx] = p.open;
-                if (primarySinger.nativeJaw) primarySinger.nativeJaw[hopIdx] = p.jaw;
-                if (primarySinger.nativeRound) primarySinger.nativeRound[hopIdx] = p.round;
-                if (primarySinger.nativeLipWidth) primarySinger.nativeLipWidth[hopIdx] = p.lipWidth;
-                if (primarySinger.nativeLabiodental) primarySinger.nativeLabiodental[hopIdx] = p.labiodental;
-                if (primarySinger.nativeMouthPressure) primarySinger.nativeMouthPressure[hopIdx] = p.mouthPressure;
-                if (primarySinger.nativeF0) primarySinger.nativeF0[hopIdx] = p.f0;
-              }
             }
           }
         }
@@ -420,8 +395,8 @@ class Session {
 
   poseForVoice(id: string, hop: number): Pose {
     let fallback: Pose = SILENT_POSE;
-    for (let i = 0; i < this.singers.length; i++) {
-      if (this.singers[i].voice?.id !== id) continue;
+    for (let i = 0; i < this.piece.tracks.length; i++) {
+      if (this.singers[i]?.voice?.id !== id) continue;
       const p = this.pose(i, hop);
       if (p.singing || p.mouthPressure > 0.35) return p;
       if (fallback === SILENT_POSE) fallback = p;
@@ -461,12 +436,12 @@ function fail(message: string): void {
 }
 
 function startTick(): void {
-  cancelAnimationFrame(raf);
+  if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(raf);
   const loop = () => {
     raf = requestAnimationFrame(loop);
     tick();
   };
-  raf = requestAnimationFrame(loop);
+  if (typeof requestAnimationFrame === "function") raf = requestAnimationFrame(loop);
 }
 
 function audibleFrame(): number {
@@ -636,7 +611,7 @@ function finishPlaying(frame: number): void {
 }
 
 function stopVisuals(): void {
-  cancelAnimationFrame(raf);
+  if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(raf);
   useTelemetry.setState({ tele: null });
 }
 
@@ -708,7 +683,7 @@ export async function play(start: () => Promise<void>, startSec = 0): Promise<vo
   }
   // the lyric planner reads CMUdict: without it words fall back to letter-to-sound and weak forms vanish
   try {
-    await g2p.load();
+    await ensureLyricsLexicons(piece);
   } catch (e) {
     if (token === playToken) set({ status: "idle", message: `Could not load the pronunciation dictionary: ${e instanceof Error ? e.message : String(e)}` });
     return;
@@ -885,11 +860,6 @@ export function pose(id: string): Pose {
   return s.poseForVoice(id, Math.floor(audibleFrame() / s.hop));
 }
 
-/** Live CHIMERA beatbox mouth pose (`"click"` CueCore stem) so onstage beatboxers articulate every hit. */
-export function beatboxPose(seconds?: number): Pose {
-  return seconds !== undefined ? poseAt("click", seconds) : pose("click");
-}
-
 /**
  * A singer's glottal flow over the last few milliseconds (CHIMERA's scope: the air pulses the
  * folds let through), at the moment now sounding, or at `seconds` of the rendered session
@@ -988,7 +958,7 @@ function dryMixCacheKey(p: Piece, vs: MoppetVoice[]): string {
  * Dry mixes are LRU-cached per piece+voices so interactive preview & world switches are instant.
  */
 export async function exportWav(_start?: () => Promise<void>, only?: number, skipCache = false) {
-  await g2p.load();
+  await ensureLyricsLexicons(piece ?? undefined);
   if (!piece) throw new Error("no piece");
   const requested = piece;
   const voices = voicesProvider();

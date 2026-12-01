@@ -8,7 +8,7 @@
  *  - `mechanical-jaw`: PhotoCraft discrete jaw/beak decals + CHIMERA aperture hinge rotation.
  *  - `crt-phosphor`: CHIMERA articulator-shaped phosphor mouth graphics inside a CRT faceplate.
  *
- * Pure data + deterministic modulation math — ZERO Three.js / engine imports (safe in workers & Remotion).
+ * Pure data + deterministic modulation math — ZERO Three.js / engine imports (safe in workers & offline export).
  */
 import type { TabbyFacialState, VisemeCode } from "./visemeMapper.ts";
 

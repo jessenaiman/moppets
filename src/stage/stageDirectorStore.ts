@@ -1,8 +1,7 @@
 /**
  * Shared Per-Scene Variable Stage Director Store.
  *
- * Bridges the restored Illustrated Storyboard (`SongbookStoryboardView`) and the live 3D Three.js
- * stage (`LiveStage3D` + `StudioWorldRig`) so every scene in a song can direct:
+ * Bridges per-section variable stage overrides with the live 3D Three.js stage (`LiveStage3D` + `StudioWorldRig`)
  *  - Its 3D Stage World (`theater` | `cosmic` | `playroom`)
  *  - Its 3D Lighting & Zone Mood (`auto` | `standby-dark` | `warm-spotlight` | `arena-lit` | `phosphor-booth` | `encore-surge`)
  *  - Its Camera Shot preset (`wide` | `two-shot` | `closeup` | `low-angle` | `reaction`)
@@ -57,12 +56,15 @@ interface StageDirectorState {
   variableStageEnabled: boolean;
   /** Optional transient preview lock while scrubbing inside Storyboard */
   previewSceneKey: string | null;
+  /** When true, LiveStage3D suspends its WebGL animation loop (e.g. expanded sheet-music-only playback) */
+  stagePaused: boolean;
 
   setSceneOverride: (songId: string, sceneIndex: number, patch: Partial<SceneStageOverride>) => void;
   clearSceneOverride: (songId: string, sceneIndex: number) => void;
   setSceneCapture: (songId: string, sceneIndex: number, capture: CapturedSceneStrip) => void;
   setVariableStageEnabled: (enabled: boolean) => void;
   setPreviewSceneKey: (key: string | null) => void;
+  setStagePaused: (paused: boolean) => void;
 }
 
 const keyOf = (songId: string, sceneIndex: number) => `${songId}:${sceneIndex}`;
@@ -72,6 +74,7 @@ export const useStageDirector = create<StageDirectorState>((set) => ({
   captures: {},
   variableStageEnabled: true,
   previewSceneKey: null,
+  stagePaused: false,
 
   setSceneOverride: (songId, sceneIndex, patch) =>
     set((st) => {
@@ -104,6 +107,7 @@ export const useStageDirector = create<StageDirectorState>((set) => ({
 
   setVariableStageEnabled: (enabled) => set({ variableStageEnabled: enabled }),
   setPreviewSceneKey: (previewSceneKey) => set({ previewSceneKey }),
+  setStagePaused: (stagePaused) => set({ stagePaused }),
 }));
 
 /** Infer a natural variable-stage lighting mood from any song section name when mood === "auto". */

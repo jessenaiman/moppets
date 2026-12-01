@@ -11,7 +11,7 @@
  * It sends back the mouth, level and voicing at ~60 Hz, so the puppet's face follows. Engine-free
  * at import: the wasm module arrives in the processor options.
  */
-import { writeGestures } from "@chimera/wasm/wire.ts";
+import { writeGestures, writeSteps } from "@chimera/wasm/wire.ts";
 import type { Gesture } from "@chimera/wasm/types.ts";
 import { ARTIC_KEYS, SOURCE_KEYS, TELE_HEADER } from "../choir/singerCore.ts";
 
@@ -28,7 +28,9 @@ export type ToLive =
   | { type: "source"; values: Record<string, number> }
   | { type: "gate"; level: number }
   | { type: "schedule"; gestures: Gesture[] }
-  | { type: "release"; tag: number };
+  | { type: "release"; tag: number }
+  | { type: "beatHit"; id: string; note?: number; accent: number; length: number; tag?: number }
+  | { type: "closeMic"; on: boolean };
 export interface FromLive {
   type: "pose";
   /** output RMS */
@@ -102,6 +104,13 @@ class LiveMoppet extends AudioWorkletProcessor {
       }
       case "release":
         x.moppet_release(h, m.tag);
+        break;
+      case "beatHit":
+        writeSteps(x.memory.buffer, x.moppet_records(h), [{ id: m.id, note: m.note, accent: m.accent }]);
+        x.moppet_beat_hit(h, m.length, m.tag ?? NaN);
+        break;
+      case "closeMic":
+        x.moppet_set_close_mic(h, m.on ? 1 : 0);
         break;
     }
   }

@@ -865,7 +865,7 @@
 .warm .staff-lyric-bar button { padding: 4px 9px; font-size: 12px; }
 .words-staff { grid-column: 2; min-width: 0; margin: 2px 0; }
 
-/* Workspace tabs & Inline Remotion Video Studio (src/ui/App.tsx, src/ui/VideoStudio.tsx) */
+/* Workspace tabs & Inline Video Studio (src/ui/App.tsx) */
 .topbar-right { flex-wrap: wrap; gap: 10px 14px; }
 .app-tabs { display: inline-flex; flex-wrap: wrap; border: 1px solid #3c3229; border-radius: 6px; overflow: hidden; background: #16120e; }
 .app-tabs button { border: none; border-radius: 0; padding: 6px 12px; font-size: 12px; font-weight: 600; background: transparent; color: #b8aa94; cursor: pointer; white-space: nowrap; }

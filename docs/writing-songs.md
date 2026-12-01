@@ -27,10 +27,10 @@ per note**: the line `"pancakes made" = 7 6 4/2 | V 4` has three notes (`7`, `6`
 words need three syllables. Then:
 
 ```bash
-bun test ./tests/songs.test.ts
+bun run test
 ```
 
-It fails if a line's syllables don't match its notes, and says which song and singer. Syllables
+`src/choir/songCheck.ts` checks that every line's syllables match its notes, and says which song and singer. Syllables
 come from the pronouncing dictionary, which sometimes disagrees with your ear ("violets" can be 2 or
 3; "fire" is 1). Reload the app and the song sings the new words.
 
@@ -116,8 +116,7 @@ appears in the round's Words menu. In `bun run dev`, "Write a new round" has Cla
 
 - In the app, pick the song's tab and press play.
 - `bun tools/choir-render.ts` renders the songs to WAV in `out/listen/`.
-- `bun tools/moppet-video.ts <id>` and `bun tools/moppet-edit.ts` make a video and FilmCraft and
-  EffectCraft projects (see the README).
+- `bun tools/export-stage-video.ts <id>` exports a deterministic stage video clip.
 
 ## Arrangements in the catalog
 

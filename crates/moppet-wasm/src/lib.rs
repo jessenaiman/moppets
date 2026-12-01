@@ -1,4 +1,4 @@
-//! The Moppets' engine build. CHIMERA is a dependency, pinned in `chimera/` and never edited:
+//! The Moppets' engine build over upstream CHIMERA (`crates/chimera` and `crates/chimera-wasm`):
 //! this module links CHIMERA's whole C ABI unchanged (`chimera_wasm`: the JSON calls, planning,
 //! the beatbox, creatures) and adds what is Moppet-only:
 //!
@@ -15,8 +15,10 @@
 use chimera::anatomy::human::{ArticPatch, BodyMix, HumanBody, N_ARTIC};
 use chimera::control::score::Gesture;
 use chimera::engine::{Engine, MAX_SCHEDULE};
+use chimera::phonetics::beatbox::MAX_BEAT_STEPS;
+use chimera::voice::close_mic::CloseMic;
 use chimera::voice::human_voice::{HumanVoice, SourcePatch, VoiceTelemetry, oversample_for};
-pub use chimera_wasm::{GESTURE_RECORD, MAX_RENDER, TELE_HEADER, read_gesture};
+pub use chimera_wasm::{GESTURE_RECORD, MAX_RENDER, STEP_RECORD, TELE_HEADER, read_gesture, read_step};
 
 /// Smallest and largest airway a Moppet may have, as its overall scale against the adult male
 /// (body scale × size): the human bodies span 0.74 (child) to 1; a cartoon cast needs more. Below
@@ -58,6 +60,8 @@ pub fn set_body_sized(e: &mut Engine, body: BodyMix, size: f64, gate: f64) {
 /// A sized voice and the buffers JavaScript reads and writes (laid out as CHIMERA's `Handle`).
 pub struct MoppetHandle {
     engine: Engine,
+    close_mic: CloseMic,
+    close_mic_on: bool,
     gate: f64,
     out: Vec<f32>,
     records: Vec<u8>,
@@ -96,10 +100,26 @@ pub unsafe extern "C" fn moppet_beat_hit_at(h: *mut MoppetHandle, seconds: f64, 
     }
 }
 
+/// Play the step in the first beat-record slot as soon as the airway can form it (`clock + beat_lead`),
+/// with optional open-ended `tag` (NaN: none) for Beatbox hum release.
+///
+/// # Safety
+/// `h` must be a live Moppet handle with a step written into its record buffer.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn moppet_beat_hit(h: *mut MoppetHandle, length: f64, tag: f64) {
+    let h = handle!(h);
+    if let Some(step) = chimera_wasm::read_step(&h.records[..chimera_wasm::STEP_RECORD]) {
+        let hit = h.engine.clock() + h.engine.beat_lead(step.id.as_str());
+        h.engine.beat_hit_at(&step, hit, length, opt(tag));
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn moppet_new(sample_rate: f64) -> *mut MoppetHandle {
     let mut h = Box::new(MoppetHandle {
         engine: Engine::new(sample_rate),
+        close_mic: CloseMic::new(sample_rate),
+        close_mic_on: false,
         gate: 0.0,
         out: vec![0.0; MAX_RENDER],
         records: vec![0u8; MAX_SCHEDULE * GESTURE_RECORD],
@@ -111,6 +131,40 @@ pub extern "C" fn moppet_new(sample_rate: f64) -> *mut MoppetHandle {
     });
     h.engine.telemetry(&mut h.tele);
     Box::into_raw(h)
+}
+
+/// Enable or disable CHIMERA's deterministic Rust `CloseMic` chain (`chimera::math`) on rendered output.
+///
+/// # Safety
+/// `h` must be a live handle.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn moppet_set_close_mic(h: *mut MoppetHandle, on: u32) {
+    handle!(h).close_mic_on = on != 0;
+}
+
+/// Configure and start/stop the engine's step sequencer on this Moppet handle.
+///
+/// # Safety
+/// `h` must be a live handle.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn moppet_set_beat(h: *mut MoppetHandle, has_steps: u32, count: usize, bpm: f64, swing: f64, playing: u32) {
+    let h = handle!(h);
+    if has_steps != 0 {
+        let count = count.min(MAX_BEAT_STEPS);
+        let mut steps = [None; MAX_BEAT_STEPS];
+        for (i, s) in steps.iter_mut().enumerate().take(count) {
+            *s = read_step(&h.records[i * STEP_RECORD..(i + 1) * STEP_RECORD]);
+        }
+        h.engine.set_beat_steps(&steps[..count]);
+    }
+    if !bpm.is_nan() || !swing.is_nan() {
+        h.engine.set_beat_tempo(opt(bpm), opt(swing));
+    }
+    match playing {
+        0 => h.engine.set_beat_playing(false),
+        1 => h.engine.set_beat_playing(true),
+        _ => {}
+    }
 }
 
 /// # Safety
@@ -131,6 +185,9 @@ pub unsafe extern "C" fn moppet_render(h: *mut MoppetHandle, n: usize) -> *const
     let h = handle!(h);
     let n = n.min(MAX_RENDER);
     h.engine.render(&mut h.out[..n]);
+    if h.close_mic_on {
+        h.close_mic.process(&mut h.out[..n]);
+    }
     h.out.as_ptr()
 }
 

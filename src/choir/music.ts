@@ -51,6 +51,16 @@ export interface ScoreEvent {
    */
   src?: [number, number, number, number];
 }
+export interface MidiExpression {
+  /** Pitch bend in -1..1 on this track's channel */
+  bends?: { beat: number; value: number }[];
+  /** Channel pressure (`note === undefined`) or poly key pressure (`note !== undefined`) in 0..1 */
+  pressures?: { beat: number; note?: number; value: number }[];
+  /** CC 74 brightness slide in 0..1 */
+  slides?: { beat: number; value: number }[];
+  /** True when note channel uses MPE ±48 st bend range instead of ±2 st wheel */
+  mpe?: boolean;
+}
 export interface Track {
   channel?: number;
   program?: number;
@@ -62,6 +72,8 @@ export interface Track {
   phrases?: string[];
   /** lyric lines for display only, by event `line`, when the notes carry their own words (the round) */
   lines?: string[];
+  /** Optional MIDI expression automation (pitch bend, channel/poly pressure, CC 74 slide) */
+  midiExpression?: MidiExpression;
 }
 export interface Chord {
   degree: number;
@@ -77,6 +89,8 @@ export interface Piece {
   /** Source SMF for this rehearsal; lyric alignment issues are shown on the score. */
   midiFile?: string;
   midiNotice?: string;
+  /** Latin-script lyric language (`"en"` default or `"tr"` Turkish; non-Latin scripts auto-route). */
+  lang?: import("@chimera/wasm/types.ts").Lang;
   meter?: string;
   meterChanges?: import("./meter").MeterChange[];
   kind: PieceKind;

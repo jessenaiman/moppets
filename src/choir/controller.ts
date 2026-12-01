@@ -24,6 +24,7 @@ import { MOPPET_STAGE_ACTIONS } from "./cast/moppet.ts";
 import { editVoice, inspect, play, setSoloMix, useEnsemble } from "./ensemble.ts";
 import {
   auditionNote,
+  liveBeatboxKey,
   liveNoteOff,
   liveNoteOn,
   MOUTH,
@@ -59,6 +60,7 @@ export const CONTROLS = [
 export type ControlKey = (typeof CONTROLS)[number][0];
 export type ControlGroup = (typeof CONTROLS)[number][6];
 export type LaunchkeyKnobMode = "mixer" | "synth";
+export type LaunchkeyPadMode = "stage" | "beatbox";
 
 const byKey = new Map(CONTROLS.map((c) => [c[0] as ControlKey, c]));
 
@@ -172,6 +174,7 @@ export const BOTTOM_PAD_LABELS = [
 export const ACTIONS = ["idle", "sing", "walk", "jump", "spin", "bow", "nod", "cheer"] as const;
 const MAP_STORAGE = "moppet-midi-map-v3";
 const KNOB_MODE_STORAGE = "moppet-lk-knob-mode-v1";
+const PAD_MODE_STORAGE = "moppet-lk-pad-mode-v1";
 
 function loadMap(): Record<number, ControlKey> {
   try {
@@ -203,12 +206,24 @@ function loadKnobMode(): LaunchkeyKnobMode {
   return "mixer";
 }
 
+function loadPadMode(): LaunchkeyPadMode {
+  try {
+    const raw = localStorage.getItem(PAD_MODE_STORAGE);
+    if (raw === "stage" || raw === "beatbox") return raw;
+  } catch {
+    // ignore
+  }
+  return "stage";
+}
+
 interface ControllerState {
   gesture: { id: string; action: string; at: number } | null;
   bend: number;
   slide: number;
   knobMode: LaunchkeyKnobMode;
   setKnobMode: (mode: LaunchkeyKnobMode) => void;
+  padMode: LaunchkeyPadMode;
+  setPadMode: (mode: LaunchkeyPadMode) => void;
   map: Record<number, ControlKey>;
   learning: ControlKey | null;
   last: string;
@@ -239,6 +254,21 @@ export const useController = create<ControllerState>((set, get) => ({
         knobMode === "mixer"
           ? "Launchkey Knobs 1–8 → Onstage Singer Volumes (0–160%)"
           : "Launchkey Knobs 1–8 → Selected Singer Vol + CHIMERA Synth",
+    });
+  },
+  padMode: loadPadMode(),
+  setPadMode: (padMode) => {
+    try {
+      localStorage.setItem(PAD_MODE_STORAGE, padMode);
+    } catch {
+      /* ignore */
+    }
+    set({
+      padMode,
+      last:
+        padMode === "beatbox"
+          ? "Ch 10 Pads → CHIMERA Beatbox drum_pad (35–59 pads, C4+ hum)"
+          : "Ch 10 Pads → Stage Cast & Transport",
     });
   },
   map: loadMap(),
@@ -436,6 +466,16 @@ export function handleControl(c: MidiControl): boolean {
     return true;
   }
   if (c.kind === "note") {
+    if (c.channel === 9 && ctl.padMode === "beatbox") {
+      const sound = liveBeatboxKey(c.number, c.value, c.value > 0);
+      if (sound && c.value > 0) {
+        touchControl("pad", Math.max(0, c.number - 36) % 16);
+        useController.setState({
+          last: sound === "m" ? `Beatbox Hum (${c.number - 24}) · vel ${c.value}` : `Beatbox [${sound}] · vel ${c.value}`,
+        });
+      }
+      return true;
+    }
     const padIdx = resolveLaunchkeyPadIndex(c.channel, c.number);
     if (padIdx >= 0) {
       if (c.value > 0) triggerPad(padIdx);

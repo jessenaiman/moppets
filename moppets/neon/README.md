@@ -17,7 +17,7 @@ The entrance travels in a wide shot. In the bridge, the second approach cuts in 
 
 The native rig uses the separated head, ballast, felt sleeves, caster and taped boot from Neon's original cutouts sheet. Independent wrist and fingertip pins give both hands follow-through. The plug trails a pin on the cable. The dimmer layers retain the grille texture over the glass. An amber mouth plate follows the head and is enabled for the open-mouth atlas.
 
-The four live atlases live in `public/rehearsal/rigs/neon/solo`. The 12 × 8 singing sheets and 8 × 6 rolling sheets contain the same poses in open and closed mouth versions. `src/stage/NeonSolo.tsx` maps the score to the frames and floor position, shared between the live stage and Remotion.
+The four live atlases live in `public/rehearsal/rigs/neon/solo`. The 12 × 8 singing sheets and 8 × 6 rolling sheets contain the same poses in open and closed mouth versions. The live stage maps the score to the frames and floor position for both interactive playback and video export.
 
 `neon.anicraft` contains the constrained caster and boot IK study, and a separate four-view turnaround from the original sheet. `views/` and `rig-plates/` contain its source artwork. The set source is `repair-bay.png`; `public/rehearsal/sets/neon-repair.webp` is the stage version.
 

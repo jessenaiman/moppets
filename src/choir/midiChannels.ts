@@ -63,6 +63,7 @@ export function planMidiChannelStems(
         nasal: lane.syllable === "bom",
         speech: false,
         firstF0: midiToHz(plan.firstMidi),
+        brightnessEvents: plan.brightnessEvents,
       },
     });
   }

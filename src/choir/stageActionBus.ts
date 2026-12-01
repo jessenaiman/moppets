@@ -156,7 +156,7 @@ function ensureBusTicker() {
 
 /**
  * Trigger a character-specific directed take, multiplane gag, or AniCraft gesture live on stage.
- * Automatically expires after `durationSec` and never affects headless Remotion MP4 exports.
+ * Automatically expires after `durationSec` and never affects deterministic offline MP4 exports.
  */
 export function triggerCharacterAction(
   castIdOrVoice: string,

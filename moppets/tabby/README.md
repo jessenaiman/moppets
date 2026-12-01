@@ -23,9 +23,9 @@ Two knocks on D open the verse. Tabby drops from the high “mew” into a lower
 | 15.94–19.15 s, “turn around” and dance break | The dance composition uses Tabby’s front, three-quarter, profile and rear plates, returning across the opposite shoulder. Each exposure has its own step and roll keys. |
 | 24.78–28.12 s, curtain call | The profile composition separates Tabby at the coat hem. The upper body rotates 52 degrees around the hip while the boots and cable tail stay planted. She holds through the rest and recovers for the final note. |
 
-Both 31-second takes contain the turn and bow. The closed and open bezels share the same body animation. The Remotion master uses the CHIMERA jaw data captured while rendering this lead sheet.
+Both 31-second takes contain the turn and bow. The closed and open bezels share the same body animation. Video export uses the CHIMERA jaw data captured while rendering this lead sheet.
 
-The live player selects the closed or open take using the current singer telemetry and follows the ensemble clock. The `Ribbon and Felt - Vocal Performance` composition stores the original song’s mouth switches on the open take’s opacity track for frame-accurate export. `TabbySolo.tsx` frames that performance with the ribbon mic and original 48 kHz recording. Render from the repository root with `bunx remotion render src/remotion/TabbySolo.tsx TabbySolo out/tabby-solo/ribbon-and-felt-curtain-call.mp4`.
+The live player selects the closed or open take using the current singer telemetry and follows the ensemble clock. The `Ribbon and Felt - Vocal Performance` composition stores the original song’s mouth switches on the open take’s opacity track for frame-accurate export with the ribbon mic and 48 kHz recording (`bun tools/export-stage-video.ts tabby-solo`).
 
 ## One Tape
 

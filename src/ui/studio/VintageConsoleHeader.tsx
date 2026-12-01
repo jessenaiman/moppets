@@ -1,6 +1,6 @@
 /** Shared controls for the stage, score and MIDI keyboard. */
 import { useEffect, useState } from "react";
-import { BookOpen, ChevronDown, ExternalLink, Film, Plus, Subtitles, Users } from "lucide-react";
+import { ChevronDown, ExternalLink, Film, Plus, Subtitles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -48,7 +48,6 @@ export function VintageConsoleHeader({
   keyboardOpen,
   onToggleKeyboard,
   onOpenBibleAudit,
-  onOpenStoryboard,
   recordingClip,
   exportingFullSong,
   onToggleRecordClip,
@@ -62,7 +61,6 @@ export function VintageConsoleHeader({
   readonly keyboardOpen: boolean;
   readonly onToggleKeyboard: (next: boolean) => void;
   readonly onOpenBibleAudit: () => void;
-  readonly onOpenStoryboard: () => void;
   readonly recordingClip?: boolean;
   readonly exportingFullSong?: boolean;
   readonly onToggleRecordClip?: () => void;
@@ -265,13 +263,6 @@ export function VintageConsoleHeader({
                       <span>Kids Farm</span>
                       <ExternalLink className="size-3.5 text-[#B7AEA0]" />
                     </a>
-                    <a
-                      href={`?songbook=${encodeURIComponent(lesson)}`}
-                      className="flex items-center justify-between rounded-md px-2.5 py-2 text-[#F4EFE6] no-underline hover:bg-[#24211D]"
-                    >
-                      <span>Songbook</span>
-                      <ExternalLink className="size-3.5 text-[#B7AEA0]" />
-                    </a>
                   </>
                 )}
                 <a
@@ -319,19 +310,6 @@ export function VintageConsoleHeader({
                   </>
                 )}
                 <div className="my-1 border-t border-[#2E2B26]" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewsOpen(false);
-                    onOpenStoryboard();
-                  }}
-                  className="flex items-center justify-between rounded-md px-2.5 py-2 text-left text-[#F4EFE6] hover:bg-[#24211D] cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <BookOpen className="size-3.5 text-[#D9A75C]" />
-                    Storyboard Drawer
-                  </span>
-                </button>
                 <button
                   type="button"
                   data-testid="toggle-bible-audit"

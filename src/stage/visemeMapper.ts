@@ -3,7 +3,7 @@
  *  - Maps CHIMERA `VISEME` codes (`rest=0, closed=1, fv=2, ee=3, ah=4, oh=5, oo=6, blink=7`)
  *    to the EXACT verified cell order on `public/cast/tabby/visemes-4x2.webp`!
  *  - Uses real CHIMERA articulator telemetry (`vocalTiming.visemes`) whenever available,
- *    and falls back seamlessly to deterministic lyric-phoneme mapping in Remotion Studio,
+ *    and falls back seamlessly to deterministic lyric-phoneme mapping in video export,
  *    headless 1080p MP4 renders, and Pure-MIDI scrubbing!
  *  - Schedules organic phrase-boundary blinks (never robotic periodic metronome blinks).
  */
@@ -328,7 +328,7 @@ export function resolveTabbyFacialState(
     };
   }
 
-  // 2. Smooth deterministic lyric-phoneme articulation for Remotion Studio / Pure-MIDI scrubbing
+  // 2. Smooth deterministic lyric-phoneme articulation for video export / Pure-MIDI scrubbing
   if (activeWord && activeWord.text.length > 0) {
     const seq = wordToVisemeSequence(activeWord.text);
     const pos = Math.max(0, Math.min(0.9999, activeWord.progress)) * seq.length;

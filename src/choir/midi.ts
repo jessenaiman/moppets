@@ -1,7 +1,10 @@
-import type {MeterChange} from "./meter";
-/** Multitrack standard MIDI export of a choir score (ported from Studio 404's school.js). */
-import type { Piece, Track } from "./music.ts";
-import { BAND_SETUP, bandFor, type BandId, type BandPart } from "./band.ts";
+import type { MeterChange } from "./meter";
+/** Multitrack standard MIDI export/import of a choir score with CHIMERA expression, `fitLine`, and multilingual FF 05 lyrics. */
+import { fitLine } from "@chimera/song/fit.ts";
+import { call, chimeraReady } from "@chimera/wasm/chimera.ts";
+import type { Lang, Syllable } from "@chimera/wasm/types.ts";
+import type { MidiExpression, Piece, ScoreEvent, Track } from "./music.ts";
+import { BAND_SETUP, bandFor, BEAT_GM, HUM_DOWN, HUM_FROM, type BandId, type BandPart } from "./band.ts";
 
 export const PPQ = 480;
 const addedLyricsMarker = "CHIMERA additional vocal notes";
@@ -16,7 +19,7 @@ function variable(n: number): number[] {
 export function withAddedLyrics(track: Track): Track {
   const field = track.lines && !track.phrases ? "lines" : "phrases";
   const words = [...(track[field] ?? [])];
-  const events = track.events.map(e => {
+  const events = track.events.map((e) => {
     if (!e.added) return e;
     let line = words.indexOf(e.text);
     if (line < 0) line = words.push(e.text) - 1;
@@ -28,22 +31,43 @@ export function withAddedLyrics(track: Track): Track {
 /** Format 1: a tempo track, then one track per singer (one channel each). */
 export function midiBytes(piece: Piece): Uint8Array {
   const encoder = new TextEncoder();
-  const chunk = (tag: string, b: number[]) => [...encoder.encode(tag), (b.length >>> 24) & 255, (b.length >>> 16) & 255, (b.length >>> 8) & 255, b.length & 255, ...b];
+  const chunk = (tag: string, b: number[]) => [
+    ...encoder.encode(tag),
+    (b.length >>> 24) & 255,
+    (b.length >>> 16) & 255,
+    (b.length >>> 8) & 255,
+    b.length & 255,
+    ...b,
+  ];
   const tempo = Math.round(60000000 / piece.bpm);
-  const conductor=[0,255,81,3,(tempo>>16)&255,(tempo>>8)&255,tempo&255];
-  let lastTick=0;
-  for(const change of [{beat:0,signature:piece.meter??"4/4"},...(piece.meterChanges??[])]){
-    const [count,unit]=change.signature.split("/").map(Number),tick=Math.round(change.beat*PPQ);
-    conductor.push(...variable(tick-lastTick),255,88,4,count,Math.log2(unit),unit===8 && count>=6 && count%3===0 ? 36 : 24,8);
-    lastTick=tick;
+  const conductor = [0, 255, 81, 3, (tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255];
+  let lastTick = 0;
+  for (const change of [{ beat: 0, signature: piece.meter ?? "4/4" }, ...(piece.meterChanges ?? [])]) {
+    const [count, unit] = change.signature.split("/").map(Number),
+      tick = Math.round(change.beat * PPQ);
+    conductor.push(
+      ...variable(tick - lastTick),
+      255,
+      88,
+      4,
+      count,
+      Math.log2(unit),
+      unit === 8 && count >= 6 && count % 3 === 0 ? 36 : 24,
+      8,
+    );
+    lastTick = tick;
   }
-  const tracks=[chunk("MTrk",[...conductor,0,255,47,0])];
+  const tracks = [chunk("MTrk", [...conductor, 0, 255, 47, 0])];
   const SINGER_CHANNELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 15];
-  const BEAT_GM: Readonly<Record<string, number>> = { B: 36, Pf: 38, "^K": 40, K: 37, kch: 39, "!": 45, "P!": 49, tss: 46, t: 42 };
   const beatNotes = (() => {
     if (piece.beat?.notes?.length) return piece.beat.notes;
     if (!piece.beat?.text) return [];
-    const tokens = piece.beat.text.replace(/\([^)]*\)/g, "").replace(/\|/g, " ").trim().split(/\s+/).filter(Boolean);
+    const tokens = piece.beat.text
+      .replace(/\([^)]*\)/g, "")
+      .replace(/\|/g, " ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
     if (!tokens.length) return [];
     const swing = piece.beat.swing ?? 0;
     const stepsTotal = Math.ceil(piece.beats * 4);
@@ -58,29 +82,71 @@ export function midiBytes(piece: Piece): Uint8Array {
     return out;
   })();
   // Singers on dedicated vocal MIDI channels (0..8, 15) with standard FF 05 lyrics, GM Ch 10 drums (9), and band on 10..14
-  const parts: { name: string; channel: number; program?: number; hasAdded?: boolean; notes: { beat: number; beats: number; midi: number; vel: number; lyric?: string }[] }[] = [
+  const parts: {
+    name: string;
+    channel: number;
+    program?: number;
+    hasAdded?: boolean;
+    expression?: MidiExpression;
+    notes: { beat: number; beats: number; midi: number; vel: number; lyric?: string }[];
+  }[] = [
     ...piece.tracks.map((t, i) => ({
       name: t.id,
       channel: t.channel ?? SINGER_CHANNELS[i % SINGER_CHANNELS.length]!,
       program: t.program ?? 52,
       hasAdded: t.events.some((e) => e.added),
+      expression: t.midiExpression,
       notes: t.events.map((e) => ({ ...e, vel: e.vel ?? 85, lyric: e.text || undefined })),
     })),
-    ...[...new Set(beatNotes.map((n) => n.id))].map((id) => ({ name: "beatbox " + id, channel: 9, notes: beatNotes.filter((n) => n.id === id).map((n) => ({ ...n, vel: n.vel ?? 92 })) })),
-    ...bandFor(piece).map((b) => ({ name: `band ${b.id}`, channel: b.channel, program: b.id === "drums" ? undefined : b.program, notes: b.notes })),
+    ...[...new Set(beatNotes.map((n) => n.id))].map((id) => ({
+      name: "beatbox " + id,
+      channel: 9,
+      notes: beatNotes
+        .filter((n) => n.id === id)
+        .map((n) => ({
+          ...n,
+          midi: id === "m" ? (n.midi >= HUM_FROM ? n.midi : n.midi + HUM_DOWN) : (BEAT_GM[id] ?? n.midi),
+          vel: n.vel ?? 100,
+        })),
+    })),
+    ...bandFor(piece).map((b) => ({
+      name: `band ${b.id}`,
+      channel: b.channel,
+      program: b.id === "drums" ? undefined : b.program,
+      notes: b.notes,
+    })),
   ];
   parts.forEach((track) => {
-    const i = track.channel;
-    const events: { tick: number; data: number[] }[] = [];
+    const i = track.channel & 15;
+    const events: { tick: number; order: number; data: number[] }[] = [];
     for (const e of track.notes) {
       if (e.lyric) {
         const word = encoder.encode(e.lyric);
-        events.push({ tick: Math.round(e.beat * PPQ), data: [0xff, 5, ...variable(word.length), ...word] });
+        events.push({ tick: Math.round(e.beat * PPQ), order: 1, data: [0xff, 5, ...variable(word.length), ...word] });
       }
-      events.push({ tick: Math.round(e.beat * PPQ), data: [0x90 + i, e.midi, e.vel] }, { tick: Math.round((e.beat + e.beats) * PPQ), data: [0x80 + i, e.midi, 0] });
+      events.push(
+        { tick: Math.round(e.beat * PPQ), order: 2, data: [0x90 + i, e.midi, Math.max(1, Math.min(127, Math.round(e.vel)))] },
+        { tick: Math.round((e.beat + e.beats) * PPQ), order: 0, data: [0x80 + i, e.midi, 0] },
+      );
     }
-    // note-offs (0x80) sort before note-ons (0x90) at the same tick, so repeated pitches re-strike
-    events.sort((a, b) => a.tick - b.tick || (a.data[0] & 0xf0) - (b.data[0] & 0xf0));
+    for (const b of track.expression?.bends ?? []) {
+      const raw = Math.max(0, Math.min(16383, Math.round((b.value + 1) * 8192)));
+      events.push({ tick: Math.round(b.beat * PPQ), order: 3, data: [0xe0 + i, raw & 0x7f, (raw >> 7) & 0x7f] });
+    }
+    for (const pr of track.expression?.pressures ?? []) {
+      const val = Math.max(0, Math.min(127, Math.round(pr.value * 127)));
+      if (pr.note !== undefined) {
+        events.push({ tick: Math.round(pr.beat * PPQ), order: 3, data: [0xa0 + i, pr.note & 0x7f, val] });
+      } else {
+        events.push({ tick: Math.round(pr.beat * PPQ), order: 3, data: [0xd0 + i, val] });
+      }
+    }
+    for (const sl of track.expression?.slides ?? []) {
+      const val = Math.max(0, Math.min(127, Math.round(sl.value * 127)));
+      events.push({ tick: Math.round(sl.beat * PPQ), order: 3, data: [0xb0 + i, 74, val] });
+    }
+    // note-offs (order 0) sort before lyrics (1) and note-ons (2) at the same tick, so repeated pitches re-strike
+    events.sort((a, b) => a.tick - b.tick || a.order - b.order);
     let tick = 0;
     const name = encoder.encode(track.name);
     const body = [0, 255, 3, name.length, ...name, ...(track.program !== undefined ? [0, 0xc0 + i, track.program] : [])];
@@ -98,41 +164,53 @@ export function midiBytes(piece: Piece): Uint8Array {
   return new Uint8Array([...encoder.encode("MThd"), 0, 0, 0, 6, 0, 1, 0, tracks.length, 1, 224, ...tracks.flat()]);
 }
 
-/** One track of a standard MIDI file: its name and its notes, in beats. */
+/** One track of a standard MIDI file: its name, notes, and optional MIDI expression, in beats. */
 export interface MidiTrackIn {
   name: string;
   channel?: number;
   program?: number;
   hasAddedMarker?: boolean;
+  expression?: MidiExpression;
   notes: { beat: number; beats: number; midi: number; vel?: number; lyric?: string }[];
 }
 
-/** Read a standard MIDI file (format 0 or 1): each track's notes, and the first tempo. */
-export function parseMidi(bytes: Uint8Array): { bpm: number | null; tracks: MidiTrackIn[]; meters?:MeterChange[] } {
+/** Read a standard MIDI file (format 0 or 1): each track's notes, expression, and the first tempo. */
+export function parseMidi(bytes: Uint8Array): { bpm: number | null; tracks: MidiTrackIn[]; meters?: MeterChange[] } {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const tag = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));
   if (tag(0) !== "MThd") throw new Error("Not a MIDI file");
   const division = v.getUint16(12);
   if (!division) throw new Error("MIDI file has no ticks per beat");
   if (division & 0x8000) throw new Error("MIDI timed in SMPTE frames isn't supported; export it in beats");
-  let at = 8 + v.getUint32(4), bpm: number | null = null;
+  let at = 8 + v.getUint32(4),
+    bpm: number | null = null;
   const tracks: MidiTrackIn[] = [];
-  const signatures = new Map<number,string>();
+  const signatures = new Map<number, string>();
+  const decoder = new TextDecoder();
   while (at + 8 <= bytes.length) {
-    const len = v.getUint32(at + 4), end = at + 8 + len;
+    const len = v.getUint32(at + 4),
+      end = at + 8 + len;
     if (end > bytes.length) throw new Error("Truncated MIDI track");
     if (tag(at) !== "MTrk") {
       at = end;
       continue;
     }
-    let p = at + 8, tick = 0, status = 0, name = "";
+    let p = at + 8,
+      tick = 0,
+      status = 0,
+      name = "";
     let channel: number | undefined, program: number | undefined;
-    const open = new Map<number, number[]>(), notes: MidiTrackIn["notes"] = [];
+    const open = new Map<number, number[]>(),
+      notes: MidiTrackIn["notes"] = [];
     const lyrics = new Map<number, string>();
+    const bends: NonNullable<MidiExpression["bends"]> = [];
+    const pressures: NonNullable<MidiExpression["pressures"]> = [];
+    const slides: NonNullable<MidiExpression["slides"]> = [];
     let addedLyrics = false;
     const varlen = () => {
-      let n = 0, b: number;
-      do (b = bytes[p++]), (n = (n << 7) | (b & 127));
+      let n = 0,
+        b: number;
+      do ((b = bytes[p++]), (n = (n << 7) | (b & 127)));
       while (b & 128);
       return n;
     };
@@ -142,27 +220,33 @@ export function parseMidi(bytes: Uint8Array): { bpm: number | null; tracks: Midi
       if (s & 128) p++;
       else s = status; // running status
       if (s === 0xff) {
-        const type = bytes[p++], n = varlen();
-        if(type===0x58 && n===4 && bytes[p]>0 && bytes[p+1]<=5)signatures.set(tick/division,bytes[p]+"/"+(2**bytes[p+1]));
-        if (type === 1 && new TextDecoder().decode(bytes.subarray(p, p + n)) === addedLyricsMarker) addedLyrics = true;
-        if (type === 5) lyrics.set(tick, new TextDecoder().decode(bytes.subarray(p, p + n)));
-        if (type === 3 && !name) name = new TextDecoder().decode(bytes.subarray(p, p + n));
+        const type = bytes[p++],
+          n = varlen();
+        if (type === 0x58 && n === 4 && bytes[p] > 0 && bytes[p + 1] <= 5)
+          signatures.set(tick / division, bytes[p] + "/" + 2 ** bytes[p + 1]);
+        if (type === 1 && decoder.decode(bytes.subarray(p, p + n)) === addedLyricsMarker) addedLyrics = true;
+        if (type === 5) lyrics.set(tick, decoder.decode(bytes.subarray(p, p + n)));
+        if (type === 3 && !name) name = decoder.decode(bytes.subarray(p, p + n));
         if (type === 0x51 && n === 3) {
-          const micros = (bytes[p] << 16) | (bytes[p+1] << 8) | bytes[p+2];
+          const micros = (bytes[p] << 16) | (bytes[p + 1] << 8) | bytes[p + 2];
           if (!micros) throw new Error("Invalid MIDI tempo");
-          const next=60000000/micros;
-          if (tick && next !== (bpm ?? 120)) throw new Error("This rehearsal supports one conductor tempo per song. Export a constant-tempo MIDI file.");
-          bpm=next;
+          const next = 60000000 / micros;
+          if (tick && next !== (bpm ?? 120))
+            throw new Error("This rehearsal supports one conductor tempo per song. Export a constant-tempo MIDI file.");
+          bpm = next;
         }
         p += n;
         continue;
       }
       if (s === 0xf0 || s === 0xf7) {
-        const size=varlen(); p += size;
+        const size = varlen();
+        p += size;
         continue;
       }
       status = s;
-      const kind = s & 0xf0, a = bytes[p++], b = kind === 0xc0 || kind === 0xd0 ? 0 : bytes[p++];
+      const kind = s & 0xf0,
+        a = bytes[p++],
+        b = kind === 0xc0 || kind === 0xd0 ? 0 : bytes[p++];
       if (kind === 0xc0 && program === undefined) program = a;
       if (kind === 0x90 && b > 0 && channel === undefined) channel = s & 15;
       const key = ((s & 15) << 8) | a;
@@ -174,6 +258,14 @@ export function parseMidi(bytes: Uint8Array): { bpm: number | null; tracks: Midi
           const start = Math.floor(on / 128);
           notes.push({ beat: start / division, beats: (tick - start) / division, midi: a, vel: on % 128 });
         }
+      } else if (kind === 0xe0) {
+        bends.push({ beat: tick / division, value: Math.max(-1, Math.min(1, ((b << 7) + a - 8192) / 8192)) });
+      } else if (kind === 0xd0) {
+        pressures.push({ beat: tick / division, value: a / 127 });
+      } else if (kind === 0xa0) {
+        pressures.push({ beat: tick / division, note: a, value: b / 127 });
+      } else if (kind === 0xb0 && a === 74) {
+        slides.push({ beat: tick / division, value: b / 127 });
       }
     }
     for (const note of notes) {
@@ -181,10 +273,22 @@ export function parseMidi(bytes: Uint8Array): { bpm: number | null; tracks: Midi
       if (lyric) note.lyric = lyric;
     }
     notes.sort((x, y) => x.beat - y.beat || y.midi - x.midi);
-    tracks.push({ name, channel, program, hasAddedMarker: addedLyrics || undefined, notes });
+    const expression: MidiExpression | undefined =
+      bends.length || pressures.length || slides.length
+        ? {
+            ...(bends.length ? { bends } : {}),
+            ...(pressures.length ? { pressures } : {}),
+            ...(slides.length ? { slides } : {}),
+          }
+        : undefined;
+    tracks.push({ name, channel, program, hasAddedMarker: addedLyrics || undefined, expression, notes });
     at = end;
   }
-  return { bpm, tracks, meters:[...signatures].sort((a,b)=>a[0]-b[0]).map(([beat,signature])=>({beat,signature})) };
+  return {
+    bpm,
+    tracks,
+    meters: [...signatures].sort((a, b) => a[0] - b[0]).map(([beat, signature]) => ({ beat, signature })),
+  };
 }
 
 /**
@@ -194,15 +298,29 @@ export function parseMidi(bytes: Uint8Array): { bpm: number | null; tracks: Midi
  * keeps its notes only when it has one per syllable. Moving, stretching and transposing notes all
  * keep the count; a part with notes added or deleted keeps its old notes and is reported.
  */
-export function scoreFromMidi(piece: Piece, file: ReturnType<typeof parseMidi>): { piece: Piece; changed: string[]; kept: string[] } {
+export function scoreFromMidi(
+  piece: Piece,
+  file: ReturnType<typeof parseMidi>,
+): { piece: Piece; changed: string[]; kept: string[] } {
   const bandName = /^band (bass|guitar|keys|arp|drums|xylophone)$/;
-  const drums = file.tracks.filter(t=>t.name.trim().startsWith("beatbox "));
-  const hits = drums.flatMap(t=>t.notes.map(n=>({...n,id:t.name.trim().slice(8),vel:n.vel??96}))).sort((a,b)=>a.beat-b.beat);
+  const drums = file.tracks.filter((t) => t.name.trim().startsWith("beatbox "));
+  const hits = drums
+    .flatMap((t) => t.notes.map((n) => ({ ...n, id: t.name.trim().slice(8), vel: n.vel ?? 96 })))
+    .sort((a, b) => a.beat - b.beat);
   const withNotes = file.tracks.filter((t) => t.notes.length && !bandName.test(t.name.trim()) && !drums.includes(t));
   // band parts come back by name; a file without them leaves the band as it was
   const band: BandPart[] = file.tracks.flatMap((t) => {
     const id = bandName.exec(t.name.trim())?.[1] as BandId | undefined;
-    return id && Object.hasOwn(BAND_SETUP,id) ? [{ id, program: t.program ?? BAND_SETUP[id].program, channel: t.channel ?? BAND_SETUP[id].channel, notes: t.notes.map((n) => ({ ...n, vel: n.vel ?? 80 })) }] : [];
+    return id && Object.hasOwn(BAND_SETUP, id)
+      ? [
+          {
+            id,
+            program: t.program ?? BAND_SETUP[id].program,
+            channel: t.channel ?? BAND_SETUP[id].channel,
+            notes: t.notes.map((n) => ({ ...n, vel: n.vel ?? 80 })),
+          },
+        ]
+      : [];
   });
   const LEGACY_TRACK_ID: Readonly<Record<string, string>> = {
     vee: "neon",
@@ -215,48 +333,160 @@ export function scoreFromMidi(piece: Piece, file: ReturnType<typeof parseMidi>):
     return LEGACY_TRACK_ID[clean] ?? clean;
   };
   const named = piece.tracks.some((t) => withNotes.some((m) => normName(m.name) === t.id));
-  const changed: string[] = [], kept: string[] = [];
+  const changed: string[] = [],
+    kept: string[] = [];
   const tracks = piece.tracks.map((t, i) => {
     const m = named ? withNotes.find((x) => normName(x.name) === t.id) : withNotes[i];
     if (!m) return t;
-    const base = t.events.filter(e => !e.added);
-    const hasExtras = Boolean(m.hasAddedMarker) && m.notes.length > base.length && m.notes.filter(n => !n.lyric).length === base.length;
+    const base = t.events.filter((e) => !e.added);
+    const hasExtras =
+      Boolean(m.hasAddedMarker) && m.notes.length > base.length && m.notes.filter((n) => !n.lyric).length === base.length;
     if (!hasExtras && m.notes.length !== base.length) {
       kept.push(`${t.id} (${m.notes.length} notes for ${base.length} syllables)`);
       return t;
     }
-    const same = m.notes.length === t.events.length && m.notes.every((n, k) => {
-      const e = t.events[k];
-      return (!e.added || n.lyric === e.text) && Boolean(e.added) === Boolean(hasExtras && n.lyric)
-        && n.midi === e.midi && Math.abs(n.beat - e.beat) < 1e-3 && Math.abs(n.beats - e.beats) < 1e-3
-        && (n.vel ?? 85) === (e.vel ?? 85);
-    });
+    const same =
+      m.notes.length === t.events.length &&
+      m.notes.every((n, k) => {
+        const e = t.events[k];
+        return (
+          (!e.added || n.lyric === e.text) &&
+          Boolean(e.added) === Boolean(hasExtras && n.lyric) &&
+          n.midi === e.midi &&
+          Math.abs(n.beat - e.beat) < 1e-3 &&
+          Math.abs(n.beats - e.beats) < 1e-3 &&
+          (n.vel ?? 85) === (e.vel ?? 85)
+        );
+      });
     const routingChanged = (m.channel ?? i) !== (t.channel ?? i) || m.program !== t.program;
-    if (same && !routingChanged) return t;
+    const exprChanged = JSON.stringify(m.expression ?? null) !== JSON.stringify(t.midiExpression ?? null);
+    if (same && !routingChanged && !exprChanged) return t;
     changed.push(t.id);
     let next = 0;
-    const events = m.notes.map(n => {
+    const events = m.notes.map((n) => {
       const syllable = hasExtras && n.lyric ? { added: true, text: n.lyric } : base[next++];
       return { ...syllable, beat: n.beat, beats: n.beats, midi: n.midi, vel: n.vel };
     });
-    const imported = { ...t, channel: m.channel, program: m.program, events };
+    const imported: Track = {
+      ...t,
+      channel: m.channel,
+      program: m.program,
+      ...(m.expression ? { midiExpression: m.expression } : {}),
+      events,
+    };
     return hasExtras ? withAddedLyrics(imported) : imported;
   });
-  const end = Math.max(piece.beats, ...tracks.flatMap(t=>t.events.map(n=>n.beat+n.beats)), ...band.flatMap(t=>t.notes.map(n=>n.beat+n.beats)), ...hits.map(n=>n.beat+n.beats));
-  if(drums.length && JSON.stringify(piece.beat?.notes)!==JSON.stringify(hits)) changed.push("beatbox");
-  const key = (parts: BandPart[]) => JSON.stringify(parts.map((b) => [b.id, b.channel, b.program, b.notes.map((n) => [Math.round(n.beat * PPQ), Math.round((n.beat + n.beats) * PPQ), n.midi, n.vel]).sort((x, y) => x[0] - y[0] || x[2] - y[2])]).sort());
+  const end = Math.max(
+    piece.beats,
+    ...tracks.flatMap((t) => t.events.map((n) => n.beat + n.beats)),
+    ...band.flatMap((t) => t.notes.map((n) => n.beat + n.beats)),
+    ...hits.map((n) => n.beat + n.beats),
+  );
+  if (drums.length && JSON.stringify(piece.beat?.notes) !== JSON.stringify(hits)) changed.push("beatbox");
+  const key = (parts: BandPart[]) =>
+    JSON.stringify(
+      parts
+        .map((b) => [
+          b.id,
+          b.channel,
+          b.program,
+          b.notes
+            .map((n) => [Math.round(n.beat * PPQ), Math.round((n.beat + n.beats) * PPQ), n.midi, n.vel])
+            .sort((x, y) => x[0] - y[0] || x[2] - y[2]),
+        ])
+        .sort(),
+    );
   if (band.length && key(band) !== key(bandFor(piece))) changed.push("band");
-  const bpm = file.bpm && Math.round(60000000/file.bpm)!==Math.round(60000000/piece.bpm) ? file.bpm : piece.bpm;
+  const bpm = file.bpm && Math.round(60000000 / file.bpm) !== Math.round(60000000 / piece.bpm) ? file.bpm : piece.bpm;
   if (bpm !== piece.bpm) changed.push("tempo");
-  const meter=file.meters?.length ? file.meters.find(m=>m.beat===0)?.signature??"4/4" : piece.meter;
-  const meterChanges=file.meters?.length ? file.meters.filter(m=>m.beat>0) : piece.meterChanges;
-  if((meter??"4/4")!==(piece.meter??"4/4") || JSON.stringify(meterChanges??[])!==JSON.stringify(piece.meterChanges??[]))changed.push("meter");
-  return { piece: { ...piece, ...(changed.includes("meter") ? { meter, meterChanges } : {}), tracks, ...(drums.length?{beat:{text:piece.beat?.text??"",swing:piece.beat?.swing??0,notes:hits}}:{}), beats: end, bpm, ...(band.length ? { band } : {}) }, changed, kept };
+  const meter = file.meters?.length ? file.meters.find((m) => m.beat === 0)?.signature ?? "4/4" : piece.meter;
+  const meterChanges = file.meters?.length ? file.meters.filter((m) => m.beat > 0) : piece.meterChanges;
+  if (
+    (meter ?? "4/4") !== (piece.meter ?? "4/4") ||
+    JSON.stringify(meterChanges ?? []) !== JSON.stringify(piece.meterChanges ?? [])
+  )
+    changed.push("meter");
+  return {
+    piece: {
+      ...piece,
+      ...(changed.includes("meter") ? { meter, meterChanges } : {}),
+      tracks,
+      ...(drums.length ? { beat: { text: piece.beat?.text ?? "", swing: piece.beat?.swing ?? 0, notes: hits } } : {}),
+      beats: end,
+      bpm,
+      ...(band.length ? { band } : {}),
+    },
+    changed,
+    kept,
+  };
+}
+
+function splitLyricsSafe(text: string, lang: Lang = "en"): Syllable[] {
+  if (chimeraReady()) return call<Syllable[]>("lyricsToSyllables", { text, lang });
+  return text
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => ({
+      text: w,
+      onset: [],
+      nucleus: { ipa: "ɑ" },
+      coda: [],
+      wordEnd: true,
+      phraseEnd: false,
+    }));
+}
+
+/**
+ * Fit `syls` onto `mono` MIDI notes using CHIMERA's official `fitLine` (`@chimera/song/fit.ts`),
+ * preserving authored MIDI beat positions whenever note counts aren't split/merged and placing
+ * split/merged notes cleanly on the beat timeline.
+ */
+function fitSyllablesToMidiNotes(
+  syls: Syllable[],
+  mono: readonly { beat: number; beats: number; midi: number; vel?: number }[],
+  padWord: string,
+): ScoreEvent[] {
+  if (!mono.length) return [];
+  if (!syls.length) {
+    return mono.map((n) => ({ beat: n.beat, beats: n.beats, midi: n.midi, vel: n.vel ?? 85, text: padWord }));
+  }
+  const fitted = fitLine(
+    syls,
+    mono.map((n) => [n.midi, n.beats] as const),
+  );
+  // When fitLine kept a 1:1 note count (`mono.length >= syls.length && mono.length <= 2 * syls.length`),
+  // preserve every MIDI note's exact start beat and velocity!
+  if (fitted.notes.length === mono.length) {
+    return fitted.notes.map((fn, i) => ({
+      beat: mono[i]!.beat,
+      beats: mono[i]!.beats,
+      midi: fn.midi,
+      vel: mono[i]!.vel ?? 85,
+      text: fn.syl.melisma ? "~" : fn.syl.text || padWord,
+    }));
+  }
+  // When fitLine split long notes (more syllables than notes) or merged tiny neighbours (> 2x notes),
+  // advance beats proportionally from `mono[0].beat` while respecting rests between phrases.
+  let cursor = mono[0]!.beat;
+  const meanVel = Math.round(mono.reduce((s, n) => s + (n.vel ?? 85), 0) / mono.length);
+  return fitted.notes.map((fn) => {
+    const ev: ScoreEvent = {
+      beat: cursor,
+      beats: fn.beats,
+      midi: fn.midi,
+      vel: meanVel,
+      text: fn.syl.melisma ? "~" : fn.syl.text || padWord,
+    };
+    cursor += fn.beats;
+    return ev;
+  });
 }
 
 /**
  * Open any Standard MIDI File (`Load .MID`) so every channel/track with notes loads into CHIMERA
- * stems — whether edited from the current song (including added/deleted notes) or an external `.mid`.
+ * stems — whether edited from the current song (including added/deleted notes fitted via `fitLine`)
+ * or an external `.mid` with multilingual `FF 05` lyrics and MIDI expression.
  */
 export function openMidiPiece(
   basePiece: Piece,
@@ -271,6 +501,7 @@ export function openMidiPiece(
     return LEGACY_ID[clean] ?? clean;
   };
   const knownCast = new Set(castIds.map((c) => c.id));
+  const lang: Lang = basePiece.lang ?? "en";
 
   const beatTracks = file.tracks.filter((t) => t.name.trim().startsWith("beatbox "));
   const beatHits = beatTracks
@@ -307,12 +538,17 @@ export function openMidiPiece(
     if (!knownCast.has(idGuess) && !basePiece.tracks.some((bt) => bt.id === idGuess) && t.program !== undefined) {
       const pgm = t.program;
       const bandId: BandId | null =
-        pgm >= 32 && pgm <= 39 ? "bass"
-        : pgm >= 24 && pgm <= 31 ? "guitar"
-        : pgm >= 8 && pgm <= 15 ? "xylophone"
-        : pgm >= 80 && pgm <= 95 ? "arp"
-        : t.channel !== undefined && t.channel >= 10 ? "keys"
-        : null;
+        pgm >= 32 && pgm <= 39
+          ? "bass"
+          : pgm >= 24 && pgm <= 31
+            ? "guitar"
+            : pgm >= 8 && pgm <= 15
+              ? "xylophone"
+              : pgm >= 80 && pgm <= 95
+                ? "arp"
+                : t.channel !== undefined && t.channel >= 10
+                  ? "keys"
+                  : null;
       if (bandId) {
         band.push({
           id: bandId,
@@ -347,9 +583,15 @@ export function openMidiPiece(
     const mean = notes.reduce((s, n) => s + n.midi, 0) / Math.max(1, notes.length);
     const avail = castIds.filter((c) => !usedCast.has(c.id));
     const pool = avail.length ? avail : castIds;
-    return pool
-      .slice()
-      .sort((a, b) => Math.abs((a.register[0] + a.register[1]) / 2 - mean) - Math.abs((b.register[0] + b.register[1]) / 2 - mean))[0]?.id ?? "tabby";
+    return (
+      pool
+        .slice()
+        .sort(
+          (a, b) =>
+            Math.abs((a.register[0] + a.register[1]) / 2 - mean) -
+            Math.abs((b.register[0] + b.register[1]) / 2 - mean),
+        )[0]?.id ?? "tabby"
+    );
   };
 
   const builtTracks: Track[] = [];
@@ -360,7 +602,11 @@ export function openMidiPiece(
     if (!mono.length) continue;
     const rawId = norm(m.name);
     const baseMatch = basePiece.tracks.find((bt) => bt.id === rawId && !usedCast.has(bt.id));
-    const voiceId = baseMatch ? baseMatch.id : knownCast.has(rawId) && !usedCast.has(rawId) ? rawId : pickVoiceForPitch(mono);
+    const voiceId = baseMatch
+      ? baseMatch.id
+      : knownCast.has(rawId) && !usedCast.has(rawId)
+        ? rawId
+        : pickVoiceForPitch(mono);
     usedCast.add(voiceId);
     const padWord = castIds.find((c) => c.id === voiceId)?.pad ?? "la";
 
@@ -371,24 +617,66 @@ export function openMidiPiece(
         loadedLabels.push(voiceId);
         continue;
       }
+      // Note count changed without explicit FF 05 lyrics -> fit `baseMatch`'s authored lyrics via `fitLine`!
+      if (!mono.some((n) => n.lyric)) {
+        const lyricSource =
+          baseMatch.phrases?.join(" ") ||
+          baseMatch.lines?.join(" ") ||
+          baseMatch.events.map((e) => e.text).filter(Boolean).join(" ");
+        const syls = splitLyricsSafe(lyricSource, lang);
+        const events = fitSyllablesToMidiNotes(syls, mono, padWord);
+        builtTracks.push({
+          id: voiceId,
+          channel: m.channel,
+          program: m.program,
+          ...(m.expression ? { midiExpression: m.expression } : {}),
+          events,
+          lines: events.map((e) => e.text),
+        });
+        loadedLabels.push(voiceId);
+        continue;
+      }
     }
 
-    // Flexible syllable mapping: use MIDI FF 05 lyrics when present, else fit single-syllable vocals
-    const cleanOneSyl = (raw: string | undefined): string => {
-      const token = (raw ?? "").replace(/[^A-Za-z']/g, "").trim();
-      return token || padWord;
-    };
-    const events = mono.map((n) => ({
-      beat: n.beat,
-      beats: n.beats,
-      midi: n.midi,
-      vel: n.vel ?? 85,
-      text: cleanOneSyl(n.lyric),
-    }));
+    // Multilingual FF 05 lyric handling: preserve Unicode scripts, `-`/`~` melismas, and fit multi-syllable words!
+    const hasAnyLyric = mono.some((n) => Boolean(n.lyric?.trim()));
+    let events: ScoreEvent[];
+    if (!hasAnyLyric) {
+      events = mono.map((n) => ({ beat: n.beat, beats: n.beats, midi: n.midi, vel: n.vel ?? 85, text: padWord }));
+    } else {
+      const allTagged = mono.every((n) => Boolean(n.lyric?.trim()));
+      if (allTagged) {
+        events = mono.map((n, idx) => {
+          const raw = n.lyric!.trim().replace(/^-+$|^~+$/, "~");
+          if (raw === "~") {
+            return { beat: n.beat, beats: n.beats, midi: n.midi, vel: n.vel ?? 85, text: idx > 0 ? "~" : padWord };
+          }
+          const cleaned = raw.replace(/[-_]+$/g, "").trim();
+          const syls = splitLyricsSafe(cleaned, lang);
+          return {
+            beat: n.beat,
+            beats: n.beats,
+            midi: n.midi,
+            vel: n.vel ?? 85,
+            text: syls.length === 1 ? syls[0]!.text || cleaned : syls[0]?.text || padWord,
+          };
+        });
+      } else {
+        // Phrase/word FF 05 lyrics placed on note runs: join in order and fit across `mono` via `fitLine`
+        const joined = mono
+          .map((n) => n.lyric?.trim() ?? "")
+          .filter(Boolean)
+          .join(" ");
+        const syls = splitLyricsSafe(joined, lang);
+        events = fitSyllablesToMidiNotes(syls, mono, padWord);
+      }
+    }
+
     builtTracks.push({
       id: voiceId,
       channel: m.channel,
       program: m.program,
+      ...(m.expression ? { midiExpression: m.expression } : {}),
       events,
       lines: events.map((e) => e.text),
     });

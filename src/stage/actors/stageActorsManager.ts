@@ -4,26 +4,36 @@
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { canonicalCastId } from "../../choir/castManifest.ts";
+import { getProceduralCharacter } from "../proceduralRegistry.ts";
 import { hasGltfFailed, loadCachedGltf, type PerformerUpdateInput, type StageActor3D } from "./actorShared.ts";
 import { AtlasPerformer3D } from "./fmvCutoutActor3D.ts";
 import { GlbPerformer3D } from "./glbPerformer3D.ts";
 import { MultiplanePerformer3D } from "./multiplaneActor3D.ts";
+import { ProceduralPerformer3D } from "./proceduralPerformer3D.ts";
 import { createCharacterVfx } from "../vfx/characterVfx.ts";
+
+type StageActorTier = "procedural" | "glb" | "multiplane" | "atlas";
 
 interface ManagedActorSlot {
   readonly key: string;
   voiceId: string;
   castId: string;
-  tier: "glb" | "multiplane" | "atlas";
+  tier: StageActorTier;
   specKey: string;
   actor: StageActor3D;
 }
 
 export function createStageActor3D(
-  tier: "glb" | "multiplane" | "atlas",
+  tier: StageActorTier,
   inp: PerformerUpdateInput,
   loadedGltf?: GLTF | null,
 ): StageActor3D {
+  if (tier === "procedural") {
+    const proc = getProceduralCharacter(inp.castId);
+    if (proc) {
+      return new ProceduralPerformer3D(proc.createModel(), proc.castId);
+    }
+  }
   if (tier === "glb" && inp.manifest?.model3d && loadedGltf) {
     const p = new GlbPerformer3D(inp.manifest.model3d, loadedGltf);
     const layer = createCharacterVfx(canonicalCastId(inp.castId), p.vfxRigRoot);
@@ -68,15 +78,28 @@ export class StageActorsManager {
       anchorEntry.pos.set(inp.x, baseFloorY + restingHopY + inp.worldHeight * 0.96, inp.z);
 
       const m = inp.manifest;
+      const proceduralEntry =
+        inp.rigPreference !== "performance-atlas" &&
+        inp.rigPreference !== "multiplane-first" &&
+        inp.cel.action !== "boxes"
+          ? getProceduralCharacter(inp.castId)
+          : undefined;
+      const wantsProcedural = Boolean(proceduralEntry?.liveStageDefault);
       const wantsMultiplane =
-        inp.rigPreference !== "performance-atlas" && Boolean(m?.multiplane) && (inp.rigPreference === "multiplane-first" || !m?.model3d);
-      const wantsGlb = inp.rigPreference !== "performance-atlas" && Boolean(m?.model3d) && !wantsMultiplane;
+        !wantsProcedural &&
+        inp.rigPreference !== "performance-atlas" &&
+        Boolean(m?.multiplane) &&
+        (inp.rigPreference === "multiplane-first" || !m?.model3d);
+      const wantsGlb = !wantsProcedural && inp.rigPreference !== "performance-atlas" && Boolean(m?.model3d) && !wantsMultiplane;
 
-      let chosenTier: "glb" | "multiplane" | "atlas" = "atlas";
+      let chosenTier: StageActorTier = "atlas";
       let specKey = `atlas:${inp.castId}`;
       let loadedGltf: GLTF | null = null;
 
-      if (wantsGlb && m?.model3d) {
+      if (wantsProcedural && proceduralEntry) {
+        chosenTier = "procedural";
+        specKey = `procedural:${proceduralEntry.castId}`;
+      } else if (wantsGlb && m?.model3d) {
         loadedGltf = loadCachedGltf(m.model3d.url);
         if (loadedGltf) {
           chosenTier = "glb";
@@ -118,7 +141,7 @@ export class StageActorsManager {
         slot.actor.group.visible = true;
         slot.actor.update(inp);
       }
-      if (slot.tier === "glb") glbCount++;
+      if (slot.tier === "glb" || slot.tier === "procedural") glbCount++;
       else if (slot.tier === "multiplane") multiplaneCount++;
       else atlasCount++;
     }

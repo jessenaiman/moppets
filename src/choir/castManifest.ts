@@ -219,20 +219,6 @@ export function getCastCharacter(id: string): CastCharacterManifest | undefined 
   return CAST_MANIFEST.characters[canonicalCastId(id)];
 }
 
-const EXTRA_SET_PLATES: Readonly<Record<string, string>> = {
-  "makers-bridge": "/cast/sets/makers-bridge/atelier.webp",
-  "moonlit-canopy": "/cast/sets/canopy/valley.webp",
-  "studio404-spotlight": "/cast/sets/studio404-spotlight.webp",
-};
-
-export function getSetPlateUrl(setId: string | null | undefined): string | null {
-  if (!setId) return null;
-  if (EXTRA_SET_PLATES[setId]) return EXTRA_SET_PLATES[setId];
-  const compiled = CAST_MANIFEST.sets[setId];
-  if (compiled) return compiled.url;
-  return `/rehearsal/sets/${setId}.webp`;
-}
-
 export interface ActiveTakeState {
   readonly clipKey: string;
   readonly elapsedSec: number;

@@ -1,5 +1,5 @@
 /** Live stage, shared transport, and always-visible VexFlow sheet-music stand. */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,9 +9,8 @@ import {
 } from "@/components/ui/dialog";
 import { useAudio } from "../audio/audio.ts";
 import { getCastCharacter } from "../choir/castManifest.ts";
-import { play, seek, setSoloMix, useEnsemble } from "../choir/ensemble.ts";
-import { useMoppet } from "../choir/store.ts";
-import { LEAD_IN } from "../choir/timeline.ts";
+import { setSoloMix } from "../choir/ensemble.ts";
+import { useMoppet, type Lesson } from "../choir/store.ts";
 import { unmuteVoices, voiceLevel } from "../choir/voiceLevels.ts";
 import { canRecordClip } from "../stage/recordClip.ts";
 import {
@@ -24,10 +23,6 @@ import { ResponsiveSheetMusic } from "./studio/ResponsiveSheetMusic.tsx";
 import { ScrollingMidiMiniNav } from "./studio/ScrollingMidiMiniNav.tsx";
 import { VintageConsoleHeader } from "./studio/VintageConsoleHeader.tsx";
 import { VintageControlStrip } from "./studio/VintageControlStrip.tsx";
-
-const SongbookPanel = lazy(() =>
-  import("./songbook/SongbookPanel.tsx").then((m) => ({ default: m.SongbookPanel })),
-);
 
 function isTypingElement(target: EventTarget | null): boolean {
   const el = (target as HTMLElement | null) ?? (document.activeElement as HTMLElement | null);
@@ -63,8 +58,6 @@ export function LiveConsole({
   const piece = useMoppet((s) => s.piece);
   const voices = useMoppet((s) => s.voices);
   const studio404 = useMoppet((s) => s.studio404);
-  const status = useEnsemble((s) => s.status);
-  const startAudio = useAudio((s) => s.start);
 
   const [keyboardOpen, setKeyboardOpen] = useState<boolean>(() =>
     typeof window !== "undefined" ? window.innerWidth >= 768 : true,
@@ -72,7 +65,6 @@ export function LiveConsole({
   const [scoreOpen, setScoreOpen] = useState(true);
   const [bibleOpen, setBibleOpen] = useState(false);
   const [showAllBibles, setShowAllBibles] = useState(false);
-  const [storyboardOpen, setStoryboardOpen] = useState(false);
 
   const auditSummary = usePieceBibleAudit(piece, voices, studio404);
   const fullBibleSummary = useMemo(
@@ -150,7 +142,6 @@ export function LiveConsole({
         keyboardOpen={keyboardOpen}
         onToggleKeyboard={setKeyboardOpen}
         onOpenBibleAudit={() => setBibleOpen(true)}
-        onOpenStoryboard={() => setStoryboardOpen(true)}
         recordingClip={recordingClip}
         exportingFullSong={exportingFullSong}
         onToggleRecordClip={onToggleRecordClip}
@@ -189,31 +180,6 @@ export function LiveConsole({
           </div>
         )}
       </main>
-
-      {/* Storyboard Dialog */}
-      <Dialog open={storyboardOpen} onOpenChange={setStoryboardOpen}>
-        <DialogContent className="max-w-4xl border-[#3B362E] bg-[#161513] p-0 text-[#F4EFE6] sm:max-w-4xl overflow-hidden">
-          <DialogHeader className="border-b border-[#2E2B26] px-4 py-3">
-            <DialogTitle className="text-[#F4EFE6]">Studio 404 Storyboard · {piece.title}</DialogTitle>
-          </DialogHeader>
-          <div className="h-[70vh] bg-[#FAF5E8]">
-            <Suspense fallback={<p className="p-4 text-xs text-[#5E4B3A]">Loading storyboard…</p>}>
-              <SongbookPanel
-                lessonId={lesson}
-                piece={piece}
-                readerMode={readerMode}
-                onSeekStageSec={(sec) => {
-                  const target = LEAD_IN + Math.max(0, sec);
-                  seek(target);
-                  if (status !== "playing" && status !== "buffering" && status !== "paused") {
-                    void play(startAudio, target);
-                  }
-                }}
-              />
-            </Suspense>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* Cast Bible Audit Dialog */}
       <Dialog open={bibleOpen} onOpenChange={setBibleOpen}>

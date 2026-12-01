@@ -1,5 +1,5 @@
 /**
- * Declarative per-song Bible casting, riser band lineups, storyboard set plates, and directed takes (`S-5`, `D-9`).
+ * Declarative per-song Bible casting, riser band lineups, and directed takes (`S-5`, `D-9`).
  *
  * Every Studio 404 character uses one canonical Character Bible ID (`neon`, `cue`, `folio`, `watt`, `tracker`,
  * `tabby`, `gruff`, `chip`, `clank`, `zap`, `hertz`, `ozzi`, `deck`, `tally`, `clacker`, `click`, `fuzz`,
@@ -16,23 +16,15 @@ export interface TimedDirectedTake {
   readonly durationSec?: number;
 }
 
-export interface SetCue {
-  readonly sectionPrefix?: string;
-  readonly minBeat?: number;
-  readonly setId: string;
-}
-
 export interface SongCastSpec {
   readonly voiceToCast?: Readonly<Record<string, string>>;
   readonly voiceDisplayOverrides?: Readonly<Record<string, { name: string; role?: string }>>;
   readonly riserBand?: readonly string[];
-  readonly setId?: string;
   readonly broadcastMic?: { readonly x: number; readonly z: number; readonly scale: number };
   readonly theaterPropMarks?: Readonly<Record<string, { readonly x: number; readonly z: number }>>;
   readonly performerMarks?: Readonly<Record<string, {
     baseX: number; baseZ: number; onRiser: boolean; topY?: number; sideTickerRig?: boolean; instrument?: "kit" | "piano" | "boxes"; heightScale?: number; modelUrl?: string;
   }>>;
-  readonly setCues?: readonly SetCue[];
   readonly timedTakes?: readonly TimedDirectedTake[];
   readonly extraRiserCast?: readonly string[];
   /** Hold unintroduced performers off-view in the wings until they walk onto their mark to sing. */
@@ -47,12 +39,10 @@ export const CANOPY_PERCHES = {
 } as const;
 
 export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {
-  "Autocomplete": { setId: "makers-bridge" },
   "Chip Reads the Manual": {
     riserBand: ["click"],
   },
   "Still Loading": {
-    setId: "studio404-floor",
     broadcastMic: { x: -0.19, z: 1.03, scale: 0.69 },
     theaterPropMarks: {
       "pad-center": { x: -0.66, z: 0.64 },
@@ -64,23 +54,12 @@ export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {
   },
   "Ribbon and Felt": {
     riserBand: [],
-    setId: "studio404-spotlight",
   },
   "Rock Royalty 404": {
     riserBand: [],
-    setId: "arena-lit",
-    setCues: [
-      { sectionPrefix: "intro", setId: "stage-dark" },
-      { sectionPrefix: "verse 1", setId: "arena-lit" },
-      { sectionPrefix: "pre-chorus", setId: "rhythm-riser" },
-      { sectionPrefix: "chorus", setId: "arena-lit" },
-      { sectionPrefix: "verse 2", setId: "stage-left" },
-      { sectionPrefix: "breakdown", setId: "caretaker-door" },
-    ],
   },
   "Found Things": {
     riserBand: [],
-    setId: "arena-lit",
     walkOnIntro: true,
     performerMarks: {
       gruff: { baseX: -2.55, baseZ: 0.14, onRiser: false },
@@ -93,7 +72,6 @@ export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {
     },
   },
   "Two Taps for a Stamp": {
-    setId: "bench-right",
     performerMarks: {
       clacker: { baseX: -1.78, baseZ: -1.55, onRiser: true, instrument: "piano" },
       click: { baseX: 1.78, baseZ: -1.55, onRiser: true, instrument: "kit" },
@@ -101,91 +79,60 @@ export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {
       tabby: { baseX: 0.73, baseZ: 0.6, onRiser: false },
     },
   },
-  "Zero Four Zero Four": {
-    setId: "bench-right",
-  },
-  "Sport Walkman Logger": {
-    setId: "bench-right",
-  },
-  "Every Button": {
-    setId: "bench-right",
-  },
   "Hoot, Take 404": {
-    setId: "moonlit-canopy",
     extraRiserCast: ["clank"],
     performerMarks: {
       clank: { baseX: -3.02, baseZ: -0.65, onRiser: false },
       tally: { ...CANOPY_PERCHES.tally, onRiser: false, sideTickerRig: true },
-      thrum: { baseX: 1.3, baseZ: 0.28, onRiser: false, heightScale: 0.82, instrument: "piano", modelUrl: "/cast/sets/canopy/thrum-tape-echo.glb" },
-      chip: { ...CANOPY_PERCHES.chip, onRiser: false },
-      click: { baseX: 2.95, baseZ: 0.04, onRiser: false, instrument: "boxes" },
+      deck: { baseX: 1.15, baseZ: 0.28, onRiser: false },
+      click: { baseX: 2.55, baseZ: 0.16, onRiser: false },
     },
   },
   "Prince of Patchbays": {
     riserBand: ["click", "thrum", "clacker", "fuzz"],
-    setId: "arena-lit",
-  },
-  "Tracking Lines & Rabbit Ears": {
-    setId: "bench-right",
   },
   "The Toaster Knows": {
-    setId: "bench-right",
     timedTakes: [{ who: "gruff", take: "toaster-shrug", startSec: 22.8, durationSec: 3.0 }],
   },
   "All Rise, Lightly Browned": {
-    setId: "bench-right",
     timedTakes: [{ who: "tabby", take: "toast", startSec: 23.5, durationSec: 6.0 }],
   },
   "One Quiet Bar": {
     riserBand: [],
-    setId: "rhythm-riser",
   },
   "Band Night": {
     riserBand: ["click", "thrum", "clacker", "fuzz"],
-    setId: "rhythm-riser",
   },
   "Borrowed Light": {
     riserBand: ["thrum"],
-    setId: "stage-dark",
   },
   "The Neon Playbook": {
     riserBand: ["thrum", "clacker", "click"],
     extraRiserCast: ["tracker", "hertz"],
-    setId: "arena-lit",
-  },
-  "Right on Cue": {
-    setId: "right-on-cue",
-  },
-  "Take Two": {
-    setId: "neon-repair",
-  },
-  "Four on a Cardboard Horse": {
-    setId: "studio404-floor",
   },
   "Deep Hum & Twelve-Inch Fret": {
     riserBand: [],
-    setId: "rhythm-riser",
   },
-  "Bible · Chip": { riserBand: [], setId: "bench-right" },
-  "Bible · Clacker": { riserBand: [], setId: "arena-lit" },
-  "Bible · Clank": { riserBand: [], setId: "bench-right" },
-  "Bible · Click": { riserBand: [], setId: "arena-lit" },
-  "Bible · Cue": { riserBand: [], setId: "bench-right" },
-  "Bible · Deck": { riserBand: [], setId: "bench-right" },
-  "Bible · Folio": { riserBand: [], setId: "bench-right" },
-  "Bible · Fuzz": { riserBand: [], setId: "arena-lit" },
-  "Bible · Gruff": { riserBand: [], setId: "bench-right" },
-  "Bible · Hertz": { riserBand: [], setId: "bench-right" },
-  "Bible · LeadSinger": { riserBand: [], setId: "arena-lit" },
-  "Bible · Moonbell": { riserBand: [], setId: "arena-lit" },
-  "Bible · Neon": { riserBand: [], setId: "arena-lit" },
-  "Bible · Ozzi": { riserBand: [], setId: "arena-lit" },
-  "Bible · Tabby": { riserBand: [], setId: "bench-right" },
-  "Bible · Tally": { riserBand: [], setId: "bench-right" },
-  "Bible · Thrum": { riserBand: [], setId: "arena-lit" },
-  "Bible · Tracker": { riserBand: [], setId: "bench-right" },
-  "Bible · Watt": { riserBand: [], setId: "bench-right" },
-  "Bible · Zap": { riserBand: [], setId: "bench-right" },
+  "Bible · Chip": { riserBand: [] },
+  "Bible · Clacker": { riserBand: [] },
+  "Bible · Clank": { riserBand: [] },
+  "Bible · Click": { riserBand: [] },
+  "Bible · Cue": { riserBand: [] },
+  "Bible · Deck": { riserBand: [] },
+  "Bible · Folio": { riserBand: [] },
+  "Bible · Fuzz": { riserBand: [] },
+  "Bible · Gruff": { riserBand: [] },
+  "Bible · Hertz": { riserBand: [] },
+  "Bible · LeadSinger": { riserBand: [] },
+  "Bible · Moonbell": { riserBand: [] },
+  "Bible · Neon": { riserBand: [] },
+  "Bible · Ozzi": { riserBand: [] },
+  "Bible · Tabby": { riserBand: [] },
+  "Bible · Tally": { riserBand: [] },
+  "Bible · Thrum": { riserBand: [] },
+  "Bible · Tracker": { riserBand: [] },
+  "Bible · Watt": { riserBand: [] },
+  "Bible · Zap": { riserBand: [] },
 };
 
 export function getSongCastSpec(songTitle?: string): SongCastSpec | undefined {
@@ -223,38 +170,6 @@ export function resolveRiserCastIds(piece: Piece, downstageCastIds: readonly str
     }
   }
   return out;
-}
-
-/** Resolve the active storyboard set plate ID for `piece` at `beat`. */
-export function resolvePieceSetId(
-  piece: Piece,
-  downstageCastIds: readonly string[],
-  beat: number,
-  _studio404 = true,
-): string | null {
-  const spec = getSongCastSpec(piece.title);
-  if (spec?.setCues?.length && piece.sections?.length) {
-    let activeSectionName = "";
-    for (const sec of piece.sections) {
-      if (sec.beat <= beat) activeSectionName = sec.name.toLowerCase();
-    }
-    for (let i = spec.setCues.length - 1; i >= 0; i--) {
-      const cue = spec.setCues[i];
-      if (cue.sectionPrefix && activeSectionName.startsWith(cue.sectionPrefix.toLowerCase())) {
-        return cue.setId;
-      }
-      if (cue.minBeat !== undefined && beat >= cue.minBeat) {
-        return cue.setId;
-      }
-    }
-  }
-  if (spec?.setId) return spec.setId;
-
-  const SOLO_SETS = new Set(["chip", "clank", "cue", "gruff", "neon", "tabby", "watt", "zap"]);
-  if (downstageCastIds.length === 1 && SOLO_SETS.has(downstageCastIds[0])) {
-    return downstageCastIds[0];
-  }
-  return "studio404-floor";
 }
 
 /**

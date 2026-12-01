@@ -16,6 +16,7 @@
 import { create } from "zustand";
 import {
   ARTIC_SPECS,
+  beatReady,
   EXHALE_LABEL,
   NEUTRAL,
   planMelisma,
@@ -30,7 +31,17 @@ import liveUrl from "../worklet/live.ts?worker&url";
 import type { FromLive, ToLive } from "../worklet/live.ts";
 import { audio, useAudio } from "../audio/audio.ts";
 import { g2p } from "../audio/g2p.ts";
-import { shapeGesture, singingSource } from "./character.ts";
+import { beatAccent, drumPad, HUM_DOWN, HUM_FROM } from "./band.ts";
+import {
+  BEND_RANGE,
+  BREATH_MAX,
+  breathFor,
+  MPE_BEND_RANGE,
+  PRESSURE_DEPTH,
+  shapeGesture,
+  singingSource,
+  SLIDE_LANDING_MS,
+} from "./character.ts";
 import type { Piece } from "./music.ts";
 import { sungSyllables } from "./plan.ts";
 import { poseFromArtic, SILENT_POSE, type Pose } from "./pose.ts";
@@ -76,15 +87,9 @@ const AH: Syllable = {
   phraseEnd: false,
 };
 
-const BEND_RANGE = 2;
-const MPE_BEND_RANGE = 48;
-const PRESSURE_DEPTH = 0.75;
-const SLIDE_LANDING_MS = 50;
-const BREATH_MAX = 22;
-
-/** Official CHIMERA velocity -> breath curve (`singing.ts:234` & `singer.rs:44`). */
-const breathFor = (velocity: number) =>
-  0.62 + 0.4 * Math.min(1, Math.max(0, velocity / 96)) + 0.12 * Math.max(0, (velocity - 96) / 31);
+const HUM_TAG = 9001;
+const HUM_LEN = 3600;
+const BEAT_HIT_LEN = 0.18;
 
 const bodyName = (v: MoppetVoice) =>
   v.body.child > 0.5 ? "child" : v.body.female > 0.5 ? "female" : "male";
@@ -150,6 +155,8 @@ class LiveMoppetSinger {
   private readonly channelPressure = new Float32Array(16);
   private readonly channelSlide = new Float32Array(16).fill(0.5);
   private keyPressure = 0;
+  private beatboxReadyActive = false;
+  private beatHums: { midi: number; pitch: number; accent: number }[] = [];
   private auditionTimer?: ReturnType<typeof setTimeout>;
   private auditionAbortCleanup?: () => void;
   latestPose: FromLive | null = null;
@@ -352,6 +359,11 @@ class LiveMoppetSinger {
 
     await this.ensureWorklet(v);
     if (!this.keys.some((k) => k.midi === midi)) return;
+    if (this.beatboxReadyActive) {
+      this.beatboxReadyActive = false;
+      this.post({ type: "closeMic", on: false });
+      this.post({ type: "mouth", values: { ...v.artic } });
+    }
 
     if (st.mode === "puppet") {
       const tag = this.nextTag;
@@ -490,6 +502,10 @@ class LiveMoppetSinger {
     this.tails = [];
     this.exhalesLive = false;
     this.keys = [];
+    if (this.beatHums.length) {
+      this.beatHums = [];
+      this.post({ type: "release", tag: HUM_TAG });
+    }
     this.keyPressure = 0;
     this.post({ type: "gate", level: 0 });
     this.latestPose = null;
@@ -509,6 +525,11 @@ class LiveMoppetSinger {
     this.updateVolume();
     const node = await this.ensureWorklet(v);
     if (signal?.aborted) return;
+    if (this.beatboxReadyActive) {
+      this.beatboxReadyActive = false;
+      node.port.postMessage({ type: "closeMic", on: false } satisfies ToLive);
+      node.port.postMessage({ type: "mouth", values: { ...v.artic } } satisfies ToLive);
+    }
 
     const syl = sungSyllables(text)[0] ?? AH;
     const tag = this.nextTag;
@@ -548,7 +569,91 @@ class LiveMoppetSinger {
   }
 
   get activePitch(): number | undefined {
-    return this.sounding?.midi;
+    return this.sounding?.midi ?? this.beatHums[this.beatHums.length - 1]?.pitch;
+  }
+
+  /**
+   * Live Beatbox `drum_pad` & monophonic hum (`crates/chimera-plugin/src/core.rs:955-981`):
+   *  - Notes `< 60`: mapped through `drumPad(midi)` (`35..59`) -> one-shot mouth drum with `CloseMic`
+   *  - Notes `>= 60`: hum `"m"` transposed `-24` semitones, monophonic held-key stack released on note-off
+   */
+  beatKey(midi: number, velocity: number, on: boolean): string | null {
+    const accent = beatAccent(velocity);
+    const v = this.voice;
+    const armBeatbox = async () => {
+      if (!v) return null;
+      const node = await this.ensureWorklet(v);
+      if (!this.beatboxReadyActive) {
+        this.beatboxReadyActive = true;
+        node.port.postMessage({ type: "closeMic", on: true } satisfies ToLive);
+        node.port.postMessage({
+          type: "mouth",
+          values: { ...(beatReady(v.body) as Record<string, number>) },
+        } satisfies ToLive);
+      }
+      return node;
+    };
+
+    if (midi < HUM_FROM) {
+      if (!on) return null;
+      const id = drumPad(midi);
+      if (!id) return null;
+      if (v) {
+        void armBeatbox()
+          .then((node) => {
+            node?.port.postMessage({ type: "beatHit", id, accent, length: BEAT_HIT_LEN } satisfies ToLive);
+          })
+          .catch(() => undefined);
+      }
+      return id;
+    }
+
+    const pitch = midi - HUM_DOWN;
+    const prevTop = this.beatHums[this.beatHums.length - 1]?.midi;
+    this.beatHums = this.beatHums.filter((h) => h.midi !== midi);
+    if (on) {
+      this.beatHums.push({ midi, pitch, accent });
+      if (v) {
+        void armBeatbox()
+          .then((node) => {
+            if (!node) return;
+            node.port.postMessage({ type: "release", tag: HUM_TAG } satisfies ToLive);
+            node.port.postMessage({
+              type: "beatHit",
+              id: "m",
+              note: pitch,
+              accent,
+              length: HUM_LEN,
+              tag: HUM_TAG,
+            } satisfies ToLive);
+          })
+          .catch(() => undefined);
+      }
+      return "m";
+    }
+
+    const nowTop = this.beatHums[this.beatHums.length - 1];
+    if (nowTop && nowTop.midi !== prevTop) {
+      if (v) {
+        void armBeatbox()
+          .then((node) => {
+            if (!node) return;
+            node.port.postMessage({ type: "release", tag: HUM_TAG } satisfies ToLive);
+            node.port.postMessage({
+              type: "beatHit",
+              id: "m",
+              note: nowTop.pitch,
+              accent: nowTop.accent,
+              length: HUM_LEN,
+              tag: HUM_TAG,
+            } satisfies ToLive);
+          })
+          .catch(() => undefined);
+      }
+    } else if (!nowTop && prevTop !== undefined) {
+      this.post({ type: "release", tag: HUM_TAG });
+    }
+    return "m";
   }
 }
 
@@ -673,6 +778,10 @@ export function liveNoteOn(midi: number, velocity = 96, channel = 0): boolean {
 
 export function liveNoteOff(midi: number): boolean {
   return liveSinger.noteOff(midi);
+}
+
+export function liveBeatboxKey(midi: number, velocity = 100, on = true): string | null {
+  return liveSinger.beatKey(midi, velocity, on);
 }
 
 export const liveMidiPitch = () => liveSinger.activePitch;

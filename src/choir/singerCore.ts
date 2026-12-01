@@ -6,6 +6,7 @@
 import { CONTROL_KEYS, writeGestures, writeSteps, fromUtf8, utf8 } from "@chimera/wasm/wire.ts";
 import type { BeatStep } from "@chimera/wasm/types.ts";
 import type { Gesture } from "@chimera/wasm/types.ts";
+import { beatAccent, HUM_DOWN, HUM_FROM } from "./band.ts";
 import type { BeatNote } from "./music.ts";
 import { CHARACTER_TAG, characterGesture, shapeGesture, singingSource } from "./character.ts";
 import type { MoppetArtic, MoppetSource, MoppetVoice } from "./voices.ts";
@@ -38,6 +39,8 @@ export interface SingerConfig {
   /** let the velum recipe colour the vowels (solo-voiced pieces) */
   nasal?: boolean;
   speech?: boolean;
+  /** Optional CC 74 brightness automation events */
+  brightnessEvents?: { time: number; value: number }[];
 }
 
 /** Ring-out after a singer's last gesture before the engine may be parked (and how soon before an onset it wakes). */
@@ -78,6 +81,7 @@ export class SingerCore {
   /** intervals when this singer is making sound (gesture onsets to ring-out), for skipping long rests */
   private busy: [number, number][];
   private busyAt = 0;
+  private nextBrightness = 0;
 
   constructor(private readonly x: EngineExports, private readonly cfg: SingerConfig) {
     const h = (this.h = x.moppet_new(cfg.sampleRate));
@@ -167,6 +171,16 @@ export class SingerCore {
     // gestures are placed relative to the voice clock, and it stands still while the engine rests,
     // so they are handed over only once it runs again (or the entrance would arrive that much late)
     if (!resting && this.nextPending < this.pending.length) this.drip();
+    if (!resting && this.cfg.brightnessEvents) {
+      const until = (this.rendered + n) / this.cfg.sampleRate;
+      while (
+        this.nextBrightness < this.cfg.brightnessEvents.length &&
+        this.cfg.brightnessEvents[this.nextBrightness]!.time <= until
+      ) {
+        this.setSource({ brightness: this.cfg.brightnessEvents[this.nextBrightness]!.value });
+        this.nextBrightness++;
+      }
+    }
     if (this.tele && resting) {
       // skip the engine: the stem stays exactly silent, and the views hold their last pose, not singing
       this.rendered += n;
@@ -220,7 +234,7 @@ export interface CueConfig {
   frames: number;
   hop: number;
   /** a beatbox stem */
-  beat?: { steps: (BeatStep | null)[]; notes?: BeatNote[]; bpm: number; swing: number; startSeconds: number; ready: Record<string, number> };
+  beat?: { steps: (BeatStep | null)[]; notes?: BeatNote[]; bpm: number; swing: number; startSeconds: number; ready: Record<string, number>; mic?: boolean };
   /** a creature stem: `calls` fire on the timeline */
   creature?: { id: string; calls: { id: string; seconds: number }[] };
 }
@@ -240,18 +254,18 @@ export class CueCore {
   private readonly calls: { index: number; frame: number }[] = [];
 
   constructor(private readonly x: EngineExports, private readonly cfg: CueConfig) {
-    const h = (this.h = cfg.beat?.notes ? x.moppet_new(cfg.sampleRate) : x.engine_new(cfg.sampleRate));
+    const h = (this.h = cfg.beat ? x.moppet_new(cfg.sampleRate) : x.engine_new(cfg.sampleRate));
     this.horizon = x.moppet_beat_preroll_seconds();
     this.stem = new Float32Array(cfg.frames);
     this.beatStartFrame = cfg.beat ? Math.round((cfg.beat.startSeconds - this.horizon) * cfg.sampleRate) : 0;
     if (cfg.beat) {
-      const v = new Float64Array(x.memory.buffer, cfg.beat.notes ? x.moppet_values(h) : x.engine_values(h), 32).fill(NaN);
+      x.moppet_set_close_mic(h, cfg.beat.mic === false ? 0 : 1);
+      const v = new Float64Array(x.memory.buffer, x.moppet_values(h), 32).fill(NaN);
       for (const [k, val] of Object.entries(cfg.beat.ready)) {
         const i = ARTIC_KEYS.indexOf(k);
         if (i >= 0) v[i] = val;
       }
-      if (cfg.beat.notes) x.moppet_set_artic(h, 2);
-      else x.engine_set_artic(h, 2);
+      x.moppet_set_artic(h, 2);
     }
     if (cfg.creature) {
       const bytes = utf8(JSON.stringify({ id: cfg.creature.id, params: {} }));
@@ -280,7 +294,8 @@ export class CueCore {
         const event = beat.notes[this.nextHit];
         const hit = beat.startSeconds + event.beat*spb;
         if (hit > until) break;
-        writeSteps(this.x.memory.buffer,this.x.moppet_records(this.h),[{id:event.id,note:event.midi,accent:event.vel/96}]);
+        const humNote = event.id === "m" ? (event.midi >= HUM_FROM ? event.midi - HUM_DOWN : event.midi) : undefined;
+        writeSteps(this.x.memory.buffer,this.x.moppet_records(this.h),[{id:event.id,note:humNote,accent:beatAccent(event.vel)}]);
         this.x.moppet_beat_hit_at(this.h,hit,event.beats*spb);
         this.nextHit++;
       }
@@ -288,8 +303,8 @@ export class CueCore {
       n = Math.min(n, this.beatStartFrame - this.rendered);
     } else if (beat && !this.started) {
       this.started = true;
-      const c = writeSteps(this.x.memory.buffer, this.x.engine_records(this.h), beat.steps);
-      this.x.engine_set_beat(this.h, 1, c, beat.bpm, beat.swing, 1);
+      const c = writeSteps(this.x.memory.buffer, this.x.moppet_records(this.h), beat.steps);
+      this.x.moppet_set_beat(this.h, 1, c, beat.bpm, beat.swing, 1);
     }
     for (const c of this.calls) if (c.frame >= this.rendered && c.frame < this.rendered + n) this.x.engine_play_call(this.h, c.index, NaN, NaN);
     // a creature's silent airway decays into denormals: skip the engine between calls
@@ -297,7 +312,7 @@ export class CueCore {
       this.rendered += n;
       return n;
     }
-    const p = beat?.notes ? this.x.moppet_render(this.h,n) : this.x.engine_render(this.h, n);
+    const p = beat ? this.x.moppet_render(this.h, n) : this.x.engine_render(this.h, n);
     this.stem.set(new Float32Array(this.x.memory.buffer, p, n), this.rendered);
     this.rendered += n;
     if (beat) this.record(this.rendered / hop - 1);
@@ -307,7 +322,7 @@ export class CueCore {
   private record(index: number): void {
     if (index % 1) return;
     const x = this.x;
-    const p = this.cfg.beat?.notes ? x.moppet_telemetry(this.h) : x.engine_telemetry(this.h);
+    const p = this.cfg.beat ? x.moppet_telemetry(this.h) : x.engine_telemetry(this.h);
     const head = new Float64Array(x.memory.buffer, p, TELE_HEADER);
     const nArtic = head[TELE.nArtic], nPh = head[TELE.nPh], nOr = head[TELE.nOr], nScope = head[TELE.nScope];
     const size = TELE_HEADER + nArtic + 3 * (nPh + nOr) + 2 * nScope;
@@ -320,7 +335,7 @@ export class CueCore {
   }
 
   dispose(): void {
-    if (this.cfg.beat?.notes) this.x.moppet_free(this.h);
+    if (this.cfg.beat) this.x.moppet_free(this.h);
     else this.x.engine_free(this.h);
   }
 }

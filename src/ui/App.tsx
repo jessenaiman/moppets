@@ -8,42 +8,36 @@ const MoppetRight = lazy(() => import("./MoppetPanel.tsx").then((m) => ({ defaul
 const CastGallery = lazy(() => import("./CastGallery.tsx").then((m) => ({ default: m.CastGallery })));
 const SizeComparisonPage = lazy(() => import("./SizeComparisonPage.tsx"));
 const KidsFarmStagePage = lazy(() => import("../kids-farm/KidsFarmStagePage.tsx"));
-const SongbookPage = lazy(() => import("./SongbookStoryboardView.tsx").then((m) => ({ default: m.SongbookPage })));
 const CharacterInspectorPage = lazy(() =>
   import("./CharacterInspectorPage.tsx").then((m) => ({ default: m.CharacterInspectorPage })),
 );
 const ChimeraWorkbench = lazy(() => import("@chimera/ui/App.tsx").then((m) => ({ default: m.App })));
 
-type Surface = "cast" | "scale" | "inspector" | "kids" | "songbook" | "chimera" | "live";
+type Surface = "cast" | "scale" | "inspector" | "kids" | "chimera" | "live";
 
 interface RouteState {
   surface: Surface;
-  songbook: string;
   lessonParam: string | null;
 }
 
 function resolveRoute(): RouteState {
   const params = new URLSearchParams(window.location.search);
   if (params.has("chimera") || params.has("show")) {
-    return { surface: "chimera", songbook: "", lessonParam: null };
+    return { surface: "chimera", lessonParam: null };
   }
   if (params.has("kids")) {
-    return { surface: "kids", songbook: "", lessonParam: null };
+    return { surface: "kids", lessonParam: null };
   }
   if (params.has("scale")) {
-    return { surface: "scale", songbook: "", lessonParam: null };
+    return { surface: "scale", lessonParam: null };
   }
   if (params.has("inspector")) {
-    return { surface: "inspector", songbook: "", lessonParam: null };
+    return { surface: "inspector", lessonParam: null };
   }
   if (params.has("cast")) {
-    return { surface: "cast", songbook: "", lessonParam: null };
+    return { surface: "cast", lessonParam: null };
   }
-  const songbook = params.get("songbook");
-  if (songbook !== null) {
-    return { surface: "songbook", songbook: songbook || "found", lessonParam: null };
-  }
-  return { surface: "live", songbook: "", lessonParam: params.get("watch") || params.get("act") };
+  return { surface: "live", lessonParam: params.get("watch") || params.get("act") };
 }
 
 export function App() {
@@ -81,8 +75,6 @@ export function App() {
           <CharacterInspectorPage />
         ) : route.surface === "kids" ? (
           <KidsFarmStagePage />
-        ) : route.surface === "songbook" ? (
-          <SongbookPage id={route.songbook} />
         ) : (
           <div className="app text-colors mode-moppet">
             <MoppetRight />
