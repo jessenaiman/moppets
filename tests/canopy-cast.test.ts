@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import songStagingData from "../public/cast/song-staging.json" with { type: "json" };
+import songStagingData from "../src/choir/songStaging.json" with { type: "json" };
 import type { Piece } from "../src/choir/music";
 import { getSongCastSpec, resolveRiserCastIds, SONG_CASTING, SPARE_PARTS_BAND } from "../src/choir/songCasting";
 

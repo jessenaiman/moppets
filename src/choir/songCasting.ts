@@ -8,7 +8,7 @@
  */
 import type { Piece } from "./music.ts";
 import { canonicalCastId, getCastCharacter, resolveDirectedTakeClip, type ActiveTakeState } from "./castManifest.ts";
-import songStagingData from "../../public/cast/song-staging.json" with { type: "json" };
+import songStagingData from "./songStaging.json" with { type: "json" };
 
 export interface TimedDirectedTake {
   readonly who: string;
