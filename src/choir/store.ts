@@ -12,12 +12,10 @@ import { checkSung, songProblems } from "./songCheck.ts";
 import { shownWords } from "./captions.ts";
 import { sungSyllables } from "./plan.ts";
 import { midiToScaleDegree, shiftMidiByScaleSteps } from "./staffMath.ts";
-import { rememberSavedMidi, withSongMidi } from "./songMidi.ts";
-import { openMidiPiece, parseMidi, withAddedLyrics } from "./midi.ts";
-import { midiBytes } from "./performanceMidi.ts";
+import { rememberSavedMidi, midiBytes, openMidiPiece, parseMidi, withAddedLyrics, withSongMidi } from "./midi.ts";
 import { padOf } from "./cast/index.ts";
 import { setBandEnabled } from "./band.ts";
-import { makeSkit, SKITS, skitProblems, type Skit, type SkitId } from "./skits.ts";
+import { makeSkit, SKITS, type Skit, type SkitId } from "./skits.ts";
 import { inspect, loadPiece, setVoicesProvider } from "./ensemble.ts";
 import { setLiveVoice, setLiveWords, setMelodyEditHook } from "./live.ts";
 import { CAST as defaults, type MoppetVoice } from "./voices.ts";
@@ -91,11 +89,6 @@ interface MoppetState {
   setStudio404: (on: boolean) => void;
   /** the skit Claude wrote last (dev server only) */
   freshSkit: Skit | null;
-  writing: boolean;
-  /** have Claude write a new skit for the cast, check it, and stage it */
-  writeSkit: () => Promise<void>;
-  /** have Claude write a new round, check it fits the tune, and sing it */
-  writeRound: () => Promise<void>;
   seed: number;
   progression: string;
   groove: string;
@@ -402,63 +395,6 @@ export const useMoppet = create<MoppetState>((set, get) => {
       const scaled = applyTempo(piece, s.tempoScale);
       set(scaled);
       loadPiece(scaled.piece);
-    }
-  },
-  writing: false,
-  writeSkit: async () => {
-    set({ writing: true, status: "Claude is writing a new skit…" });
-    let feedback: string | undefined;
-    try {
-      await g2p.load(); // line lengths are timed from the dictionary's syllables
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const r = await fetch("/__claude/skit", { method: "POST", body: JSON.stringify({ feedback, cast: get().voices.map((v) => ({ id: v.id, name: v.name, role: v.role })) }) });
-        if (!r.ok) throw new Error(await r.text());
-        const w = (await r.json()) as Skit & { object?: string };
-        const problems = skitProblems(w, get().voices);
-        if (!problems.length) {
-          const freshSkit: Skit = { id: "newskit", title: w.title, description: w.description || "Written by Claude", scenes: w.scenes };
-          set({ freshSkit, lesson: "newskit" });
-          const { piece, baseBpm } = applyTempo(scoreFor(get()), get().tempoScale);
-          set({ piece, baseBpm, status: `New skit${w.object ? ` about ${w.object}` : ""}, written by Claude${attempt ? ` (try ${attempt + 1})` : ""}.` });
-          loadPiece(piece);
-          return;
-        }
-        feedback = problems.join("; ");
-        set({ status: `Claude's skit didn't fit (${feedback}). Asking again…` });
-      }
-      set({ status: `Claude couldn't write a usable skit in three tries (${feedback}).` });
-    } catch (e) {
-      set({ status: `Couldn't write a skit: ${e instanceof Error ? e.message : e}` });
-    } finally {
-      set({ writing: false });
-    }
-  },
-  writeRound: async () => {
-    set({ writing: true, status: "Claude is writing a new round…" });
-    let feedback: string | undefined;
-    try {
-      await g2p.load(); // the syllable check needs the dictionary, not just the letter rules
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const r = await fetch("/__claude/round", { method: "POST", body: JSON.stringify({ feedback }) });
-        if (!r.ok) throw new Error(await r.text());
-        const w = (await r.json()) as RoundLyrics & { object?: string };
-        const problems = roundProblems(w);
-        if (!problems.length) {
-          const freshRound = { id: "fresh", title: w.title, lines: w.lines.map((l) => l.trim()), last: w.last };
-          set({ freshRound, roundLyrics: "fresh", lesson: "round" });
-          const { piece, baseBpm } = applyTempo(scoreFor(get()), get().tempoScale);
-          set({ piece, baseBpm, status: `New round${w.object ? ` about ${w.object}` : ""}, written by Claude${attempt ? ` (try ${attempt + 1})` : ""}.` });
-          loadPiece(piece);
-          return;
-        }
-        feedback = problems.join("; ");
-        set({ status: `Claude's words didn't fit the tune (${feedback}). Asking again…` });
-      }
-      set({ status: `Claude couldn't fit the tune in three tries (${feedback}). Kept the old words.` });
-    } catch (e) {
-      set({ status: `Couldn't write a round: ${e instanceof Error ? e.message : e}` });
-    } finally {
-      set({ writing: false });
     }
   },
   seed: 404,

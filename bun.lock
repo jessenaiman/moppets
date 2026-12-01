@@ -5,10 +5,7 @@
     "": {
       "name": "chimera-voice",
       "dependencies": {
-        "@audio-ui/react": "^0.16.2",
         "@fontsource-variable/geist": "^5.3.0",
-        "@radix-ui/react-slider": "^1.6.1",
-        "@radix-ui/react-switch": "^1.4.1",
         "@theatre/core": "^0.7.2",
         "class-variance-authority": "^0.7.1",
         "cmdk": "^1.1.1",
@@ -40,10 +37,6 @@
     },
   },
   "packages": {
-    "@audio-ui/core": ["@audio-ui/core@0.29.2", "", {}, "sha512-arxIphm3fWo7GEEJb0wt+OJnC7TvZAiE52uUb4NdAMVQmJKe+YXhjxtcARrho0oVKkp2qQmsXxjz48fuV0dvYA=="],
-
-    "@audio-ui/react": ["@audio-ui/react@0.16.2", "", { "dependencies": { "@audio-ui/core": "^0.29.0" }, "peerDependencies": { "@types/react": "^18 || ^19", "react": "^19.2.7", "react-dom": "^19.2.7" }, "optionalPeers": ["@types/react"] }, "sha512-up3LDV+5hY5XKtvihIR1KMlpolS24vSbQwHiFl4GCnCY4Af2JOqvc6fElXwXdMMfRRG0/riOGYNMGNIxPxQA/w=="],
-
     "@dimforge/rapier3d-compat": ["@dimforge/rapier3d-compat@0.12.0", "", {}, "sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow=="],
 
     "@dsp-ts/math": ["@dsp-ts/math@0.1.0", "", {}, "sha512-NDjfx30t9IPqbSKKYyjro0QXX4m6dgW4pnuAbNMI442ePKyn0xG/L2rTBYM5NoT3IP0Y2EA0hCPhXlVNvRb7Vg=="],

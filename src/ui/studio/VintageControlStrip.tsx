@@ -26,7 +26,7 @@ import {
 } from "../../choir/ensemble.ts";
 import { auditionNote } from "../../choir/live.ts";
 import { measures } from "../../choir/meter.ts";
-import { midiBytes } from "../../choir/performanceMidi.ts";
+import { midiBytes } from "../../choir/midi.ts";
 import { applyPresetToVoice, CHIMERA_VOICE_PRESETS } from "../../choir/performer.ts";
 import { triggerCharacterAction } from "../../choir/stageActionBus.ts";
 import { useMoppet, type TempoScale } from "../../choir/store.ts";

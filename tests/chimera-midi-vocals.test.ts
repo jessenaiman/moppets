@@ -13,7 +13,6 @@ await initEngine();
 
 const { BEAT_GM, beatAccent, drumNotesFromMidi, drumPad } = await import("../src/choir/band");
 const { midiBytes, openMidiPiece, parseMidi, scoreFromMidi } = await import("../src/choir/midi");
-const { midiBytes: perfMidiBytes } = await import("../src/choir/performanceMidi");
 const { CAST } = await import("../src/choir/voices");
 
 beforeAll(async () => {
@@ -64,7 +63,7 @@ describe("S-2..S-4 Official CHIMERA Rust/WASM MIDI & Vocal contract", () => {
       tracks: [],
       beat: { text: "B K Pf ! ^K t P! tss kch m:43 m", swing: 0 },
     };
-    const smf = parseMidi(perfMidiBytes(beatPiece));
+    const smf = parseMidi(midiBytes(beatPiece));
     const reimported = scoreFromMidi(beatPiece, smf).piece;
     const byId = new Map(reimported.beat?.notes?.map((n) => [n.id, n.midi]));
     const humMidis = reimported.beat?.notes?.filter((n) => n.id === "m").map((n) => n.midi);

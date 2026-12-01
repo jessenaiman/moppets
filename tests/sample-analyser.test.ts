@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { SampleAnalyser } from "../src/audio/sampleAnalyser.ts";
+import { SampleAnalyser } from "../src/chimera/audio/sampleAnalyser.ts";
 
 const SR = 48000;
 const sine = (f: number, n: number, amp = 1, from = 0) => Float32Array.from({ length: n }, (_, i) => amp * Math.sin((2 * Math.PI * f * (i + from)) / SR));

@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { initEngine } from "./harness.ts";
 
 await initEngine();
-const { lyricsToSyllables } = await import("../src/wasm/engine.ts");
+const { lyricsToSyllables } = await import("../src/chimera/wasm/engine.ts");
 
 describe("Russian lyrics in the web app", () => {
   test("a Cyrillic word reaches the Russian front end", () => {

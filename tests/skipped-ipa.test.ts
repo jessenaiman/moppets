@@ -6,8 +6,8 @@ import { describe, expect, test } from "bun:test";
 import { initEngine } from "./harness.ts";
 
 await initEngine();
-const { skippedIpa } = await import("../src/wasm/engine.ts");
-const { skippedLines, skippedText } = await import("../src/ui/skipped.ts");
+const { skippedIpa } = await import("../src/chimera/wasm/engine.ts");
+const { skippedLines, skippedText } = await import("../src/chimera/ui/skipped.ts");
 
 describe("skippedIpa", () => {
   test("tone letters are unknown, in input order, each once", () => {

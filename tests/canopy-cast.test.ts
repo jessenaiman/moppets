@@ -1,23 +1,34 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { parseSongFile } from "../src/choir/songFile";
-import { buildSong } from "../src/choir/songbook";
-import { getSongCastSpec, resolveRiserCastIds } from "../src/choir/songCasting";
+import songStagingData from "../public/cast/song-staging.json" with { type: "json" };
+import type { Piece } from "../src/choir/music";
+import { getSongCastSpec, resolveRiserCastIds, SONG_CASTING, SPARE_PARTS_BAND } from "../src/choir/songCasting";
 
-test("Hoot keeps each singer bound to their own voice and Canopy stage mark", () => {
-  const parsed = parseSongFile(readFileSync("songs/tally-audition.song", "utf8"), "songs/tally-audition.song");
-  expect(parsed.kind).toBe("song");
-  if (parsed.kind !== "song") return;
-  const piece = buildSong(parsed.song);
+test("song staging loads from editable JSON with zero modelUrl/image lockouts and deduplicates riser cast", () => {
+  expect(SONG_CASTING).toEqual(songStagingData);
 
-  expect(piece.stage).toEqual(["tally", "deck", "click"]);
-  expect(piece.tracks.map((t) => t.id)).toEqual(["tally", "deck", "click"]);
-  expect(resolveRiserCastIds(piece, piece.stage!)).toEqual(["clank"]);
+  // Verify no song staging entry locks a custom modelUrl or image asset path
+  for (const spec of Object.values(songStagingData)) {
+    const marks = (spec as { performerMarks?: Record<string, Record<string, unknown>> }).performerMarks ?? {};
+    for (const mark of Object.values(marks)) {
+      expect("modelUrl" in mark).toBe(false);
+    }
+  }
 
-  const spec = getSongCastSpec(piece.title);
-  expect(spec?.voiceToCast).toBeUndefined();
-  expect(spec?.performerMarks?.tally).toBeDefined();
-  expect(spec?.performerMarks?.deck).toBeDefined();
-  expect(spec?.performerMarks?.click).toBeDefined();
-  expect(spec?.performerMarks?.click?.instrument).toBeUndefined();
+  // Generic band riser resolution deduplicates downstage singers
+  const dummyPiece: Piece = {
+    kind: "motesong",
+    title: "Unlisted Song",
+    description: "",
+    key: "C",
+    mode: "major",
+    bpm: 120,
+    beats: 8,
+    chords: [],
+    tracks: [],
+    stage: ["tabby", "click", "band"],
+  };
+  expect(getSongCastSpec(dummyPiece.title)).toBeUndefined();
+  expect(resolveRiserCastIds(dummyPiece, ["tabby", "click"])).toEqual(
+    SPARE_PARTS_BAND.filter((id) => id !== "click"),
+  );
 });

@@ -295,7 +295,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
 
     for (const castId of activeIds) {
       const m = getCastCharacter(castId);
-      if (m?.model3d?.url) preloadMoppetGlb(getSongCastSpec(piece.title)?.performerMarks?.[castId]?.modelUrl ?? m.model3d.url);
+      if (m?.model3d?.url) preloadMoppetGlb(m.model3d.url);
       if (m?.model3d?.faceSheet?.url) loadStageTexture(m.model3d.faceSheet.url);
       if (m?.anicraftFaceOverlay?.url) loadStageTexture(m.anicraftFaceOverlay.url);
       if (m?.multiplane) {
@@ -899,8 +899,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         performerInputs.push({
           key: `${voice.id}:${ident.artKey}`,
           castId: ident.artKey,
-          manifest: boxes ? undefined : mark?.modelUrl && manifest?.model3d
-            ? { ...manifest, model3d: { ...manifest.model3d, url: mark.modelUrl } } : manifest,
+          manifest: boxes ? undefined : manifest,
           cel: boxes ? { atlasUrl: "/cast/sets/canopy/click-boxes.webp", cols: 4, rows: 4,
             frame: strokePhase === undefined ? 3 : Math.min(15, Math.floor(strokePhase * 16)), action: "boxes", source: "fmv-manifest", anchorY: 0.98 } : owlCel ?? cel,
           accentColor: ident.color,

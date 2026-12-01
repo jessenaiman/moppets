@@ -10,10 +10,10 @@ import { initEngine } from "./harness.ts";
 await initEngine();
 // Stub playback so the speech entry points can run without the worklet bundler.
 let clock = 0;
-mock.module("../src/audio/AudioEngine.ts", () => ({ engine: { onPlanned: () => () => undefined, voiceClock: () => clock, schedule: () => 1 } }));
-const { EnglishG2P, planPhrases } = await import("../src/wasm/engine.ts");
-const { followSpoken, spokenWordNow, currentPlan, speakText } = await import("../src/ui/speech.ts");
-const { wordSpans } = await import("../src/ui/words.ts");
+mock.module("../src/chimera/audio/AudioEngine.ts", () => ({ engine: { onPlanned: () => () => undefined, voiceClock: () => clock, schedule: () => 1 } }));
+const { EnglishG2P, planPhrases } = await import("../src/chimera/wasm/engine.ts");
+const { followSpoken, spokenWordNow, currentPlan, speakText } = await import("../src/chimera/ui/speech.ts");
+const { wordSpans } = await import("../src/chimera/ui/words.ts");
 
 const g2p = new EnglishG2P();
 g2p.setDictionaryText(gunzipSync(readFileSync(new URL("../public/data/cmudict.txt.gz", import.meta.url))).toString());

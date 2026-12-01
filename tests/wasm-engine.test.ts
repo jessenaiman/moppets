@@ -6,8 +6,8 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "bun:test";
 import { readFileSync, existsSync } from "node:fs";
-import { writeGestures, writeSteps, CONTROL_KEYS, GESTURE_RECORD, MAX_BEAT_STEPS } from "../src/wasm/wire.ts";
-import type { Gesture } from "../src/wasm/types.ts";
+import { writeGestures, writeSteps, CONTROL_KEYS, GESTURE_RECORD, MAX_BEAT_STEPS } from "../src/chimera/wasm/wire.ts";
+import type { Gesture } from "../src/chimera/wasm/types.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const WASM = `${ROOT}target/wasm32-unknown-unknown/release/chimera_wasm.wasm`;

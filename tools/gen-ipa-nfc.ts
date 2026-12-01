@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { initChimera, call } from "../src/chimera/wasm/chimera.ts";
 
 // the consonant inventory, from the engine (run `bun run wasm` first)
-await initChimera(readFileSync(new URL("../src/wasm/chimera.wasm", import.meta.url)));
+await initChimera(readFileSync(new URL("../src/chimera/wasm/chimera.wasm", import.meta.url)));
 const CONSONANT_SYMBOLS = call<{ consonantSymbols: string[] }>("catalog").consonantSymbols;
 
 const VOWEL_CHARS = "iyɨʉɯuɪʏʊeøɘɵɤoəɛœɜɞʌɔæɐaɶɑɒɝɚ";

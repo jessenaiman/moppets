@@ -3,7 +3,7 @@
  * pass doesn't, and it settles a few seconds after the petting stops.
  */
 import { describe, expect, test } from "bun:test";
-import { Petting } from "../src/ui/render/petting.ts";
+import { Petting } from "../src/chimera/ui/render/petting.ts";
 
 /** wiggle at `cmPerS` (head cm per second) for `s` seconds, at 60 frames a second */
 function wiggle(p: Petting, cmPerS: number, s: number) {

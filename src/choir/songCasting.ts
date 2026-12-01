@@ -8,6 +8,7 @@
  */
 import type { Piece } from "./music.ts";
 import { canonicalCastId, getCastCharacter, resolveDirectedTakeClip, type ActiveTakeState } from "./castManifest.ts";
+import songStagingData from "../../public/cast/song-staging.json" with { type: "json" };
 
 export interface TimedDirectedTake {
   readonly who: string;
@@ -23,7 +24,7 @@ export interface SongCastSpec {
   readonly broadcastMic?: { readonly x: number; readonly z: number; readonly scale: number };
   readonly theaterPropMarks?: Readonly<Record<string, { readonly x: number; readonly z: number }>>;
   readonly performerMarks?: Readonly<Record<string, {
-    baseX: number; baseZ: number; onRiser: boolean; topY?: number; sideTickerRig?: boolean; instrument?: "kit" | "piano" | "boxes"; heightScale?: number; modelUrl?: string;
+    baseX: number; baseZ: number; onRiser: boolean; topY?: number; sideTickerRig?: boolean; instrument?: "kit" | "piano" | "boxes"; heightScale?: number;
   }>>;
   readonly timedTakes?: readonly TimedDirectedTake[];
   readonly extraRiserCast?: readonly string[];
@@ -38,102 +39,7 @@ export const CANOPY_PERCHES = {
   chip: { baseX: -1.98, baseZ: 0.52, topY: 0.88 },
 } as const;
 
-export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {
-  "Chip Reads the Manual": {
-    riserBand: ["click"],
-  },
-  "Still Loading": {
-    broadcastMic: { x: -0.19, z: 1.03, scale: 0.69 },
-    theaterPropMarks: {
-      "pad-center": { x: -0.66, z: 0.64 },
-      "pad-left": { x: -2, z: 0.16 },
-      "pad-right": { x: 2, z: 0.16 },
-      "chime-left": { x: -3.2, z: -1.65 },
-      "chime-right": { x: 3.2, z: -1.65 },
-    },
-  },
-  "Ribbon and Felt": {
-    riserBand: [],
-  },
-  "Rock Royalty 404": {
-    riserBand: [],
-  },
-  "Found Things": {
-    riserBand: [],
-    walkOnIntro: true,
-    performerMarks: {
-      gruff: { baseX: -2.55, baseZ: 0.14, onRiser: false },
-      tracker: { baseX: -1.18, baseZ: 0.66, onRiser: false },
-      tabby: { baseX: 0.08, baseZ: 0.78, onRiser: false },
-      clacker: { baseX: 1.38, baseZ: 0.68, onRiser: false },
-      chip: { baseX: 2.42, baseZ: 0.54, onRiser: false },
-      folio: { baseX: -1.22, baseZ: -1.18, onRiser: true },
-      neon: { baseX: 1.22, baseZ: -1.18, onRiser: true },
-    },
-  },
-  "Two Taps for a Stamp": {
-    performerMarks: {
-      clacker: { baseX: -1.78, baseZ: -1.55, onRiser: true, instrument: "piano" },
-      click: { baseX: 1.78, baseZ: -1.55, onRiser: true, instrument: "kit" },
-      chip: { baseX: -0.64, baseZ: 0.6, onRiser: false },
-      tabby: { baseX: 0.73, baseZ: 0.6, onRiser: false },
-    },
-  },
-  "Hoot, Take 404": {
-    extraRiserCast: ["clank"],
-    performerMarks: {
-      clank: { baseX: -3.02, baseZ: -0.65, onRiser: false },
-      tally: { ...CANOPY_PERCHES.tally, onRiser: false, sideTickerRig: true },
-      deck: { baseX: 1.15, baseZ: 0.28, onRiser: false },
-      click: { baseX: 2.55, baseZ: 0.16, onRiser: false },
-    },
-  },
-  "Prince of Patchbays": {
-    riserBand: ["click", "thrum", "clacker", "fuzz"],
-  },
-  "The Toaster Knows": {
-    timedTakes: [{ who: "gruff", take: "toaster-shrug", startSec: 22.8, durationSec: 3.0 }],
-  },
-  "All Rise, Lightly Browned": {
-    timedTakes: [{ who: "tabby", take: "toast", startSec: 23.5, durationSec: 6.0 }],
-  },
-  "One Quiet Bar": {
-    riserBand: [],
-  },
-  "Band Night": {
-    riserBand: ["click", "thrum", "clacker", "fuzz"],
-  },
-  "Borrowed Light": {
-    riserBand: ["thrum"],
-  },
-  "The Neon Playbook": {
-    riserBand: ["thrum", "clacker", "click"],
-    extraRiserCast: ["tracker", "hertz"],
-  },
-  "Deep Hum & Twelve-Inch Fret": {
-    riserBand: [],
-  },
-  "Bible · Chip": { riserBand: [] },
-  "Bible · Clacker": { riserBand: [] },
-  "Bible · Clank": { riserBand: [] },
-  "Bible · Click": { riserBand: [] },
-  "Bible · Cue": { riserBand: [] },
-  "Bible · Deck": { riserBand: [] },
-  "Bible · Folio": { riserBand: [] },
-  "Bible · Fuzz": { riserBand: [] },
-  "Bible · Gruff": { riserBand: [] },
-  "Bible · Hertz": { riserBand: [] },
-  "Bible · LeadSinger": { riserBand: [] },
-  "Bible · Moonbell": { riserBand: [] },
-  "Bible · Neon": { riserBand: [] },
-  "Bible · Ozzi": { riserBand: [] },
-  "Bible · Tabby": { riserBand: [] },
-  "Bible · Tally": { riserBand: [] },
-  "Bible · Thrum": { riserBand: [] },
-  "Bible · Tracker": { riserBand: [] },
-  "Bible · Watt": { riserBand: [] },
-  "Bible · Zap": { riserBand: [] },
-};
+export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = songStagingData as Readonly<Record<string, SongCastSpec>>;
 
 export function getSongCastSpec(songTitle?: string): SongCastSpec | undefined {
   return songTitle ? SONG_CASTING[songTitle] : undefined;

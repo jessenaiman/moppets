@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { initEngine } from "./harness.ts";
 
 await initEngine();
-const { lyricsToSyllables, DEMO_SONGS } = await import("../src/wasm/engine.ts");
+const { lyricsToSyllables, DEMO_SONGS } = await import("../src/chimera/wasm/engine.ts");
 
 describe("Japanese lyrics in the web app", () => {
   test("kana are sung one note per mora, beside Latin and Hangul words", () => {

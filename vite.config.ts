@@ -1,7 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { claudeWriter } from "./tools/claude-writer.ts";
 import { songBridge } from "./tools/song-bridge.ts";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -18,7 +17,7 @@ const songText = {
 };
 
 export default defineConfig({
-  plugins: [tailwindcss(), songText, react(), claudeWriter(), songBridge()],
+  plugins: [tailwindcss(), songText, react(), songBridge()],
   resolve: {
     alias: [
       { find: /^@\//, replacement: `${srcRoot}/` },

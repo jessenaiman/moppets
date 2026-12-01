@@ -2,11 +2,23 @@ import type { MeterChange } from "./meter";
 /** Multitrack standard MIDI export/import of a choir score with CHIMERA expression, `fitLine`, and multilingual FF 05 lyrics. */
 import { fitLine } from "@chimera/song/fit.ts";
 import { call, chimeraReady } from "@chimera/wasm/chimera.ts";
-import type { Lang, Syllable } from "@chimera/wasm/types.ts";
-import type { MidiExpression, Piece, ScoreEvent, Track } from "./music.ts";
+import type { BeatStep, Lang, Syllable } from "@chimera/wasm/types.ts";
+import type { BeatNote, MidiExpression, Piece, ScoreEvent, Track } from "./music.ts";
 import { BAND_SETUP, bandFor, BEAT_GM, HUM_DOWN, HUM_FROM, type BandId, type BandPart } from "./band.ts";
 
 export const PPQ = 480;
+const DEFAULT_BASS_NOTE = 40;
+const BAND_TRACK_RE = /^band (bass|guitar|keys|arp|drums|xylophone)$/i;
+const LEGACY_TRACK_ID: Readonly<Record<string, string>> = {
+  vee: "neon",
+  scribe: "cue",
+  pip: "watt",
+  tracking: "tracker",
+};
+const normTrackId = (raw: string, lower = false) => {
+  const clean = lower ? raw.trim().toLowerCase() : raw.trim();
+  return LEGACY_TRACK_ID[clean] ?? clean;
+};
 const addedLyricsMarker = "CHIMERA additional vocal notes";
 
 function variable(n: number): number[] {
@@ -59,9 +71,38 @@ export function midiBytes(piece: Piece): Uint8Array {
   }
   const tracks = [chunk("MTrk", [...conductor, 0, 255, 47, 0])];
   const SINGER_CHANNELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 15];
-  const beatNotes = (() => {
+  const beatNotes = ((): BeatNote[] => {
     if (piece.beat?.notes?.length) return piece.beat.notes;
     if (!piece.beat?.text) return [];
+    if (chimeraReady()) {
+      const steps = call<(BeatStep | null)[]>("parseBeat", { text: piece.beat.text });
+      const notes: BeatNote[] = [];
+      const stepLength = piece.bpm / Math.max(40, Math.min(240, piece.bpm)) / 4;
+      for (let i = 0; steps.length && i * stepLength < piece.beats; i++) {
+        const step = steps[i % steps.length];
+        if (!step) continue;
+        const beat = (i + (i % 2 ? Math.max(0, Math.min(0.6, piece.beat.swing)) * 0.5 : 0)) * stepLength;
+        if (beat >= piece.beats) break;
+        let length = 1;
+        while (length < steps.length && !steps[(i + length) % steps.length]) length++;
+        const midi =
+          step.id === "m"
+            ? step.note !== undefined
+              ? step.note >= HUM_FROM
+                ? step.note
+                : step.note + HUM_DOWN
+              : DEFAULT_BASS_NOTE + HUM_DOWN
+            : (BEAT_GM[step.id] ?? 39);
+        notes.push({
+          beat,
+          beats: Math.min(length * stepLength, piece.beats - beat),
+          id: step.id,
+          midi,
+          vel: Math.max(1, Math.min(127, Math.round((step.accent ?? 1) * 100))),
+        });
+      }
+      return notes;
+    }
     const tokens = piece.beat.text
       .replace(/\([^)]*\)/g, "")
       .replace(/\|/g, " ")
@@ -71,7 +112,7 @@ export function midiBytes(piece: Piece): Uint8Array {
     if (!tokens.length) return [];
     const swing = piece.beat.swing ?? 0;
     const stepsTotal = Math.ceil(piece.beats * 4);
-    const out: { id: string; beat: number; beats: number; midi: number; vel: number }[] = [];
+    const out: BeatNote[] = [];
     for (let s = 0; s < stepsTotal; s++) {
       const tok = tokens[s % tokens.length]!;
       const gm = BEAT_GM[tok];
@@ -302,15 +343,14 @@ export function scoreFromMidi(
   piece: Piece,
   file: ReturnType<typeof parseMidi>,
 ): { piece: Piece; changed: string[]; kept: string[] } {
-  const bandName = /^band (bass|guitar|keys|arp|drums|xylophone)$/;
   const drums = file.tracks.filter((t) => t.name.trim().startsWith("beatbox "));
   const hits = drums
     .flatMap((t) => t.notes.map((n) => ({ ...n, id: t.name.trim().slice(8), vel: n.vel ?? 96 })))
     .sort((a, b) => a.beat - b.beat);
-  const withNotes = file.tracks.filter((t) => t.notes.length && !bandName.test(t.name.trim()) && !drums.includes(t));
+  const withNotes = file.tracks.filter((t) => t.notes.length && !BAND_TRACK_RE.test(t.name.trim()) && !drums.includes(t));
   // band parts come back by name; a file without them leaves the band as it was
   const band: BandPart[] = file.tracks.flatMap((t) => {
-    const id = bandName.exec(t.name.trim())?.[1] as BandId | undefined;
+    const id = BAND_TRACK_RE.exec(t.name.trim())?.[1]?.toLowerCase() as BandId | undefined;
     return id && Object.hasOwn(BAND_SETUP, id)
       ? [
           {
@@ -322,21 +362,11 @@ export function scoreFromMidi(
         ]
       : [];
   });
-  const LEGACY_TRACK_ID: Readonly<Record<string, string>> = {
-    vee: "neon",
-    scribe: "cue",
-    pip: "watt",
-    tracking: "tracker",
-  };
-  const normName = (raw: string) => {
-    const clean = raw.trim();
-    return LEGACY_TRACK_ID[clean] ?? clean;
-  };
-  const named = piece.tracks.some((t) => withNotes.some((m) => normName(m.name) === t.id));
+  const named = piece.tracks.some((t) => withNotes.some((m) => normTrackId(m.name) === t.id));
   const changed: string[] = [],
     kept: string[] = [];
   const tracks = piece.tracks.map((t, i) => {
-    const m = named ? withNotes.find((x) => normName(x.name) === t.id) : withNotes[i];
+    const m = named ? withNotes.find((x) => normTrackId(x.name) === t.id) : withNotes[i];
     if (!m) return t;
     const base = t.events.filter((e) => !e.added);
     const hasExtras =
@@ -524,12 +554,7 @@ export function openMidiPiece(
   castIds: readonly { id: string; register: [number, number]; pad?: string }[],
   fileName?: string,
 ): { piece: Piece; summary: string } {
-  const bandName = /^band (bass|guitar|keys|arp|drums|xylophone)$/i;
-  const LEGACY_ID: Readonly<Record<string, string>> = { vee: "neon", scribe: "cue", pip: "watt", tracking: "tracker" };
-  const norm = (raw: string) => {
-    const clean = raw.trim().toLowerCase();
-    return LEGACY_ID[clean] ?? clean;
-  };
+  const norm = (raw: string) => normTrackId(raw, true);
   const knownCast = new Set(castIds.map((c) => c.id));
   const lang: Lang = basePiece.lang ?? "en";
 
@@ -543,7 +568,7 @@ export function openMidiPiece(
 
   for (const t of file.tracks) {
     if (!t.notes.length || beatTracks.includes(t)) continue;
-    const bm = bandName.exec(t.name.trim());
+    const bm = BAND_TRACK_RE.exec(t.name.trim());
     if (bm) {
       const id = bm[1]!.toLowerCase() as BandId;
       band.push({
@@ -720,4 +745,93 @@ export function openMidiPiece(
   ].join(" · ");
 
   return { piece, summary: `Loaded ${fileName ?? "MIDI"} (${partsSummary || "no notes"}).` };
+}
+
+// ------------------------------------------------------------------ bundled songs/*.mid loader
+
+declare const require: {
+  context(dir: string, recursive: boolean, match: RegExp): { keys(): string[]; (path: string): string };
+};
+
+function bundledScores(): Record<string, string> {
+  if ((import.meta as ImportMeta & { webpack?: number }).webpack) {
+    const files = require.context("../../songs", false, /\.mid$/);
+    return Object.fromEntries(files.keys().map((key) => [key.slice(2, -4), files(key)]));
+  }
+  if (typeof Bun !== "undefined") return {};
+  const files = import.meta.glob<string>("../../songs/*.mid", { eager: true, import: "default", query: "?url&inline" });
+  return Object.fromEntries(Object.entries(files).map(([path, data]) => [path.split("/").pop()!.slice(0, -4), data]));
+}
+
+const bundledSongSources = bundledScores();
+const parsedSongCache = new Map<string, ReturnType<typeof parseMidi>>();
+
+/** The dev server saved this file. Use the same score when the song is reopened in this tab. */
+export function rememberSavedMidi(id: string, bytes: Uint8Array): void {
+  parsedSongCache.set(id, parseMidi(bytes));
+}
+
+function readSongScore(id: string) {
+  let score = parsedSongCache.get(id);
+  if (!score) {
+    let bytes: Uint8Array;
+    if (bundledSongSources[id]) {
+      const uri = bundledSongSources[id];
+      bytes = Uint8Array.from(atob(uri.slice(uri.indexOf(",") + 1)), (char) => char.charCodeAt(0));
+    } else if (typeof Bun !== "undefined" && /^[a-z0-9-]+$/.test(id)) {
+      const fs: typeof import("node:fs") = import.meta.require("node:fs");
+      const file = import.meta.dir + "/../../songs/" + id + ".mid";
+      if (!fs.existsSync(file)) return;
+      bytes = fs.readFileSync(file);
+    } else {
+      return;
+    }
+    score = parseMidi(bytes);
+    parsedSongCache.set(id, score);
+  }
+  return score;
+}
+
+export function withSongMidi(id: string, sheet: Piece, originalSheet?: Piece): Piece {
+  const midiFile = `songs/${id}.mid`;
+  try {
+    const score = readSongScore(id);
+    if (!score) return sheet;
+    const { piece, kept } = scoreFromMidi(sheet, score);
+    if (originalSheet) {
+      if (sheet.bpm !== originalSheet.bpm) piece.bpm = sheet.bpm;
+      piece.tracks = piece.tracks.map((track, i) => {
+        const draft = sheet.tracks[i],
+          original = originalSheet.tracks.find((t) => t.id === track.id);
+        if (!original || original.events.length !== draft.events.length) return draft;
+        if (track.events.filter((n) => !n.added).length !== original.events.length) return track;
+        let sheetIndex = 0;
+        return {
+          ...track,
+          events: track.events.map((n) => {
+            if (n.added) return n;
+            const j = sheetIndex++;
+            const a = original.events[j],
+              b = draft.events[j];
+            return {
+              ...n,
+              midi: a.midi === b.midi ? n.midi : b.midi,
+              beat: a.beat === b.beat ? n.beat : b.beat,
+              beats: a.beats === b.beats ? n.beats : b.beats,
+            };
+          }),
+        };
+      });
+    }
+    const midiNotice = kept.length
+      ? `Using lyric-sheet notes for ${kept.join(", ")}. Match the MIDI note count to the words.`
+      : undefined;
+    return { ...piece, midiFile, midiNotice };
+  } catch (error) {
+    return {
+      ...sheet,
+      midiFile,
+      midiNotice: `Using the lyric sheet. ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
 }

@@ -18,9 +18,8 @@ export function extraStems(piece: Piece): string[] {
 
 function channelStemGains(piece: Piece): number[] {
   const { vocalLanes, drumNotes } = accompanimentChannels(piece);
-  const scale = piece.title === "Found Things" ? 0.85 : 1;
-  const out = vocalLanes.map((l) => (l.gain * scale) / BUS_GAIN);
-  if (drumNotes.length > 0) out.push((BAND_SETUP.drums.gain * scale) / BUS_GAIN);
+  const out = vocalLanes.map((l) => l.gain / BUS_GAIN);
+  if (drumNotes.length > 0) out.push(BAND_SETUP.drums.gain / BUS_GAIN);
   return out;
 }
 

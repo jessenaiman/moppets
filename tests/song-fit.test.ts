@@ -6,11 +6,11 @@ import { describe, expect, test } from "bun:test";
 import { initEngine } from "./harness.ts";
 
 await initEngine();
-const { lyricsToSyllables } = await import("../src/wasm/engine.ts");
-const { TUNES } = await import("../src/song/tunes.ts");
-const { fitLine, fitSong, lines, phraseSize, la } = await import("../src/song/fit.ts");
-type SungNote = import("../src/wasm/types.ts").SungNote;
-type Syllable = import("../src/wasm/types.ts").Syllable;
+const { lyricsToSyllables } = await import("../src/chimera/wasm/engine.ts");
+const { TUNES } = await import("../src/chimera/song/tunes.ts");
+const { fitLine, fitSong, lines, phraseSize, la } = await import("../src/chimera/song/fit.ts");
+type SungNote = import("../src/chimera/wasm/types.ts").SungNote;
+type Syllable = import("../src/chimera/wasm/types.ts").Syllable;
 
 const beats = (ns: { beats: number }[]) => ns.reduce((s, n) => s + n.beats, 0);
 /** the syllables a fitted line sings, in order (a held vowel isn't a new one) */

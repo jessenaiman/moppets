@@ -5,11 +5,11 @@
  */
 import { describe, expect, test } from "bun:test";
 import { initEngine, WasmVoice } from "./harness.ts";
-import type { TelemetryMessage } from "../src/worklet/protocol.ts";
-import { Expression } from "../src/ui/render/expression.ts";
+import type { TelemetryMessage } from "../src/chimera/worklet/protocol.ts";
+import { Expression } from "../src/chimera/ui/render/expression.ts";
 
 await initEngine();
-const { planUtterance } = await import("../src/wasm/engine.ts");
+const { planUtterance } = await import("../src/chimera/wasm/engine.ts");
 const MALE = { female: 0, child: 0 };
 const FS = 48000;
 

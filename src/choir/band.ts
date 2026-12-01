@@ -5,11 +5,6 @@
  * imports it through `mix.ts`): no WASM, no DOM, no audio context.
  */
 import type { BeatNote, Chord, Piece } from "./music.ts";
-import { zapBand } from "./zapBand.ts";
-import { neonBand } from "./neonBand.ts";
-import { moonbeamBand } from "./moonbeamBand.ts";
-import { promptBand } from "./promptBand.ts";
-import { foundThingsBand } from "./foundThingsBand.ts";
 
 export type BandId = "bass" | "keys" | "drums" | "xylophone" | "guitar" | "arp";
 export interface BandNote {
@@ -61,18 +56,8 @@ export function bandFor(piece: Piece): BandPart[] {
   let parts = memo.get(piece);
   if (parts) return parts;
   if (piece.band) {
-    parts = piece.band;
-    if (
-      piece.title === "Every Button" &&
-      piece.stage?.includes("zap") &&
-      piece.chords.length &&
-      !parts.some((b) => b.id === "xylophone")
-    ) {
-      const xylo = zapBand(piece).find((b) => b.id === "xylophone");
-      if (xylo) parts = [...parts, xylo];
-    }
-    memo.set(piece, parts);
-    return parts;
+    memo.set(piece, piece.band);
+    return piece.band;
   }
   memo.set(piece, (parts = arrange(piece)));
   return parts;
@@ -88,41 +73,6 @@ const near = (pc: number, centre: number) => {
   const base = centre - ((((centre - pc) % 12) + 12) % 12);
   return centre - base > 6 ? base + 12 : base;
 };
-
-/** Intimate felt-and-brush accompaniment for Tabby's "Ribbon and Felt" spotlight. */
-function ribbonAndFeltBand(piece: Piece): BandPart[] {
-  const chords = piece.chords;
-  if (!chords.length) return [];
-  const bass: BandNote[] = [], keys: BandNote[] = [], drums: BandNote[] = [];
-  const sectionAt = (beat: number) => piece.sections?.filter((s) => s.beat <= beat + 1e-6).at(-1)?.name ?? "";
-  for (const c of chords) {
-    const sec = sectionAt(c.beat), root = near(c.tones[0], 38), fifth = near(c.tones[2], root + 7);
-    const voicing = c.tones.map((pc) => near(pc, 62)).sort((a, b) => a - b);
-    const intro = sec === "Intro", dance = sec === "dance break", bow = sec === "curtain call", finale = sec === "Finale";
-    if (intro || bow || finale) {
-      bass.push({ beat: c.beat, beats: Math.max(1.5, c.beats * 0.9), midi: root, vel: finale ? 78 : 70 });
-      voicing.forEach((m, i) => keys.push({ beat: c.beat + i * 0.035, beats: Math.max(1.5, c.beats * 0.9), midi: m, vel: (finale ? 54 : 46) + i * 2 }));
-      if (intro) drums.push({ beat: c.beat + 2, beats: 0.25, midi: SIDE_STICK, vel: 44 }, { beat: c.beat + 3, beats: 0.25, midi: SIDE_STICK, vel: 40 });
-      else if (bow) drums.push({ beat: c.beat + 1, beats: 0.35, midi: BRUSH, vel: 32 });
-      continue;
-    }
-    bass.push({ beat: c.beat, beats: c.beats >= 3 && !dance ? 1.8 : 0.85, midi: root, vel: dance ? 84 : 76 });
-    if (c.beats >= 3) bass.push({ beat: c.beat + 2, beats: 0.85, midi: fifth, vel: dance ? 72 : 62 });
-    if (!dance) {
-      voicing.forEach((m, i) => keys.push({ beat: c.beat + i * 0.03, beats: Math.max(0.8, c.beats * 0.85), midi: m, vel: 48 + i * 2 }));
-    }
-    for (let b = c.beat; b < c.beat + c.beats - 1e-6; b++) {
-      const inBar = ((b % 4) + 4) % 4;
-      if (dance && (inBar === 1 || inBar === 3)) for (const m of voicing) keys.push({ beat: b, beats: 0.4, midi: m, vel: 48 });
-      if (inBar === 0) drums.push({ beat: b, beats: 0.4, midi: KICK, vel: dance ? 66 : 48 });
-      if (inBar === 2) drums.push({ beat: b, beats: 0.3, midi: dance ? KICK : SIDE_STICK, vel: dance ? 60 : 44 });
-      if (inBar === 1 || inBar === 3) drums.push({ beat: b, beats: 0.35, midi: dance ? SIDE_STICK : BRUSH, vel: dance ? 52 : 38 });
-      if (dance) drums.push({ beat: b + 0.52, beats: 0.25, midi: BRUSH, vel: 32 });
-    }
-  }
-  const part = (id: BandId, notes: BandNote[]): BandPart => ({ id, program: BAND_SETUP[id].program, channel: BAND_SETUP[id].channel, notes });
-  return [part("bass", bass), part("keys", keys), ...(drums.length ? [part("drums", drums)] : [])];
-}
 
 export interface AccompanimentVocalLane {
   voiceId: string;
@@ -343,38 +293,7 @@ export function accompanimentChannels(piece: Piece): { vocalLanes: Accompaniment
   return { vocalLanes, drumNotes };
 }
 
-/** Chip's disk keeps spinning through the waits. The piano answers the long phrases. */
-function stillLoadingBand(piece: Piece): BandPart[] {
-  const bass: BandNote[] = [];
-  const keys: BandNote[] = [];
-  for (const chord of piece.chords) {
-    const root = near(chord.tones[0], 38);
-    const previous = bass.at(-1);
-    if (previous && previous.midi === root && previous.beat + previous.beats === chord.beat && previous.beats < 8) {
-      previous.beats += chord.beats;
-    } else {
-      bass.push({ beat: chord.beat, beats: chord.beats, midi: root, vel: 72 });
-    }
-    if (chord.beats !== 4) continue;
-    keys.push(
-      { beat: chord.beat + 3, beats: 0.23, midi: near(chord.tones[2], 70), vel: 48 },
-      { beat: chord.beat + 3.5, beats: 0.22, midi: near(chord.tones[1], 67), vel: 42 },
-    );
-  }
-  return [
-    { id: "bass", ...BAND_SETUP.bass, notes: bass },
-    { id: "keys", ...BAND_SETUP.keys, notes: keys },
-  ];
-}
-
 export function arrange(piece: Piece): BandPart[] {
-  if (piece.title === "Still Loading") return stillLoadingBand(piece);
-  if (piece.title === "Borrowed Light" && (piece.stage?.includes("moonbell") || piece.stage?.includes("neon"))) return moonbeamBand(piece);
-  if ((piece.title === "Line?" || piece.title === "Right on Cue") && piece.stage?.includes("cue")) return promptBand(piece);
-  if (piece.title === "Take Two" && piece.stage?.includes("neon")) return neonBand(piece);
-  if (piece.title === "Every Button" && piece.stage?.includes("zap") && piece.chords.length) return zapBand(piece);
-  if (piece.title === "Found Things") return foundThingsBand(piece);
-  if (piece.title === "Ribbon and Felt" && piece.stage?.includes("tabby")) return ribbonAndFeltBand(piece);
   const chords = piece.chords;
   if (!chords.length) return [];
   const end = Math.max(...chords.map((c) => c.beat + c.beats));

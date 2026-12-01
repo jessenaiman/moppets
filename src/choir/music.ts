@@ -5,7 +5,7 @@
  */
 import { ROUND_GROUPS, voices as defaultVoices } from "./voices.ts";
 import { buildSong } from "./songbook.ts";
-import { withSongMidi } from "./songMidi.ts";
+import { withSongMidi } from "./midi.ts";
 import { catalogSong, SONG_FILES } from "./songs.ts";
 import { findGroove, findMode, findPalette, findProgression, CREATURE_CALLS } from "./theory.ts";
 

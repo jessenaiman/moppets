@@ -14,8 +14,7 @@ import { livePlaybackClock, play, seek, useEnsemble } from "../../choir/ensemble
 import { auditionNote } from "../../choir/live.ts";
 import { measures } from "../../choir/meter.ts";
 import { noteName } from "../../choir/music.ts";
-import { rememberSavedMidi } from "../../choir/songMidi.ts";
-import { midiBytes } from "../../choir/performanceMidi.ts";
+import { midiBytes, rememberSavedMidi } from "../../choir/midi.ts";
 import { lessonSlug } from "../../choir/stageCast.ts";
 import { useMoppet } from "../../choir/store.ts";
 import { beatSeconds, LEAD_IN, pieceSeconds } from "../../choir/timeline.ts";

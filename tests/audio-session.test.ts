@@ -3,8 +3,8 @@
  * switch, so Play made no sound whatever the volume. Audio asks for the "playback" session first.
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { preferPlaybackSession } from "../src/audio/session.ts";
-import { Transport } from "../src/show/transport.ts";
+import { preferPlaybackSession } from "../src/chimera/audio/session.ts";
+import { Transport } from "../src/chimera/show/transport.ts";
 
 describe("preferPlaybackSession", () => {
   test("switches iOS's ambient session to playback, which the silent switch doesn't mute", () => {

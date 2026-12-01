@@ -4,7 +4,7 @@
  * refused rather than replayed as garbage.
  */
 import { describe, expect, test } from "bun:test";
-import { TeleTrack } from "../src/show/tele.ts";
+import { TeleTrack } from "../src/chimera/show/tele.ts";
 
 const [nArtic, nPh, nOr, nScope] = [17, 3, 2, 32];
 const LEN = 11 + nArtic + 3 * (nPh + nOr) + 2 * nScope;

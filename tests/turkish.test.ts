@@ -6,8 +6,8 @@ import { describe, expect, test } from "bun:test";
 import { initEngine } from "./harness.ts";
 
 await initEngine();
-const { turkishPhrases, lyricsToSyllables, planPhrases } = await import("../src/wasm/engine.ts");
-const { wordSpans } = await import("../src/ui/words.ts");
+const { turkishPhrases, lyricsToSyllables, planPhrases } = await import("../src/chimera/wasm/engine.ts");
+const { wordSpans } = await import("../src/chimera/ui/words.ts");
 const male = { female: 0, child: 0 };
 
 describe("Turkish", () => {

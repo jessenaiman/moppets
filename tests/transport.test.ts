@@ -4,7 +4,7 @@
  * and audio that can't resume leaves the transport paused.
  */
 import { describe, expect, test } from "bun:test";
-import { Transport } from "../src/show/transport.ts";
+import { Transport } from "../src/chimera/show/transport.ts";
 
 class FakeSource {
   onended: (() => void) | null = null;

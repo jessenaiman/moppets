@@ -1,0 +1,76 @@
+{
+  "Chip Reads the Manual": {
+    "riserBand": ["click"]
+  },
+  "Still Loading": {
+    "broadcastMic": { "x": -0.19, "z": 1.03, "scale": 0.69 },
+    "theaterPropMarks": {
+      "pad-center": { "x": -0.66, "z": 0.64 },
+      "pad-left": { "x": -2, "z": 0.16 },
+      "pad-right": { "x": 2, "z": 0.16 },
+      "chime-left": { "x": -3.2, "z": -1.65 },
+      "chime-right": { "x": 3.2, "z": -1.65 }
+    }
+  },
+  "Ribbon and Felt": {
+    "riserBand": []
+  },
+  "Rock Royalty 404": {
+    "riserBand": []
+  },
+  "Found Things": {
+    "riserBand": [],
+    "walkOnIntro": true,
+    "performerMarks": {
+      "gruff": { "baseX": -2.55, "baseZ": 0.14, "onRiser": false },
+      "tracker": { "baseX": -1.18, "baseZ": 0.66, "onRiser": false },
+      "tabby": { "baseX": 0.08, "baseZ": 0.78, "onRiser": false },
+      "clacker": { "baseX": 1.38, "baseZ": 0.68, "onRiser": false },
+      "chip": { "baseX": 2.42, "baseZ": 0.54, "onRiser": false },
+      "folio": { "baseX": -1.22, "baseZ": -1.18, "onRiser": true },
+      "neon": { "baseX": 1.22, "baseZ": -1.18, "onRiser": true }
+    }
+  },
+  "Two Taps for a Stamp": {
+    "performerMarks": {
+      "clacker": { "baseX": -1.78, "baseZ": -1.55, "onRiser": true, "instrument": "piano" },
+      "click": { "baseX": 1.78, "baseZ": -1.55, "onRiser": true, "instrument": "kit" },
+      "chip": { "baseX": -0.64, "baseZ": 0.6, "onRiser": false },
+      "tabby": { "baseX": 0.73, "baseZ": 0.6, "onRiser": false }
+    }
+  },
+  "Hoot, Take 404": {
+    "extraRiserCast": ["clank"],
+    "performerMarks": {
+      "clank": { "baseX": -3.02, "baseZ": -0.65, "onRiser": false },
+      "tally": { "baseX": -0.4, "baseZ": 0.4, "topY": 0.4, "onRiser": false, "sideTickerRig": true },
+      "deck": { "baseX": 1.15, "baseZ": 0.28, "onRiser": false },
+      "click": { "baseX": 2.55, "baseZ": 0.16, "onRiser": false }
+    }
+  },
+  "Prince of Patchbays": {
+    "riserBand": ["click", "thrum", "clacker", "fuzz"]
+  },
+  "The Toaster Knows": {
+    "timedTakes": [{ "who": "gruff", "take": "toaster-shrug", "startSec": 22.8, "durationSec": 3.0 }]
+  },
+  "All Rise, Lightly Browned": {
+    "timedTakes": [{ "who": "tabby", "take": "toast", "startSec": 23.5, "durationSec": 6.0 }]
+  },
+  "One Quiet Bar": {
+    "riserBand": []
+  },
+  "Band Night": {
+    "riserBand": ["click", "thrum", "clacker", "fuzz"]
+  },
+  "Borrowed Light": {
+    "riserBand": ["thrum"]
+  },
+  "The Neon Playbook": {
+    "riserBand": ["thrum", "clacker", "click"],
+    "extraRiserCast": ["tracker", "hertz"]
+  },
+  "Deep Hum & Twelve-Inch Fret": {
+    "riserBand": []
+  }
+}

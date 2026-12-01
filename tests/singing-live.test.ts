@@ -7,11 +7,11 @@
  */
 import { describe, expect, mock, test } from "bun:test";
 import { initEngine, WasmVoice } from "./harness.ts";
-import type { Gesture } from "../src/wasm/types.ts";
+import type { Gesture } from "../src/chimera/wasm/types.ts";
 const MALE = { female: 0, child: 0 };
 
 await initEngine();
-const { activation } = await import("../src/wasm/engine.ts");
+const { activation } = await import("../src/chimera/wasm/engine.ts");
 const midiToHz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
 const FS = 48000;
@@ -41,8 +41,8 @@ const engineStub = new Proxy(
   // every other engine call the store makes (volume, body, gate…) does nothing here
   { get: (t, k) => (k in t ? t[k as string] : () => {}), set: (t, k, v) => ((t[k as string] = v), true) },
 );
-mock.module("../src/audio/AudioEngine.ts", () => ({ engine: engineStub }));
-const { useSing, singNoteOn, singNoteOff, playTune, stopSinging, tickSinging } = await import("../src/ui/singing.ts");
+mock.module("../src/chimera/audio/AudioEngine.ts", () => ({ engine: engineStub }));
+const { useSing, singNoteOn, singNoteOff, playTune, stopSinging, tickSinging } = await import("../src/chimera/ui/singing.ts");
 const gesturesOf = () => voice.score();
 /** breath the score is giving now (strength-weighted activation of breath gestures) */
 const breathNow = () => {
@@ -220,8 +220,8 @@ describe("Sing mode, live keys", () => {
 
   test("every demo song can be chosen and sings its own words a syllable to a note; the player's words come back with a mood", async () => {
     // #87's tunes menu left out the contributed demo songs ("Ночной ветер", Daisy Bell)
-    const { DEMO_SONGS, MandarinLexicon } = await import("../src/wasm/engine.ts");
-    const { TUNES } = await import("../src/song/tunes.ts");
+    const { DEMO_SONGS, MandarinLexicon } = await import("../src/chimera/wasm/engine.ts");
+    const { TUNES } = await import("../src/chimera/song/tunes.ts");
     // 送别 is in Han characters, read with the lexicon the page fetches (/data/mandarin.txt.gz)
     await new MandarinLexicon().load(new URL("../public/data/mandarin.txt.gz", import.meta.url).href);
     const melodies = TUNES.map((t) => JSON.stringify(t.phrases.flat()));
@@ -261,8 +261,8 @@ describe("Sing mode, live keys", () => {
   });
 
   test("Turkish lyrics: TR reads them and a tune sings them; a demo song is read as English, and the player's language comes back with a mood", async () => {
-    const { TUNES } = await import("../src/song/tunes.ts");
-    const { DEFAULT_LYRICS } = await import("../src/ui/singing.ts");
+    const { TUNES } = await import("../src/chimera/song/tunes.ts");
+    const { DEFAULT_LYRICS } = await import("../src/chimera/ui/singing.ts");
     voice = new WasmVoice(FS);
     const sing = useSing.getState;
     sing().setTune("joyful");
@@ -343,7 +343,7 @@ describe("Sing mode, live keys", () => {
 
 describe("keys pressed before the audio has started", () => {
   test("only the press still down sings, once, and not after the body changed", async () => {
-    const { useStore } = await import("../src/ui/store.ts");
+    const { useStore } = await import("../src/chimera/ui/store.ts");
     voice = new WasmVoice(FS);
     useStore.setState({ started: false, mode: "play" });
     useStore.getState().setMode("sing");
@@ -382,8 +382,8 @@ describe("keys pressed before the audio has started", () => {
 describe("settings that belong to one tab stay in it", () => {
   const sent: { source: Record<string, unknown>[]; artic: Record<string, unknown>[] } = { source: [], artic: [] };
   const recording = async () => {
-    const { useStore } = await import("../src/ui/store.ts");
-    const { beatReady } = await import("../src/wasm/engine.ts");
+    const { useStore } = await import("../src/chimera/ui/store.ts");
+    const { beatReady } = await import("../src/chimera/wasm/engine.ts");
     engineStub.setSource = (v: Record<string, unknown>) => void sent.source.push(v);
     engineStub.setArtic = (v: Record<string, unknown>) => void sent.artic.push(v);
     useStore.setState({ mode: "play", started: true, body: MALE });
@@ -455,7 +455,7 @@ describe("settings that belong to one tab stay in it", () => {
 });
 
 describe("a main button pressed before the audio is up", () => {
-  const store = async () => (await import("../src/ui/store.ts")).useStore;
+  const store = async () => (await import("../src/chimera/ui/store.ts")).useStore;
   const failing = () => Promise.reject(new Error("no audio device"));
 
   test("Breathe breathes once the audio starts, but not in a tab switched to meanwhile", async () => {

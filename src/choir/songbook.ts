@@ -1,4 +1,4 @@
-import { withSongMidi } from "./songMidi.ts";
+import { withSongMidi } from "./midi.ts";
 import {beatsPerBar} from "./meter";
 /**
  * The Moppet songbook: original songs written note by note (as lead sheets in songs/), where each Moppet's found object

@@ -6,10 +6,10 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { initEngine } from "./harness.ts";
-import type { Rig as RigT } from "../src/rig/rig.ts";
-import type { Pose } from "../src/rig/pose.ts";
-import { arm, leg, neutral, pose, PRESETS, RANGE, serializePose } from "../src/rig/pose.ts";
-import { aimNeck } from "../src/rig/aimNeck.ts";
+import type { Rig as RigT } from "../src/chimera/rig/rig.ts";
+import type { Pose } from "../src/chimera/rig/pose.ts";
+import { arm, leg, neutral, pose, PRESETS, RANGE, serializePose } from "../src/chimera/rig/pose.ts";
+import { aimNeck } from "../src/chimera/rig/aimNeck.ts";
 
 test("copy pose round-trips presets and arbitrary joint angles", () => {
   let seed = 13;
@@ -33,25 +33,25 @@ test("copy pose round-trips presets and arbitrary joint angles", () => {
 });
 
 type Mods = {
-  Rig: typeof import("../src/rig/rig.ts").Rig;
-  motion: typeof import("../src/rig/motion.ts");
-  pose: typeof import("../src/rig/pose.ts");
-  head: typeof import("../src/rig/head.ts");
-  VoiceModel: typeof import("../src/ui/analysis.ts").VoiceModel;
-  BODIES: typeof import("../src/ui/body.ts").PRESETS;
-  REST_ARTIC: typeof import("../src/ui/render/anatomy3d.ts").REST_ARTIC;
-  nerves: typeof import("../src/rig/nerves.ts");
+  Rig: typeof import("../src/chimera/rig/rig.ts").Rig;
+  motion: typeof import("../src/chimera/rig/motion.ts");
+  pose: typeof import("../src/chimera/rig/pose.ts");
+  head: typeof import("../src/chimera/rig/head.ts");
+  VoiceModel: typeof import("../src/chimera/ui/analysis.ts").VoiceModel;
+  BODIES: typeof import("../src/chimera/ui/body.ts").PRESETS;
+  REST_ARTIC: typeof import("../src/chimera/ui/render/anatomy3d.ts").REST_ARTIC;
+  nerves: typeof import("../src/chimera/rig/nerves.ts");
 };
 let M: Mods;
 beforeAll(async () => {
   await initEngine();
   // the head reads the engine's tables as it loads: after the engine
-  const [rig, pose, head, analysis, body, a3d, motion, nerves] = await Promise.all([import("../src/rig/rig.ts"), import("../src/rig/pose.ts"), import("../src/rig/head.ts"), import("../src/ui/analysis.ts"), import("../src/ui/body.ts"), import("../src/ui/render/anatomy3d.ts"), import("../src/rig/motion.ts"), import("../src/rig/nerves.ts")]);
+  const [rig, pose, head, analysis, body, a3d, motion, nerves] = await Promise.all([import("../src/chimera/rig/rig.ts"), import("../src/chimera/rig/pose.ts"), import("../src/chimera/rig/head.ts"), import("../src/chimera/ui/analysis.ts"), import("../src/chimera/ui/body.ts"), import("../src/chimera/ui/render/anatomy3d.ts"), import("../src/chimera/rig/motion.ts"), import("../src/chimera/rig/nerves.ts")]);
   M = { Rig: rig.Rig, motion, pose, head, VoiceModel: analysis.VoiceModel, BODIES: body.PRESETS, REST_ARTIC: a3d.REST_ARTIC, nerves };
 });
 
 function loadRig(): RigT {
-  const b = readFileSync(new URL("../src/rig/body.rig.bin", import.meta.url));
+  const b = readFileSync(new URL("../src/chimera/rig/body.rig.bin", import.meta.url));
   return new M.Rig(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
 }
 
@@ -145,7 +145,7 @@ describe("the head on the body", () => {
     return pairs;
   };
   /** the body posed and skinned, with the head drawn and its face moved for an articulation */
-  const frame = (w: ReturnType<typeof wear>, p: import("../src/rig/pose.ts").Pose, a: import("../src/wasm/types.ts").HumanArtic) => {
+  const frame = (w: ReturnType<typeof wear>, p: import("../src/chimera/rig/pose.ts").Pose, a: import("../src/chimera/wasm/types.ts").HumanArtic) => {
     const { rig, head } = w, base = new Float32Array(3 * rig.n), out = new Float32Array(3 * rig.n);
     rig.pose(p);
     rig.skin(base);

@@ -15,10 +15,7 @@
     "wasm": "cargo build -p chimera-wasm -p moppet-wasm --release --target wasm32-unknown-unknown && cp target/wasm32-unknown-unknown/release/chimera_wasm.wasm src/chimera/wasm/chimera.wasm && cp target/wasm32-unknown-unknown/release/moppet_wasm.wasm src/audio/moppet.wasm"
   },
   "dependencies": {
-    "@audio-ui/react": "^0.16.2",
     "@fontsource-variable/geist": "^5.3.0",
-    "@radix-ui/react-slider": "^1.6.1",
-    "@radix-ui/react-switch": "^1.4.1",
     "@theatre/core": "^0.7.2",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",

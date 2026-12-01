@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { wasmModule } from "./harness.ts";
-import { fromUtf8 } from "../src/wasm/wire.ts";
+import { fromUtf8 } from "../src/chimera/wasm/wire.ts";
 
 describe("worklet ordering", () => {
   test("a note scheduled right after a body change plays on the new voice; a stop cancels what came before it", async () => {
@@ -19,7 +19,7 @@ describe("worklet ordering", () => {
       port = { onmessage: null as unknown, postMessage: (m: { type: string }) => posted.push(m) };
     };
     g.registerProcessor = (_name: string, ctor: typeof Ctor) => (Ctor = ctor);
-    await import("../src/worklet/processor.ts");
+    await import("../src/chimera/worklet/processor.ts");
     const p = new Ctor!({ processorOptions: { module: wasmModule } });
     const send = (data: unknown) => p.port.onmessage!({ data });
     const block = () => p.process([], [[new Float32Array(128)]]);
@@ -82,7 +82,7 @@ describe("MIDI ownership", () => {
   }
 
   test("one note per pitch across keyboards and channels; unplugging releases; disconnect cancels a pending request", async () => {
-    const midi = await import("../src/ui/midi.ts");
+    const midi = await import("../src/chimera/ui/midi.ts");
     const f = fakeMidi();
     f.plug("A");
     f.plug("B");
