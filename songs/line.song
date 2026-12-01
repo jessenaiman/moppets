@@ -1,12 +1,9 @@
 title: Line?
-id: line
 tab: 20 · Line?
 about: Cue can prompt the whole cast. Then he turns over his own card.
 lead: cue
 key: G dorian
 bpm: 108
-backing:
-bass: none
 stage: cue
 finale: "Line" on 0
 

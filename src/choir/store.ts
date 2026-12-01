@@ -112,6 +112,8 @@ interface MoppetState {
   editNotePitch: (trackId: string, eventIndex: number, midi: number) => void;
   /** shift one track note by `steps` scale degrees (writing back to the lead sheet when applicable); returns new MIDI pitch */
   shiftTrackNote: (trackId: string, eventIndex: number, steps: number) => number | null;
+  editNoteDuration: (trackId: string, eventIndex: number, beats: number) => void;
+  editNoteLyric: (trackId: string, eventIndex: number, word: string) => { ok: boolean; problem: string };
   /** edit a sung phrase's lyrics in memory for built-in songs/rounds/intros after CHIMERA syllable validation */
   editPhraseWords: (trackId: string, lineIndex: number, words: string) => { ok: boolean; problem: string };
 }
@@ -601,6 +603,53 @@ export const useMoppet = create<MoppetState>((set, get) => {
     const nextMidi = shiftMidiByScaleSteps(ev.midi, steps, cur.key, cur.mode);
     get().editNotePitch(trackId, eventIndex, nextMidi);
     return nextMidi;
+  },
+  editNoteDuration: (trackId, eventIndex, beats) => {
+    const cur = get().piece;
+    const ti = cur.tracks.findIndex((t) => t.id === trackId);
+    const track = cur.tracks[ti];
+    const ev = track?.events[eventIndex];
+    if (!track || !ev || !Number.isFinite(beats) || beats <= 0) return;
+    const nextEv = track.events[eventIndex + 1];
+    const maxBeats = nextEv ? Math.max(0.25, nextEv.beat - ev.beat) : Math.max(0.25, cur.beats - ev.beat);
+    const clamped = Math.max(0.25, Math.min(maxBeats, Math.round(beats * 4) / 4));
+    const piece = structuredClone(cur);
+    piece.tracks[ti]!.events[eventIndex]!.beats = clamped;
+    set({ piece, status: `Updated ${trackId} note #${eventIndex + 1} length → ${clamped} beats` });
+    loadPiece(piece);
+  },
+  editNoteLyric: (trackId, eventIndex, word) => {
+    const clean = word.trim();
+    if (!clean) return { ok: false, problem: "Enter a word or syllable" };
+    const cur = get().piece;
+    const ti = cur.tracks.findIndex((t) => t.id === trackId);
+    const track = cur.tracks[ti];
+    const ev = track?.events[eventIndex];
+    if (!track || !ev) return { ok: false, problem: "Note not found" };
+    if (ev.line !== undefined && /\s/.test(clean)) {
+      return get().editPhraseWords(trackId, ev.line, clean);
+    }
+    const piece = structuredClone(cur);
+    const t = piece.tracks[ti]!;
+    if (ev.line !== undefined && (t.phrases?.[ev.line] || t.lines?.[ev.line])) {
+      // Detach this track's line into explicit per-event syllables so single-note lyric edits sing immediately
+      const syls = sungSyllables((t.phrases?.[ev.line] ?? t.lines?.[ev.line])!, cur.lang);
+      let k = 0;
+      for (const item of t.events) {
+        if (item.line === ev.line) {
+          item.text = syls[k]?.text ?? item.text ?? "la";
+          delete item.line;
+          k++;
+        }
+      }
+    }
+    t.events[eventIndex]!.text = clean;
+    delete t.events[eventIndex]!.line;
+    t.events[eventIndex]!.added = true;
+    piece.tracks[ti] = withAddedLyrics(t);
+    set({ piece, status: `Updated ${trackId} note #${eventIndex + 1} lyric → “${clean}”` });
+    loadPiece(piece);
+    return { ok: true, problem: "" };
   },
   editPhraseWords: (trackId, lineIndex, words) => {
     const cur = get().piece;

@@ -1,12 +1,9 @@
 title: Deep Hum & Twelve-Inch Fret
-id: riff-clank-fuzz
 tab: Riff · Clank & Fuzz
 about: Fuzz and Clank trade ruler-guitar riffs, charcoal-coat hose grooves, a stage crossover with shred & clap takes, and unison rock jumps
 lead: fuzz
 key: E minor
 bpm: 120
-backing:
-bass: none
 stage: fuzz, clank
 registers: fuzz -12, clank -24
 breath: .5

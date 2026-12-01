@@ -1,15 +1,13 @@
 title: Rock Royalty 404
-id: rock-royalty-404
 tab: 00 · Rock Royalty 404
 about: 00 · Spare Parts rock Studio 404 — Caretaker opens the hall door for their big arena audition
+style: spare-parts
 lead: neon
 key: B minor
 bpm: 118
 backing: fuzz +0, click +2, thrum +4, clacker +0
-bass: none
 stage: band, neon, gruff, click, fuzz, clacker, thrum
 registers: neon -12, click -12, fuzz -24, clacker -12, thrum -24, gruff -24
-breath: .4
 finale: "Four oh four" = 7 7 7/2
 
 [intro]

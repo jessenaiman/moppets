@@ -1,13 +1,10 @@
 title: Neon Playbook I: Two Tubes Agree
-id: neon-duet
 tab: 15 · Neon Playbook I: Two Tubes Agree
 about: 15 · Acts I–II: Neon learns a 4-note spark with Cue, then mirrors counter-melodies with Tabby until Watt pulls the stage plug
 lead: neon
 key: D
 bpm: 108
 beat: B . t K | . t B . | t B . K | . B t .
-backing: 
-bass: none
 stage: neon, tabby, cue, watt, gruff
 finale: "Shine" on 7
 

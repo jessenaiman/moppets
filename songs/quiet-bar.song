@@ -1,12 +1,9 @@
 title: One Quiet Bar
-id: quiet-bar
 tab: House Band · One Quiet Bar
 about: The house band tries to leave one empty bar while Fuzz's guitar rings, Click's clock ticks, Thrum echoes, and Clacker sneaks one last key
 lead: fuzz
 key: C mixolydian
 bpm: 106
-backing:
-bass: none
 stage: fuzz, click, thrum, clacker
 registers: fuzz -12, click 0, thrum -12, clacker 0
 breath: .5

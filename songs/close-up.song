@@ -1,12 +1,9 @@
 title: Close-Up
-id: close-up
 tab: 23 · Close-Up
 about: 23 · Gruff tries to squeeze his whole 200-DU frame into a tiny camera close-up
 lead: gruff
 key: D lydian
 bpm: 88
-backing:
-bass: none
 stage: gruff
 registers: gruff -12
 breath: .5

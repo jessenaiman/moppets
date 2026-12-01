@@ -1,13 +1,10 @@
 title: Borrowed Light
-id: borrowed-light
 tab: Moonbell · Borrowed Light
 about: Moonbell auditions for the followspot. It follows Thrum’s bass instead, until she calls the blackout herself.
 lead: moonbell
 key: G dorian
 meter: 6/8
 bpm: 117
-backing:
-bass: none
 stage: moonbell
 registers: moonbell 0
 finale: "Glow" on 0

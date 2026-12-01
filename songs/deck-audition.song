@@ -1,12 +1,9 @@
 title: Sport Walkman Logger
-id: deck-audition
 tab: 00 · Deck Audition
 about: 90s Yellow Sport Walkman v3 logger Deck battles tape jams and binder-clip takes with stage-manager owl Tally
 lead: deck
 key: D minor
 bpm: 112
-backing:
-bass: none
 stage: deck, tally
 registers: deck -12, tally 0
 breath: .5

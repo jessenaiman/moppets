@@ -1,12 +1,9 @@
 title: Right on Cue
-id: right-on-cue
 tab: Neon & Cue · Right on Cue
 about: Cue has a mark but no line. Neon has a tune and nowhere to stand.
 lead: cue
 key: D mixolydian
 bpm: 112
-backing:
-bass: none
 stage: neon, cue
 finale: "Cue" on 0
 

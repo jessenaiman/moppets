@@ -1,12 +1,9 @@
 title: The Late Answer
-id: late-answer
 tab: 21 · The Late Answer
 about: 21 · Clank boots up a bar late, jumps a beat behind, and answers yesterday's question with deadpan pride
 lead: clank
 key: C aeolian
 bpm: 102
-backing:
-bass: none
 stage: clank
 registers: clank -24
 breath: .5

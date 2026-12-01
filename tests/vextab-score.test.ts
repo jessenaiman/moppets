@@ -24,9 +24,12 @@ const { CAST_MANIFEST, canonicalCastId } = await import("../src/choir/castManife
 const { BIBLE_SOLO_ORDER } = await import("../src/choir/bibleSolos.ts");
 const {
   applyVexTabToPiece,
+  compilePieceToVexTab,
   listVexTabParts,
+  midiToVexPitch,
   parseScore,
   pieceToVexTab,
+  vexKeySignature,
 } = await import("../src/choir/vextabScore.ts");
 const { resolveTabbyFacialState } = await import("../src/stage/visemeMapper.ts");
 const { hopFor, midiToHz, SingerCore, TELE } = await import("../src/choir/singerCore.ts");
@@ -205,6 +208,22 @@ describe("Canonical 19-character Studio 404 cast, song consolidation & CHIMERA G
       }
       expect(maxVoicing).toBeGreaterThan(0.45);
       expect(maxF0).toBeGreaterThan(55);
+    }
+  });
+
+  test("uses VexTab 7 alias style inheritance, deduplicates Rock Royalty 404 marks, and maps exact UTF-16 note spans", () => {
+    const rock = SONGBOOK.find((s) => s.id === "rock-royalty-404")!.make();
+    const { source, notes } = compilePieceToVexTab(rock, { voices: CAST, studio404: true, mode: "conductor" });
+
+    expect(source).toContain('alias v_click = "ink #');
+    expect(source).not.toContain('mark "intro"');
+    expect(source).toContain('name "Low Voc." shortName "L.V."');
+    expect(notes.length).toBeGreaterThan(20);
+
+    const { useFlats } = vexKeySignature(rock.key, rock.mode);
+    for (const ref of notes.slice(0, 12)) {
+      const token = source.slice(ref.start, ref.end);
+      expect(token).toContain(midiToVexPitch(ref.midi, useFlats));
     }
   });
 });

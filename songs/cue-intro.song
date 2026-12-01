@@ -1,14 +1,10 @@
 title: Cue Playbook I: Meet the Moppets
-id: cue-intro
 tab: 26 · Cue Playbook I: Meet the Moppets
 about: 26 · Cue runs a mic check and introduces each Moppet downstage with their signature phrase while Clank drops in a beat late
+style: cue-band
 lead: cue
 key: G
 bpm: 108
-beat: B . t . | Pf . t K | B . t . | Pf . t . (swing .12)
-backing:
-bass: none
-stage: cue, neon, tabby, gruff, clank, watt, chip, zap
 finale: "Lines" on 7
 
 tune prompt = 0/.5 2/.5 4 4 5 4 2/3 | I 4, V 4

@@ -1,14 +1,11 @@
 title: The Cue Playbook
-id: cue-playbook
 tab: 29 · ★ The Cue Playbook (Full Show)
 about: 29 · The Cue Playbook: Cue runs stage-blocking drills from solo roll call through paired L/R duets and trios to a synchronized ensemble bow
+style: cue-band
 lead: cue
 key: G
 bpm: 108
-beat: B . t . | Pf . t K | B . t . | Pf . t . (swing .12)
 backing: neon +0, watt +2, tabby +4, gruff +2, chip +7, clank +0, zap +4
-bass: none
-stage: cue, neon, tabby, gruff, clank, watt, chip, zap
 finale: "Page" on 7
 
 tune prompt = 0/.5 2/.5 4 4 5 4 2/3 | I 4, V 4

@@ -1,13 +1,10 @@
 title: One Tape
-id: one-tape
 tab: 24 · One Tape
 about: 24 · Vintage cassette cat Tabby struts her swagger groove from one bootleg tape — glitches and all
+style: solo
 lead: tabby
 key: C
 bpm: 118
-backing:
-bass: none
-stage: tabby
 breath: .5
 finale: "Me" on 7
 

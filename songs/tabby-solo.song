@@ -1,13 +1,10 @@
 title: Ribbon and Felt
-id: tabby-solo
 tab: 00 · Tabby Solo
 about: Two knocks on Tabby's glass spark a call-and-echo sweep across the spotlight stage and a curtain-call bow.
+style: solo
 lead: tabby
 key: D dorian
 bpm: 112
-backing:
-bass: none
-stage: tabby
 registers: tabby 0
 finale: "Mew" on 0
 

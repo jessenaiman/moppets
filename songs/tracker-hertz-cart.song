@@ -1,15 +1,13 @@
 title: Tracking Lines & Rabbit Ears
-id: tracker-hertz-cart
 tab: 00 · Tracker & Hertz
 about: Slim blinking-12:00 90s VHS Tracker (75 DU) and giant wood-grain console CRT TV Hertz (150 DU) trade cord gags and harmonized banter
+style: spare-parts
 lead: tracker
 key: E major
 bpm: 112
 backing: hertz +2
-bass: none
 stage: tracker, hertz
 registers: tracker -24, hertz -12
-breath: .4
 finale: "Play" on 0
 
 tune cart = 0 2/.5 4/.5 5 4 2/.5 1/.5 0/2.6 | I 4, V 2, I 2

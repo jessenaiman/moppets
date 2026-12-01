@@ -1,13 +1,10 @@
 title: Cue Playbook II: Duets and Trios
-id: cue-pairs
 tab: 27 · Cue Playbook II: Duets and Trios
 about: 27 · Cue drills paired partner switches across L/R lanes: Gruff and Chip trade octaves, Neon and Tabby mirror calls, and Watt, Clank and Zap stack a trio
 lead: cue
 key: D
 bpm: 112
 beat: B . t K | . t B . | t B . K | . B t . (swing .1)
-backing:
-bass: none
 stage: cue, gruff, chip, neon, tabby, watt, clank, zap
 finale: "Three" on 7
 

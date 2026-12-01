@@ -1,15 +1,13 @@
 title: Hoot, Take 404
-id: tally-audition
 tab: 00 · Tally & Deck
 about: Stage manager owl Tally loses track of the take count while Deck snaps binder clips and jams cassette ribbon while Click marks the beat
+style: spare-parts
 lead: tally
 key: C major
 bpm: 112
 backing: deck +0, click +2
-bass: none
 stage: tally, deck, click
 registers: tally 0, deck -12, click 0
-breath: .4
 finale: "Cut" on 7
 
 [verse 1]

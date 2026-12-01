@@ -1,12 +1,9 @@
 title: One More Thing
-id: one-more-thing
 tab: 25 · One More Thing
 about: 25 · Hyper circuit-bird Chip darts across stage emptying his hardware drawer and interrupting his own finale
 lead: chip
 key: C
 bpm: 115
-backing:
-bass: none
 stage: chip
 registers: chip 0
 breath: .4

@@ -1,41 +1,14 @@
 /**
- * Studio 404 Conductor's Sheet Music Stand powered natively by VexTab 7 (`vextab/browser`):
- * - Preserves full Studio 404 character color-coding (`resolveVoiceColorPair` via VexTab `ink #HEX`
- *   on notes, stems, beams, and bold singer cues) plus interactive Character & Part color pills.
- * - Proportional multi-measure engraving (`scale` tuned to pane width + `80% | 100% | 125%` zoom)
- *   so 3–4 measures fit per system in Split Studio and 5–6 in Sheet-Only (matching vexflow.com).
- * - Switches seamlessly between `Condensed` vocal-conductor score, `Open Staves` (every singer on
- *   their own colored staff), and 1-click isolated part extraction (`compressRests on`).
- * - In `Sheet-Only` mode (`sheetOnly === true`), unmounts the 3D WebGL stage and mounts VexTab's
- *   single floating transport pill (`Player` + `PlaybackPlugin`).
+ * Studio 404 Conductor's Sheet Music Stand (`vextab/browser`):
+ * - Multi-measure VexTab 7 engraving (`unscaledWidth = containerWidth / scale`)
+ * - Studio 404 character ink color-coding (`alias`) + 1-click part extraction pills
+ * - Direct SVG grab-and-drag pitch editing (`hitTest` + `rangeFor`) + quick duration/lyric bar
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Code2,
-  Copy,
-  Download,
-  Drum,
-  Expand,
-  Layers,
-  LocateFixed,
-  Minimize,
-  Moon,
-  Printer,
-  RotateCcw,
-  Sun,
-} from "lucide-react";
-import {
-  Player,
-  renderConductor,
-  renderEdition,
-  renderScore,
-  ScoreV2Error,
-  type PlaybackOverlay,
-  type ScoreLayoutMap,
-} from "vextab/browser";
+import { Code2, Download, Drum, Expand, Layers, LocateFixed, Minimize, Moon, Printer, RotateCcw, Sun, X } from "lucide-react";
+import { Player, renderConductor, renderEdition, renderScore, ScoreV2Error, type PlaybackOverlay, type ScoreLayoutMap } from "vextab/browser";
+import type { ScoreHitRegion } from "vexflow";
 import "vextab/vextab.css";
-import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { livePlaybackClock, loadPiece, seek, useEnsemble } from "../../choir/ensemble.ts";
 import { measures } from "../../choir/meter.ts";
 import { hasAccompaniment } from "../../choir/mix.ts";
@@ -44,805 +17,365 @@ import { resolvePerformerIdentity } from "../../choir/performer.ts";
 import { useMoppet } from "../../choir/store.ts";
 import { beatSeconds, LEAD_IN } from "../../choir/timeline.ts";
 import { createChimeraPlaybackPlugin, timeToScoreLocation } from "../../choir/vextabPlayback.ts";
-import {
-  applyVexTabToPiece,
-  listVexTabParts,
-  parseScore,
-  pieceToVexTab,
-} from "../../choir/vextabScore.ts";
+import { applyVexTabToPiece, compilePieceToVexTab, listVexTabParts, midiToVexPitch, parseScore, vexKeySignature, type ScoreNoteRef } from "../../choir/vextabScore.ts";
 import { resolveVoiceColorPair } from "../../choir/voiceColors.ts";
 import { useStageView } from "../../stage/stageViewStore.ts";
-import { buildPieceVoiceSpecs, type PieceVoiceSpec } from "./voiceSpecs.ts";
 
-function SpokenSkitReader({ piece, surface }: { piece: Piece; surface: "paper" | "dark" }) {
-  const voices = useMoppet((s) => s.voices);
-  const studio404 = useMoppet((s) => s.studio404);
-  const time = useEnsemble((s) => s.time);
+interface RenderedApi {
+  layoutMap: ScoreLayoutMap;
+  hitTest: (x: number, y: number) => ScoreHitRegion | undefined;
+  rangeFor: (id: string, revision: string) => { start: number; end: number } | undefined;
+  source: string;
+}
+
+const DUR_CHOICES = [{ label: "1/16", beats: 0.25 }, { label: "1/8", beats: 0.5 }, { label: "1/4", beats: 1 }, { label: "1/2", beats: 2 }, { label: "1", beats: 4 }] as const;
+
+function SpokenSkitReader({ piece, isPaper }: { piece: Piece; isPaper: boolean }) {
+  const voices = useMoppet((s) => s.voices), studio404 = useMoppet((s) => s.studio404), time = useEnsemble((s) => s.time);
   const bs = beatSeconds(piece);
-
   const lines = useMemo(
     () =>
       piece.tracks
         .flatMap((t, idx) => {
           const v = voices.find((x) => x.id === t.id);
-          const ident = v
-            ? resolvePerformerIdentity(v, studio404, piece.title)
-            : { artKey: t.id, name: t.id, color: "#D9A75C" };
+          const ident = v ? resolvePerformerIdentity(v, studio404, piece.title) : { artKey: t.id, name: t.id, color: "#D9A75C" };
           const pair = resolveVoiceColorPair(ident.artKey, idx, ident.color);
-          return t.events
-            .filter((ev) => ev.text.trim().length > 0)
-            .map((ev, i) => ({
-              key: `${t.id}-${i}`,
-              speaker: ident.name,
-              color: surface === "dark" ? pair.stage : pair.paper,
-              startSec: LEAD_IN + ev.beat * bs,
-              endSec: LEAD_IN + (ev.beat + Math.max(0.8, ev.beats)) * bs,
-              text: ev.text.trim(),
-            }));
+          return t.events.filter((ev) => ev.text.trim()).map((ev, i) => ({
+            key: `${t.id}-${i}`, speaker: ident.name, color: isPaper ? pair.paper : pair.stage,
+            startSec: LEAD_IN + ev.beat * bs, endSec: LEAD_IN + (ev.beat + Math.max(0.8, ev.beats)) * bs, text: ev.text.trim(),
+          }));
         })
         .sort((a, b) => a.startSec - b.startSec),
-    [piece, voices, studio404, bs, surface],
+    [piece, voices, studio404, bs, isPaper],
   );
-
-  const isPaper = surface === "paper";
   return (
-    <div
-      className={`flex-1 overflow-y-auto p-5 font-serif ${
-        isPaper ? "bg-[#FAF5E8] text-[#221C16]" : "bg-[#141311] text-[#EFE8DA]"
-      }`}
-    >
-      <div className="mx-auto max-w-2xl space-y-2.5">
-        {lines.map((l) => {
-          const active = time >= l.startSec - 0.05 && time < l.endSec;
-          return (
-            <button
-              key={l.key}
-              type="button"
-              onClick={() => seek(l.startSec)}
-              className={`block w-full rounded-lg border px-3.5 py-2 text-left transition-colors cursor-pointer ${
-                active
-                  ? isPaper
-                    ? "border-[#2A6F5B] bg-[#E8F4EF]"
-                    : "border-[#34D399] bg-[#182B24]"
-                  : isPaper
-                    ? "border-[#DFD4BF] bg-white/80 hover:border-[#B8AA92]"
-                    : "border-[#2A2722] bg-[#1B1916] hover:border-[#4A4338]"
-              }`}
-            >
-              <span
-                className="mr-2 text-xs font-bold uppercase tracking-wider"
-                style={{ color: l.color }}
-              >
-                {l.speaker}:
-              </span>
-              <span className="text-sm">{l.text}</span>
-            </button>
-          );
-        })}
+    <div className={`flex-1 overflow-y-auto p-5 font-serif ${isPaper ? "bg-[#FAF5E8] text-[#221C16]" : "bg-[#141311] text-[#EFE8DA]"}`}>
+      <div className="mx-auto max-w-2xl space-y-2">
+        {lines.map((l) => (
+          <button key={l.key} type="button" onClick={() => seek(l.startSec)} className={`block w-full rounded-lg border px-3.5 py-2 text-left cursor-pointer ${time >= l.startSec - 0.05 && time < l.endSec ? (isPaper ? "border-[#2A6F5B] bg-[#E8F4EF]" : "border-[#34D399] bg-[#182B24]") : (isPaper ? "border-[#DFD4BF] bg-white/80" : "border-[#2A2722] bg-[#1B1916]")}`}>
+            <span className="mr-2 text-xs font-bold uppercase tracking-wider" style={{ color: l.color }}>{l.speaker}:</span>
+            <span className="text-sm">{l.text}</span>
+          </button>
+        ))}
       </div>
     </div>
   );
 }
 
 export function ResponsiveSheetMusic() {
-  const piece = useMoppet((s) => s.piece);
-  const lesson = useMoppet((s) => s.lesson);
-  const voices = useMoppet((s) => s.voices);
-  const selectVoice = useMoppet((s) => s.select);
-  const studio404 = useMoppet((s) => s.studio404);
-  const band = useMoppet((s) => s.band);
-  const setBand = useMoppet((s) => s.setBand);
-  const sheetOnly = useStageView((s) => s.sheetOnly);
-  const setSheetOnly = useStageView((s) => s.setSheetOnly);
+  const { piece, lesson, voices, select: selectVoice, studio404, band, setBand, songEdits, revertSongFile, shiftTrackNote, editNotePitch, editNoteDuration, editNoteLyric } = useMoppet();
+  const { sheetOnly, setSheetOnly } = useStageView();
 
-  const [viewTarget, setViewTarget] = useState<string>("conductor");
+  const [viewTarget, setViewTarget] = useState("conductor");
   const [layoutMode, setLayoutMode] = useState<"condensed" | "open">("condensed");
   const [surface, setSurface] = useState<"paper" | "dark">("paper");
   const [zoom, setZoom] = useState<80 | 100 | 125>(100);
   const [follow, setFollow] = useState(true);
   const [editorOpen, setEditorOpen] = useState(false);
   const [sourceOverride, setSourceOverride] = useState<string | null>(null);
-  const [errorInfo, setErrorInfo] = useState<{ message: string; range?: [number, number] } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [diagCount, setDiagCount] = useState(0);
-  const [copied, setCopied] = useState(false);
+  const [selectedNote, setSelectedNote] = useState<{ trackId: string; eventIndex: number } | null>(null);
+  const [lyricDraft, setLyricDraft] = useState("");
+  const [lyricErr, setLyricErr] = useState("");
+  const [hoverNote, setHoverNote] = useState(false);
+  const [containerWidth, setContainerWidth] = useState(560);
 
-  const scrollWrapRef = useRef<HTMLDivElement>(null);
-  const scoreHostRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const overlayRef = useRef<PlaybackOverlay | null>(null);
-  const layoutMapRef = useRef<ScoreLayoutMap | null>(null);
-  const playerRef = useRef<Player | null>(null);
-  const [containerWidth, setContainerWidth] = useState(640);
+  const scrollWrapRef = useRef<HTMLDivElement>(null), scoreHostRef = useRef<HTMLDivElement>(null), textareaRef = useRef<HTMLTextAreaElement>(null);
+  const overlayRef = useRef<PlaybackOverlay | null>(null), apiRef = useRef<RenderedApi | null>(null), playerRef = useRef<Player | null>(null);
+  const dragRef = useRef<{ trackId: string; eventIndex: number; startY: number; baseMidi: number; appliedDelta: number; moved: boolean; alt: boolean } | null>(null);
 
-  const allVoiceSpecs = useMemo(
-    () => buildPieceVoiceSpecs(piece, voices, studio404),
+  const singerSpecs = useMemo(
+    () => piece.tracks.filter((t) => t.events.length > 0).map((t, i) => {
+      const v = voices.find((x) => x.id === t.id), ident = v ? resolvePerformerIdentity(v, studio404, piece.title) : { artKey: t.id, name: t.id, color: undefined };
+      const pair = resolveVoiceColorPair(ident.artKey, i, ident.color);
+      return { id: t.id, name: ident.name, paper: pair.paper, dark: pair.stage };
+    }),
     [piece, voices, studio404],
   );
-  const groupedVoices = useMemo(() => {
-    const groups = new Map<string, PieceVoiceSpec[]>();
-    for (const sp of allVoiceSpecs) {
-      const list = groups.get(sp.group) ?? [];
-      list.push(sp);
-      groups.set(sp.group, list);
-    }
-    return [...groups.entries()];
-  }, [allVoiceSpecs]);
-
-  const partOptions = useMemo(
-    () => listVexTabParts(piece, voices, studio404),
-    [piece, voices, studio404],
-  );
+  const partOptions = useMemo(() => listVexTabParts(piece, voices, studio404), [piece, voices, studio404]);
   const pieceHasBand = useMemo(() => hasAccompaniment(piece), [piece]);
   const hasDrumsPart = useMemo(() => partOptions.some((p) => p.id === "drums"), [partOptions]);
 
-  useEffect(() => {
-    setViewTarget("conductor");
-    setSourceOverride(null);
-    setErrorInfo(null);
-  }, [lesson]);
+  useEffect(() => { setViewTarget("conductor"); setSourceOverride(null); setErrorMsg(null); setSelectedNote(null); }, [lesson]);
 
-  // Base scale adapts to Split-Pane vs Sheet-Only so 3-4 measures fit per system cleanly
-  const effectiveScale = useMemo(() => {
-    const base = sheetOnly ? 0.88 : 0.74;
-    return Number((base * (zoom / 100)).toFixed(2));
-  }, [sheetOnly, zoom]);
+  const effectiveScale = useMemo(() => Number(((sheetOnly ? 0.8 : 0.64) * (zoom / 100)).toFixed(2)), [sheetOnly, zoom]);
+  const compiled = useMemo(
+    () => piece.kind === "skit" ? { source: "", notes: [] as ScoreNoteRef[] } : compilePieceToVexTab(piece, {
+      voices, studio404, includeBand: band || viewTarget === "band" || viewTarget === "drums", surface, scale: effectiveScale,
+      mode: viewTarget === "conductor" && layoutMode === "condensed" ? "conductor" : "parts",
+    }),
+    [piece, voices, studio404, band, surface, effectiveScale, viewTarget, layoutMode],
+  );
+  const activeSource = sourceOverride ?? compiled.source;
 
-  const generatedSource = useMemo(() => {
-    if (piece.kind === "skit") return "";
-    const mode = viewTarget === "conductor" && layoutMode === "condensed" ? "conductor" : "parts";
-    return pieceToVexTab(piece, {
-      voices,
-      studio404,
-      includeBand: band || viewTarget === "band" || viewTarget === "drums",
-      surface,
-      scale: effectiveScale,
-      mode,
-    });
-  }, [piece, voices, studio404, band, surface, effectiveScale, viewTarget, layoutMode]);
+  const activeNoteRef = useMemo(() => {
+    if (!selectedNote) return null;
+    const hit = compiled.notes.find((n) => n.trackId === selectedNote.trackId && n.eventIndex === selectedNote.eventIndex);
+    if (hit) return hit;
+    const ev = piece.tracks.find((t) => t.id === selectedNote.trackId)?.events[selectedNote.eventIndex], sp = singerSpecs.find((s) => s.id === selectedNote.trackId);
+    return ev && sp ? { start: 0, end: 0, trackId: sp.id, eventIndex: selectedNote.eventIndex, singerName: sp.name, ink: surface === "dark" ? sp.dark : sp.paper, midi: ev.midi, beat: ev.beat, beats: ev.beats, lyric: ev.text || "" } : null;
+  }, [selectedNote, compiled.notes, piece.tracks, singerSpecs, surface]);
 
-  const activeSource = sourceOverride ?? generatedSource;
+  useEffect(() => { if (activeNoteRef) { setLyricDraft(activeNoteRef.lyric); setLyricErr(""); } }, [activeNoteRef?.trackId, activeNoteRef?.eventIndex, activeNoteRef?.lyric]);
 
-  // Observe score container width for responsive VexTab reflow
   useEffect(() => {
     const el = scrollWrapRef.current;
     if (!el) return;
-    const measure = () => {
-      const w = Math.floor(el.clientWidth - 20);
-      if (w > 240) setContainerWidth(w);
-    };
+    const measure = () => { const w = Math.floor(el.clientWidth - 20); if (w > 240) setContainerWidth(w); };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [sheetOnly]);
+  }, [sheetOnly, piece.kind]);
 
-  // Render VexTab score (`renderConductor` / `renderScore`), attach `createPlaybackOverlay()`,
-  // and in `sheetOnly` mode mount VexTab's single floating `Player` pill.
   useEffect(() => {
-    if (piece.kind === "skit") return;
-    const host = scoreHostRef.current;
-    if (!host) return;
-
-    overlayRef.current?.dispose();
-    overlayRef.current = null;
-    playerRef.current?.dispose();
-    playerRef.current = null;
-
-    const targetWidth = Math.max(320, containerWidth);
-
+    if (piece.kind === "skit" || !scoreHostRef.current) return;
+    const host = scoreHostRef.current, unscaledWidth = Math.max(360, Math.round(containerWidth / effectiveScale));
+    overlayRef.current?.dispose(); playerRef.current?.dispose();
     try {
       const doc = parseScore(activeSource);
-      const rendered =
-        viewTarget === "conductor" || !doc.parts.some((p) => p.id === viewTarget)
-          ? renderConductor(host, doc, { width: targetWidth, renderer: "svg" })
-          : renderScore(host, doc, { partId: viewTarget, width: targetWidth, renderer: "svg" });
-
-      const contDiags = rendered.composition.sheet.getContinuousLayout()?.diagnostics ?? [];
-      setDiagCount(rendered.diagnostics.length + contDiags.length);
-      setErrorInfo(null);
-      layoutMapRef.current = rendered.layoutMap;
+      const rendered = viewTarget === "conductor" || !doc.parts.some((p) => p.id === viewTarget)
+        ? renderConductor(host, doc, { width: unscaledWidth, renderer: "svg" })
+        : renderScore(host, doc, { partId: viewTarget, width: unscaledWidth, renderer: "svg" });
+      setDiagCount(rendered.diagnostics.length + (rendered.composition.sheet.getContinuousLayout()?.diagnostics.length ?? 0));
+      setErrorMsg(null);
+      apiRef.current = { layoutMap: rendered.layoutMap, hitTest: rendered.hitTest, rangeFor: rendered.rangeFor, source: rendered.score.source };
       overlayRef.current = rendered.createPlaybackOverlay();
-
       const svg = host.querySelector("svg");
       if (svg) {
-        svg.style.display = "block";
-        svg.style.maxWidth = "100%";
-        svg.style.height = "auto";
-      }
-
-      if (sheetOnly && svg) {
-        const plugin = createChimeraPlaybackPlugin();
-        const player = new Player(doc, {
-          playback: plugin,
-          tempo: Math.round(piece.bpm || 108),
-          controls: {
-            visibility: "always",
-            size: "large",
-            position: "bottom-center",
-            inset: 16,
-          },
-        });
-        player.render(svg);
-        playerRef.current = player;
+        Object.assign(svg.style, { display: "block", width: "100%", height: "auto" });
+        if (selectedNote && !sourceOverride) {
+          const span = compiled.notes.find((n) => n.trackId === selectedNote.trackId && n.eventIndex === selectedNote.eventIndex);
+          const reg = span ? rendered.navigation.regions.find((r) => { const rng = rendered.rangeFor(r.id, rendered.score.source); return r.kind === "event" && rng && rng.start < span.end && rng.end > span.start; }) : undefined;
+          if (reg) {
+            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            for (const [k, v] of [["x", reg.x - 5], ["y", reg.y - 5], ["width", Math.max(16, reg.w + 10)], ["height", Math.max(16, reg.h + 10)], ["rx", 5], ["fill", "rgba(245, 184, 81, 0.22)"], ["stroke", "#D97706"], ["stroke-width", 2], ["pointer-events", "none"]]) rect.setAttribute(String(k), String(v));
+            svg.appendChild(rect);
+          }
+        }
+        if (sheetOnly) {
+          const player = new Player(doc, { playback: createChimeraPlaybackPlugin(), tempo: Math.round(piece.bpm || 108), controls: { visibility: "always", size: "large", position: "bottom-center", inset: 16 } });
+          player.render(svg);
+          playerRef.current = player;
+        }
       }
     } catch (err) {
       setDiagCount(1);
-      if (err instanceof ScoreV2Error) {
-        setErrorInfo({ message: err.message, range: err.range });
-      } else {
-        setErrorInfo({ message: err instanceof Error ? err.message : String(err) });
-      }
+      setErrorMsg(err instanceof ScoreV2Error ? `${err.line}:${err.column} — ${err.message}` : String(err));
     }
+    return () => { overlayRef.current?.dispose(); playerRef.current?.dispose(); };
+  }, [activeSource, viewTarget, containerWidth, effectiveScale, sheetOnly, piece.kind, piece.bpm, selectedNote, sourceOverride, compiled.notes]);
 
-    return () => {
-      overlayRef.current?.dispose();
-      overlayRef.current = null;
-      playerRef.current?.dispose();
-      playerRef.current = null;
-    };
-  }, [activeSource, viewTarget, containerWidth, sheetOnly, piece.kind, piece.bpm]);
-
-  // Synchronize `createPlaybackOverlay()` & auto-scroll with CHIMERA's audio clock
   useEffect(() => {
     if (piece.kind === "skit") return;
-
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const ov = overlayRef.current;
-      const lm = layoutMapRef.current;
+      const ov = overlayRef.current, api = apiRef.current;
       if (!ov) return;
       const clk = livePlaybackClock();
-      const active = clk.status === "playing" || (clk.status === "paused" && clk.timeSec > LEAD_IN);
-      if (!active) {
-        ov.clear();
-        return;
-      }
-      const loc = timeToScoreLocation(piece, clk.timeSec, 0);
-      if (!loc) {
-        ov.clear();
-        return;
-      }
+      const loc = clk.status === "playing" || (clk.status === "paused" && clk.timeSec > LEAD_IN) ? timeToScoreLocation(piece, clk.timeSec, 0) : null;
+      if (!loc) { ov.clear(); return; }
       ov.setPosition(loc, piece.bpm);
-      if (follow && lm && scrollWrapRef.current) {
-        const pos = lm.positionAt(loc);
-        const wrap = scrollWrapRef.current;
-        if (pos && wrap.clientHeight > 60) {
-          const top = pos.systemBounds.top;
-          const bottom = pos.systemBounds.bottom;
-          if (top < wrap.scrollTop + 16 || bottom > wrap.scrollTop + wrap.clientHeight - 24) {
-            wrap.scrollTo({ top: Math.max(0, top - 24), behavior: "smooth" });
-          }
-        }
+      const pos = follow && api ? api.layoutMap.positionAt(loc) : undefined, wrap = scrollWrapRef.current;
+      if (pos && wrap && wrap.clientHeight > 60 && (pos.systemBounds.top < wrap.scrollTop + 16 || pos.systemBounds.bottom > wrap.scrollTop + wrap.clientHeight - 24)) {
+        wrap.scrollTo({ top: Math.max(0, pos.systemBounds.top - 24), behavior: "smooth" });
       }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [piece, follow]);
 
-  // Click on score measure/note -> seek CHIMERA playback clock via VexTab's `ScoreLayoutMap`
-  const handleScoreClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      if ((e.target as HTMLElement | null)?.closest(".vextab-transport")) return;
-      const lm = layoutMapRef.current;
-      if (!lm) return;
-      const pt = lm.clientPoint(e);
-      if (!pt) return;
-      const hit = lm.hitTest(pt);
-      if (!hit) return;
-      const bars = measures(piece);
-      const bar = bars[hit.measure - 1];
-      if (!bar) return;
-      const beat = bar.start + Number(hit.offset) * 4;
-      seek(LEAD_IN + beat * beatSeconds(piece));
-    },
-    [piece],
-  );
+  const hitVocalNote = useCallback((e: { clientX: number; clientY: number }): ScoreNoteRef | undefined => {
+    if (sourceOverride) return undefined;
+    const api = apiRef.current, pt = api?.layoutMap.clientPoint(e), reg = api && pt ? api.hitTest(pt.x, pt.y) : undefined;
+    const rng = api && reg ? api.rangeFor(reg.id, api.source) : undefined;
+    return rng ? compiled.notes.find((n) => rng.start < n.end && rng.end > n.start) : undefined;
+  }, [compiled.notes, sourceOverride]);
 
-  const runLiveEdit = useCallback(
-    (text: string) => {
-      setSourceOverride(text);
-      try {
-        const { piece: updated } = applyVexTabToPiece(text, piece);
-        setErrorInfo(null);
-        useMoppet.setState({ piece: updated });
-        loadPiece(updated);
-      } catch (err) {
-        if (err instanceof ScoreV2Error) {
-          setErrorInfo({ message: `${err.line}:${err.column} — ${err.message}`, range: err.range });
-        } else {
-          setErrorInfo({ message: err instanceof Error ? err.message : String(err) });
-        }
-      }
-    },
-    [piece],
-  );
-
-  const handleFindError = () => {
-    if (!errorInfo?.range || !textareaRef.current) return;
-    setEditorOpen(true);
-    requestAnimationFrame(() => {
-      textareaRef.current?.focus();
-      textareaRef.current?.setSelectionRange(errorInfo.range![0], errorInfo.range![1]);
-    });
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement | null)?.closest(".vextab-transport")) return;
+    const note = hitVocalNote(e);
+    if (note) {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setSelectedNote({ trackId: note.trackId, eventIndex: note.eventIndex });
+      const vIdx = voices.findIndex((v) => v.id === note.trackId);
+      if (vIdx >= 0) selectVoice(vIdx);
+      dragRef.current = { trackId: note.trackId, eventIndex: note.eventIndex, startY: e.clientY, baseMidi: note.midi, appliedDelta: 0, moved: false, alt: e.altKey };
+      return;
+    }
+    setSelectedNote(null);
+    const api = apiRef.current, pt = api?.layoutMap.clientPoint(e), hit = api && pt ? api.layoutMap.hitTest(pt) : undefined;
+    const bar = hit ? measures(piece)[hit.measure - 1] : undefined;
+    if (hit && bar) seek(LEAD_IN + (bar.start + Number(hit.offset) * 4) * beatSeconds(piece));
   };
 
-  const handleExportEdition = (kind: "svg" | "print") => {
-    try {
-      const doc = parseScore(activeSource);
-      const offscreen = document.createElement("div");
-      const target =
-        viewTarget === "conductor" || !doc.parts.some((p) => p.id === viewTarget)
-          ? "conductor"
-          : { partId: viewTarget };
-      const { publication } = renderEdition(offscreen, doc, target, {
-        paper: "Letter",
-        compressRests: true,
-        pageNumbers: true,
-        title: piece.title,
-        subtitle: `${piece.key} ${piece.mode} · ${Math.round(piece.bpm)} BPM`,
-      });
-      if (!publication.pages.length) return;
-      if (kind === "svg") {
-        const svgMarkup = publication.toSVG(1);
-        const blob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${piece.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${viewTarget}.svg`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } else {
-        const html = publication.toPrintHTML([]);
-        const win = window.open("", "_blank");
-        if (win) {
-          win.document.write(html);
-          win.document.close();
-          win.focus();
-          win.print();
-        }
-      }
-    } catch (err) {
-      console.error("VexTab edition export failed:", err);
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag) { setHoverNote(Boolean(hitVocalNote(e))); return; }
+    const dy = drag.startY - e.clientY;
+    if (Math.abs(dy) >= 4) drag.moved = true;
+    const targetDelta = Math.trunc(dy / 8);
+    if (targetDelta !== drag.appliedDelta) {
+      const diff = targetDelta - drag.appliedDelta;
+      drag.appliedDelta = targetDelta;
+      setSourceOverride(null);
+      if (e.altKey || drag.alt) editNotePitch(drag.trackId, drag.eventIndex, Math.max(36, Math.min(88, drag.baseMidi + targetDelta)));
+      else shiftTrackNote(drag.trackId, drag.eventIndex, diff);
     }
   };
 
-  const handleToggleVoicePill = (voiceId: string) => {
-    const idx = voices.findIndex((v) => v.id === voiceId);
-    if (idx >= 0) selectVoice(idx);
-    setViewTarget((curr) => (curr === voiceId ? "conductor" : voiceId));
+  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    dragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    const ev = !drag.moved ? piece.tracks.find((t) => t.id === drag.trackId)?.events[drag.eventIndex] : undefined;
+    if (ev) seek(LEAD_IN + ev.beat * beatSeconds(piece));
   };
 
-  const isPaper = surface === "paper";
-  const meterLabel = piece.meter?.trim() || "4/4";
+  const onScoreKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!selectedNote || ["INPUT", "TEXTAREA"].includes((e.target as HTMLElement)?.tagName)) return;
+    const tr = piece.tracks.find((t) => t.id === selectedNote.trackId);
+    if (!tr) return;
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const dir = e.key === "ArrowUp" ? 1 : -1;
+      if (e.altKey) editNotePitch(selectedNote.trackId, selectedNote.eventIndex, (tr.events[selectedNote.eventIndex]?.midi ?? 60) + dir);
+      else shiftTrackNote(selectedNote.trackId, selectedNote.eventIndex, dir);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      setSelectedNote({ trackId: selectedNote.trackId, eventIndex: Math.max(0, Math.min(tr.events.length - 1, selectedNote.eventIndex + (e.key === "ArrowRight" ? 1 : -1))) });
+    } else if (e.key === "Escape") setSelectedNote(null);
+  };
+
+  const commitLyric = () => {
+    if (!selectedNote) return;
+    const res = editNoteLyric(selectedNote.trackId, selectedNote.eventIndex, lyricDraft);
+    setLyricErr(res.ok ? "" : res.problem);
+  };
+
+  const exportEdition = (kind: "svg" | "print") => {
+    try {
+      const doc = parseScore(activeSource), off = document.createElement("div");
+      const target = viewTarget === "conductor" || !doc.parts.some((p) => p.id === viewTarget) ? "conductor" : { partId: viewTarget };
+      const { publication } = renderEdition(off, doc, target, { paper: "Letter", compressRests: true, pageNumbers: true, title: piece.title });
+      if (!publication.pages.length) return;
+      if (kind === "svg") {
+        const url = URL.createObjectURL(new Blob([publication.toSVG(1)], { type: "image/svg+xml;charset=utf-8" }));
+        Object.assign(document.createElement("a"), { href: url, download: `${piece.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.svg` }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } else { const win = window.open("", "_blank"); if (win) { win.document.write(publication.toPrintHTML([])); win.document.close(); win.focus(); win.print(); } }
+    } catch (err) { console.error(err); }
+  };
+
+  const isPaper = surface === "paper", { useFlats } = vexKeySignature(piece.key, piece.mode), hasEdits = Object.keys(songEdits).length > 0;
+  const pillCls = (on: boolean) => `inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-xs font-semibold cursor-pointer ${on ? "border-[#34D399]/80 bg-[#152821] text-[#34D399]" : "border-[#3B362E] bg-[#121110] text-[#D6CEC0] hover:border-[#D9A75C]"}`;
 
   return (
-    <section
-      aria-label="Sheet music stand"
-      data-testid="responsive-sheet-music"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#34302A] bg-[#161513] shadow-lg"
-    >
-      {/* Studio 404 Conductor's Stand Top Bar */}
+    <section aria-label="Sheet music stand" data-testid="responsive-sheet-music" tabIndex={0} onKeyDown={onScoreKeyDown} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#34302A] bg-[#161513] shadow-lg outline-none">
       <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-[#2E2B26] bg-[#1D1B18] px-3 py-1.5">
         <div className="min-w-0 flex flex-col">
           <h2 className="truncate text-sm font-bold leading-tight text-[#F4EFE6]">{piece.title}</h2>
           <span className="truncate text-[11px] tabular-nums text-[#B7AEA0]">
-            {piece.kind === "skit"
-              ? `Stage Play Script · ${piece.scenes?.length ?? 1} scenes`
-              : `${piece.key} ${piece.mode} · ${meterLabel} · ${Math.round(piece.bpm)} BPM`}
+            {piece.kind === "skit" ? `Stage Play · ${piece.scenes?.length ?? 1} scenes` : `${piece.key} ${piece.mode} · ${piece.meter || "4/4"} · ${Math.round(piece.bpm)} BPM · Drag notes ↕ to edit`}
           </span>
         </div>
-
         <div className="flex flex-wrap items-center gap-1">
-          {/* Hidden/Accessible diagnostics telemetry badge (only visible visually if an error occurs) */}
-          <span
-            data-testid="vextab-diagnostics-badge"
-            data-diagnostics={errorInfo ? 1 : diagCount}
-            className={
-              errorInfo || diagCount > 0
-                ? "rounded bg-[#3A1D1D] px-1.5 py-0.5 font-mono text-[11px] text-[#FCA5A5]"
-                : "sr-only"
-            }
-          >
-            {errorInfo ? "error" : diagCount === 0 ? "0 diagnostics" : `${diagCount} diag`}
-          </span>
-
-          {piece.kind !== "skit" && allVoiceSpecs.length > 1 && viewTarget === "conductor" && (
-            <button
-              type="button"
-              aria-pressed={layoutMode === "open"}
-              onClick={() => setLayoutMode((m) => (m === "condensed" ? "open" : "condensed"))}
-              title="Switch between Condensed Choir score and Open separate singer staves"
-              className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-xs font-semibold cursor-pointer ${
-                layoutMode === "open"
-                  ? "border-[#D9A75C] bg-[#282015] text-[#F5B851]"
-                  : "border-[#3B362E] bg-[#121110] text-[#F4EFE6] hover:border-[#D9A75C]"
-              }`}
-            >
-              <Layers className="size-3.5" />
-              {layoutMode === "condensed" ? "Condensed" : "Open Staves"}
-            </button>
+          <span data-testid="vextab-diagnostics-badge" data-diagnostics={errorMsg ? 1 : diagCount} className={errorMsg ? "rounded bg-[#3A1D1D] px-1.5 py-0.5 font-mono text-[11px] text-[#FCA5A5]" : "sr-only"}>{errorMsg ? "error" : `${diagCount} diag`}</span>
+          {piece.kind !== "skit" && singerSpecs.length > 1 && viewTarget === "conductor" && (
+            <button type="button" aria-pressed={layoutMode === "open"} onClick={() => setLayoutMode((m) => (m === "condensed" ? "open" : "condensed"))} className={pillCls(layoutMode === "open")}><Layers className="size-3.5" /> {layoutMode === "condensed" ? "Condensed" : "Open Staves"}</button>
           )}
-
           {piece.kind !== "skit" && pieceHasBand && viewTarget === "conductor" && (
-            <button
-              type="button"
-              aria-pressed={band}
-              onClick={() => setBand(!band)}
-              title="Toggle Studio Band & Drums staves"
-              className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-xs font-semibold cursor-pointer ${
-                band
-                  ? "border-[#34D399]/80 bg-[#152821] text-[#34D399]"
-                  : "border-[#3B362E] bg-[#121110] text-[#B7AEA0] hover:text-[#F4EFE6]"
-              }`}
-            >
-              <Drum className="size-3.5" />
-              + Band
-            </button>
+            <button type="button" aria-pressed={band} onClick={() => setBand(!band)} className={pillCls(band)}><Drum className="size-3.5" /> + Band</button>
           )}
-
           {piece.kind !== "skit" && (
             <>
-              <button
-                type="button"
-                data-testid="score-follow-toggle"
-                aria-pressed={follow}
-                onClick={() => setFollow((v) => !v)}
-                title={follow ? "Auto-following playhead" : "Click to follow playhead"}
-                className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-xs font-semibold cursor-pointer transition-colors ${
-                  follow
-                    ? "border-[#34D399]/80 bg-[#152821] text-[#34D399]"
-                    : "border-[#3B362E] bg-[#121110] text-[#B7AEA0] hover:text-[#F4EFE6]"
-                }`}
-              >
-                <LocateFixed className="size-3.5" />
-                Follow
-              </button>
-
-              <ToggleGroup
-                type="single"
-                value={String(zoom)}
-                onValueChange={(val) => {
-                  if (val === "80" || val === "100" || val === "125") setZoom(Number(val) as 80 | 100 | 125);
-                }}
-                size="sm"
-                aria-label="Score zoom"
-                className="rounded-lg border border-[#3B362E] bg-[#121110] p-0.5"
-              >
-                {([80, 100, 125] as const).map((percent) => (
-                  <ToggleGroupItem
-                    key={percent}
-                    value={String(percent)}
-                    className="h-6 px-1.5 text-xs font-semibold text-[#B7AEA0] data-[state=on]:bg-[#2A2621] data-[state=on]:text-[#F4EFE6]"
-                  >
-                    {percent}%
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+              <button type="button" data-testid="score-follow-toggle" aria-pressed={follow} onClick={() => setFollow((v) => !v)} className={pillCls(follow)}><LocateFixed className="size-3.5" /> Follow</button>
+              <div className="inline-flex rounded-lg border border-[#3B362E] bg-[#121110] p-0.5">
+                {([80, 100, 125] as const).map((pct) => <button key={pct} type="button" onClick={() => setZoom(pct)} className={`h-6 rounded px-1.5 text-xs font-semibold cursor-pointer ${zoom === pct ? "bg-[#2A2621] text-[#F4EFE6]" : "text-[#B7AEA0]"}`}>{pct}%</button>)}
+              </div>
             </>
           )}
-
-          <ToggleGroup
-            type="single"
-            value={surface}
-            onValueChange={(val) => {
-              if (val === "paper" || val === "dark") setSurface(val);
-            }}
-            size="sm"
-            aria-label="Sheet music surface"
-            className="rounded-lg border border-[#3B362E] bg-[#121110] p-0.5"
-          >
-            <ToggleGroupItem
-              value="paper"
-              aria-label="Paper sheet music"
-              style={
-                surface === "paper"
-                  ? { backgroundColor: "#D9A75C", color: "#18130D" }
-                  : { color: "#B7AEA0" }
-              }
-              className="h-6 gap-1 px-2 text-xs font-semibold"
-            >
-              <Sun className="size-3" />
-              Paper
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="dark"
-              aria-label="Dark ink sheet music"
-              style={
-                surface === "dark"
-                  ? { backgroundColor: "#2E2A23", color: "#F4EFE6" }
-                  : { color: "#B7AEA0" }
-              }
-              className="h-6 gap-1 px-2 text-xs font-semibold"
-            >
-              <Moon className="size-3" />
-              Dark
-            </ToggleGroupItem>
-          </ToggleGroup>
-
+          <div className="inline-flex rounded-lg border border-[#3B362E] bg-[#121110] p-0.5">
+            <button type="button" onClick={() => setSurface("paper")} className={`inline-flex h-6 items-center gap-1 rounded px-2 text-xs font-semibold cursor-pointer ${isPaper ? "bg-[#D9A75C] text-[#18130D]" : "text-[#B7AEA0]"}`}><Sun className="size-3" /> Paper</button>
+            <button type="button" onClick={() => setSurface("dark")} className={`inline-flex h-6 items-center gap-1 rounded px-2 text-xs font-semibold cursor-pointer ${!isPaper ? "bg-[#2E2A23] text-[#F4EFE6]" : "text-[#B7AEA0]"}`}><Moon className="size-3" /> Dark</button>
+          </div>
           {piece.kind !== "skit" && (
             <>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => handleExportEdition("svg")}
-                title="Download engraved edition SVG"
-                className="h-7 border-[#3B362E] bg-[#121110] px-2 text-xs text-[#B7AEA0] hover:text-[#F4EFE6]"
-              >
-                <Download className="size-3.5" />
-                SVG
-              </Button>
-
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => handleExportEdition("print")}
-                title="Print Letter edition"
-                className="h-7 border-[#3B362E] bg-[#121110] px-2 text-xs text-[#B7AEA0] hover:text-[#F4EFE6]"
-              >
-                <Printer className="size-3.5" />
-              </Button>
-
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                data-testid="toggle-vextab-editor"
-                aria-pressed={editorOpen}
-                onClick={() => setEditorOpen((v) => !v)}
-                title="Inspect or live-edit VexTab 7 source"
-                className={`h-7 px-2 text-xs font-semibold ${
-                  editorOpen
-                    ? "border-[#D9A75C] bg-[#282015] text-[#F5B851]"
-                    : "border-[#3B362E] bg-[#121110] text-[#F4EFE6] hover:border-[#D9A75C]"
-                }`}
-              >
-                <Code2 className="size-3.5" />
-                VexTab
-              </Button>
+              <button type="button" onClick={() => exportEdition("svg")} title="Download SVG" className={pillCls(false)}><Download className="size-3.5" /> SVG</button>
+              <button type="button" onClick={() => exportEdition("print")} title="Print" className={pillCls(false)}><Printer className="size-3.5" /></button>
+              <button type="button" data-testid="toggle-vextab-editor" aria-pressed={editorOpen} onClick={() => setEditorOpen((v) => !v)} className={pillCls(editorOpen)}><Code2 className="size-3.5" /> VexTab</button>
             </>
           )}
-
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            data-testid="sheet-only-toggle"
-            aria-pressed={sheetOnly}
-            onClick={() => setSheetOnly(!sheetOnly)}
-            title="Full-screen Sheet-Only mode (unmounts 3D WebGL stage)"
-            className={`h-7 px-2 text-xs font-semibold ${
-              sheetOnly
-                ? "border-[#34D399] bg-[#152821] text-[#34D399]"
-                : "border-[#3B362E] bg-[#121110] text-[#F4EFE6] hover:border-[#D9A75C]"
-            }`}
-          >
-            {sheetOnly ? <Minimize className="size-3.5" /> : <Expand className="size-3.5" />}
-            {sheetOnly ? "Studio" : "Sheet-Only"}
-          </Button>
+          <button type="button" data-testid="sheet-only-toggle" aria-pressed={sheetOnly} onClick={() => setSheetOnly(!sheetOnly)} className={pillCls(sheetOnly)}>
+            {sheetOnly ? <Minimize className="size-3.5" /> : <Expand className="size-3.5" />} {sheetOnly ? "Studio" : "Sheet-Only"}
+          </button>
         </div>
       </div>
 
-      {/* Studio 404 Color-Coded Character & Part Extraction Ribbon */}
-      {piece.kind !== "skit" && allVoiceSpecs.length > 0 && (
-        <div
-          aria-label="Singer colors and extracted parts"
-          className={`flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b px-3 py-1.5 text-xs ${
-            isPaper
-              ? "border-[#DFD4BF] bg-[#F2EBD9] text-[#2A2118]"
-              : "border-[#2E2B26] bg-[#191714] text-[#EFE8DA]"
-          }`}
-        >
-          <button
-            type="button"
-            aria-pressed={viewTarget === "conductor"}
-            onClick={() => setViewTarget("conductor")}
-            style={
-              viewTarget === "conductor"
-                ? isPaper
-                  ? { backgroundColor: "#2A2118", color: "#FAF5E8", borderColor: "#2A2118" }
-                  : { backgroundColor: "#2A2621", color: "#F4EFE6", borderColor: "#D9A75C" }
-                : isPaper
-                  ? { backgroundColor: "rgba(255,255,255,0.82)", color: "#3A2E22", borderColor: "#CBBFA8" }
-                  : { backgroundColor: "#121110", color: "#B7AEA0", borderColor: "#3B362E" }
-            }
-            className="rounded-md border px-2.5 py-0.5 text-xs font-semibold cursor-pointer"
-          >
-            All Voices ({allVoiceSpecs.length})
-          </button>
-
-          {groupedVoices.map(([groupName, groupSpecs]) => (
-            <div key={groupName} className="flex flex-wrap items-center gap-1">
-              {groupedVoices.length > 1 && (
-                <span
-                  className="px-0.5 text-[11px] font-semibold"
-                  style={{ color: isPaper ? "#6A5742" : "#9E9587" }}
-                >
-                  {groupName}:
-                </span>
-              )}
-              {groupSpecs.map((sp) => {
-                const color = isPaper ? sp.paperColor : sp.darkColor;
-                const dotColor = sp.darkColor;
-                const active = viewTarget === "conductor" || viewTarget === sp.id;
-                const isolated = viewTarget === sp.id;
-                return (
-                  <button
-                    key={sp.id}
-                    type="button"
-                    data-testid={`part-pill-${sp.id}`}
-                    aria-pressed={isolated}
-                    onClick={() => handleToggleVoicePill(sp.id)}
-                    title={isolated ? "Return to full score" : `Extract ${sp.name}'s part`}
-                    style={{
-                      backgroundColor: isolated
-                        ? isPaper
-                          ? "#FFFFFF"
-                          : "#26221B"
-                        : isPaper
-                          ? "rgba(255,255,255,0.78)"
-                          : "#1E1C19",
-                      borderColor: isolated
-                        ? dotColor
-                        : isPaper
-                          ? "#D8CDB8"
-                          : "#2E2B26",
-                      color: isolated || active ? color : isPaper ? "#6E5A44" : "#8E8577",
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold cursor-pointer transition-opacity ${
-                      active ? "opacity-100" : "opacity-50 hover:opacity-85"
-                    }`}
-                  >
-                    <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
-                    <span>{sp.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-
+      {piece.kind !== "skit" && singerSpecs.length > 0 && (
+        <div className={`flex flex-wrap items-center gap-1.5 border-b px-3 py-1.5 text-xs ${isPaper ? "border-[#DFD4BF] bg-[#F2EBD9] text-[#2A2118]" : "border-[#2E2B26] bg-[#191714] text-[#EFE8DA]"}`}>
+          <button type="button" onClick={() => setViewTarget("conductor")} style={viewTarget === "conductor" ? { backgroundColor: "#2A2118", color: "#FAF5E8", borderColor: "#2A2118" } : { backgroundColor: isPaper ? "rgba(255,255,255,0.82)" : "#121110", color: isPaper ? "#3A2E22" : "#B7AEA0", borderColor: isPaper ? "#CBBFA8" : "#3B362E" }} className="rounded-md border px-2.5 py-0.5 text-xs font-semibold cursor-pointer">All Voices ({singerSpecs.length})</button>
+          {singerSpecs.map((sp) => {
+            const isolated = viewTarget === sp.id, active = viewTarget === "conductor" || isolated;
+            return (
+              <button key={sp.id} type="button" data-testid={`part-pill-${sp.id}`} aria-pressed={isolated} onClick={() => { const idx = voices.findIndex((v) => v.id === sp.id); if (idx >= 0) selectVoice(idx); setViewTarget((c) => (c === sp.id ? "conductor" : sp.id)); }} style={{ backgroundColor: isolated ? (isPaper ? "#FFF" : "#26221B") : isPaper ? "rgba(255,255,255,0.78)" : "#1E1C19", borderColor: isolated ? sp.dark : isPaper ? "#D8CDB8" : "#2E2B26", color: isPaper ? sp.paper : sp.dark }} className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold cursor-pointer ${active ? "opacity-100" : "opacity-50 hover:opacity-90"}`}>
+                <span className="size-2.5 rounded-full" style={{ backgroundColor: sp.dark }} />{sp.name}
+              </button>
+            );
+          })}
           {pieceHasBand && (
             <div className="ml-auto flex items-center gap-1">
-              <button
-                type="button"
-                data-testid="part-pill-band"
-                aria-pressed={viewTarget === "band"}
-                onClick={() => setViewTarget((c) => (c === "band" ? "conductor" : "band"))}
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
-                  viewTarget === "band"
-                    ? "border-[#D9A75C] bg-[#282015] text-[#F5B851]"
-                    : isPaper
-                      ? "border-[#D8CDB8] bg-white/70 text-[#5C4B38]"
-                      : "border-[#2E2B26] bg-[#1E1C19] text-[#A79E90]"
-                }`}
-              >
-                Keys / Bass
-              </button>
-              {hasDrumsPart && (
-                <button
-                  type="button"
-                  data-testid="part-pill-drums"
-                  aria-pressed={viewTarget === "drums"}
-                  onClick={() => setViewTarget((c) => (c === "drums" ? "conductor" : "drums"))}
-                  className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
-                    viewTarget === "drums"
-                      ? "border-[#D9A75C] bg-[#282015] text-[#F5B851]"
-                      : isPaper
-                        ? "border-[#D8CDB8] bg-white/70 text-[#5C4B38]"
-                        : "border-[#2E2B26] bg-[#1E1C19] text-[#A79E90]"
-                  }`}
-                >
-                  Drums
-                </button>
-              )}
+              <button type="button" data-testid="part-pill-band" onClick={() => setViewTarget((c) => (c === "band" ? "conductor" : "band"))} className="rounded-md border border-[#CBBFA8] bg-white/70 px-2 py-0.5 text-[11px] font-semibold text-[#4A3B2A] cursor-pointer">Keys / Bass</button>
+              {hasDrumsPart && <button type="button" data-testid="part-pill-drums" onClick={() => setViewTarget((c) => (c === "drums" ? "conductor" : "drums"))} className="rounded-md border border-[#CBBFA8] bg-white/70 px-2 py-0.5 text-[11px] font-semibold text-[#4A3B2A] cursor-pointer">Drums</button>}
             </div>
           )}
         </div>
       )}
 
-      {/* Error Banner with VexTab `Find error` button */}
-      {errorInfo && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-2 border-b border-rose-500/50 bg-rose-950/80 px-3 py-1.5 text-xs text-rose-100"
-        >
-          <span className="truncate font-mono">{errorInfo.message}</span>
-          {errorInfo.range && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={handleFindError}
-              className="h-6 border-rose-400/50 bg-rose-900/60 px-2 text-[11px] text-rose-100"
-            >
-              Find error
-            </Button>
-          )}
+      {activeNoteRef && piece.kind !== "skit" && (
+        <div data-testid="selected-note-bar" className="flex flex-wrap items-center gap-2 border-b border-[#3A3327] bg-[#1E1A14] px-3 py-1.5 text-xs text-[#F4EFE6]">
+          <span className="inline-flex items-center gap-1.5 font-bold" style={{ color: activeNoteRef.ink }}><span className="size-2.5 rounded-full" style={{ backgroundColor: activeNoteRef.ink }} />{activeNoteRef.singerName}</span>
+          <span data-testid="selected-note-pitch" className="rounded bg-[#2C261E] px-2 py-0.5 font-mono font-bold text-[#F5B851]">{midiToVexPitch(activeNoteRef.midi, useFlats)}</span>
+          <div className="inline-flex rounded border border-[#3B362E] bg-[#121110]">
+            <button type="button" data-testid="note-step-down" onClick={() => shiftTrackNote(activeNoteRef.trackId, activeNoteRef.eventIndex, -1)} className="px-2 py-0.5 font-bold hover:text-[#F5B851] cursor-pointer" title="Step pitch down (ArrowDown)">−</button>
+            <button type="button" data-testid="note-step-up" onClick={() => shiftTrackNote(activeNoteRef.trackId, activeNoteRef.eventIndex, 1)} className="border-l border-[#3B362E] px-2 py-0.5 font-bold hover:text-[#F5B851] cursor-pointer" title="Step pitch up (ArrowUp)">+</button>
+          </div>
+          <div className="inline-flex items-center gap-0.5 rounded border border-[#3B362E] bg-[#121110] p-0.5">
+            {DUR_CHOICES.map((d) => <button key={d.label} type="button" onClick={() => editNoteDuration(activeNoteRef.trackId, activeNoteRef.eventIndex, d.beats)} className={`rounded px-1.5 py-0.5 font-mono text-[11px] cursor-pointer ${Math.abs(activeNoteRef.beats - d.beats) < 0.06 ? "bg-[#D9A75C] font-bold text-[#18130D]" : "text-[#B7AEA0] hover:text-white"}`}>{d.label}</button>)}
+          </div>
+          <form onSubmit={(e) => { e.preventDefault(); commitLyric(); }} className="flex flex-1 min-w-[140px] items-center gap-1">
+            <input type="text" data-testid="selected-note-lyric" value={lyricDraft} onChange={(e) => setLyricDraft(e.target.value)} onBlur={commitLyric} placeholder="Lyric syllable…" className="h-6 min-w-0 flex-1 rounded border border-[#3B362E] bg-[#121110] px-2 font-mono text-xs text-[#F4EFE6]" />
+            {lyricErr && <span className="text-[11px] text-rose-400">{lyricErr}</span>}
+          </form>
+          {hasEdits && <button type="button" onClick={revertSongFile} className="inline-flex items-center gap-1 rounded border border-[#4B3F2F] px-2 py-0.5 text-[11px] text-[#D9A75C] hover:bg-[#2A2319] cursor-pointer"><RotateCcw className="size-3" /> Revert Song</button>}
+          <button type="button" onClick={() => setSelectedNote(null)} aria-label="Close note editor" className="text-[#9E9587] hover:text-white cursor-pointer"><X className="size-3.5" /></button>
         </div>
       )}
 
-      {/* Collapsible Live VexTab 7 Source Drawer */}
+      {errorMsg && <div role="alert" className="border-b border-rose-500/50 bg-rose-950/80 px-3 py-1.5 font-mono text-xs text-rose-100">{errorMsg}</div>}
+
       {editorOpen && piece.kind !== "skit" && (
         <div className="flex flex-col gap-1.5 border-b border-[#2E2B26] bg-[#121110] p-2.5">
           <div className="flex items-center justify-between text-[11px] text-[#B7AEA0]">
-            <span className="font-mono font-semibold text-[#D9A75C]">
-              VexTab 7 Source (live two-way CHIMERA score)
-            </span>
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => runLiveEdit(textareaRef.current?.value ?? activeSource)}
-                className="h-6 bg-[#34D399] px-2.5 text-[11px] font-bold text-[#051A12] hover:bg-[#4ade80]"
-              >
-                Run (Ctrl+Enter)
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setSourceOverride(null);
-                  setErrorInfo(null);
-                }}
-                className="h-6 border-[#3B362E] bg-[#1B1916] px-2 text-[11px] text-[#D6CEC0]"
-              >
-                <RotateCcw className="size-3" />
-                Reset
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(activeSource);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1200);
-                }}
-                className="h-6 border-[#3B362E] bg-[#1B1916] px-2 text-[11px] text-[#D6CEC0]"
-              >
-                <Copy className="size-3" />
-                {copied ? "Copied" : "Copy"}
-              </Button>
+            <span className="font-mono font-semibold text-[#D9A75C]">VexTab 7 Source</span>
+            <div className="flex gap-1.5">
+              <button type="button" onClick={() => { const text = textareaRef.current?.value ?? activeSource; setSourceOverride(text); try { const { piece: updated } = applyVexTabToPiece(text, piece); setErrorMsg(null); useMoppet.setState({ piece: updated }); loadPiece(updated); } catch (err) { setErrorMsg(String(err)); } }} className="h-6 rounded bg-[#34D399] px-2.5 text-[11px] font-bold text-[#051A12] cursor-pointer">Run</button>
+              <button type="button" onClick={() => { setSourceOverride(null); setErrorMsg(null); }} className="h-6 rounded border border-[#3B362E] px-2 text-[11px] text-[#D6CEC0] cursor-pointer">Reset</button>
             </div>
           </div>
-          <textarea
-            ref={textareaRef}
-            aria-label="VexTab source editor"
-            value={activeSource}
-            onChange={(e) => setSourceOverride(e.target.value)}
-            onKeyDown={(e) => {
-              if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-                e.preventDefault();
-                runLiveEdit(e.currentTarget.value);
-              }
-            }}
-            spellCheck={false}
-            className="h-44 w-full resize-y rounded-md border border-[#2E2B26] bg-[#0D0C0B] p-2.5 font-mono text-xs leading-relaxed text-[#EFE8DA] focus:border-[#D9A75C] focus:outline-none"
-          />
+          <textarea ref={textareaRef} key={`${lesson}-${viewTarget}-${layoutMode}`} defaultValue={activeSource} rows={6} spellCheck={false} className="w-full rounded border border-[#34302A] bg-[#0B0A09] p-2 font-mono text-xs text-[#F4EFE6]" />
         </div>
       )}
 
-      {/* Main Sheet Music Viewport */}
       {piece.kind === "skit" ? (
-        <SpokenSkitReader piece={piece} surface={surface} />
+        <SpokenSkitReader piece={piece} isPaper={isPaper} />
       ) : (
-        <div
-          ref={scrollWrapRef}
-          className={`relative flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 transition-colors ${
-            isPaper
-              ? "bg-[#FAF5E8] text-[#221C16]"
-              : "bg-[#141311] text-[#EFE8DA] [&_svg_text]:fill-[#EFE8DA]"
-          }`}
-        >
-          <div
-            ref={scoreHostRef}
-            data-testid="vextab-score-host"
-            onClick={handleScoreClick}
-            className="mx-auto w-full cursor-pointer select-none"
-          />
+        <div ref={scrollWrapRef} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} style={{ backgroundColor: isPaper ? "#FAF5E8" : "#141311", cursor: dragRef.current || hoverNote ? "ns-resize" : "pointer", touchAction: dragRef.current ? "none" : "pan-y" }} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-2 select-none">
+          <div ref={scoreHostRef} data-testid="vextab-score-host" className="mx-auto w-full" />
         </div>
       )}
     </section>

@@ -1,13 +1,10 @@
 title: Every Socket
-id: every-socket
 tab: 22 · Every Socket
 about: 22 · Six-socket power strip Watt sprints left and right hunting open outlets before a sparked-up proud bow
+style: solo
 lead: watt
 key: F
 bpm: 120
-backing:
-bass: none
-stage: watt
 registers: watt -12
 breath: .5
 finale: "On" on 7

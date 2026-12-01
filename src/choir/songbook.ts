@@ -98,7 +98,7 @@ export function buildSong(s: Song, options: IntroductionOptions = {}): Piece {
     .map(section => ({id: section.name!, lyrics: undefined})) : []);
   const barLength=beatsPerBar(s.meter);
   const key = s.key, mode: ScaleMode = s.mode ?? "major";
-  const bass = s.bass ?? "clank";
+  const bass = s.bass ?? (s.seats.length ? "clank" : "none");
   const chords: Chord[] = [];
   // per singer: lyric lines, and notes before octave placement (degree pitch, then shifted by octaves)
   const parts = new Map<string, { phrases: string[]; events: ScoreEvent[]; pads: ScoreEvent[] }>();

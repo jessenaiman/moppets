@@ -1,12 +1,9 @@
 title: The Good Bit
-id: good-bit
 tab: Study Hall · The Good Bit
 about: Tracker rewinds a tricky dance step and Hertz freezes the glass until they nail the synchronized group jump
 lead: tracker
 key: F mixolydian
 bpm: 108
-backing:
-bass: none
 stage: tracker, hertz
 registers: tracker -24, hertz -12
 breath: .5
