@@ -226,7 +226,7 @@ export function ChimeraMidiKeys({
     if (useLive.getState().mode === "off") {
       void auditionNote(curVoice, midi, "la", 320);
     } else {
-      liveNoteOn(midi, velocity, 0);
+      liveNoteOn(midi, velocity, useLive.getState().mpe ? 1 : 0);
     }
   };
 
@@ -526,7 +526,7 @@ export function ChimeraMidiKeys({
             value={slide}
             accent="#34D399"
             onChange={(v) => {
-              setLiveSlide(v, 0);
+              setLiveSlide(v, useLive.getState().mpe ? 1 : 0);
               useController.setState({ slide: v });
             }}
           />

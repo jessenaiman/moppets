@@ -268,11 +268,6 @@ class LiveMoppetSinger {
     if (mpe && s.channel >= 1 && s.channel <= 15) {
       const slideDelta = this.channelSlide[s.channel] - s.slideOrigin;
       brightness = Math.max(0, Math.min(1, baseBrightness + slideDelta));
-    } else if (s.channel === 0) {
-      const slideDelta = this.channelSlide[0] - 0.5;
-      if (Math.abs(slideDelta) > 0.005) {
-        brightness = Math.max(0, Math.min(1, baseBrightness + slideDelta * 0.7));
-      }
     }
 
     this.post({
@@ -308,6 +303,7 @@ class LiveMoppetSinger {
     const ch = Math.max(0, Math.min(15, channel));
     const clamped = Math.max(0, Math.min(1, norm01));
     this.channelSlide[ch] = clamped;
+    if (!useLive.getState().mpe) return;
     const s = this.sounding;
     if (s && s.channel === ch && performance.now() - s.startedMs <= SLIDE_LANDING_MS) {
       s.slideOrigin = clamped;

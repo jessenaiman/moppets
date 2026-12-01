@@ -520,13 +520,13 @@ export function handleControl(c: MidiControl): boolean {
       return true;
     }
 
-    // CC 74 (MPE Slide) or CC 1 (Mod strip)
-    if (!ctl.learning && (c.number === 74 || c.number === 1)) {
+    // CC 74 (MPE Slide — active only when MPE Lower Zone is on; CC 1 never slides brightness)
+    if (!ctl.learning && c.number === 74 && useLive.getState().mpe) {
       const norm = c.value / 127;
       setLiveSlide(norm, c.channel);
       useController.setState({
         slide: norm,
-        last: `${c.number === 74 ? "Slide CC74" : "Mod CC1"} · ${Math.round(norm * 100)}%`,
+        last: `Slide CC74 · ${Math.round(norm * 100)}%`,
       });
       return true;
     }

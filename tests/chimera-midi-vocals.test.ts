@@ -123,8 +123,11 @@ describe("S-2..S-4 Official CHIMERA Rust/WASM MIDI & Vocal contract", () => {
     expect(sungSyllables("star ~, how").map((s) => s.text)).toEqual(["star", "~", "how"]);
   });
 
-  test("S-3 & S-4: Scored MIDI expression, fitLine, multilingual FF 05 + Mandarin, and Ch 10 Beatbox pads", async () => {
-    const { planTrack, sungSyllables, LEAD_IN } = await import("../src/choir/plan");
+  test("S-3: Scored .mid expression (vel, 0xe0 bend, 0xd0/0xa0 pressure, CC 74) & live MPE slide / CC 1 parity", async () => {
+    const { planTrack, LEAD_IN } = await import("../src/choir/plan");
+    const { handleControl, useController } = await import("../src/choir/controller");
+    const { useLive } = await import("../src/choir/live");
+
     const piece: Piece = {
       kind: "motesong",
       title: "Expr Test",
@@ -141,7 +144,11 @@ describe("S-2..S-4 Official CHIMERA Rust/WASM MIDI & Vocal contract", () => {
           phrases: ["Sing loud"],
           midiExpression: {
             bends: [{ beat: 0.5, value: 0.5 }],
-            pressures: [{ beat: 2.2, value: 0.8 }],
+            pressures: [
+              { beat: 1.0, note: 60, value: 1.0 },
+              { beat: 2.2, value: 0.8 },
+              { beat: 3.0, note: 62, value: 1.0 },
+            ],
             slides: [
               { beat: 0, value: 0.4 },
               { beat: 0.5, value: 0.8 },
@@ -156,16 +163,44 @@ describe("S-2..S-4 Official CHIMERA Rust/WASM MIDI & Vocal contract", () => {
     };
 
     const parsed = parseMidi(midiBytes(piece));
+    const tabbyMidi = parsed.tracks.find((t) => t.name.trim() === "tabby");
+    expect(tabbyMidi?.expression?.pressures?.some((p) => p.note === 60)).toBe(true);
     const { piece: reloaded } = openMidiPiece(piece, parsed, CAST);
     const tabby = CAST.find((c) => c.id === "tabby")!;
     const plan = planTrack(reloaded.tracks[0]!, reloaded, tabby);
     const breaths = plan.gestures.filter((g) => g.label === "breath");
-    expect(breaths[0]!.targets.breath!).toBeLessThan(0.9);
-    expect(breaths[breaths.length - 1]!.targets.breath!).toBeGreaterThan(1.4);
+    // Note 1 onset (vel 40, t < LEAD_IN + 0.5) < 0.9, then 0xa0 poly pressure on matching note 60 at beat 1.0 (t = LEAD_IN + 0.5) boosts by +75%
+    const beforePoly = breaths.find((g) => g.t0 >= LEAD_IN - 1e-3 && g.t1 <= LEAD_IN + 0.51)!;
+    const afterMatchingPoly = breaths.find((g) => g.t0 >= LEAD_IN + 0.49 && g.t1 <= LEAD_IN + 1.01)!;
+    expect(beforePoly.targets.breath!).toBeLessThan(0.9);
+    expect(afterMatchingPoly.targets.breath!).toBeGreaterThan(beforePoly.targets.breath! * 1.5);
+    // Note 2 (midi 64, vel 120) gets 0xd0 channel pressure (+60%), while 0xa0 on non-sounding note 62 at beat 3.0 is ignored
+    const afterChPress = breaths.find((g) => g.t0 >= LEAD_IN + 1.09 && g.t1 <= LEAD_IN + 1.51)!;
+    const afterOtherPoly = breaths.find((g) => g.t0 >= LEAD_IN + 1.49)!;
+    expect(afterChPress.targets.breath!).toBeGreaterThan(1.4);
+    expect(afterOtherPoly.targets.breath!).toBeCloseTo(afterChPress.targets.breath!, 3);
+
     expect(plan.gestures.some((g) => g.label === "bend" && g.strength === 30)).toBe(true);
     expect(plan.brightnessEvents!.some((ev) => ev.time > LEAD_IN + 0.06 && ev.value > (tabby.source.brightness ?? 0.25) + 0.2)).toBe(true);
 
-    // Multilingual syllables
+    // Live MPE parity: CC 74 ignored when MPE is off, active when MPE is on; CC 1 never slides brightness
+    useController.setState({ slide: 0.5, learning: null, map: {} });
+    useLive.setState({ mpe: false });
+    expect(handleControl({ kind: "cc", channel: 1, number: 74, value: 127 })).toBe(false);
+    expect(useController.getState().slide).toBe(0.5);
+    expect(handleControl({ kind: "cc", channel: 1, number: 1, value: 127 })).toBe(false);
+    expect(useController.getState().slide).toBe(0.5);
+
+    useLive.setState({ mpe: true });
+    expect(handleControl({ kind: "cc", channel: 1, number: 74, value: 127 })).toBe(true);
+    expect(useController.getState().slide).toBe(1);
+    expect(handleControl({ kind: "cc", channel: 1, number: 1, value: 0 })).toBe(false);
+    expect(useController.getState().slide).toBe(1);
+    useLive.setState({ mpe: false });
+  });
+
+  test("S-4 preliminaries: multilingual syllables", async () => {
+    const { sungSyllables } = await import("../src/choir/plan");
     expect(sungSyllables("さくら").map((s) => s.text)).toEqual(["さ", "く", "ら"]);
     expect(sungSyllables("아리랑").map((s) => s.text)).toEqual(["아", "리", "랑"]);
     expect(sungSyllables("güneş", "tr").length).toBe(2);
