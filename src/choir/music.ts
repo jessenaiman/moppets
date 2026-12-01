@@ -320,7 +320,7 @@ export interface InventOptions {
   progression: string;
   groove: string;
   palette: string;
-  /** Claude's arrangement pass: answer phrases in words, bridge, tag */
+  /** Full arrangement pass: answer phrases in words, bridge, tag */
   soul: boolean;
 }
 export const DEFAULT_INVENTION: InventOptions = { seed: 404, key: "D", mode: "major", progression: "doowop", groove: "bossa", palette: "beatband", soul: true };
@@ -391,7 +391,7 @@ export function invent(options: Partial<InventOptions> = {}): Piece {
   const chords = inventPassage(random, tracks, degrees, o, 0, false);
   let barsUsed = 8;
   if (o.soul) {
-    // Claude's pass: Honk answers the theme in words, Wisp takes a bridge, everyone brings it home and lands together.
+    // Full arrangement pass: Watt answers the theme in words, Tabby takes a bridge, everyone brings it home and lands together.
     chords.push(...inventPassage(random, tracks, degrees, o, barsUsed, true, "watt"));
     barsUsed += 8;
     const bridge = [3, mode.approach, 3, 0];

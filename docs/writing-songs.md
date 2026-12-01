@@ -110,7 +110,7 @@ Spoken, so any words work. Each scene's cast comes downstage together. Add the f
 
 `songs/round.song` holds the round's word sets: four lines of exactly eight one-syllable words, and
 the `last:` word everyone lands on. Every set fits the same tune, so add as many as you like; each
-appears in the round's Words menu. In `bun run dev`, "Write a new round" has Claude write one.
+appears in the round's Words menu.
 
 ## Hearing and sharing it
 

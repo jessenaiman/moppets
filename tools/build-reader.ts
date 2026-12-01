@@ -28,19 +28,19 @@ if (existsSync(readerHtml)) {
   cpSync(readerHtml, indexHtml);
 }
 
-const LIGHTWEIGHT_PUBLIC_PATHS = [
-  "data",
-  "fonts",
-  "favicon.svg",
-  "apple-touch-icon.png",
-];
+const CHIMERA_PUBLIC = path.join(ROOT, "node_modules", "chimera-voice", "public");
 
 mkdirSync(OUT, { recursive: true });
-for (const rel of LIGHTWEIGHT_PUBLIC_PATHS) {
-  const src = path.join(ROOT, "public", rel);
-  const dst = path.join(OUT, rel);
+for (const sub of ["data", "fonts"]) {
+  const src = path.join(CHIMERA_PUBLIC, sub);
   if (existsSync(src)) {
-    cpSync(src, dst, { recursive: true });
+    cpSync(src, path.join(OUT, sub), { recursive: true });
+  }
+}
+for (const rel of ["favicon.svg", "apple-touch-icon.png"]) {
+  const src = path.join(ROOT, "public", rel);
+  if (existsSync(src)) {
+    cpSync(src, path.join(OUT, rel), { recursive: true });
   }
 }
 

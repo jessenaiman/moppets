@@ -70,9 +70,9 @@ interface MoppetState {
   tempoScale: TempoScale;
   setTempoScale: (scale: TempoScale) => void;
   repeats: number;
-  /** which words the round sings: a written set, all three at once, or Claude's latest */
+  /** which words the round sings: a written set, all three at once, or a custom draft */
   roundLyrics: RoundLyricsId | "fresh";
-  /** the words Claude wrote last (dev server only) */
+  /** custom round lyrics draft */
   freshRound: RoundLyrics | null;
   /** edited lead sheets by file name (the words editor), kept until saved or reverted */
   songEdits: Record<string, string>;
@@ -87,7 +87,7 @@ interface MoppetState {
   /** Studio 404 cast look (Neon, Cue, Watt, Tabby, Gruff, Chip, Clank + Tracking & Hertz) */
   studio404: boolean;
   setStudio404: (on: boolean) => void;
-  /** the skit Claude wrote last (dev server only) */
+  /** custom skit draft */
   freshSkit: Skit | null;
   seed: number;
   progression: string;

@@ -10,6 +10,6 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-chimera = { path = "../chimera" }
+chimera = { git = "https://github.com/jamesondh/chimera-vocal-synth.git", branch = "main" }
 # linked whole: its C ABI (planning, the beatbox, creatures, the JSON calls) is exported unchanged
-chimera-wasm = { path = "../chimera-wasm" }
+chimera-wasm = { git = "https://github.com/jamesondh/chimera-vocal-synth.git", branch = "main" }

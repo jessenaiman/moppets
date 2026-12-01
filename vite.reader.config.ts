@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const srcRoot = fileURLToPath(new URL("./src", import.meta.url));
-const chimeraSrc = fileURLToPath(new URL("./src/chimera", import.meta.url));
+const chimeraSrc = fileURLToPath(new URL("./node_modules/chimera-voice/src", import.meta.url));
 const moppetWasm = fileURLToPath(new URL("./src/audio/moppet.wasm", import.meta.url));
 
 const songText = {
@@ -17,6 +17,7 @@ export default defineConfig({
   plugins: [tailwindcss(), songText, react()],
   publicDir: false,
   resolve: {
+    dedupe: ["react", "react-dom", "three", "zustand"],
     alias: [
       { find: /^@\//, replacement: `${srcRoot}/` },
       { find: /^@chimera\//, replacement: `${chimeraSrc}/` },

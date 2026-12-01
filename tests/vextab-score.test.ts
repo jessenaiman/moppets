@@ -9,9 +9,13 @@ const moppetWasmModule = new WebAssembly.Module(
   readFileSync(new URL("../src/audio/moppet.wasm", import.meta.url)),
 );
 
-const { EnglishG2P } = await import("../src/chimera/wasm/engine.ts");
+const { EnglishG2P } = await import("@chimera/wasm/engine.ts");
 new EnglishG2P().setDictionaryText(
-  gunzipSync(readFileSync(new URL("../public/data/cmudict.txt.gz", import.meta.url))).toString(),
+  gunzipSync(
+    readFileSync(
+      new URL("../node_modules/chimera-voice/public/data/cmudict.txt.gz", import.meta.url),
+    ),
+  ).toString(),
 );
 
 const { SONGBOOK } = await import("../src/choir/songbook.ts");
@@ -27,9 +31,10 @@ const {
 const { resolveTabbyFacialState } = await import("../src/stage/visemeMapper.ts");
 const { hopFor, midiToHz, SingerCore, TELE } = await import("../src/choir/singerCore.ts");
 const { pieceSeconds, planTrack } = await import("../src/choir/plan.ts");
-const { h: resolvePart } = await import(
+const { h: resolvePart } = (await import(
+  // @ts-expect-error internal headless VexTab 7 semantic resolver module
   "../node_modules/vextab/dist/runtime/shared/J2THHOG5.mjs"
-);
+)) as { h: (doc: unknown, sel: { partIndex: number }) => { measures: unknown[] } };
 
 describe("VexTab 7 color-coded score compiler & semantic engraving verification", () => {
   test("compiles and semantically resolves all 60 SONGBOOK songs in Paper & Dark with per-singer ink colors", () => {

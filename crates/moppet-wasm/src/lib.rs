@@ -12,12 +12,14 @@
 //! The contract is CHIMERA's (`chimera/docs/rust-engine.md`): no allocation while rendering, output
 //! independent of block size. A body or size change allocates (a new airway network).
 
+mod close_mic;
+
 use chimera::anatomy::human::{ArticPatch, BodyMix, HumanBody, N_ARTIC};
 use chimera::control::score::Gesture;
 use chimera::engine::{Engine, MAX_SCHEDULE};
 use chimera::phonetics::beatbox::MAX_BEAT_STEPS;
-use chimera::voice::close_mic::CloseMic;
 use chimera::voice::human_voice::{HumanVoice, SourcePatch, VoiceTelemetry, oversample_for};
+use close_mic::CloseMic;
 pub use chimera_wasm::{GESTURE_RECORD, MAX_RENDER, STEP_RECORD, TELE_HEADER, read_gesture, read_step};
 
 /// Smallest and largest airway a Moppet may have, as its overall scale against the adult male

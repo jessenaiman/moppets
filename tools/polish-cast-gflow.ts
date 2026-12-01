@@ -5,7 +5,7 @@
  * Brings all 20 Studio 404 characters up to Click/Thrum `/img2threejs` animated-character polish:
  *   1. Selects 4–6 pure `bibleAudit`-locked canonical reference plates per character (never 1 ref,
  *      zero pixel-hacking, never mixing deprecated v1 redesign eras).
- *   2. Generates `count: 3` candidates via `gflow image gen` (`--profile mops-codex --model nano-pro`)
+ *   2. Generates `count: 3` candidates via `gflow image gen` (`--model nano-pro`)
  *      serially with pacing so Flow's RPC rate limiter is never tripped:
  *        - `01_delit_front`: 3:4 0° 5500K flat shadow-free `#808080` orthographic master (25% headroom)
  *        - `02_ortho_turnaround`: 16:9 4-view empty-handed orthographic turnaround (`0°, 45°, 90°, 180°`)
@@ -28,6 +28,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const REPO_ROOT = path.resolve(import.meta.dir, "..");
+const GFLOW_PROFILE = process.env.GFLOW_PROFILE ?? "default";
 const MANIFEST_PATH = path.join(REPO_ROOT, "public/cast/manifest.json");
 const ASSETS_ROOT = "/run/media/jesse/Speedy/magic-studio-assets";
 const BIBLES_ROOT = path.join(ASSETS_ROOT, "bibles/general");
@@ -285,7 +286,7 @@ export function attachImageAndPromptToDesigncraft(opts: {
   assertInsideSpeedyAssets(opts.imagePath);
   const spreadIdx = getSpreadCount(opts.designcraftPath, opts.connectPort);
   const refsShort = opts.referenceImages.map((r) => path.basename(r)).join(", ");
-  const storyText = `${opts.headline} (${path.basename(opts.imagePath)})\nFlow Project: ${opts.flowProjectId} (mops-codex · nano-pro · 4K upscale)\nRefs: ${refsShort}\n\nExact Prompt:\n${opts.prompt}`;
+  const storyText = `${opts.headline} (${path.basename(opts.imagePath)})\nFlow Project: ${opts.flowProjectId} (${GFLOW_PROFILE} · nano-pro · 4K upscale)\nRefs: ${refsShort}\n\nExact Prompt:\n${opts.prompt}`;
 
   const isPortrait = /01_delit_front/i.test(opts.headline) || /3:4/.test(opts.headline);
   const imgWidth = isPortrait ? 250 : 540;
@@ -390,7 +391,7 @@ async function main() {
       {
         schema: "studio404.gflow.cast-polish-queue/v2",
         generatedAt: new Date().toISOString(),
-        profile: "mops-codex",
+        profile: GFLOW_PROFILE,
         model: "nano-pro",
         candidatesPerDeliverable: 3,
         upscaleTarget: "4k",
@@ -447,7 +448,7 @@ async function main() {
         "gen",
         deliv.prompt,
         "--profile",
-        "mops-codex",
+        GFLOW_PROFILE,
         "--model",
         "nano-pro",
         "--aspect",
@@ -495,7 +496,7 @@ async function main() {
       if (!mediaUuid || !activeProjectId) {
         const catRes = spawnSync(
           "gflow",
-          ["data", "list", "images", "--profile", "mops-codex", "--limit", "1", "--json"],
+          ["data", "list", "images", "--profile", GFLOW_PROFILE, "--limit", "1", "--json"],
           { encoding: "utf8", env: speedyChildEnv() },
         );
         const firstLine = catRes.stdout.split("\n").map((l) => l.trim()).find((l) => l.startsWith("{"));
@@ -527,7 +528,7 @@ async function main() {
           "--project",
           activeProjectId,
           "--profile",
-          "mops-codex",
+          GFLOW_PROFILE,
         ],
         {
           encoding: "utf8",

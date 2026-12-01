@@ -17,9 +17,9 @@ const { CAST } = await import("../src/choir/voices");
 
 beforeAll(async () => {
   const { g2p } = await import("../src/audio/g2p");
-  const cmuGz = fs.readFileSync(path.resolve(import.meta.dir, "../public/data/cmudict.txt.gz"));
+  const cmuGz = fs.readFileSync(path.resolve(import.meta.dir, "../node_modules/chimera-voice/public/data/cmudict.txt.gz"));
   g2p.setDictionaryText(zlib.gunzipSync(cmuGz).toString("utf8"));
-  const zhGz = fs.readFileSync(path.resolve(import.meta.dir, "../public/data/mandarin.txt.gz"));
+  const zhGz = fs.readFileSync(path.resolve(import.meta.dir, "../node_modules/chimera-voice/public/data/mandarin.txt.gz"));
   const { call } = await import("@chimera/wasm/chimera");
   call("zhLoad", { text: zlib.gunzipSync(zhGz).toString("utf8") });
 });

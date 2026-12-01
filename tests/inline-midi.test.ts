@@ -13,8 +13,8 @@ const song: Piece = {
   kind: "motesong", title: "Test duet", description: "", key: "G", mode: "major",
   bpm: 120, beats: 4, chords: [],
   tracks: [{ id: "tabby", phrases: ["Clip clop"], events: [
-    { beat: 0, beats: 1, midi: 64, line: 0, text: "", src: { line: 4, tok: 0 } },
-    { beat: 2, beats: 1, midi: 67, line: 0, text: "", src: { line: 4, tok: 1 } },
+    { beat: 0, beats: 1, midi: 64, line: 0, text: "", src: [0, 4, -1, 0] },
+    { beat: 2, beats: 1, midi: 67, line: 0, text: "", src: [0, 4, -1, 1] },
   ] }],
 };
 
@@ -27,8 +27,8 @@ test("an inserted sung note survives a MIDI round trip between written syllables
   const track = piece.tracks[0];
   expect(track.phrases).toEqual(["Clip clop", "hey"]);
   expect(track.events.map(e => [e.beat, e.line])).toEqual([[0, 0], [1.5, 1], [2, 0]]);
-  expect(track.events[0].src).toEqual({ line: 4, tok: 0 });
-  expect(track.events[2].src).toEqual({ line: 4, tok: 1 });
+  expect(track.events[0].src).toEqual([0, 4, -1, 0]);
+  expect(track.events[2].src).toEqual([0, 4, -1, 1]);
   expect(track.events[1]).toMatchObject({ added: true, midi: 69, beats: 0.5, text: "hey" });
   expect(scoreFromMidi(piece, file).piece.tracks[0]).toBe(track);
 });

@@ -4,7 +4,7 @@ import type { Piece } from "../src/choir/music";
 import { getSongCastSpec, resolveRiserCastIds, SONG_CASTING, SPARE_PARTS_BAND } from "../src/choir/songCasting";
 
 test("song staging loads from editable JSON with zero modelUrl/image lockouts and deduplicates riser cast", () => {
-  expect(SONG_CASTING).toEqual(songStagingData);
+  expect(SONG_CASTING as unknown).toEqual(songStagingData);
 
   // Verify no song staging entry locks a custom modelUrl or image asset path
   for (const spec of Object.values(songStagingData)) {

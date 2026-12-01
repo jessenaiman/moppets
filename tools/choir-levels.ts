@@ -11,7 +11,7 @@ const { compose } = await import("../src/choir/music.ts");
 const { planTrack, pieceSeconds } = await import("../src/choir/plan.ts");
 const { voices } = await import("../src/choir/voices.ts");
 const { EnglishG2P } = await import("@chimera/wasm/engine.ts");
-new EnglishG2P().setDictionaryText(gunzipSync(readFileSync(new URL("../public/data/cmudict.txt.gz", import.meta.url))).toString());
+new EnglishG2P().setDictionaryText(gunzipSync(readFileSync(new URL("../node_modules/chimera-voice/public/data/cmudict.txt.gz", import.meta.url))).toString());
 
 const FS = 48000;
 for (const seed of [404, 7]) {

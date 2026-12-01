@@ -1,18 +1,18 @@
 /**
- * Test harness for the wasm engine in bun: loads the build (`bun run wasm`) for the main-thread
- * facade, and runs separate engine instances the way the AudioWorklet does.
+ * Test harness for the wasm engine in bun: loads `src/audio/moppet.wasm` (`bun run wasm`),
+ * which exports CHIMERA's full C ABI plus Moppet sized-airway voices.
  */
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
-import { initChimera } from "../src/chimera/wasm/chimera.ts";
-import { writeGestures, fromUtf8 } from "../src/chimera/wasm/wire.ts";
-import type { Gesture } from "../src/chimera/wasm/types.ts";
+import { initChimera } from "@chimera/wasm/chimera.ts";
+import { writeGestures, fromUtf8 } from "@chimera/wasm/wire.ts";
+import type { Gesture } from "@chimera/wasm/types.ts";
 
-export const WASM_PATH = fileURLToPath(new URL("../src/chimera/wasm/chimera.wasm", import.meta.url));
+export const WASM_PATH = fileURLToPath(new URL("../src/audio/moppet.wasm", import.meta.url));
 const bytes = readFileSync(WASM_PATH);
 export const wasmModule = new WebAssembly.Module(bytes);
 
-/** Load the engine for the main-thread facade (src/wasm/engine.ts can be imported after this). */
+/** Load the engine for the main-thread facade (`@chimera/wasm/engine.ts` can be imported after this). */
 export function initEngine(): Promise<void> {
   return initChimera(bytes);
 }
@@ -20,7 +20,6 @@ export function initEngine(): Promise<void> {
 type Fn = (...a: number[]) => number;
 type Exports = { memory: WebAssembly.Memory } & Record<string, Fn>;
 
-/** A human voice through the engine's audio-thread ABI (its own instance, as in the worklet). */
 export class WasmVoice {
   private readonly x: Exports;
   private readonly h: number;
@@ -44,7 +43,6 @@ export class WasmVoice {
   setGate(level: number): void {
     this.x.engine_set_gate(this.h, level);
   }
-  /** Source values by name (crates/chimera-wasm engine_set_source order). */
   setSource(values: Record<string, number | boolean>): void {
     const keys = ["f0", "glide", "pressure", "breathiness", "tension", "fry", "roughness", "vibratoDepth", "vibratoRate", "drift", "voiced", "brightness"];
     const v = new Float64Array(this.x.memory.buffer, this.x.engine_values(this.h), 32).fill(NaN);
@@ -59,15 +57,13 @@ export class WasmVoice {
     }
     return out;
   }
-  /** f0, voicing and the oral tube's areas now (resets the telemetry's RMS measurements). */
   state(): { f0: number; voicing: number; orAreas: Float64Array } {
     const p = this.x.engine_telemetry(this.h);
     const head = new Float64Array(this.x.memory.buffer, p, 16);
-    const [nArtic, nPh, nOr] = [head[11], head[12], head[13]];
+    const [nArtic, nPh, nOr] = [head[11]!, head[12]!, head[13]!];
     const orAreas = new Float64Array(this.x.memory.buffer, p + 8 * (16 + nArtic + nPh), nOr).slice();
-    return { f0: head[3], voicing: head[4], orAreas };
+    return { f0: head[3]!, voicing: head[4]!, orAreas };
   }
-  /** The gesture score (times on the voice clock). */
   score(): Gesture[] {
     this.x.engine_score_json(this.h);
     return JSON.parse(fromUtf8(new Uint8Array(this.x.memory.buffer, this.x.chimera_result_ptr(), this.x.chimera_result_len())));

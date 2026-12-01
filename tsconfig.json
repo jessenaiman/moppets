@@ -25,15 +25,13 @@
         "./src/*"
       ],
       "@chimera/*": [
-        "./src/chimera/*"
+        "./node_modules/chimera-voice/src/*"
       ]
     }
   },
   "include": [
     "src",
-    "tools"
-  ],
-  "exclude": [
-    "tools/cli-anything-asset-breakout"
+    "tools",
+    "tests"
   ]
 }
