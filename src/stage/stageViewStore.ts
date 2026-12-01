@@ -11,6 +11,7 @@ export interface StageViewState {
   variableStageEnabled: boolean;
   captionMode: StageCaptionMode;
   titleCardsEnabled: boolean;
+  sheetOnly: boolean;
   resetOrbitTick: number;
   setCameraMode: (mode: StageCameraPreset) => void;
   setRigPreference: (pref: StageRigPreference) => void;
@@ -18,6 +19,7 @@ export interface StageViewState {
   setVariableStageEnabled: (enabled: boolean) => void;
   setCaptionMode: (mode: StageCaptionMode) => void;
   setTitleCardsEnabled: (enabled: boolean) => void;
+  setSheetOnly: (sheetOnly: boolean) => void;
   requestResetOrbit: () => void;
 }
 
@@ -27,6 +29,7 @@ export const useStageView = create<StageViewState>((set) => ({
   variableStageEnabled: true,
   captionMode: "bubbles",
   titleCardsEnabled: true,
+  sheetOnly: typeof window !== "undefined" && new URLSearchParams(window.location.search).has("sheet"),
   resetOrbitTick: 0,
   setCameraMode: (cameraMode) => set({ cameraMode }),
   setRigPreference: (rigPreference) => set({ rigPreference }),
@@ -35,5 +38,6 @@ export const useStageView = create<StageViewState>((set) => ({
   setVariableStageEnabled: (variableStageEnabled) => set({ variableStageEnabled }),
   setCaptionMode: (captionMode) => set({ captionMode }),
   setTitleCardsEnabled: (titleCardsEnabled) => set({ titleCardsEnabled }),
+  setSheetOnly: (sheetOnly) => set({ sheetOnly }),
   requestResetOrbit: () => set((s) => ({ resetOrbitTick: s.resetOrbitTick + 1 })),
 }));

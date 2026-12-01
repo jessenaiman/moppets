@@ -22,7 +22,6 @@ export interface VoiceColorPair {
  * members collapse to muddy grey/beige or duplicate identical hexes.
  */
 export const STUDIO_404_VOICE_COLORS: Record<string, VoiceColorPair> = {
-  leadsinger: { stage: "#FF6B5B", paper: "#B83728" }, // Coral Red
   tabby:      { stage: "#2EE6B8", paper: "#0B7A5E" }, // Mint Cyan
   neon:       { stage: "#38CFFF", paper: "#0B6E99" }, // Electric Sky
   ozzi:       { stage: "#A77BFF", paper: "#5E39B3" }, // Violet Phosphor

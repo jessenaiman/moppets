@@ -14,6 +14,7 @@ const LEGACY_TRACK_ID: Readonly<Record<string, string>> = {
   scribe: "cue",
   pip: "watt",
   tracking: "tracker",
+  leadsinger: "neon",
 };
 const normTrackId = (raw: string, lower = false) => {
   const clean = lower ? raw.trim().toLowerCase() : raw.trim();

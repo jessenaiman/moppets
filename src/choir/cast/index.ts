@@ -19,7 +19,6 @@ import { tally } from "./tally.ts";
 import { clacker } from "./clacker.ts";
 import { click } from "./click.ts";
 import { fuzz } from "./fuzz.ts";
-import { leadsinger } from "./leadsinger.ts";
 import { moonbell } from "./moonbell.ts";
 import { thrum } from "./thrum.ts";
 
@@ -41,7 +40,6 @@ export {
   clacker,
   click,
   fuzz,
-  leadsinger,
   moonbell,
   thrum,
 };
@@ -75,7 +73,6 @@ export const MOPPETS: readonly MoppetCharacter[] = [
   clacker,
   click,
   fuzz,
-  leadsinger,
   moonbell,
   thrum,
 ].map(MoppetCharacter.from);

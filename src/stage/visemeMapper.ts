@@ -7,6 +7,8 @@
  *    headless 1080p MP4 renders, and Pure-MIDI scrubbing!
  *  - Schedules organic phrase-boundary blinks (never robotic periodic metronome blinks).
  */
+import { chimeraReady } from "@chimera/wasm/chimera.ts";
+import { lyricsToSyllables } from "@chimera/wasm/engine.ts";
 import type { VideoBubbleClip } from "../choir/videoProject.ts";
 import { visemeAt, vocalArticAt, vocalLevelAt, type VocalTiming } from "../choir/vocalTiming.ts";
 
@@ -66,69 +68,41 @@ export function tabbyVisemeHeadUvRect(viseme: VisemeCode): readonly [number, num
   ];
 }
 
-/** Deterministic phoneme timeline for an English sung word -> ordered list of VisemeCodes. */
+function ipaToViseme(ipa: string): VisemeCode | null {
+  if (/^[pbmn]/.test(ipa)) return VISEME_CODE.closed;
+  if (/^[fv]/.test(ipa)) return VISEME_CODE.fv;
+  if (/^[uʊwɯoʊ]/.test(ipa) && ipa.startsWith("u") || ipa === "ʊ" || ipa === "w") return VISEME_CODE.oo;
+  if (/^[oɔɒoʊɔɪ]/.test(ipa)) return VISEME_CODE.oh;
+  if (/^[iɪeɛj]/.test(ipa)) return VISEME_CODE.ee;
+  if (/^[aɑæʌəɜɝ]/.test(ipa)) return VISEME_CODE.ah;
+  return null;
+}
+
+/** Deterministic phoneme timeline for any word via CHIMERA's Rust front-end G2P (with grapheme fallback pre-WASM). */
 function wordToVisemeSequence(rawWord: string): VisemeCode[] {
-  const w = rawWord.toLowerCase().replace(/[^a-z']/g, "");
+  const cleaned = rawWord.trim();
+  if (!cleaned) return [VISEME_CODE.rest];
+
+  if (chimeraReady()) {
+    const syls = lyricsToSyllables(cleaned);
+    const out: VisemeCode[] = [];
+    for (const s of syls) {
+      for (const c of s.onset) {
+        const v = ipaToViseme(c.ipa);
+        if (v !== null) out.push(v);
+      }
+      const nuc = ipaToViseme(s.nucleus.ipa);
+      if (nuc !== null) out.push(nuc);
+      for (const c of s.coda) {
+        const v = ipaToViseme(c.ipa);
+        if (v !== null) out.push(v);
+      }
+    }
+    if (out.length > 0) return out;
+  }
+
+  const w = cleaned.toLowerCase().replace(/[^a-z']/g, "");
   if (!w) return [VISEME_CODE.rest];
-
-  // Explicit high-accuracy overrides for Ribbon and Felt & Studio 404 lyrics
-  const LEXICON: Record<string, VisemeCode[]> = {
-    tap: [VISEME_CODE.ah, VISEME_CODE.closed],
-    is: [VISEME_CODE.ee, VISEME_CODE.ee],
-    that: [VISEME_CODE.ah, VISEME_CODE.closed],
-    me: [VISEME_CODE.closed, VISEME_CODE.ee, VISEME_CODE.ee],
-    one: [VISEME_CODE.oo, VISEME_CODE.ah],
-    small: [VISEME_CODE.closed, VISEME_CODE.oh, VISEME_CODE.oh],
-    voice: [VISEME_CODE.fv, VISEME_CODE.oh, VISEME_CODE.ee],
-    in: [VISEME_CODE.ee],
-    a: [VISEME_CODE.ah],
-    cracked: [VISEME_CODE.ah, VISEME_CODE.closed],
-    glass: [VISEME_CODE.ah, VISEME_CODE.ah],
-    sea: [VISEME_CODE.ee, VISEME_CODE.ee],
-    mew: [VISEME_CODE.closed, VISEME_CODE.oo, VISEME_CODE.oo],
-    can: [VISEME_CODE.ah, VISEME_CODE.closed],
-    you: [VISEME_CODE.oo, VISEME_CODE.oo],
-    hear: [VISEME_CODE.ee, VISEME_CODE.ah],
-    here: [VISEME_CODE.ee, VISEME_CODE.ee],
-    the: [VISEME_CODE.ah],
-    seam: [VISEME_CODE.ee, VISEME_CODE.closed],
-    echoes: [VISEME_CODE.ee, VISEME_CODE.oh],
-    bounce: [VISEME_CODE.closed, VISEME_CODE.ah, VISEME_CODE.oo],
-    off: [VISEME_CODE.oh, VISEME_CODE.fv],
-    screen: [VISEME_CODE.ee, VISEME_CODE.ee],
-    ribbon: [VISEME_CODE.ee, VISEME_CODE.closed, VISEME_CODE.ah],
-    bright: [VISEME_CODE.closed, VISEME_CODE.ah, VISEME_CODE.ee],
-    warm: [VISEME_CODE.oo, VISEME_CODE.oh, VISEME_CODE.closed],
-    felt: [VISEME_CODE.fv, VISEME_CODE.ee],
-    left: [VISEME_CODE.ee, VISEME_CODE.fv],
-    paw: [VISEME_CODE.closed, VISEME_CODE.oh, VISEME_CODE.oh],
-    right: [VISEME_CODE.ah, VISEME_CODE.ee],
-    watch: [VISEME_CODE.oo, VISEME_CODE.ah],
-    leap: [VISEME_CODE.ee, VISEME_CODE.closed],
-    and: [VISEME_CODE.ah],
-    spin: [VISEME_CODE.closed, VISEME_CODE.ee],
-    around: [VISEME_CODE.ah, VISEME_CODE.oo],
-    sweep: [VISEME_CODE.oo, VISEME_CODE.ee, VISEME_CODE.closed],
-    spotlight: [VISEME_CODE.closed, VISEME_CODE.oh, VISEME_CODE.ah, VISEME_CODE.ee],
-    downstage: [VISEME_CODE.ah, VISEME_CODE.oo, VISEME_CODE.ee],
-    wide: [VISEME_CODE.oo, VISEME_CODE.ah, VISEME_CODE.ee],
-    center: [VISEME_CODE.ee, VISEME_CODE.ah],
-    stage: [VISEME_CODE.ee, VISEME_CODE.ah],
-    no: [VISEME_CODE.oh, VISEME_CODE.oh],
-    place: [VISEME_CODE.closed, VISEME_CODE.ee],
-    to: [VISEME_CODE.oo],
-    hide: [VISEME_CODE.ah, VISEME_CODE.ee],
-    now: [VISEME_CODE.ah, VISEME_CODE.oo],
-    i: [VISEME_CODE.ah, VISEME_CODE.ee],
-    my: [VISEME_CODE.closed, VISEME_CODE.ah, VISEME_CODE.ee],
-    own: [VISEME_CODE.oh, VISEME_CODE.oo],
-    rings: [VISEME_CODE.ee],
-    clear: [VISEME_CODE.ee, VISEME_CODE.ah],
-    take: [VISEME_CODE.ee, VISEME_CODE.ah],
-    bow: [VISEME_CODE.closed, VISEME_CODE.ah, VISEME_CODE.oo],
-  };
-  if (LEXICON[w]) return LEXICON[w];
-
   const seq: VisemeCode[] = [];
   for (let i = 0; i < w.length; i++) {
     const ch = w[i];

@@ -97,11 +97,6 @@ fuzz: "Twin warm tubes glow bright up on ten" = hello ; do cheer ; take shred ; 
 fuzz: "Yardstick neck rings out loud again" = reply ; do bow ; take bow ; move center 3 ; cam wide
 turnaround V 4
 
-[leadsinger]
-leadsinger: "Red deck spins in my open chest" = hello ; do cheer ; take performance ; move right 3 ; cam closeup
-leadsinger: "Four oh four asks for one song more" = reply ; do bow ; move center 3 ; cam wide
-turnaround V 4
-
 [moonbell]
 moonbell: "Soft pale glow fills the quiet night" = hello ; do tilt ; take reach ; move left 3 ; cam closeup
 moonbell: "Golden bell rings above the floor" = reply ; do bow ; move center 3 ; cam wide

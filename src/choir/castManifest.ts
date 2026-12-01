@@ -206,11 +206,19 @@ export interface CompiledCastManifest {
   readonly sets: Readonly<Record<string, SetPlateManifest>>;
 }
 
-export const CAST_MANIFEST = rawManifest as unknown as CompiledCastManifest;
+const rawCompiled = rawManifest as unknown as CompiledCastManifest;
+const { leadsinger: _removedLeadsinger, ...canonicalCharacters } = rawCompiled.characters;
+
+export const CAST_MANIFEST: CompiledCastManifest = {
+  ...rawCompiled,
+  studio404Count: Object.keys(canonicalCharacters).length,
+  characters: canonicalCharacters,
+};
 
 /** Resolve aliases (e.g. `tracking` -> `tracker`, `moonbeam` -> `moonbell`, `vee` -> `neon`) to canonical Bible ID. */
 export function canonicalCastId(id: string): string {
   const key = id.toLowerCase();
+  if (key === "leadsinger") return "neon";
   if (CAST_MANIFEST.characters[key]) return key;
   return CAST_MANIFEST.aliases[key] ?? key;
 }

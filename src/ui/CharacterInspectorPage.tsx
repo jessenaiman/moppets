@@ -121,8 +121,10 @@ const CAST_BIBLE_IMAGE_PRESETS: Readonly<Record<string, ReadonlyArray<{ label: s
     { label: "01 Hero 3:4", url: "/rehearsal/cast/watt/bible/watt_01_hero_3x4.jpg" },
     { label: "02 Turnaround 16:9", url: "/rehearsal/cast/watt/bible/watt_02_turnaround_16x9.jpg" },
     { label: "03 Macro 3-Point", url: "/rehearsal/cast/watt/bible/watt_03_macro_3points_16x9.jpg" },
-    { label: "04 Workbench Stage", url: "/rehearsal/cast/watt/bible/watt_04_workbench_stage_16x9.jpg" },
-    { label: "05 Stage Acting 4K", url: "/rehearsal/cast/watt/bible/watt_05_stage_acting_16x9_4k.jpg" },
+    { label: "04 Construction Do/Don't", url: "/rehearsal/cast/watt/bible/watt_04_construction_dodont_4k.jpg" },
+    { label: "05 Attitude 6-Pose", url: "/rehearsal/cast/watt/bible/watt_05_attitude_6pose_4k.jpg" },
+    { label: "06 Expressions 8-Face", url: "/rehearsal/cast/watt/bible/watt_06_expressions_8face_4k.jpg" },
+    { label: "08 Lighting Script", url: "/rehearsal/cast/watt/bible/watt_08_lighting_colorscript_4k.jpg" },
   ],
 };
 

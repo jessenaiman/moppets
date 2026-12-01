@@ -17,6 +17,8 @@ import { resolve } from "node:path";
 import { chromium } from "playwright-core";
 import { createServer, type ViteDevServer } from "vite";
 
+import { SONG_FILES } from "../src/choir/songs.ts";
+
 interface ExportTarget {
   readonly act: string;
   readonly fileBase: string;
@@ -26,32 +28,29 @@ interface ExportTarget {
   readonly credits: string;
 }
 
-const CATALOG: Record<string, ExportTarget> = {
-  found: {
-    act: "found",
-    fileBase: "found-things-1080p",
-    title: "Found Things",
-    eyebrow: "ACT I · THE MOPPETS",
-    subtitle: "Studio 404 Ensemble · Workshop Bench",
-    credits: "Zero-drift offline 48 kHz CHIMERA mix · 30 fps WebGL",
-  },
-  autocomplete: {
-    act: "autocomplete",
-    fileBase: "autocomplete-1080p",
-    title: "Autocomplete",
-    eyebrow: "THE MOPPETS · MAKER'S BRIDGE",
-    subtitle: "Studio 404 Vocal Ensemble",
-    credits: "Zero-drift offline 48 kHz CHIMERA mix · 30 fps WebGL",
-  },
-  chip: {
-    act: "chip",
-    fileBase: "chip-reads-the-manual-1080p",
-    title: "Chip Reads the Manual",
+function resolveExportTarget(slug: string): ExportTarget {
+  const found = SONG_FILES.find((f) => (f.kind === "song" || f.kind === "skit") && f.id === slug);
+  const title =
+    found?.kind === "song"
+      ? found.song.title
+      : found?.kind === "skit"
+        ? found.skit.title
+        : slug;
+  const subtitle =
+    found?.kind === "song"
+      ? found.song.description
+      : found?.kind === "skit"
+        ? found.skit.description
+        : "Studio 404 Vocal Ensemble";
+  return {
+    act: slug,
+    fileBase: `${slug}-1080p`,
+    title,
     eyebrow: "STUDIO 404 · THE MOPPETS",
-    subtitle: "Chip, Tabby, Gruff & Full Ensemble",
+    subtitle,
     credits: "Zero-drift offline 48 kHz CHIMERA mix · 30 fps WebGL",
-  },
-};
+  };
+}
 
 function findChromeExecutable(): string {
   for (const p of [
@@ -118,18 +117,13 @@ async function main() {
       slugs.push(args[i]!);
     }
   }
-  const targets = (slugs.length ? slugs : ["found", "autocomplete", "chip"]).map((slug) => {
-    const entry = CATALOG[slug];
-    if (entry) return entry;
-    return {
-      act: slug,
-      fileBase: `${slug}-1080p`,
-      title: slug,
-      eyebrow: "STUDIO 404 · THE MOPPETS",
-      subtitle: "Studio 404 Vocal Ensemble",
-      credits: "Zero-drift offline 48 kHz CHIMERA mix · 30 fps WebGL",
-    };
-  });
+  const allSongIds = SONG_FILES.flatMap((f) => (f.kind === "song" ? [f.id] : []));
+  const selectedSlugs = slugs.includes("--all") || slugs.includes("all")
+    ? allSongIds
+    : slugs.length
+      ? slugs
+      : allSongIds.slice(0, 3);
+  const targets = selectedSlugs.map(resolveExportTarget);
 
   let ownServer: ViteDevServer | null = null;
   if (!baseUrl) {

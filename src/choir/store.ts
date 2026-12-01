@@ -29,7 +29,7 @@ export type TempoScale = 0.5 | 0.75 | 1;
  * itself is retuned, or anyone who once touched a knob keeps hearing the old voices.
  * v2: the cartoon-range cast (airway size).
  */
-const STORAGE_KEY = "moppet-voices-v3";
+const STORAGE_KEY = "moppet-voices-v4";
 
 function loadSaved(): MoppetVoice[] {
   try {

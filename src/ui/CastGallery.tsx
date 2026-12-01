@@ -29,7 +29,6 @@ const FEATURED_ENSEMBLE_ACT: Readonly<Record<string, string>> = {
   tally: "tally-audition",
   ozzi: "ozzi-audition",
   folio: "found",
-  leadsinger: "rock-royalty-404",
 };
 
 export function CastGallery() {

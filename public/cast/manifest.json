@@ -293,7 +293,7 @@
         "bibleHeroUrl": "/cast/clacker/bible-hero.webp",
         "stageModelSource": "bibles/general/Clacker/motion/.../{clacker-idle,clacker-play-mp4,clacker-puppet-rig,clacker_performance}.webm",
         "animationTier": "bible-webm-atlas",
-        "notes": "Canon v2 keyboard chassis — full Bible WebMs verified against Canon Hero."
+        "notes": "Canon v2 keyboard chassis \u2014 full Bible WebMs verified against Canon Hero."
       },
       "ikPoints": [
         {
@@ -1389,7 +1389,7 @@
         "bibleHeroUrl": "/cast/deck/bible-hero.webp",
         "stageModelSource": "animations/effectcraft/deck/{idle,sing,logging-clip}.webm + exports/twos-12fps/tape-jam.webm",
         "animationTier": "effectcraft-webm-atlas",
-        "notes": "Sport Walkman v3 canon — 48f idle, sing & logging-clip + 24f @ 12fps tape-jam from EffectCraft."
+        "notes": "Sport Walkman v3 canon \u2014 48f idle, sing & logging-clip + 24f @ 12fps tape-jam from EffectCraft."
       },
       "ikPoints": [
         {
@@ -1579,7 +1579,7 @@
         "bibleHeroUrl": "/cast/folio/bible-hero.webp",
         "stageModelSource": "bibles/general/Folio/motion/folio-{idle,sing,chuckle,belt}.webm",
         "animationTier": "bible-webm-atlas",
-        "notes": "Real Folio Scroll Teleprompter — idle, sing, chuckle & belt baked straight from Folio/motion/folio-*.webm."
+        "notes": "Real Folio Scroll Teleprompter \u2014 idle, sing, chuckle & belt baked straight from Folio/motion/folio-*.webm."
       },
       "ikPoints": [
         {
@@ -1700,7 +1700,7 @@
       "renderMode": "atlas",
       "multiplane": {
         "id": "fuzz",
-        "displayName": "Fuzz — Tube-Amp Shred Guitarist",
+        "displayName": "Fuzz \u2014 Tube-Amp Shred Guitarist",
         "compWidth": 1080,
         "compHeight": 1080,
         "centerX": 540,
@@ -2443,7 +2443,7 @@
       "renderMode": "atlas",
       "multiplane": {
         "id": "hertz",
-        "displayName": "Hertz — Retro CRT Broadcast Monitor",
+        "displayName": "Hertz \u2014 Retro CRT Broadcast Monitor",
         "compWidth": 1080,
         "compHeight": 1080,
         "centerX": 540,
@@ -3074,7 +3074,7 @@
         "bibleHeroUrl": "/cast/leadsinger/bible-hero.webp",
         "stageModelSource": "bibles/general/LeadSinger/motion/.../leadsinger-{idle,sing-mp4,puppet-rig,_performance}.webm",
         "animationTier": "bible-webm-atlas",
-        "notes": "BareChassis cassette-chest canon — idle, 8s sing, puppet-rig & performance baked from Bible WebMs."
+        "notes": "BareChassis cassette-chest canon \u2014 idle, 8s sing, puppet-rig & performance baked from Bible WebMs."
       },
       "ikPoints": [
         {
@@ -3589,7 +3589,7 @@
       "renderMode": "atlas",
       "multiplane": {
         "id": "ozzi",
-        "displayName": "Ozzi — Bare CRT Goth Oscilloscope",
+        "displayName": "Ozzi \u2014 Bare CRT Goth Oscilloscope",
         "compWidth": 1080,
         "compHeight": 1080,
         "centerX": 540,
@@ -4460,7 +4460,7 @@
       "renderMode": "atlas",
       "multiplane": {
         "id": "tally",
-        "displayName": "Tally — Booth Camera & Ticker Owl",
+        "displayName": "Tally \u2014 Booth Camera & Ticker Owl",
         "compWidth": 1080,
         "compHeight": 1080,
         "centerX": 540,
@@ -5141,7 +5141,7 @@
         "bibleHeroUrl": "/cast/thrum/bible-hero.webp",
         "stageModelSource": "bibles/general/Thrum/motion/.../{thrum-idle,thrum-play-mp4,thrum_performance}.webm",
         "animationTier": "bible-webm-atlas",
-        "notes": "Canon v2 tape-echo hardware rig — idle, play & performance baked from Bible WebMs."
+        "notes": "Canon v2 tape-echo hardware rig \u2014 idle, play & performance baked from Bible WebMs."
       },
       "ikPoints": [
         {
@@ -5320,7 +5320,7 @@
         "bibleHeroUrl": "/cast/tracker/bible-hero.webp",
         "stageModelSource": "animations/effectcraft/tracker/exports/twos-12fps/{idle,sing,drawer-lead}.webm (walk uses canonical 24f idle stride)",
         "animationTier": "effectcraft-webm-atlas",
-        "notes": "Canon v2 Slim 12:00 90s VHS deck (75 DU) — 24f @ 12fps idle, sing & drawer-lead from EffectCraft (replaces legacy 04:04 double-VFD rig)."
+        "notes": "Canon v2 Slim 12:00 90s VHS deck (75 DU) \u2014 24f @ 12fps idle, sing & drawer-lead from EffectCraft (replaces legacy 04:04 double-VFD rig)."
       },
       "ikPoints": [
         {
@@ -5402,7 +5402,7 @@
           0.5215,
           0.3289
         ],
-        "note": "Canon v2 Slim 12:00 90s VHS deck (75 DU) 2.5D EffectCraft rig — CHIMERA vowel openness drives cassette-tray jaw opening across sing.webp frames + glowing 12:00 green VFD + drawer-lead pop."
+        "note": "Canon v2 Slim 12:00 90s VHS deck (75 DU) 2.5D EffectCraft rig \u2014 CHIMERA vowel openness drives cassette-tray jaw opening across sing.webp frames + glowing 12:00 green VFD + drawer-lead pop."
       },
       "defects": [],
       "rigArtifacts": {
@@ -5432,7 +5432,7 @@
       "id": "watt",
       "bibleDir": "Watt",
       "displayName": "Watt",
-      "role": "Six-socket power strip",
+      "role": "Clothed power-strip squirrel \u00b7 Six-socket stage tech",
       "color": "#e06a4f",
       "accentB": "#f6d55c",
       "heightDu": 92,
@@ -5480,12 +5480,12 @@
       },
       "bibleAudit": {
         "status": "verified-bible",
-        "bibleFile": "Watt.designcraft",
-        "bibleHeroSrc": "moppets/00-flow-queue/07_Watt/Watt_v2_hardware_portrait.png",
+        "bibleFile": "Watt.clothed-16x9-20261201.designcraft",
+        "bibleHeroSrc": "bibles/general/Watt/img/canon/watt_01_hero_3x4.jpg",
         "bibleHeroUrl": "/cast/watt/bible-hero.webp",
-        "stageModelSource": "bibles/general/Watt/motion/.../{watt-rig,watt_performance}.webm",
-        "animationTier": "bible-webm-atlas",
-        "notes": "Canon v2 ochre vest + brass alligator clamps + taped PVC legs (v1 naked power-strip Stage Loops & watt-idle excluded)."
+        "stageModelSource": "src/stage/procedural/watt/createWattModel.ts (img2threejs procedural 3D + canon 4K sheets)",
+        "animationTier": "procedural-3d",
+        "notes": "Canon Clothed Squirrel Watt (92 DU): brown Bakelite wall-wart squirrel head, cream ABS 2-outlet power-strip torso, glowing red chin rocker, olive canvas chore jacket w/ corduroy collar & lightning patch, cuffed indigo denim, brass C-clamps, rainbow wire coil tail, mismatched orange/navy sneakers."
       },
       "ikPoints": [
         {

@@ -310,6 +310,20 @@ export function VintageConsoleHeader({
                   </>
                 )}
                 <div className="my-1 border-t border-[#2E2B26]" />
+                {!readerMode && (
+                  <button
+                    type="button"
+                    data-testid="menu-sheet-only"
+                    onClick={() => {
+                      const s = useStageView.getState();
+                      s.setSheetOnly(!s.sheetOnly);
+                      setViewsOpen(false);
+                    }}
+                    className="flex items-center justify-between rounded-md px-2.5 py-2 text-left text-[#34D399] hover:bg-[#24211D] cursor-pointer"
+                  >
+                    <span>{useStageView.getState().sheetOnly ? "Exit Sheet-Only Mode" : "Sheet-Only Mode (No 3D)"}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   data-testid="toggle-bible-audit"

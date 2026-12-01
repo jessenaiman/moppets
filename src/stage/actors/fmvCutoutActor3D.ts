@@ -25,16 +25,6 @@ import {
   selectAniCraftFaceCell,
 } from "./aniCraftFaceShader.ts";
 
-// Per-frame chin grille anchor across LeadSinger's 48f swaying `sing.webp` performance
-const LEADSINGER_SING_MOUTH_PIVOTS: readonly (readonly [number, number])[] = [
-  [0.501, 0.28], [0.504, 0.283], [0.512, 0.285], [0.479, 0.286], [0.466, 0.277], [0.435, 0.285], [0.418, 0.291], [0.405, 0.296],
-  [0.404, 0.288], [0.404, 0.292], [0.416, 0.291], [0.408, 0.297], [0.408, 0.29], [0.407, 0.293], [0.424, 0.29], [0.45, 0.288],
-  [0.455, 0.288], [0.495, 0.272], [0.51, 0.281], [0.514, 0.278], [0.535, 0.286], [0.554, 0.287], [0.554, 0.288], [0.562, 0.292],
-  [0.552, 0.286], [0.535, 0.283], [0.497, 0.282], [0.475, 0.283], [0.459, 0.281], [0.451, 0.284], [0.478, 0.284], [0.488, 0.284],
-  [0.484, 0.284], [0.507, 0.281], [0.487, 0.278], [0.484, 0.275], [0.491, 0.273], [0.496, 0.268], [0.485, 0.272], [0.491, 0.274],
-  [0.509, 0.279], [0.495, 0.274], [0.498, 0.275], [0.493, 0.274], [0.497, 0.27], [0.494, 0.278], [0.503, 0.283], [0.495, 0.272],
-];
-
 const GESTURE_CLIPS = new Set([
   "clap",
   "cheer",
@@ -428,41 +418,33 @@ export class AtlasPerformer3D implements StageActor3D {
     const overlay = inp.rigPreference === "performance-atlas" ? undefined : inp.manifest?.anicraftFaceOverlay;
     const isDeck = inp.castId === "deck";
     const isClick = inp.castId === "click";
-    const isLeadSinger = inp.castId === "leadsinger";
     const suppressDeckTake =
       isDeck && (inp.cel.action === "walk" || inp.cel.action === "logging-clip" || inp.cel.action === "tape-jam");
     const suppressClickTake =
       isClick && (inp.cel.action === "walk" || inp.cel.action === "performance");
-    const suppressLeadSingerTake =
-      isLeadSinger && (inp.cel.action === "walk" || inp.cel.action === "puppet-rig" || inp.cel.action === "performance");
     if (
       overlay &&
       tex &&
       !portraitFallbackTex &&
       !isGruffSideWalk &&
       !suppressDeckTake &&
-      !suppressClickTake &&
-      !suppressLeadSingerTake
+      !suppressClickTake
     ) {
       const fTex = loadStageTexture(overlay.url) ?? null;
       const cell = selectAniCraftFaceCell(inp.artic, inp.singing, inp.timeSec, inp.actionClip);
       const fUv = computeAniCraftCellUvRect(cell, overlay.cols, overlay.rows, Boolean(overlay.mouthOnly));
       const isFolioWalk = isFolio && inp.cel.action === "walk";
-      const leadSingerSingPivot =
-        isLeadSinger && effectiveAction === "sing"
-          ? LEADSINGER_SING_MOUTH_PIVOTS[idx % LEADSINGER_SING_MOUTH_PIVOTS.length]
-          : undefined;
-      const pivotX = isFolioWalk ? 0.494 : leadSingerSingPivot ? leadSingerSingPivot[0] : overlay.pivotX;
-      const pivotY = isFolioWalk ? 0.392 : leadSingerSingPivot ? leadSingerSingPivot[1] : overlay.pivotY;
+      const pivotX = isFolioWalk ? 0.494 : overlay.pivotX;
+      const pivotY = isFolioWalk ? 0.392 : overlay.pivotY;
       const clipLower = (inp.actionClip ?? "").trim().toLowerCase();
       const happyCastSmile =
-        (isDeck || isClick || isLeadSinger) &&
+        (isDeck || isClick) &&
         cell === 7 &&
         (clipLower === "clap" || clipLower === "cheer" || clipLower === "bow" || clipLower === "jump");
       this.faceMat.uniforms.uMap.value = fTex;
-      this.faceMat.uniforms.uPhosphorBoost.value = isLeadSinger ? 4.0 : isClick ? 3.0 : isDeck ? 2.0 : 0.0;
+      this.faceMat.uniforms.uPhosphorBoost.value = isClick ? 3.0 : isDeck ? 2.0 : 0.0;
       this.faceMat.uniforms.uSrgbOutput.value =
-        inp.castId === "gruff" || isFolio || isDeck || isClick || isLeadSinger ? 1 : 0;
+        inp.castId === "gruff" || isFolio || isDeck || isClick ? 1 : 0;
       (this.faceMat.uniforms.uUvRect.value as THREE.Vector4).set(fUv[0], fUv[1], fUv[2], fUv[3]);
       this.faceMesh.visible =
         Boolean(fTex) && !(overlay.mouthOnly && !happyCastSmile && (!inp.singing || cell === 0 || cell === 7));

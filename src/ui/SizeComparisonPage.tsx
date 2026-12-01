@@ -33,8 +33,8 @@ const SCALE_PRESETS: readonly ScalePreset[] = [
   },
   {
     id: "middle-7",
-    label: "Middle 7",
-    castIds: ["leadsinger", "tabby", "clacker", "deck", "folio", "zap", "fuzz"],
+    label: "Middle 6",
+    castIds: ["tabby", "clacker", "deck", "folio", "zap", "fuzz"],
   },
   {
     id: "smallest-6",

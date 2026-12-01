@@ -1,4 +1,4 @@
-/** Live stage, shared transport, and always-visible VexFlow sheet-music stand. */
+/** Live stage, shared transport, Sheet-Only unmount mode, and Export/Remotion view. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,9 +10,11 @@ import {
 import { useAudio } from "../audio/audio.ts";
 import { getCastCharacter } from "../choir/castManifest.ts";
 import { setSoloMix } from "../choir/ensemble.ts";
-import { useMoppet, type Lesson } from "../choir/store.ts";
+import { useMoppet } from "../choir/store.ts";
 import { unmuteVoices, voiceLevel } from "../choir/voiceLevels.ts";
 import { canRecordClip } from "../stage/recordClip.ts";
+import { defaultWorldForSong } from "../stage/stageGrooveAndFormation.ts";
+import { useStageView } from "../stage/stageViewStore.ts";
 import {
   CastPartsAuditPanel,
   buildFull21CastAuditSummary,
@@ -20,7 +22,6 @@ import {
 } from "./CastPartsAuditPanel.tsx";
 import { ChimeraMidiKeys } from "./ChimeraMidiKeys.tsx";
 import { ResponsiveSheetMusic } from "./studio/ResponsiveSheetMusic.tsx";
-import { ScrollingMidiMiniNav } from "./studio/ScrollingMidiMiniNav.tsx";
 import { VintageConsoleHeader } from "./studio/VintageConsoleHeader.tsx";
 import { VintageControlStrip } from "./studio/VintageControlStrip.tsx";
 
@@ -58,10 +59,9 @@ export function LiveConsole({
   const piece = useMoppet((s) => s.piece);
   const voices = useMoppet((s) => s.voices);
   const studio404 = useMoppet((s) => s.studio404);
+  const sheetOnly = useStageView((s) => s.sheetOnly);
 
-  const [keyboardOpen, setKeyboardOpen] = useState<boolean>(() =>
-    typeof window !== "undefined" ? window.innerWidth >= 768 : true,
-  );
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [scoreOpen, setScoreOpen] = useState(true);
   const [bibleOpen, setBibleOpen] = useState(false);
   const [showAllBibles, setShowAllBibles] = useState(false);
@@ -93,9 +93,9 @@ export function LiveConsole({
     });
   }, [auditSummary.items, voices]);
 
-  // Reset transient solo or all-muted state when switching songs
+  // Apply song's canonical default stage world via shared lookup
   useEffect(() => {
-    const world = lesson === "autocomplete" ? "makers-bridge" : lesson === "tally-audition" ? "canopy" : undefined;
+    const world = defaultWorldForSong(lesson);
     if (readerMode || !world || new URLSearchParams(location.search).has("world")) return;
     const previous = useAudio.getState().world;
     useAudio.getState().setWorld(world);
@@ -137,8 +137,11 @@ export function LiveConsole({
       data-testid="live-console"
     >
       <VintageConsoleHeader
-        scoreOpen={scoreOpen}
-        onToggleScore={setScoreOpen}
+        scoreOpen={sheetOnly || scoreOpen}
+        onToggleScore={(next) => {
+          if (sheetOnly && !next) useStageView.getState().setSheetOnly(false);
+          setScoreOpen(next);
+        }}
         keyboardOpen={keyboardOpen}
         onToggleKeyboard={setKeyboardOpen}
         onOpenBibleAudit={() => setBibleOpen(true)}
@@ -152,27 +155,43 @@ export function LiveConsole({
       />
 
       <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-3 p-3">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-stretch">
-          <div className={`flex min-w-0 flex-col gap-3 ${scoreOpen ? "lg:col-span-6" : "lg:col-span-12 lg:mx-auto lg:w-full lg:max-w-[1100px]"}`}>
-            <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#34302A] bg-[#0B0A09] shadow-lg">
-              {stageNode}
-            </div>
-            <VintageControlStrip cast={consoleCast} />
-            <ScrollingMidiMiniNav />
-          </div>
-
+        {sheetOnly ? (
+          /* Sheet-Only Mode: 3D WebGL stage & VintageControlStrip are completely unmounted;
+             VexTab's native floating transport pill is the SOLE Play/Pause control! */
           <div
-            className={`relative flex h-[max(480px,80dvh)] min-w-0 flex-col lg:col-span-6 ${scoreOpen ? "" : "hidden"} ${
-              keyboardOpen
-                ? "lg:h-auto lg:min-h-[max(640px,80dvh)]"
-                : "lg:h-[calc(100dvh-88px)] lg:min-h-[680px]"
-            }`}
+            data-testid="sheet-only-viewport"
+            className="relative flex min-h-[calc(100dvh-84px)] w-full flex-1 flex-col"
           >
-            <div className="absolute inset-0 flex flex-col">
-              <ResponsiveSheetMusic />
-            </div>
+            <ResponsiveSheetMusic />
           </div>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-stretch">
+            <div
+              className={`flex min-w-0 flex-col gap-3 ${
+                scoreOpen ? "lg:col-span-6" : "lg:col-span-12 lg:mx-auto lg:w-full lg:max-w-[1100px]"
+              }`}
+            >
+              <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#34302A] bg-[#0B0A09] shadow-lg">
+                {stageNode}
+              </div>
+              <VintageControlStrip cast={consoleCast} />
+            </div>
+
+            {scoreOpen && (
+              <div
+                className={`relative flex h-[max(480px,80dvh)] min-w-0 flex-col lg:col-span-6 ${
+                  keyboardOpen
+                    ? "lg:h-auto lg:min-h-[max(640px,80dvh)]"
+                    : "lg:h-[calc(100dvh-88px)] lg:min-h-[680px]"
+                }`}
+              >
+                <div className="absolute inset-0 flex flex-col">
+                  <ResponsiveSheetMusic />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {keyboardOpen && (
           <div data-testid="hardware-keyboard-drawer" className="w-full min-w-0">

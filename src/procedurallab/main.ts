@@ -1,14 +1,18 @@
 /**
- * Click Procedural Lab (`procedural.html`): renders `createClickModel` on a neutral grey studio
- * background with CAPTURE_PLAN azimuth/elevation support (`?az=0&el=0`) and lighting modes.
+ * Procedural Character Lab (`procedural.html`): renders any registered procedural 3D character
+ * (`?cast=watt`, `?cast=click`, `?cast=clank`, `?cast=thrum`) on a neutral grey studio background
+ * with CAPTURE_PLAN azimuth/elevation support (`?az=0&el=0`), animation clip playback, and lighting modes.
  *
  * Query params:
- *   ?az=<deg>&el=<deg>   camera orbit azimuth / elevation
- *   ?matchref=1          shifts look target slightly to match bible-hero framing (centerX=0.585, top=12.6%, bot=95.5%)
- *   ?mapless=1           strips material texture maps cleanly for unlit/clay blockout parity diagnostics
- *   ?shadow=0            hides floor shadow catcher so silhouette masks measure geometry only
+ *   ?cast=watt|click|clank|thrum  character to display (default: click)
+ *   ?az=<deg>&el=<deg>            camera orbit azimuth / elevation
+ *   ?clip=idle|sing|count-in|spark-surge  optional animation clip (default: static bind pose unless specified)
+ *   ?t=<sec>                      optional fixed animation timestamp in seconds (pauses playback at t)
+ *   ?matchref=1                   shifts look target slightly to match bible-hero framing
+ *   ?mapless=1                    strips material texture maps cleanly for clay blockout parity
+ *   ?shadow=0                     hides floor shadow catcher so silhouette masks measure geometry only
  *   ?mode=reference|neutral|grazing
- *   ?hud=1               shows interactive HUD (default hidden for clean captures)
+ *   ?hud=1                        shows interactive HUD (default hidden for clean captures)
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -16,21 +20,24 @@ import {
   configureClickRenderer,
   createClickEnvironment,
   createClickLookDevLights,
-  createClickModel,
 } from "../stage/procedural/click/createClickModel.ts";
+import { getProceduralCharacter } from "../stage/proceduralRegistry.ts";
 
 interface ProceduralLabHandle {
   ready: boolean;
   texturesLoaded: boolean;
+  castId: string;
   az: number;
   el: number;
   mode: string;
+  clip: string;
   calls: number;
   triangles: number;
   meshCount: number;
   boundsMinY: number;
   boundsMaxY: number;
   setView(azDeg: number, elDeg: number): void;
+  setClip(clipName: string, timeSec?: number): void;
 }
 
 declare global {
@@ -40,6 +47,7 @@ declare global {
 }
 
 const params = new URLSearchParams(window.location.search);
+const castId = (params.get("cast") ?? "click").trim().toLowerCase();
 let azDeg = Number.isFinite(Number(params.get("az"))) ? Number(params.get("az")) : 0;
 let elDeg = Number.isFinite(Number(params.get("el"))) ? Number(params.get("el")) : 0;
 const modeParam = params.get("mode");
@@ -51,11 +59,21 @@ const wireframe = params.get("wireframe") === "1";
 const mapless = params.get("mapless") === "1";
 const showShadow = params.get("shadow") !== "0";
 const matchRef = params.get("matchref") === "1";
+const initialClip = (params.get("clip") ?? "").trim().toLowerCase();
+const fixedTimeParam = params.get("t");
+const fixedTimeSec = fixedTimeParam !== null && Number.isFinite(Number(fixedTimeParam)) ? Number(fixedTimeParam) : null;
 
 const canvas = document.getElementById("stage") as HTMLCanvasElement;
 const statsEl = document.getElementById("stats") as HTMLDivElement;
+const titleEl = document.getElementById("hud-title") as HTMLDivElement | null;
 const modeSelect = document.getElementById("mode-select") as HTMLSelectElement;
 modeSelect.value = lightMode;
+
+const procEntry = getProceduralCharacter(castId) ?? getProceduralCharacter("click")!;
+document.title = `${procEntry.label} — Procedural Lab`;
+if (titleEl) {
+  titleEl.textContent = `${procEntry.castId.toUpperCase()} · PROCEDURAL LAB`;
+}
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
@@ -104,7 +122,7 @@ THREE.DefaultLoadingManager.onLoad = () => {
   handle.ready = true;
 };
 
-const model = createClickModel({
+const model = procEntry.createModel({
   castShadow: showShadow,
   receiveShadow: showShadow,
   wireframe,
@@ -180,12 +198,49 @@ function applyCameraView(az: number, el: number): void {
   handle.el = elDeg;
 }
 
+const mixer = new THREE.AnimationMixer(model);
+const actions = new Map<string, THREE.AnimationAction>();
+for (const clip of model.animations ?? []) {
+  const action = mixer.clipAction(clip);
+  action.setLoop(THREE.LoopRepeat, Infinity);
+  actions.set(clip.name.trim().toLowerCase(), action);
+}
+
+let activeClipName = "";
+let activeAction: THREE.AnimationAction | null = null;
+let pausedAtTime: number | null = fixedTimeSec;
+
+function setClip(clipName: string, timeSec?: number): void {
+  const key = clipName.trim().toLowerCase();
+  for (const a of actions.values()) a.stop();
+  activeAction = null;
+  activeClipName = "";
+  if (key && actions.has(key)) {
+    activeAction = actions.get(key)!;
+    activeClipName = key;
+    activeAction.reset();
+    activeAction.play();
+    if (timeSec !== undefined && Number.isFinite(timeSec)) {
+      pausedAtTime = timeSec;
+      activeAction.time = timeSec;
+      mixer.update(0);
+    } else {
+      pausedAtTime = null;
+      mixer.update(0);
+    }
+  }
+  handle.clip = activeClipName;
+  renderer.render(scene, camera);
+}
+
 const handle: ProceduralLabHandle = {
   ready: mapless,
   texturesLoaded: mapless,
+  castId: procEntry.castId,
   az: azDeg,
   el: elDeg,
   mode: lightMode,
+  clip: activeClipName,
   calls: 0,
   triangles: 0,
   meshCount,
@@ -195,10 +250,16 @@ const handle: ProceduralLabHandle = {
     applyCameraView(az, el);
     renderer.render(scene, camera);
   },
+  setClip,
 };
 window.__proceduralLab = handle;
 
 applyCameraView(azDeg, elDeg);
+if (initialClip) {
+  setClip(initialClip, fixedTimeSec ?? undefined);
+} else if (actions.size > 0 && !hudHidden && fixedTimeSec === null) {
+  setClip("idle");
+}
 
 setTimeout(() => {
   if (texturesPending) {
@@ -208,6 +269,29 @@ setTimeout(() => {
   handle.ready = true;
 }, 1200);
 
+// Inject clip selector buttons into HUD if model has animations
+if (actions.size > 0) {
+  const hud = document.getElementById("hud");
+  if (hud) {
+    const clipRow = document.createElement("div");
+    clipRow.className = "row";
+    const label = document.createElement("span");
+    label.textContent = "Clip:";
+    label.style.opacity = "0.75";
+    clipRow.appendChild(label);
+    for (const name of ["pose", ...actions.keys()]) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = name;
+      btn.addEventListener("click", () => {
+        setClip(name === "pose" ? "" : name);
+      });
+      clipRow.appendChild(btn);
+    }
+    hud.insertBefore(clipRow, statsEl);
+  }
+}
+
 document.querySelectorAll<HTMLButtonElement>("button[data-az]").forEach((btn) => {
   btn.addEventListener("click", () => {
     applyCameraView(Number(btn.dataset.az ?? 0), Number(btn.dataset.el ?? 0));
@@ -215,6 +299,7 @@ document.querySelectorAll<HTMLButtonElement>("button[data-az]").forEach((btn) =>
 });
 modeSelect.addEventListener("change", () => {
   const next = new URLSearchParams(window.location.search);
+  next.set("cast", procEntry.castId);
   next.set("mode", modeSelect.value);
   next.set("az", String(azDeg));
   next.set("el", String(elDeg));
@@ -228,14 +313,19 @@ window.addEventListener("resize", () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+const clock = new THREE.Clock();
 function frame(): void {
+  const dt = Math.min(0.05, clock.getDelta());
+  if (activeAction && pausedAtTime === null) {
+    mixer.update(dt);
+  }
   controls.update();
   renderer.render(scene, camera);
   handle.calls = renderer.info.render.calls;
   handle.triangles = renderer.info.render.triangles;
   statsEl.textContent =
-    `az=${azDeg}° el=${elDeg}° mode=${lightMode} meshes=${meshCount} ` +
-    `calls=${handle.calls} tris=${handle.triangles} H=${size.y.toFixed(3)}`;
+    `${procEntry.castId} az=${azDeg}° el=${elDeg}° clip=${activeClipName || "bind"} mode=${lightMode} ` +
+    `meshes=${meshCount} calls=${handle.calls} tris=${handle.triangles} H=${size.y.toFixed(3)}`;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
