@@ -30,10 +30,3 @@ export function studio404Name(voiceId: string, fallback: string): string {
   const ch = CAST_MANIFEST.characters[canonicalCastId(voiceId)];
   return ch?.displayName ?? fallback;
 }
-
-export function voicesForMode<T extends { id: string; lyrics: readonly string[] }>(
-  voices: readonly T[],
-  _studio404 = true,
-): T[] {
-  return voices as T[];
-}

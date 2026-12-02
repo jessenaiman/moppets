@@ -1,0 +1,15 @@
+kind: skit
+id: pocket-watch-court
+title: The Five-Beat Alibi
+about: Mr. Pig demands to know why the pasture bell rang early, until Penny Chick proves his turnip-jammed watch adds a beat to every bar
+[scene 1]
+deck: "Order in the yard! Someone rang the pasture bell a whole beat early!" ; do gasp ; take crouch-to-stand ; cam closeup
+thrum: "Not me, Mr. Pig. My hooves were still latched on the oak gate." ; do shrug ; cam two-shot
+neon: "Every cow in the meadow heard five chimes instead of four." ; do tilt ; cam closeup
+deck: "Impossible! My brass pocket watch is calibrated to perfection!" ; take spin-in-place ; cam reaction
+
+[scene 2]
+tally: "Hold on! My blue backpack has the official bell-rope chart." ; do gasp ; move left 2 ; cam wide
+tally: "Look inside your watch! There is a dried turnip seed wedged in the gear!" ; do nod ; cam closeup
+deck: "Ah. So that explains why I have been waltzing in five-four all week." ; do shrug ; react laugh ; cam closeup
+neon: "Court adjourned for warm apple pie. Five slices each!" ; do bow ; celebrate 3 ; cam wide

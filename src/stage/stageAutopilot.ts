@@ -336,7 +336,13 @@ function spawnWorldProps(worldId: StageWorldId): MutableProp[] {
     ];
   }
 
-  if (worldId === "caravan" || worldId === "storybook" || worldId === "canopy" || worldId === "makers-bridge") {
+  if (
+    worldId === "caravan" ||
+    worldId === "storybook" ||
+    worldId === "canopy" ||
+    worldId === "makers-bridge" ||
+    worldId === "winter-farm"
+  ) {
     // Caravan & Storybook have dedicated hero 3D setpieces (parade wagon/horse and open pop-up book)
     return [];
   }

@@ -1,15 +1,21 @@
-import { createWebAudioPlayback, type PlaybackNote, type PlaybackPlugin, type PlaybackSession, type ScoreLocation } from "vextab/browser";
-import { useAudio } from "../audio/audio.ts";
+import type { PlaybackNote, PlaybackPlugin, PlaybackSession, ScoreLocation } from "vextab/browser";
 import { livePlaybackClock, play as playEnsemble, stop as stopEnsemble, useEnsemble } from "./ensemble.ts";
 import { measures } from "./meter.ts";
 import type { Piece } from "./music.ts";
 import { beatSeconds, LEAD_IN } from "./timeline.ts";
 
+const GRID = 0.25;
+const snap = (b: number) => Math.round(b / GRID) * GRID;
+
+export function scoreMeasures(piece: Piece): ReturnType<typeof measures> {
+  return measures(piece).filter((b) => snap(b.end - b.start) >= GRID);
+}
+
 export function timeToScoreLocation(piece: Piece, timeSec: number, partIndex = 0): ScoreLocation | null {
   const songSec = timeSec - LEAD_IN;
   if (songSec < -0.02) return null;
   const beat = Math.max(0, songSec / beatSeconds(piece));
-  const bars = measures(piece);
+  const bars = scoreMeasures(piece);
   if (!bars.length) return null;
   let barIdx = bars.findIndex((b) => beat >= b.start - 1e-4 && beat < b.end - 1e-4);
   if (barIdx < 0) {
@@ -21,7 +27,7 @@ export function timeToScoreLocation(piece: Piece, timeSec: number, partIndex = 0
 }
 
 export function createChimeraPlaybackPlugin(): PlaybackPlugin {
-  const fallbackSynth = createWebAudioPlayback();
+  let fallbackSynthPromise: Promise<PlaybackPlugin> | null = null;
   let activeSessions = 0;
   let startedEnsemble = false;
 
@@ -32,7 +38,10 @@ export function createChimeraPlaybackPlugin(): PlaybackPlugin {
       if (!startedEnsemble) {
         startedEnsemble = true;
         const cur = useEnsemble.getState().status;
-        if (cur !== "playing" && cur !== "buffering") void playEnsemble(useAudio.getState().start);
+        if (cur !== "playing" && cur !== "buffering") {
+          const { useAudio } = await import("../audio/audio.ts");
+          void playEnsemble(useAudio.getState().start);
+        }
       }
       let fallback: PlaybackSession | null = null;
       return {
@@ -42,7 +51,10 @@ export function createChimeraPlaybackPlugin(): PlaybackPlugin {
         playNote(note: PlaybackNote) {
           if (useEnsemble.getState().status !== "idle") return;
           if (fallback) fallback.playNote(note);
-          else void Promise.resolve(fallbackSynth.open(program, signal)).then((s) => { fallback = s; s.playNote(note); });
+          else {
+            fallbackSynthPromise ??= import("vextab/browser").then((m) => m.createWebAudioPlayback());
+            void fallbackSynthPromise.then((fb) => fb.open(program, signal)).then((s) => { fallback = s; s.playNote(note); });
+          }
         },
         stop() {
           fallback?.stop();

@@ -10,7 +10,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useMoppet, type Lesson } from "../choir/store.ts";
 import { buildCatalog } from "../ui/SongNavigator.tsx";
 import { LiveConsole } from "../ui/LiveConsole.tsx";
-import "../ui/moppet.css";
 import { YouTubeReaderStage } from "./YouTubeReaderStage.tsx";
 
 const ChimeraWorkbench = lazy(() => import("@chimera/ui/App.tsx").then((m) => ({ default: m.App })));

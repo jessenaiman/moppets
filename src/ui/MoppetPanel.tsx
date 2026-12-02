@@ -24,7 +24,6 @@ import { exportDeterministicStageVideo } from "../stage/offlineExport.ts";
 import { useStageView } from "../stage/stageViewStore.ts";
 import { resolveStageWorld } from "../stage/stageWorlds.ts";
 import { LiveConsole } from "./LiveConsole.tsx";
-import "./moppet.css";
 
 const beatNow = (p: Piece, seconds: number) => Math.max(0, (seconds - LEAD_IN) / beatSeconds(p));
 

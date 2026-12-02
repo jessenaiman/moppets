@@ -1,0 +1,34 @@
+title: Backpack Parade
+id: jenny-penny-recess-bell
+tab: 00 · Jenny & Penny: Backpack Parade
+about: Penny Chick packs a compass, pinecones, chalk, and backup snacks into a backpack bigger than she is for a ten-minute recess
+lead: folio
+key: C
+bpm: 120
+beat: B . t K | . t B K | B B t K | Pf . t ! (swing .16)
+backing: folio +0, tally +2, tabby +4, click +5
+bass: clank
+stage: folio, tally, tabby, click, clank
+finale: "Bell_" = 5 7/3
+
+[verse 1: packing for ten minutes]
+folio: "Brass bell ringing, boots lined by the door" = 0/.5 2/.5 4/.5 2/.5 0/.5 2/.5 4/.5 5/.5 4/4 | I 4, IV 4 ; take happy-idle ; cam closeup folio
+tally: "Blue pack taller than my beak by four!" = 4/.5 5/.5 7/.5 5/.5 4/.5 2/.5 4/.5 2/.5 0/4 | V 4, I 4 ; take waving ; cam closeup tally
+folio: "Why bring three bright marbles and some green chalk?" = 2/.5 4/.5 5/.5 4/.5 2/.5 4/.5 5/.5 7/.5 5/.5 4/3.5 | II 4, V 4 ; do tilt ; cam two-shot folio+tally
+tally: "Backup apples for a ten yard walk!" = 7/.5 5/.5 4/.5 2/.5 0/.5 2/.5 4/.5 2/.5 0/4 | IV 4, I 4 ; do laugh ; cam wide
+
+[chorus: playground clap parade, choir]
+tally: "March right out all round that wide white yard!" = 4/.5 5/.5 7 5/.5 4/.5 2/.5 4/.5 5/.5 7/3.5 | I 4, IV 4 ; take walk ; move left 4 ; cam wide
+  + folio: "March right out all round that wide white yard!" = 0/.5 2/.5 4 2/.5 0/.5 -1/.5 0/.5 2/.5 4/3.5 ; take walk
+  + tabby: "Out on the yard!" = 7/.5 8/.5 9 7/2 ; take clapping
+folio: "Pack is heavy but we laugh so hard!" = 7/.5 5/.5 4/.5 2/.5 4/.5 5/.5 7/.5 5/.5 4/4 | II 4, V 4 ; take clapping ; cam wide
+tally: "Chalk stars shining everywhere we go_" = 0/.5 2/.5 4/.5 2/.5 5/.5 4/.5 2/.5 4/.5 2/.5 0/3.5 | I 4, VI 4 ; take jump ; jump 2 ; cam low-angle
+  + click @4: "Keep the beat!" = 7/.5 5/.5 4/3 ; take playing-drums
+folio: "Playground races in the morning snow!" = 4/.5 5/.5 7/.5 5/.5 4/.5 2/.5 1/.5 2/.5 0/4 | V 4, I 4 ; celebrate 4 ; cam wide
+  + tally @4: "Morning snow!" = 7/.5 5/.5 4/3 ; do cheer
+
+[bridge: chalk hopscotch]
+tabby: "Draw ten squares beside the wooden slide!" = 4/.5 5/.5 7/.5 5/.5 4/.5 2/.5 4/.5 5/.5 7/4 | IV 4, I 4 ; take dancing ; cam closeup tabby
+click: "Snare drum snapping on the sunny side!" = 7/.5 5/.5 4/.5 2/.5 4/.5 5/.5 7/.5 5/.5 4/4 | II 4, V 4 ; take playing-drums ; cam closeup click
+
+[repeat chorus: playground clap parade, choir]

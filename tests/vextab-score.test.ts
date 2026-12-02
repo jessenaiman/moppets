@@ -226,4 +226,23 @@ describe("Canonical 19-character Studio 404 cast, song consolidation & CHIMERA G
       expect(token).toContain(midiToVexPitch(ref.midi, useFlats));
     }
   });
+
+  test("MoppetCharacter extends CHIMERA body/source objects and timeToScoreLocation tracks Rock Royalty 404 at 00:53", async () => {
+    const { MoppetCharacter, BASE_MOPPET_SOURCE } = await import("../src/choir/cast/moppet.ts");
+    const { scoreMeasures, timeToScoreLocation } = await import("../src/choir/vextabPlayback.ts");
+
+    const neon = new MoppetCharacter({ id: "neon", name: "Neon", role: "Lead", color: "#38BDF8", body: { female: 0.7, child: 0.2 } });
+    expect(neon.bodyPreset).toBe("female");
+    expect(neon.defaultF0).toBeGreaterThan(180);
+    expect(neon.voice.source.pressure).toBe(BASE_MOPPET_SOURCE.pressure);
+    expect(neon.createExpression()).toBeDefined();
+
+    const rock = SONGBOOK.find((s) => s.id === "rock-royalty-404")!.make();
+    const loc53 = timeToScoreLocation(rock, 53, 0);
+    expect(loc53).not.toBeNull();
+    // At 00:53 (118 BPM, 4/4 + 0.55s LEAD_IN), playback is in Chorus 1 (~bar 26), NOT overscrolled to bar 42!
+    expect(loc53!.measure).toBeGreaterThanOrEqual(25);
+    expect(loc53!.measure).toBeLessThanOrEqual(28);
+    expect(scoreMeasures(rock).length).toBeGreaterThan(45);
+  });
 });

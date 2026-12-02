@@ -1,0 +1,54 @@
+title: Mr. Rusty's Barn Funk
+id: rusty-winter-funk
+tab: 00 · Mr. Rusty's Barn Funk
+about: Mr. Rusty (A-Dorian soul-funk tenor, clip-clop breakbeat & all 21 clips), Maisy (smoky alto) & Mr. Sam (funk bass)
+lead: clacker
+key: A dorian
+bpm: 98
+beat: B . ! Pf | . B t tss | B ! . ^K | . P! Pf t (swing .26)
+backing: clacker +0, neon +2, deck +4
+bass: deck
+stage: clacker, neon, deck
+breath: .5
+finale: "Groove" on 0
+
+[pocket drum intro]
+clacker: "Drop that snare right in the groove!" = 0/1.5 2/.5 3 4 5/.5 4/.5 2/2.5 | I 4, IV 4 ; take playing-drums ; cam closeup
+  + deck @4: "Deep low bass!" = 0 -1 0/1.5 ; take guitar-playing
+clacker: "Wave one hoof and feel it move!" = 4/1.5 5/.5 6 5 4/.5 2/.5 0/2.5 | VII 4, I 4 ; take waving ; cam closeup
+  + neon @4: "Ooh yeah!" = 4 2/2.5 ; take happy-idle
+clacker: "Cool barn smile in lan-tern haze!" = 0 2 3/1.5 2/.5 4 2 0/1.5 | I 4, IV 4 ; take happy-idle ; cam two-shot clacker+neon
+clacker: "Strut out left through mid-night snow!" = 2 4 5/1.5 4/.5 2 1 0/1.5 | VII 4, I 4 ; take walk ; move left 4 ; cam wide
+clacker: "Can-ter back and steal the show!" = 4 5 6/1.5 5/.5 4 2 0/1.5 | V 4, I 4 ; take running ; move center 4 ; cam wide
+
+[funky horn & string breakdown]
+clacker: "Pluck funk chords on warm porch wood!" = 0/1.5 2/.5 4 5 6/.5 5/.5 4/2.5 | I 4, IV 4 ; take guitar-playing ; cam closeup
+  + neon @4: "Keep it tight!" = 5 4 2/1.5 ; take dancing
+clacker: "Slide blue notes like soul strings should!" = 6/1.5 5/.5 4 2 3/.5 2/.5 0/2.5 | VII 4, I 4 ; take playing-the-violin ; cam closeup
+rest 2
+
+[soul chorus, choir]
+clacker: "Stomp those hooves on pine wood floor!" = 4/1.5 4/.5 5 6 5/.5 4/.5 2/2.5 | I 4, IV 4 ; take dancing ; dance 6 ; cam closeup
+  + neon @4: "Soul barn night!" = 6 5 4/1.5 ; take clapping
+clacker: "Clap on two and clap on four!" = 2/1.5 4/.5 5 4 2/.5 1/.5 0/2.5 | VII 4, I 4 ; take clapping ; cam two-shot clacker+deck
+  + deck @4: "Two and four!" = 0 2 0/1.5 ; take clapping
+clacker: "One hoof high for sturd-y pride!" = 0 2 4/1.5 5/.5 6 5 4/1.5 | I 4, IV 4 ; take cheer ; cam closeup
+clacker: "Shout out loud from side to side!" = 6 5 4/1.5 2/.5 3 2 0/1.5 | V 4, I 4 ; take cheering ; celebrate 4 ; cam wide
+
+[midnight spins & cool-down]
+clacker: "Leap right past the moon-lit beam!" = 4/1.5 5/.5 6 5 4/.5 2/.5 0/2.5 | IV 4, I 4 ; take jump ; jump 2 ; cam low-angle
+clacker: "Spin my mane in sil-ver steam!" = 0/1.5 2/.5 4 5 6/.5 5/.5 4/2.5 | I 4, IV 4 ; take spin-in-place ; spin 3 ; cam closeup
+clacker: "Turn right round with vel-vet ease!" = 5/1.5 4/.5 2 3 2/.5 1/.5 0/2.5 | VII 4, I 4 ; take turning ; cam wide
+clacker: "Dip down low on qui-et knees!" = 0 2 3/1.5 4/.5 3 2 0/1.5 | I 4, IV 4 ; take crouch-to-stand ; cam closeup
+clacker: "Sit back cool beside the hay!" = 2 4 5/1.5 4/.5 2 1 0/1.5 | VII 4, I 4 ; take sitting-idle ; cam closeup
+clacker: "Hold the groove at close of day!" = 0 2 4/1.5 3/.5 2 1 0/1.5 | I 4, V 4 ; take idle ; cam closeup
+
+[velvet hush & curtain call]
+clacker: "Slow horse yawn when set is through!" = 4 3 2/1.5 1/.5 0 -1 0/1.5 | IV 4, I 4 ; take yawn ; cam closeup
+clacker: "Dream in blue till dawn is new!" = 0 2 3/1.5 2/.5 1 -1 0/1.5 | VII 4, I 4 ; take sleeping-idle ; cam closeup
+clacker: "Wave good night, stay warm and cool!" = 2 4 5/1.5 6/.5 5 4 2/1.5 | I 4, IV 4 ; take wave-goodbye ; cam wide
+  + neon @2: "Stay real cool!" = 4 5 6/1.5 ; take wave-goodbye
+  + deck @4: "See you soon!" = 2 1 0/1.5 ; take wave-goodbye
+clacker: "Take one smooth bow here at school!" = 5 4 2/1.5 3/.5 2 1 0/1.5 | V 4, I 4 ; take quick-formal-bow ; do bow ; cam wide
+  + neon @2: "Take a bow!" = 4 2 0/1.5 ; take quick-formal-bow ; do bow
+  + deck @4: "Take a bow!" = 0 -1 0/1.5 ; take quick-formal-bow ; do bow

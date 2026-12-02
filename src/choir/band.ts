@@ -4,6 +4,7 @@
  * physical voice and beatbox engines (`midiChannels.ts`). This file is pure (the mixer worklet
  * imports it through `mix.ts`): no WASM, no DOM, no audio context.
  */
+import { beatsPerBar } from "./meter.ts";
 import type { BeatNote, Chord, Piece } from "./music.ts";
 
 export type BandId = "bass" | "keys" | "drums" | "xylophone" | "guitar" | "arp";
@@ -32,12 +33,12 @@ export interface BandChannelSpec {
 }
 /** GM channels & Studio 404 CHIMERA cast mapping: each MIDI channel maps to a physical voice or beatbox. */
 export const BAND_SETUP: Record<BandId, BandChannelSpec> = {
-  bass: { program: 33, channel: 10, name: "Bass", voiceId: "gruff", syllable: "du", maxVoices: 1, gain: 0.36 },
-  keys: { program: 4, channel: 11, name: "Electric piano", voiceId: "clacker", syllable: "oo", maxVoices: 3, gain: 0.20 },
+  bass: { program: 33, channel: 10, name: "Bass", voiceId: "gruff", syllable: "dum", maxVoices: 1, gain: 0.38 },
+  keys: { program: 4, channel: 11, name: "Electric piano", voiceId: "clacker", syllable: "da", maxVoices: 2, gain: 0.18 },
   drums: { program: 0, channel: 9, name: "Drum kit", voiceId: "click", syllable: "B", maxVoices: 1, gain: 0.12 },
-  guitar: { program: 29, channel: 12, name: "Guitar", voiceId: "fuzz", syllable: "oo", maxVoices: 2, gain: 0.22 },
-  arp: { program: 80, channel: 13, name: "Synth", voiceId: "zap", syllable: "oo", maxVoices: 2, gain: 0.20 },
-  xylophone: { program: 13, channel: 14, name: "Xylophone", voiceId: "moonbell", syllable: "oo", maxVoices: 2, gain: 0.22 },
+  guitar: { program: 29, channel: 12, name: "Guitar", voiceId: "fuzz", syllable: "wah", maxVoices: 1, gain: 0.24 },
+  arp: { program: 80, channel: 13, name: "Synth", voiceId: "zap", syllable: "zee", maxVoices: 1, gain: 0.19 },
+  xylophone: { program: 13, channel: 14, name: "Xylophone", voiceId: "moonbell", syllable: "ting", maxVoices: 1, gain: 0.18 },
 };
 /** GM drum notes */
 export const KICK = 36, SIDE_STICK = 37, SNARE = 38, HAT = 42, BRUSH = 44, OPEN_HAT = 46, CRASH = 49;
@@ -298,17 +299,19 @@ export function arrange(piece: Piece): BandPart[] {
   if (!chords.length) return [];
   const end = Math.max(...chords.map((c) => c.beat + c.beats));
   const ballad = piece.bpm < 92;
-  const waltz = piece.meter === "3/4";
-  const barBeats = waltz ? 3 : 4;
+  const barBeats = Math.max(3, Math.round(beatsPerBar(piece.meter)));
+  const waltz = barBeats === 3;
   // swung songs push the off-beat eighth late, as the beatbox does
   const off = 0.5 + (piece.beat?.swing ?? 0) * 0.17;
-  const bass: BandNote[] = [], keys: BandNote[] = [], drums: BandNote[] = [];
+  const bass: BandNote[] = [], keys: BandNote[] = [], guitar: BandNote[] = [], arp: BandNote[] = [], drums: BandNote[] = [];
   const gruffSolo = piece.stage?.length === 1 && piece.stage[0] === "gruff";
   const hasIntro = piece.sections?.[0]?.name === "Intro";
   const sectionAt = (beat: number) => (piece.sections?.filter((s) => s.beat <= beat + 1e-6).at(-1)?.name ?? "").toLowerCase();
   for (const c of chords) {
     const root = near(c.tones[0], 38), fifth = near(c.tones[2], root + 7);
-    const isChorus = sectionAt(c.beat).includes("chorus");
+    const sec = sectionAt(c.beat);
+    const isChorus = sec.includes("chorus") || sec.includes("finale") || sec.includes("reprise");
+    const isPreOrBridge = sec.includes("pre") || sec.includes("bridge") || sec.includes("break") || sec.includes("showdown");
     if (!hasIntro && c.beat < barBeats) {
       // Vocal-first cold start (`intro: none`): let the lead sing Bar 1 completely solo, then the band follows!
       continue;
@@ -348,14 +351,19 @@ export function arrange(piece: Piece): BandPart[] {
       continue;
     }
     if (c.beat < barBeats) {
-      // Intro bar: warm sustained bass root + gentle settled chord, leaving space before the lead enters
-      bass.push({ beat: c.beat, beats: Math.max(2, c.beats - 0.5), midi: root, vel: 78 });
-      voicing.forEach((m) => keys.push({ beat: c.beat, beats: Math.max(2, c.beats - 0.5), midi: m, vel: 52 }));
+      // Intro bar: warm bass root + fifth pickup + gentle keys + crisp 90s MIDI guitar fifth stab
+      bass.push({ beat: c.beat, beats: 0.75, midi: root, vel: 84 });
+      if (c.beats >= 3) bass.push({ beat: c.beat + 2, beats: 0.5, midi: fifth, vel: 78 });
+      voicing.slice(0, 2).forEach((m) => keys.push({ beat: c.beat, beats: Math.max(2, c.beats - 0.5), midi: m, vel: 52 }));
+      guitar.push({ beat: c.beat + 0.5, beats: 0.5, midi: near(c.tones[2] ?? c.tones[0], 59), vel: 78 });
       continue;
     }
     for (let b = c.beat; b < c.beat + c.beats - 1e-6; b++) {
-      const inBar = ((b % 4) + 4) % 4;
+      const inBar = ((Math.round(b) % barBeats) + barBeats) % barBeats;
       const first = Math.abs(b - c.beat) < 1e-6;
+      const secNow = sectionAt(b);
+      const barIsChorus = secNow.includes("chorus") || secNow.includes("finale") || secNow.includes("reprise");
+      const barIsPreOrBridge = secNow.includes("pre") || secNow.includes("bridge") || secNow.includes("break") || secNow.includes("showdown");
       // Detached plucked bass groove (`1 ... 2-& | 3 ... 4-&`) on exact 16th-note MIDI subdivisions
       // (`0.75` dotted-eighth roots, `0.25` sixteenth pickups) with clean release gaps before re-strikes.
       if (first || inBar === 0) {
@@ -363,17 +371,35 @@ export function arrange(piece: Piece): BandPart[] {
       } else if (inBar === 1 && b + off < c.beat + c.beats - 0.1) {
         bass.push({ beat: b + off, beats: 0.25, midi: fifth, vel: 78 });
       } else if (inBar === 2) {
-        bass.push({ beat: b, beats: 0.75, midi: isChorus && root + 12 <= 52 ? root + 12 : fifth, vel: 88 });
+        bass.push({ beat: b, beats: 0.75, midi: barIsChorus && root + 12 <= 52 ? root + 12 : fifth, vel: 88 });
       }
       const next = chordAt(chords, b + 1);
-      if (b >= barBeats * 2 && inBar === 3 && next && next !== c) {
+      if (b >= barBeats * 2 && inBar === barBeats - 1 && next && next !== c) {
         bass.push({ beat: b + off, beats: 0.25, midi: near(next.tones[0], root) - 1, vel: 74 });
       }
-      // Keys: non-overlapping eighth/dotted-eighth MIDI voicings (`0.75` on Bar 2 Beat 1, `0.5` on Beats 2 & 4)
+      // Keys: non-overlapping 2-voice eighth/dotted-eighth MIDI voicings so total worker count stays lean
       if (inBar === 0 && b < barBeats * 2) {
-        for (const m of voicing) keys.push({ beat: b, beats: 0.75, midi: m, vel: 48 });
-      } else if (inBar === 1 || inBar === 3) {
-        for (const m of voicing) keys.push({ beat: b, beats: 0.5, midi: m, vel: 56 });
+        for (const m of voicing.slice(0, 2)) keys.push({ beat: b, beats: 0.75, midi: m, vel: 48 });
+      } else if (inBar === 1 || inBar === 3 || (barBeats >= 5 && inBar === barBeats - 1)) {
+        for (const m of voicing.slice(0, 2)) keys.push({ beat: b, beats: 0.5, midi: m, vel: 56 });
+      }
+      // 90s MIDI Overdrive Guitar (`fuzz`): Chorus/Bridge downbeat pick + 2-bar phrase turnaround licks
+      if ((barIsChorus || barIsPreOrBridge) && inBar === 0) {
+        guitar.push({ beat: b, beats: 0.5, midi: near(c.tones[0], 55), vel: 88 });
+      }
+      if (Math.floor(b / barBeats) % 2 === 1 && inBar === barBeats - 1 && b + 0.75 <= c.beat + c.beats + 1e-6) {
+        guitar.push({ beat: b + 0.5, beats: 0.25, midi: near(c.tones[1] ?? c.tones[0], 60), vel: 84 });
+        guitar.push({ beat: b + 0.75, beats: 0.25, midi: near(c.tones[2] ?? c.tones[0], 64), vel: 92 });
+      }
+      // 90s Synthesizer (`zap`): sparkling upper-octave arpeggiator in Pre-Chorus, Bridge & Chorus
+      if (barIsChorus || barIsPreOrBridge) {
+        if (inBar === 0) {
+          arp.push({ beat: b + 0.5, beats: 0.5, midi: near(c.tones[0], 74), vel: 76 });
+        } else if (inBar === 2) {
+          arp.push({ beat: b + 0.5, beats: 0.5, midi: near(c.tones[1] ?? c.tones[0], 76), vel: 80 });
+        } else if (barIsChorus && inBar === barBeats - 1) {
+          arp.push({ beat: b + 0.5, beats: 0.5, midi: near(c.tones[2] ?? c.tones[0], 79), vel: 84 });
+        }
       }
     }
   }
@@ -384,7 +410,7 @@ export function arrange(piece: Piece): BandPart[] {
     const drumStartBeat = barBeats * 2;
     for (let b = drumStartBeat; b < end - 1e-6; b++) {
       if (!chordAt(chords, b)) continue;
-      const inBar = ((b % barBeats) + barBeats) % barBeats;
+      const inBar = ((Math.round(b) % barBeats) + barBeats) % barBeats;
       const isChorus = sectionAt(b).includes("chorus");
       if (ballad) {
         if (inBar === 0) drums.push({ beat: b, beats: 0.5, midi: KICK, vel: 66 });
@@ -412,5 +438,11 @@ export function arrange(piece: Piece): BandPart[] {
     }
   }
   const part = (id: BandId, notes: BandNote[]): BandPart => ({ id, program: BAND_SETUP[id].program, channel: BAND_SETUP[id].channel, notes });
-  return [part("bass", bass), part("keys", keys), ...(drums.length ? [part("drums", drums)] : [])];
+  return [
+    part("bass", bass),
+    part("keys", keys),
+    ...(guitar.length ? [part("guitar", guitar)] : []),
+    ...(arp.length ? [part("arp", arp)] : []),
+    ...(drums.length ? [part("drums", drums)] : []),
+  ];
 }

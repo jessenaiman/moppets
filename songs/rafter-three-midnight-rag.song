@@ -1,0 +1,34 @@
+title: Crumb Heist in C Minor
+id: rafter-three-midnight-rag
+tab: 00 · Corbie, Mouse & Pip: Crumb Heist
+about: Ragtime-spy caper in the Baking Cottage: Corbie watches from the window sash, Pip reads the recipe upside down, and Barn Mouse lowers on baker's twine
+lead: hertz
+key: C minor
+bpm: 112
+beat: B . t . | Pf . t K | B . tss . | Pf t K . (swing .32)
+backing: click +0, chip +2, hertz +4, fuzz +5
+bass: tracker
+stage: hertz, click, chip, fuzz, tracker
+finale: "Crumb_" = 2 0/3
+
+[verse 1: three shadows in the rafters]
+hertz: "Window frosted, lantern burning low" = 0/.5 2/.5 3/.5 2/.5 0/.5 2/.5 4/.5 2/.5 0/4 | I 4, V 4 ; take idle ; cam closeup hertz
+chip: "Recipe upside down, which way to go?" = 4/.5 5/.5 6/.5 5/.5 4/.5 3/.5 2/.5 4/.5 2/.5 0/3.5 | VI 4, II 4 ; do tilt ; cam two-shot hertz+chip
+click: "Tie the baker twine around my waist" = 0/.5 2/.5 3/.5 2/.5 4/.5 3/.5 2/.5 1/.5 0/4 | I 4, IV 4 ; take crouch-to-stand ; cam closeup click
+hertz: "Quiet paws, no sudden noisy haste!" = 4/.5 3/.5 2/.5 1/.5 0/.5 -1/.5 0/.5 2/.5 0/4 | V 4, I 4 ; do nod ; cam wide
+
+[chorus: midnight cinnamon rag, choir]
+click: "Creep down slow to the pie rack!" = 4/.5 3/.5 2/1.5 1/.5 0/.5 2/.5 3/4 | I 4, VI 4 ; take walk ; cam wide
+  + chip: "Creep down slow to the pie rack!" = 7/.5 6/.5 5/1.5 4/.5 3/.5 5/.5 6/4 ; take waving
+  + hertz @4: "Coast is clear!" = 0/.5 -1/.5 0/3 ; take happy-idle
+chip: "One warm cinnamon roll right in the sack!" = 4/.5 5/.5 6/.5 5/.5 4/.5 3/.5 2/.5 1/.5 2/.5 0/3.5 | II 4, V 4 ; take clapping ; cam two-shot click+chip
+  + fuzz @4: "Sneaky fret!" = 4/.5 3/.5 2/3 ; take guitar-playing
+click: "Feather broom and tiny whisker grace_" = 0/.5 2/.5 3/.5 2/.5 4/.5 3/.5 2/.5 4/.5 2/.5 0/3.5 | I 4, IV 4 ; take spin-in-place ; spin 3 ; cam wide
+hertz: "Leave no footprint in the buttered place!" = 7/.5 5/.5 4/.5 3/.5 2/.5 1/.5 2/.5 4/.5 0/4 | V 4, I 4 ; celebrate 4 ; cam wide
+  + click @4: "Not a trace!" = 4/.5 2/.5 0/3 ; do bow
+
+[bridge: spy guitar & walking bass]
+fuzz: "Chromatic slides right past the old oak door!" = 4/.5 5/.5 6/.5 5/.5 4/.5 3/.5 2/.5 4/.5 5/.5 7/3.5 | VI 4, V 4 ; take guitar-playing ; cam closeup fuzz
+tracker: "Walking bassline tiptoes cross the floor!" = 0/.5 -1/.5 0/.5 2/.5 3/.5 2/.5 0/.5 2/.5 0/4 | IV 4, I 4 ; take idle ; cam closeup tracker
+
+[repeat chorus: midnight cinnamon rag, choir]

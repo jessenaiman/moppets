@@ -1,0 +1,51 @@
+title: Miss Hayley's Fiddle Lesson
+id: hayley-winter-fiddle
+tab: 00 · Miss Hayley's Fiddle Lesson
+about: Miss Hayley (female soprano, all 21 clips & 3D fiddle), Mr. Sam (baritone porch guitar) & Watt Moppet
+lead: tally
+key: G
+bpm: 118
+beat: B . t K | B . t . | B . t K | . t B t (swing .12)
+backing: tally +2, watt +4, deck +0
+bass: deck
+stage: tally, deck, watt
+finale: "Play" on 4
+
+[schoolhouse porch welcome]
+tally: "Class begins, come wave with me!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, V 4 ; take waving ; cam closeup
+  + deck @4: "Warm and bright!" = 0 2 4/2 ; take waving
+tally: "Smiles shine clear as one two three!" = 5/.5 4/.5 2 4 5 4 2/3 | IV 4, I 4 ; take happy-idle ; cam two-shot tally+deck
+  + watt @4: "Spark and glow!" = 7 5 4/2 ; do nod
+tally: "Stroll left past the pine door frame!" = 0/.5 2/.5 4 5 7 5 4/3 | I 4, IV 4 ; take walk ; move left 4 ; cam wide
+tally: "Dash right back to call each name!" = 5/.5 4/.5 2 4 2 1 0/3 | V 4, I 4 ; take running ; move center 4 ; cam wide
+
+[winter fiddle & porch guitar]
+tally: "Draw the bow across each string!" = 4/.5 5/.5 7 8 7 5 4/3 | I 4, IV 4 ; take playing-the-violin ; cam closeup
+  + deck @4: "Strum in time!" = 0 -1 0/2 ; take guitar-playing
+tally: "Hear the carved spruce fid-dle sing!" = 5/.5 7/.5 8 7 5 4 2/3 | V 4, I 4 ; take playing-the-violin ; cam two-shot tally+deck
+tally: "Pick six strings in porch light gold!" = 0/.5 2/.5 4 5 7 5 4/3 | I 4, V 4 ; take guitar-playing ; cam closeup
+tally: "Tap crisp drums against the cold!" = 2/.5 4/.5 5 5 4 2 1/3 | II 4, V 4 ; take playing-drums ; cam two-shot tally+watt
+  + watt @4: "Keep the beat!" = 7 5 4/2 ; do laugh
+
+[porch reel, cheers & spins]
+tally: "Step and sway in win-ter grace!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, IV 4 ; take dancing ; dance 6 ; cam closeup
+  + deck @4: "Step and sway!" = 0 2 4/2 ; take dancing
+tally: "Clap bright hands to hold the pace!" = 7/.5 5/.5 4 5 4 2 0/3 | V 4, I 4 ; take clapping ; cam two-shot tally+watt
+tally: "Lift one hand for farm school pride!" = 2/.5 4/.5 5 7 8 7 5/3 | II 4, V 4 ; take cheer ; cam closeup
+tally: "Cheer out loud from side to side!" = 4/.5 5/.5 7 8 7 5 4/3 | IV 4, I 4 ; take cheering ; celebrate 4 ; cam wide
+tally: "Leap above the frost-ed stair!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take jump ; jump 2 ; cam low-angle
+tally: "Twirl my boots in crisp snow air!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, IV 4 ; take spin-in-place ; spin 3 ; cam closeup
+tally: "Turn right round to greet the band!" = 7/.5 5/.5 4 5 4 2 0/3 | V 4, I 4 ; take turning ; cam wide
+
+[story circle & twilight bow]
+tally: "Kneel down low beside the door!" = 0/.5 2/.5 4 4 5 4 2/3 | I 4, V 4 ; take crouch-to-stand ; cam closeup
+tally: "Sit and rest up-on the floor!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take sitting-idle ; cam closeup
+tally: "Stand at ease in lan-tern light!" = 2/.5 4/.5 5 7 5 4 2/3 | II 4, V 4 ; take idle ; cam closeup
+tally: "Soft school yawn as stars turn bright!" = 2/.5 4/.5 5 4 2 1 0/3 | II 4, V 4 ; take yawn ; cam closeup
+tally: "Hush and dream till morn-ing bell!" = 0/.5 2/.5 4 2 1 -1 0/3 | IV 4, I 4 ; take sleeping-idle ; cam closeup
+tally: "Wave good-bye, you sang so well!" = 4/.5 5/.5 7 8 7 5 4/3 | I 4, V 4 ; take wave-goodbye ; cam wide
+  + deck @2: "See you soon!" = 2 1 0/2 ; take wave-goodbye
+  + watt @4: "Bye for now!" = 7 5 4/2 ; do nod
+tally: "Take one bow in gold-en glow!" = 5/.5 4/.5 2 4 2 1 0/3 | IV 4, I 4 ; take quick-formal-bow ; do bow ; cam wide
+  + deck @2: "Take a bow!" = 0 -1 0/2 ; take quick-formal-bow ; do bow
+  + watt @4: "Take a bow!" = 4 2 0/2 ; do bow

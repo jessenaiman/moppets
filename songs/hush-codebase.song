@@ -1,0 +1,36 @@
+title: Hush Now, Little Codebase
+id: hush-codebase
+tab: 49 · Hush Now, Little Codebase
+about: 49 · Cue, Tally, and late-arriving Clank sing a tender bedtime lullaby to snip away scary red error lines down to one peaceful Zero
+lead: cue
+key: F
+bpm: 84
+beat: B . . . | . . . . | t . . . | . . . . (swing 0)
+backing: tally +2, clank +0
+stage: cue, tally, clank
+registers: clank -24
+finale: "Sleep" on 7
+
+[verse 1]
+cue: "Hush, red Panic, Fatal too" = 4 5 4/.5 2/.5 0/.5 2/.5 4/4 | I 4, VI 4 ; do tilt ; take acting-sheet ; move center 4 ; cam closeup cue
+  + tally @5: "Hush right down!" = 7 5 4 ; do nod ; move right 3
+cue: "Snip all forty thousand through" = 3 4 5/.5 4/.5 3/.5 2/.5 1/4 | IV 4, V 4 ; do nod ; move left 4 ; cam wide
+cue: "Down to one calm Zero—green!" = 4 5 4/.5 2/.5 0/.5 1/.5 2/4 | I 4, VI 4 ; do laugh ; move center 4 ; cam two-shot cue+tally
+  + tally @5: "Soft and green!" = 7 5 7 ; take ticker-cue
+cue: "Two hundred bright, this blank page clean" = 3 5/.5 4/.5 3 2 1 2 0/2 | IV 4, V 2, I 2 ; do bow ; take letter ; cam closeup cue
+
+[verse 2]
+tally: "One thirty one clean folders wait" = 4 5/.5 4/.5 2 4 5/.5 4/.5 2/3 | I 4, VI 4 ; do cheer ; take logging-clip ; move center 4 ; cam closeup tally
+tally: "On three good lenses, Friday's date" = 3 4 5 4/.5 3/.5 2/.5 1/.5 1/3 | IV 4, V 4 ; do tilt ; take ticker-cue ; move right 4 ; cam reaction
+cue: "I drop the heavy tables low" = 4 5 4 2/.5 1/.5 0/.5 1/.5 2/3 | I 4, VI 4 ; do nod ; move left 4 ; cam two-shot cue+clank
+  + clank @5: "Wait for me..." = 0 2 0 ; do gasp ; take clap
+cue: "Throw out Friday, soft and slow" = 3 4 5/.5 4/.5 3 2 1/3 | IV 4, V 4 ; do shrug ; move center 4 ; cam reaction
+  + clank @5: "Still on line twelve!" = 0/.5 2/.5 4 0 ; do tilt ; take clap
+
+[chorus, choir]
+cue: "Sleep, sleep, zero left to keep" = 7/2 4/2 5/.5 4/.5 2/.5 1/.5 0/2 | I 4, VI 4 ; do bow ; dance 6 ; cam wide
+cue: "Wait, don't hang up—play Brenda's note" = 3 4 5 3 4 5/.5 4/.5 4/2 | IV 4, V 4 ; do tilt ; take cast ; move left 3 ; cam two-shot cue+tally
+cue: "That love note in the drawer she wrote" = 4 5 4 2/.5 1/.5 0 2 2/2 | I 4, VI 4 ; do nod ; move center 4 ; cam wide
+  + tally @5: "Sent on air!" = 7 5 7 ; do cheer ; take letter
+cue: "Safe and deep..." = 5/.5 4/.5 3 | IV 2 ; do tilt ; cam closeup cue
+rest 2

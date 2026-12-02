@@ -11,7 +11,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { CAST_MANIFEST, type CastCharacterManifest } from "../choir/castManifest.ts";
+import { CAST_MANIFEST, getCastCharacter, type CastCharacterManifest } from "../choir/castManifest.ts";
+import { FARM_CAST_CHARACTERS } from "../choir/farmCastManifest.ts";
 import { GlbPerformer3D } from "../stage/actors3D.ts";
 
 interface ScalePreset {
@@ -45,6 +46,21 @@ const SCALE_PRESETS: readonly ScalePreset[] = [
     id: "spare-parts",
     label: "Spare Parts Band",
     castIds: ["tabby", "neon", "clank", "fuzz", "watt", "thrum"],
+  },
+  {
+    id: "farm-leads",
+    label: "Farm Leads (8)",
+    castIds: ["old-macdonald", "miss-hayley", "maisy", "rusty", "woolly", "scout", "hopper", "sam"],
+  },
+  {
+    id: "farm-family",
+    label: "Farm Family & Guests (8)",
+    castIds: ["mr-cow", "mrs-cow", "mr-pig", "jenny", "plush-puppet", "toasty", "whiskers", "toby-turkey"],
+  },
+  {
+    id: "farm-critters",
+    label: "Farm Critters & Birds (8)",
+    castIds: ["mr-puddles", "puddles", "penny", "corbie", "colorful-bird", "barn-mouse", "silver-minnow", "pip"],
   },
 ];
 
@@ -182,7 +198,7 @@ interface LoadedPerformerEntry {
 
 export default function SizeComparisonPage(): React.ReactElement {
   const sortedCast = useMemo<readonly CastCharacterManifest[]>(() => {
-    return Object.values(CAST_MANIFEST.characters).sort(
+    return [...Object.values(CAST_MANIFEST.characters), ...Object.values(FARM_CAST_CHARACTERS)].sort(
       (a, b) => b.heightDu - a.heightDu || a.displayName.localeCompare(b.displayName),
     );
   }, []);
@@ -333,7 +349,7 @@ export default function SizeComparisonPage(): React.ReactElement {
     const startX = -((selectedIds.length - 1) * spacing) / 2;
 
     selectedIds.forEach((cid, idx) => {
-      const charSpec = CAST_MANIFEST.characters[cid];
+      const charSpec = getCastCharacter(cid);
       const m3 = charSpec?.model3d;
       if (!charSpec || !m3?.url) {
         setLoadingCount((c) => Math.max(0, c - 1));

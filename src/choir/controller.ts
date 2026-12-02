@@ -59,7 +59,7 @@ export const CONTROLS = [
 
 export type ControlKey = (typeof CONTROLS)[number][0];
 export type ControlGroup = (typeof CONTROLS)[number][6];
-export type LaunchkeyKnobMode = "mixer" | "synth";
+export type LaunchkeyKnobMode = "mixer" | "synth" | "mouth";
 export type LaunchkeyPadMode = "stage" | "beatbox";
 
 const byKey = new Map(CONTROLS.map((c) => [c[0] as ControlKey, c]));
@@ -145,8 +145,9 @@ function rebuildLater(key: ControlKey, n: number): void {
   }, wait);
 }
 
-/** Synth-mode encoder map (Knob 1 / CC 21 is reserved for Selected Singer Volume in synth mode). */
+/** Synth-mode encoder map: CC 1 = Launchkey Mod touch strip; Knob 1 (CC 21) = Singer Vol; Knobs 2–8 (CC 22–28) = CHIMERA vocal tract/source. */
 export const DEFAULT_MAP: Record<number, ControlKey> = {
+  1: "tension",
   22: "brightness",
   23: "tension",
   24: "breathiness",
@@ -199,7 +200,7 @@ function saveMap(map: Record<number, ControlKey>): void {
 function loadKnobMode(): LaunchkeyKnobMode {
   try {
     const raw = localStorage.getItem(KNOB_MODE_STORAGE);
-    if (raw === "mixer" || raw === "synth") return raw;
+    if (raw === "mixer" || raw === "synth" || raw === "mouth") return raw;
   } catch {
     // ignore
   }
@@ -219,7 +220,9 @@ function loadPadMode(): LaunchkeyPadMode {
 interface ControllerState {
   gesture: { id: string; action: string; at: number } | null;
   bend: number;
+  mod: number;
   slide: number;
+  heldMidiKeys: number[];
   knobMode: LaunchkeyKnobMode;
   setKnobMode: (mode: LaunchkeyKnobMode) => void;
   padMode: LaunchkeyPadMode;
@@ -240,7 +243,9 @@ const savedMuteLevels = new Map<string, number>();
 export const useController = create<ControllerState>((set, get) => ({
   gesture: null,
   bend: 0,
+  mod: 0,
   slide: 0.5,
+  heldMidiKeys: [],
   knobMode: loadKnobMode(),
   setKnobMode: (knobMode) => {
     try {
@@ -253,7 +258,9 @@ export const useController = create<ControllerState>((set, get) => ({
       last:
         knobMode === "mixer"
           ? "Launchkey Knobs 1–8 → Onstage Singer Volumes (0–160%)"
-          : "Launchkey Knobs 1–8 → Selected Singer Vol + CHIMERA Synth",
+          : knobMode === "mouth"
+            ? "Launchkey Knobs 1–8 → CHIMERA Jaw, Tongue, Lips & Velum"
+            : "Launchkey Knobs 1–8 → Selected Singer Vol + CHIMERA Synth",
     });
   },
   padMode: loadPadMode(),
@@ -284,7 +291,7 @@ export const useController = create<ControllerState>((set, get) => ({
   setMidi: (on) => {
     if (!on) {
       disconnectMidi();
-      set({ midi: { status: "off", inputs: [] } });
+      set({ midi: { status: "off", inputs: [] }, heldMidiKeys: [] });
       return;
     }
     if (!midiSupported()) {
@@ -295,6 +302,7 @@ export const useController = create<ControllerState>((set, get) => ({
     void useAudio.getState().start();
     const onMidiNote = (n: number, v: number, ch = 0) => {
       touchControl("key", n);
+      set((s) => ({ heldMidiKeys: s.heldMidiKeys.includes(n) ? s.heldMidiKeys : [...s.heldMidiKeys, n] }));
       if (offerStaffMidi(n, v)) return;
       const m = useMoppet.getState();
       const cur = m.voices[m.selected];
@@ -312,6 +320,7 @@ export const useController = create<ControllerState>((set, get) => ({
       noteOn: (n, v) => onMidiNote(n, v, 0),
       noteOnWithChannel: onMidiNote,
       noteOff: (n) => {
+        set((s) => ({ heldMidiKeys: s.heldMidiKeys.filter((k) => k !== n) }));
         heldAuditions.get(n)?.abort();
         heldAuditions.delete(n);
         liveNoteOff(n);
@@ -466,17 +475,29 @@ export function handleControl(c: MidiControl): boolean {
     return true;
   }
   if (c.kind === "note") {
-    if (c.channel === 9 && ctl.padMode === "beatbox") {
-      const sound = liveBeatboxKey(c.number, c.value, c.value > 0);
+    if (c.dawPad === 104) {
+      if (c.value > 0) stepOnstageSinger(1);
+      return true;
+    }
+    if (c.dawPad === 105) {
+      if (c.value > 0) triggerPad(9); // Stop/Solo/Mute round button toggles Solo
+      return true;
+    }
+    if ((c.channel === 9 || c.dawPad !== undefined) && ctl.padMode === "beatbox") {
+      const beatNote = c.dawPad !== undefined
+        ? (c.dawPad < 8 ? LAUNCHKEY_DRUM_TOP_ROW[c.dawPad]! : LAUNCHKEY_DRUM_BOT_ROW[c.dawPad - 8]!)
+        : c.number;
+      const sound = liveBeatboxKey(beatNote, c.value, c.value > 0);
       if (sound && c.value > 0) {
-        touchControl("pad", Math.max(0, c.number - 36) % 16);
+        const pIdx = c.dawPad ?? resolveLaunchkeyPadIndex(9, beatNote);
+        touchControl("pad", pIdx >= 0 ? pIdx : Math.max(0, beatNote - 36) % 16);
         useController.setState({
-          last: sound === "m" ? `Beatbox Hum (${c.number - 24}) · vel ${c.value}` : `Beatbox [${sound}] · vel ${c.value}`,
+          last: sound === "m" ? `Beatbox Hum (${beatNote - 24}) · vel ${c.value}` : `Beatbox [${sound}] · vel ${c.value}`,
         });
       }
       return true;
     }
-    const padIdx = resolveLaunchkeyPadIndex(c.channel, c.number);
+    const padIdx = c.dawPad !== undefined && c.dawPad < 16 ? c.dawPad : resolveLaunchkeyPadIndex(c.channel, c.number);
     if (padIdx >= 0) {
       if (c.value > 0) triggerPad(padIdx);
       return true;
@@ -531,10 +552,16 @@ export function handleControl(c: MidiControl): boolean {
       return true;
     }
 
-    // Puppet mouth mode overrides CC 21..28
-    if (!ctl.learning && useLive.getState().mode === "puppet" && c.number >= 21 && c.number < 21 + MOUTH.length) {
-      moveMouth(MOUTH[c.number - 21][0], c.value / 127);
+    // Puppet / Mouth knob mode routes CC 21..28 directly to CHIMERA's 8 vocal articulators
+    if (!ctl.learning && (useLive.getState().mode === "puppet" || ctl.knobMode === "mouth") && c.number >= 21 && c.number < 21 + MOUTH.length) {
+      const [mKey, , , mLabel] = MOUTH[c.number - 21]!;
+      moveMouth(mKey, c.value / 127);
+      useController.setState({ last: `Knob ${c.number - 20} · ${mLabel} ${Math.round((c.value / 127) * 100)}%` });
       return true;
+    }
+
+    if (c.number === 1) {
+      useController.setState({ mod: c.value / 127 });
     }
 
     // MIDI Learn

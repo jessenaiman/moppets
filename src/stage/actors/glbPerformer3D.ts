@@ -38,6 +38,7 @@ import {
   ZAP_CLAP_SPEC,
   type GlbSecondaryPoseBones,
 } from "./glbSecondaryPose.ts";
+import { createHeldBandPropsRig, type HeldBandPropsRig } from "./farmBandProps3D.ts";
 import type { CharacterVfxLayer } from "../vfx/characterVfx.ts";
 
 interface SoleVertSample {
@@ -71,6 +72,16 @@ export class GlbPerformer3D implements StageActor3D {
   private readonly screenDrivers: ScreenFaceDriver[] = [];
   private lastHeadYaw = 0;
   private readonly headBone: THREE.Object3D | null;
+  private readonly headTopBone: THREE.Object3D | null = null;
+  private readonly neckBone: THREE.Object3D | null = null;
+  private readonly chestBone: THREE.Object3D | null = null;
+  private readonly ikHandL: THREE.Object3D | null = null;
+  private readonly ikHandR: THREE.Object3D | null = null;
+  private readonly bandProps: HeldBandPropsRig;
+  private readonly tmpBoneChin = new THREE.Vector3();
+  private readonly tmpBoneChest = new THREE.Vector3();
+  private readonly tmpBoneHandL = new THREE.Vector3();
+  private readonly tmpBoneHandR = new THREE.Vector3();
   private readonly jawBone: THREE.Object3D | null = null;
   private readonly jawRestX: number = 0;
   private readonly poseBones: GlbSecondaryPoseBones;
@@ -87,6 +98,7 @@ export class GlbPerformer3D implements StageActor3D {
   private readonly isChipModel: boolean = false;
   private readonly isZapModel: boolean = false;
   private readonly isThrumModel: boolean = false;
+  private readonly clipRemap: Readonly<Record<string, string>> | undefined;
   private readonly tabbyPortals: TabbyHeadPortals | null = null;
   private readonly faceMesh: THREE.Mesh | null = null;
   private readonly faceMat: THREE.ShaderMaterial | null = null;
@@ -142,6 +154,8 @@ export class GlbPerformer3D implements StageActor3D {
     this.group.add(this.floorRing.group);
 
     this.group.add(this.bodyGroup);
+    this.bandProps = createHeldBandPropsRig();
+    this.group.add(this.bandProps.root);
 
     const root = SkeletonUtils.clone(gltf.scene);
     root.updateMatrixWorld(true);
@@ -175,6 +189,7 @@ export class GlbPerformer3D implements StageActor3D {
     let minYR = Infinity;
     const vTmp = new THREE.Vector3();
     const lowBandY = box.min.y + size.y * 0.14;
+    const lateralByZ = Math.abs(spec.yawOffsetDeg ?? 0) >= 45;
     for (const sm of skinnedMeshes) {
       sm.skeleton?.update();
       const posAttr = sm.geometry.getAttribute("position");
@@ -185,7 +200,8 @@ export class GlbPerformer3D implements StageActor3D {
         vTmp.applyMatrix4(sm.matrixWorld);
         if (vTmp.y <= lowBandY) {
           lowVerts.push({ mesh: sm, idx: i, x: vTmp.x, y: vTmp.y, z: vTmp.z });
-          if (vTmp.x < center.x) {
+          const isLeft = lateralByZ ? vTmp.z < center.z : vTmp.x < center.x;
+          if (isLeft) {
             if (vTmp.y < minYL) minYL = vTmp.y;
           } else {
             if (vTmp.y < minYR) minYR = vTmp.y;
@@ -212,11 +228,11 @@ export class GlbPerformer3D implements StageActor3D {
       return [...picked.values()];
     };
     this.soleVertsL = pickSideExtremes(
-      lowVerts.filter((p) => p.x < center.x),
+      lowVerts.filter((p) => (lateralByZ ? p.z < center.z : p.x < center.x)),
       minYL,
     );
     this.soleVertsR = pickSideExtremes(
-      lowVerts.filter((p) => p.x >= center.x),
+      lowVerts.filter((p) => (lateralByZ ? p.z >= center.z : p.x >= center.x)),
       minYR,
     );
 
@@ -361,7 +377,27 @@ export class GlbPerformer3D implements StageActor3D {
       if (!mouthMount && lower === "tabby_mouth_mount") mouthMount = obj;
       if (!faceMount && lower === "moppet_face_mount") faceMount = obj;
     });
-    const headBone = this.headBone = root.getObjectByName("head") ?? null;
+    const findBone = (...names: readonly string[]): THREE.Object3D | null => {
+      for (const n of names) {
+        const hit = root.getObjectByName(n);
+        if (hit) return hit;
+      }
+      const lowerSet = new Set(names.map((n) => n.toLowerCase().replaceAll(":", "")));
+      let matched: THREE.Object3D | null = null;
+      root.traverse((o) => {
+        if (!matched && lowerSet.has(o.name.toLowerCase().replaceAll(":", ""))) {
+          matched = o;
+        }
+      });
+      return matched;
+    };
+
+    const headBone = (this.headBone = findBone("head", "mixamorigHead", "mixamorig:Head", "Head"));
+    this.headTopBone = findBone("mixamorigHeadTop_End", "mixamorig:HeadTop_End", "HeadTop_End");
+    this.neckBone = findBone("mixamorigNeck", "mixamorig:Neck", "Neck", "neck");
+    this.chestBone = findBone("mixamorigSpine2", "mixamorig:Spine2", "Spine2", "mixamorigSpine1", "chest");
+    this.ikHandL = handL ?? findBone("mixamorigLeftHand", "mixamorig:LeftHand", "LeftHand", "hand_L");
+    this.ikHandR = handR ?? findBone("mixamorigRightHand", "mixamorig:RightHand", "RightHand", "hand_R");
 
     this.jawBone = jawBone;
     this.jawRestX = jawBone ? (jawBone as THREE.Object3D).rotation.x : 0;
@@ -397,6 +433,7 @@ export class GlbPerformer3D implements StageActor3D {
     this.isChipModel = spec.url.includes("/chip/");
     this.isZapModel = spec.url.includes("/zap/");
     this.isThrumModel = spec.url.includes("/thrum/");
+    this.clipRemap = spec.clipRemap;
 
     if (spec.faceOverlay === "tabby-led-mouth" && (eyeMount || mouthMount)) {
       this.tabbyPortals = new TabbyHeadPortals(eyeMount, mouthMount);
@@ -537,12 +574,14 @@ export class GlbPerformer3D implements StageActor3D {
     const isChipClap = this.isChipModel && rawClip === "clap" && !hasNativeClap;
     const isZapClap = this.isZapModel && rawClip === "clap" && !hasNativeClap;
     const isThrumClap = this.isThrumModel && rawClip === "clap" && !hasNativeClap;
-    const resolvedClip =
+    const baseResolvedClip =
       isTabbyClap || isClankClap || isWattClap || isChipClap || isZapClap || isThrumClap
         ? inp.singing
           ? "sing"
           : "idle"
         : resolve3DClipName(inp.actionClip, inp.singing, this.actions);
+    const mappedClip = this.clipRemap?.[baseResolvedClip];
+    const resolvedClip = mappedClip && this.actions.has(mappedClip) ? mappedClip : baseResolvedClip;
     const chosenEntry: [string, THREE.AnimationAction] | undefined =
       (this.actions.has(resolvedClip) ? [resolvedClip, this.actions.get(resolvedClip)!] : undefined) ??
       (this.actions.has(inp.singing ? "sing" : "idle")
@@ -556,9 +595,16 @@ export class GlbPerformer3D implements StageActor3D {
       const dur = Math.max(0.05, chosen.getClip().duration || 1);
       const isInteractiveWalk = chosenKey === "walk" && inp.actionElapsedSec !== undefined;
       const isReactionOneShot =
+        inp.actionElapsedSec !== undefined ||
         chosenKey === "jump" ||
+        chosenKey === "jump_down" ||
         chosenKey === "spin" ||
+        chosenKey === "spin-in-place" ||
+        chosenKey === "turning" ||
         chosenKey === "bow" ||
+        chosenKey === "quick-formal-bow" ||
+        chosenKey === "crouch-to-stand" ||
+        chosenKey === "wave_goodbye_01" ||
         chosenKey === "laugh" ||
         chosenKey === "shrug" ||
         chosenKey === "gasp" ||
@@ -572,10 +618,19 @@ export class GlbPerformer3D implements StageActor3D {
         : isReactionOneShot
           ? (inp.actionElapsedSec ?? inp.timeSec)
           : inp.timeSec + inp.phaseIndex * 0.43;
+      // Smooth ultra-short Mixamo loops (`dur < 0.72s` such as 13-frame `waving` / 17-frame `running` `[MP-2]`)
+      // so they never snap or twitch at 4-5 Hz
+      const isShortPingPong =
+        !isReactionOneShot &&
+        dur < 0.72 &&
+        (chosenKey === "waving" || chosenKey === "clapping" || chosenKey === "happy-idle");
+      const rateScale = !isReactionOneShot && dur < 0.72 ? 0.56 : 1.0;
       const t =
         inp.clipProgress01 !== undefined && Number.isFinite(inp.clipProgress01)
           ? clamp01(inp.clipProgress01) * (dur - 0.001)
-          : ((sampleSec % dur) + dur) % dur;
+          : isShortPingPong
+            ? (0.5 - 0.5 * Math.cos((((sampleSec * rateScale) / dur) * Math.PI))) * (dur - 0.001)
+            : (((sampleSec * rateScale) % dur) + dur) % dur;
       const tw = this.vfx ? this.vfx.warpLocalTime(chosenKey, t, dur, inp.timeSec) : t;
       this.vfxClip = chosenKey;
       this.vfxLocalTime = tw;
@@ -776,10 +831,12 @@ export class GlbPerformer3D implements StageActor3D {
     const soleL = sampleSideSole(this.soleVertsL, this.soleBoneL, this.soleOffsetL);
     const soleR = sampleSideSole(this.soleVertsR, this.soleBoneR, this.soleOffsetR);
     const minFootWorldY = Math.min(soleL.minY, soleR.minY);
-    const isJumpClip = resolvedClip === "jump";
+    const isJumpClip = resolvedClip === "jump" || resolvedClip === "jump_down";
+    const isFloorLieClip = resolvedClip === "sleeping-idle" || resolvedClip === "sitting-idle" || resolvedClip === "crouch-to-stand";
     let groundShiftWorldY = 0;
     if (hopY <= 0.004 && !isJumpClip && Number.isFinite(minFootWorldY)) {
-      const deltaBodyY = clamp(-(minFootWorldY - baseFloorY) / bodySy, -0.22, 0.22);
+      const maxDrop = isFloorLieClip ? -0.62 : -0.22;
+      const deltaBodyY = clamp(-(minFootWorldY - baseFloorY) / bodySy, maxDrop, 0.22);
       this.root.position.y = this.bindRootY + deltaBodyY;
       this.group.updateMatrixWorld(true);
       groundShiftWorldY = deltaBodyY * bodySy;
@@ -812,7 +869,62 @@ export class GlbPerformer3D implements StageActor3D {
     this.shadowMat.opacity = clamp(0.36 - hopY * 0.12, 0.08, 0.36);
     this.floorRing.update(inp, clamp(inp.worldHeight * 0.32, 0.44, 0.86), baseOrder);
 
-    this.headAnchorPos.set(inp.x, baseFloorY + hopY + inp.worldHeight * 0.96, inp.z);
+    // Update socketed 3D procedural band instruments (`playing-the-violin` & `guitar-playing`)
+    const forwardYawRad = inp.rotY + (inp.facing < 0 ? -0.35 : 0);
+    let chinLocal: THREE.Vector3 | null = null;
+    let chestLocal: THREE.Vector3 | null = null;
+    let handLLocal: THREE.Vector3 | null = null;
+    let handRLocal: THREE.Vector3 | null = null;
+    if (
+      resolvedClip === "playing-the-violin" ||
+      resolvedClip === "violin" ||
+      resolvedClip === "guitar-playing" ||
+      resolvedClip === "guitar" ||
+      resolvedClip === "playing-drums" ||
+      resolvedClip === "drums"
+    ) {
+      const chinSrc = this.neckBone ?? this.headBone;
+      if (chinSrc) {
+        chinSrc.getWorldPosition(this.tmpBoneChin).sub(this.group.position);
+        chinLocal = this.tmpBoneChin;
+      }
+      if (this.chestBone) {
+        this.chestBone.getWorldPosition(this.tmpBoneChest).sub(this.group.position);
+        chestLocal = this.tmpBoneChest;
+      }
+      if (this.ikHandL) {
+        this.ikHandL.getWorldPosition(this.tmpBoneHandL).sub(this.group.position);
+        handLLocal = this.tmpBoneHandL;
+      }
+      if (this.ikHandR) {
+        this.ikHandR.getWorldPosition(this.tmpBoneHandR).sub(this.group.position);
+        handRLocal = this.tmpBoneHandR;
+      }
+    }
+    this.bandProps.update({
+      activeClip: resolvedClip,
+      accentColor: inp.accentColor,
+      level: inp.level,
+      beat: inp.beat,
+      singing: inp.singing,
+      actorHeight: h,
+      forwardYawRad,
+      chinLocal,
+      chestLocal,
+      handLLocal,
+      handRLocal,
+    });
+
+    // Head-bone-tracked lyric bubble crown anchor (`[M-2]` & `[M-3]`): follows crouch/sit/sleep AND clears hats/horns
+    if (this.headTopBone) {
+      this.headTopBone.getWorldPosition(this.headAnchorPos);
+      this.headAnchorPos.y = Math.max(baseFloorY + h * 0.34, this.headAnchorPos.y + h * 0.12);
+    } else if (this.headBone) {
+      this.headBone.getWorldPosition(this.headAnchorPos);
+      this.headAnchorPos.y = Math.max(baseFloorY + h * 0.34, this.headAnchorPos.y + h * 0.25);
+    } else {
+      this.headAnchorPos.set(inp.x, baseFloorY + hopY + inp.worldHeight * 1.06, inp.z);
+    }
     if (this.vfx && this.vfxHasClip) {
       // Passes absolute timeSec (layer derives dt) while AnimationMixer above is driven by warped absolute localTime.
       this.vfx.update({
@@ -956,5 +1068,6 @@ export class GlbPerformer3D implements StageActor3D {
     this.footShadowMatL.dispose();
     this.footShadowMatR.dispose();
     this.floorRing.dispose();
+    this.bandProps.dispose();
   }
 }

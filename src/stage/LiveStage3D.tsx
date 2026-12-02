@@ -94,6 +94,7 @@ import {
 import { loadStageTexture } from "./stageTextures.ts";
 import { useStageView, type StageCaptionMode } from "./stageViewStore.ts";
 import { isStageWorldId, type StageWorldId } from "./stageWorlds.ts";
+import { isFarmWorldId } from "./worlds/bibleAtlasWorld3D.ts";
 import {
   STUDIO_RISER_TALL_TOP_Y,
   STUDIO_RISER_TOP_Y,
@@ -251,7 +252,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       stageIdsKey: stageIds.join("|"),
       voiceIdsKey: voiceIds.join("|"),
     };
-  }, [piece, voices, studio404]);
+  }, [piece, voices, studio404, effectiveReactWorldId]);
 
   const instrumentBeats = useMemo(() => {
     const drums = band.find(part => part.id === "drums")?.notes ?? [];
@@ -837,7 +838,6 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           actorTime,
           i,
           mouthOpen,
-          null,
           holdBeat !== undefined,
           activeTake,
         );
@@ -854,9 +854,19 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         const headYaw = (ident.artKey === "chip" ? 0.40 * birdLook
           : ident.artKey === "thrum" && canopy ? -0.16 * (1 - birdLook) : 0) + (walkOn?.headYaw ?? 0);
         const playingKeys = keyboard && ident.artKey === "thrum" && bandPlaying && !busTake;
-        const baseHeight = total === 1 ? 2.15 : total <= 3 ? 1.95 : 1.72;
+        const farmWorld = isFarmWorldId(effectiveWorldId);
+        const baseHeight =
+          farmWorld
+            ? 1.56
+            : total === 1
+              ? 2.15
+              : total <= 3
+                ? 1.95
+                : 1.72;
         const scaleFactor = manifest?.scaleFactor ?? 1;
-        const worldHeight = baseHeight * clamp(scaleFactor, 0.65, 1.85) * (mark?.heightScale ?? 1);
+        const minScale = farmWorld ? 0.14 : 0.65;
+        const worldHeight =
+          baseHeight * clamp(scaleFactor, minScale, 1.85) * (mark?.heightScale ?? 1);
         if (total >= 4 && scaleFactor >= 1.45 && effectiveWorldId !== "caravan" && !walkOn?.hidden && !walkOn?.entering) {
           wx = baseX >= 0 ? clamp(wx, 1.95, 3.55) : clamp(wx, -3.55, -1.95);
         }
@@ -947,14 +957,17 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
               );
         const bandPlayingNow = inScoreWindow && hasMusicNow;
 
+        const farmWorld = isFarmWorldId(effectiveWorldId);
         const riserZ =
           effectiveWorldId === "caravan"
             ? -0.74
             : effectiveWorldId === "storybook"
               ? -0.72
-              : total >= 4
-                ? -1.38
-                : -1.32;
+              : farmWorld
+                ? -1.95
+                : total >= 4
+                  ? -1.38
+                  : -1.32;
 
         for (let ri = 0; ri < riserCount; ri++) {
           const castId = riserIds[ri];
@@ -964,7 +977,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           const rx = cSlot ? cSlot.baseX : (riserXs[ri] ?? 0);
           const rz = cSlot ? cSlot.baseZ : riserZ;
           const scaleFactor = manifest?.scaleFactor ?? 1;
-          const worldHeight = 1.65 * clamp(scaleFactor, 0.65, 1.65);
+          const worldHeight = 1.65 * clamp(scaleFactor, farmWorld ? 0.14 : 0.65, 1.65);
           const watching = castId === "clank" ? canopy : undefined;
           const reaction = livePerforming ? watching?.reaction : null;
           const groove = evaluateRiserBandGroove(animBeat, ri, s.piece.meter, bandPlayingNow);
@@ -990,7 +1003,6 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
             animTimeSec,
             ri,
             false,
-            null,
             !bandPlayingNow,
             riserTake,
           );
@@ -999,7 +1011,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           voiceIds.push(castId);
           actorWorldHeights.push(worldHeight);
           actorHopYs.push(groove.hopY);
-          actorOnRiser.push(true);
+          actorOnRiser.push(!farmWorld);
           performerInputs.push({
             key: `riser:${castId}`,
             castId,
@@ -1310,6 +1322,9 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         topY: number;
       }
 
+      const allCastHeads = voiceIds.map((vid, vi) =>
+        projectHeadToScreen(vid, actorXNorms[vi] ?? 0.5),
+      );
       const working: WorkingBubble[] = activeBubbles.map((b) => {
         const ids = b.speakerIds && b.speakerIds.length > 0 ? b.speakerIds : [b.speakerId];
         const members: ProjectedBubbleMember[] = ids.map((sid, mi) => {
@@ -1331,15 +1346,28 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         }
         const anchorSx = members.length > 0 ? sumSx / members.length : b.x;
         const isGroup = Boolean(b.isGroup || members.length >= 2);
-        const estW = clamp(0.15 + Math.min(46, b.text.length) * 0.0082, 0.2, isGroup ? 0.56 : 0.44);
-        const estH = b.text.length > 34 ? 0.145 : 0.11;
+        const narrowPane = width < 860;
+        const charsPerLine = width < 480 ? 18 : narrowPane ? 24 : 34;
+        const estLines = Math.max(1, Math.ceil(b.text.length / charsPerLine));
+        const longestLineChars = Math.min(charsPerLine, Math.max(b.speaker.length + 4, b.text.length));
+        const pxW = 34 + longestLineChars * (width < 480 ? 7.2 : 8.2);
+        const pxH = 26 + estLines * (width < 480 ? 17 : 20);
+        const estW = clamp(pxW / Math.max(320, width), 0.2, isGroup ? 0.64 : 0.56);
+        const estH = clamp(pxH / Math.max(180, height), 0.11, 0.34);
         const halfW = estW * 0.5;
-        const minCx = Math.max(0.14, halfW + 0.025);
-        const maxCx = Math.min(0.86, 1 - halfW - 0.025);
+        const minCx = Math.max(0.08, halfW + 0.02);
+        const maxCx = Math.min(0.92, 1 - halfW - 0.02);
         const cx = minCx <= maxCx ? clamp(anchorSx, minCx, maxCx) : 0.5;
-        const stemGap = isGroup ? 0.08 : 0.055;
-        const maxTop = Math.min(0.46, Math.max(0.04, minSy - stemGap - estH));
-        const topY = clamp(minSy - stemGap - estH, 0.035, maxTop);
+        // Lift bubble above any standing neighbor's head/hat within its horizontal span (`[O-1]`)
+        let effectiveMinSy = minSy;
+        for (const ch of allCastHeads) {
+          if (Math.abs(ch.sx - cx) <= halfW + 0.035 && ch.sy < effectiveMinSy) {
+            effectiveMinSy = ch.sy;
+          }
+        }
+        const stemGap = isGroup ? 0.086 : 0.068;
+        const maxTop = Math.min(0.46, Math.max(0.035, effectiveMinSy - stemGap - estH));
+        const topY = clamp(effectiveMinSy - stemGap - estH, 0.03, maxTop);
 
         return { bubble: b, isGroup, members, anchorSx, minSy, estW, estH, cx, topY };
       });
@@ -1349,7 +1377,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         working.sort((a, b) => a.anchorSx - b.anchorSx || a.bubble.startSec - b.bubble.startSec);
         const padX = 0.02;
         const padY = 0.02;
-        for (let iter = 0; iter < 4; iter++) {
+        for (let iter = 0; iter < 6; iter++) {
           for (let i = 0; i < working.length; i++) {
             for (let j = i + 1; j < working.length; j++) {
               const a = working[i]!;

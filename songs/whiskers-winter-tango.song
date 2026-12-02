@@ -1,0 +1,51 @@
+title: Shadows Keep the Tempo
+id: whiskers-winter-tango
+tab: 00 · Whiskers: Shadows Keep the Tempo
+about: D-harmonic-minor Andalusian tango-cabaret, classical descending sequence & 9-8 suspension
+lead: folio
+key: D minor
+bpm: 104
+beat: B . . ^K | B ! ^K t | kch . . Pf | B P! ^K tss (swing .12)
+backing: folio +0, tally +2, deck +4
+bass: deck
+stage: folio, tally, deck
+finale: "Stay_" = 6 7/3
+
+[verse 1: speech-like noir observation]
+folio: "Midnight stretches down the floorboards, velvet on the pine" = 0/.5 1/.5 2/.5 1/.5 0/.5 2/.5 4/.5 2/.5 3/.5 2/.5 1/.5 0/.5 2/2 | I 4, I 4 ; take walk ; move left 4 ; cam closeup
+folio: "Each dark shadow keeps a secret_" = 4/.5 3/.5 4/.5 2/.5 3/.5 2/.5 4 2 1/3 | VII 4, VI 4 ; take turning ; cam two-shot folio+tally
+  + tally @5: "Watch it turn!" = 4/.5 6/.5 7/2 ; take playing-the-violin
+folio: "Amber lanterns paint a circle round the quiet door" = 2/.5 1/.5 2/.5 3/.5 4/.5 2/.5 5/.5 4/.5 3/.5 2/.5 1/.5 0/.5 -1/2 | IV 4, V 4 ; take running ; move center 4 ; cam wide
+
+[pre-chorus: compression & leading-tone pull]
+deck: "Hold the rhythm steady" = 0/.5 2/.5 4/.5 2/.5 1 0 | II 4 ; take guitar-playing ; cam two-shot folio+deck
+folio: "Wait before the curtain falls_" = 4/1.5 5/.5 6/1.5 5/.5 4/.5 5/.5 7 6/2 | V 4, V 4 ; take waving ; do tilt ; cam closeup
+rest 2
+
+[chorus: classical sequence & open-vowel tango, choir]
+folio: "Dance while dark shadows sway_" = 7/2 6/.5 5/.5 4/.5 5/.5 6 4/3 | I 4, VII 4 ; take dancing ; dance 6 ; cam wide
+  + tally: "Dance while dark shadows sway_" = 4/2 4/.5 3/.5 2/.5 3/.5 4 2/3 ; take clapping
+  + deck: "Sway in time_" = 0/2 -1/2 -2 -3/3 ; take clapping
+folio: "Stealing the cold away_" = 6/1.5 5/.5 4/.5 3/.5 4 5 3/3 | VI 4, V 4 ; take spin-in-place ; spin 3 ; cam closeup
+  + tally: "Stealing the cold away_" = 4/1.5 3/.5 2/.5 1/.5 2 3 1/3
+folio: "Two silver rings of light_" = 5 4/.5 3/.5 2 3 4 2/3 | IV 4, II 4 ; take clapping ; cam two-shot folio+tally
+folio: "Burning through the winter night_!" = 4/.5 5/.5 6/.5 5/.5 7/.5 6/.5 1 0/4 | V 4, I 4 ; take cheering ; celebrate 4 ; cam wide
+  + tally: "Burning through the winter night_!" = 2/.5 3/.5 4/.5 3/.5 5/.5 4/.5 -1 0/4 ; take cheering
+  + deck: "Burning through the winter night_!" = 0/.5 1/.5 2/.5 1/.5 0/.5 -2/.5 -1 0/4 ; take happy-idle
+
+[bridge: tango strings, snare & poise]
+folio: "Crying strings across the dusk_" = 4/.5 5/.5 6/1.5 5/.5 4 3/.5 2/.5 4/3 | IV 4, I 4 ; take playing-the-violin ; cam closeup
+folio: "Sharp guitars and cedar musk_" = 5/.5 4/.5 3/1.5 2/.5 4/.5 3/.5 2 1/3 | II 4, V 4 ; take guitar-playing ; cam closeup
+folio: "Rimshot snapping in the hall" = 0/.5 2/.5 4/.5 2/.5 5/1.5 4/.5 6/4 | I 4, VI 4 ; take playing-drums ; cam closeup
+folio: "Spring above the shadow wall!" = 7/.5 6/.5 5 4 2/.5 1/.5 0/4 | II 2, V 2, I 4 ; take jump ; jump 2 ; cam low-angle
+
+[coda: velvet hush]
+folio: "Crouch and listen to the ember" = 2/.5 1/.5 0/.5 2/.5 4/.5 3/.5 2 1/4 | VI 4, IV 4 ; take crouch-to-stand ; cam closeup
+folio: "Fold my paws in quiet grace" = 2/1.5 1/.5 0/1.5 1/.5 2/.5 1/.5 0/3 | II 4, V 4 ; take sitting-idle ; cam closeup
+folio: "Stillness fills this hidden place" = 4/.5 3/.5 2/1.5 1/.5 0/.5 -1/.5 0/4 | IV 4, I 4 ; take idle ; cam closeup
+folio: "Softly yawning at the moon_" = 4/.5 3/.5 2/.5 1/.5 0/1.5 -1/.5 0 2/3 | VI 4, V 4 ; take yawn ; cam closeup
+deck: "Curl inside the velvet dark" = 0/.5 2/.5 1/.5 2/.5 0/.5 -1/.5 -2/5 | IV 4, I 4 ; take happy-idle ; cam two-shot deck+folio
+  + folio @2: "oo_" = 2 0/5 ; take sleeping-idle
+folio: "One last bow before the dawn_!" = 4/.5 5/.5 6/.5 5/.5 7 6/.5 5/.5 4/4 | V 4, I 4 ; take quick-formal-bow ; do bow ; cam wide
+  + tally @4: "Take a bow!" = 4/.5 2/.5 0/3 ; take wave-goodbye
+  + deck @4: "Take a bow!" = 0/.5 -1/.5 0/3 ; take quick-formal-bow ; do bow

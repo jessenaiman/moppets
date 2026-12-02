@@ -1,15 +1,36 @@
 {
   "Chip Reads the Manual": {
-    "riserBand": ["click"]
+    "riserBand": [
+      "click"
+    ]
   },
   "Still Loading": {
-    "broadcastMic": { "x": -0.19, "z": 1.03, "scale": 0.69 },
+    "broadcastMic": {
+      "x": -0.19,
+      "z": 1.03,
+      "scale": 0.69
+    },
     "theaterPropMarks": {
-      "pad-center": { "x": -0.66, "z": 0.64 },
-      "pad-left": { "x": -2, "z": 0.16 },
-      "pad-right": { "x": 2, "z": 0.16 },
-      "chime-left": { "x": -3.2, "z": -1.65 },
-      "chime-right": { "x": 3.2, "z": -1.65 }
+      "pad-center": {
+        "x": -0.66,
+        "z": 0.64
+      },
+      "pad-left": {
+        "x": -2,
+        "z": 0.16
+      },
+      "pad-right": {
+        "x": 2,
+        "z": 0.16
+      },
+      "chime-left": {
+        "x": -3.2,
+        "z": -1.65
+      },
+      "chime-right": {
+        "x": 3.2,
+        "z": -1.65
+      }
     }
   },
   "Ribbon and Felt": {
@@ -22,55 +43,1330 @@
     "riserBand": [],
     "walkOnIntro": true,
     "performerMarks": {
-      "gruff": { "baseX": -2.55, "baseZ": 0.14, "onRiser": false },
-      "tracker": { "baseX": -1.18, "baseZ": 0.66, "onRiser": false },
-      "tabby": { "baseX": 0.08, "baseZ": 0.78, "onRiser": false },
-      "clacker": { "baseX": 1.38, "baseZ": 0.68, "onRiser": false },
-      "chip": { "baseX": 2.42, "baseZ": 0.54, "onRiser": false },
-      "folio": { "baseX": -1.22, "baseZ": -1.18, "onRiser": true },
-      "neon": { "baseX": 1.22, "baseZ": -1.18, "onRiser": true }
+      "gruff": {
+        "baseX": -2.55,
+        "baseZ": 0.14,
+        "onRiser": false
+      },
+      "tracker": {
+        "baseX": -1.18,
+        "baseZ": 0.66,
+        "onRiser": false
+      },
+      "tabby": {
+        "baseX": 0.08,
+        "baseZ": 0.78,
+        "onRiser": false
+      },
+      "clacker": {
+        "baseX": 1.38,
+        "baseZ": 0.68,
+        "onRiser": false
+      },
+      "chip": {
+        "baseX": 2.42,
+        "baseZ": 0.54,
+        "onRiser": false
+      },
+      "folio": {
+        "baseX": -1.22,
+        "baseZ": -1.18,
+        "onRiser": true
+      },
+      "neon": {
+        "baseX": 1.22,
+        "baseZ": -1.18,
+        "onRiser": true
+      }
     }
   },
   "Two Taps for a Stamp": {
     "performerMarks": {
-      "clacker": { "baseX": -1.78, "baseZ": -1.55, "onRiser": true, "instrument": "piano" },
-      "click": { "baseX": 1.78, "baseZ": -1.55, "onRiser": true, "instrument": "kit" },
-      "chip": { "baseX": -0.64, "baseZ": 0.6, "onRiser": false },
-      "tabby": { "baseX": 0.73, "baseZ": 0.6, "onRiser": false }
+      "clacker": {
+        "baseX": -1.78,
+        "baseZ": -1.55,
+        "onRiser": true,
+        "instrument": "piano"
+      },
+      "click": {
+        "baseX": 1.78,
+        "baseZ": -1.55,
+        "onRiser": true,
+        "instrument": "kit"
+      },
+      "chip": {
+        "baseX": -0.64,
+        "baseZ": 0.6,
+        "onRiser": false
+      },
+      "tabby": {
+        "baseX": 0.73,
+        "baseZ": 0.6,
+        "onRiser": false
+      }
     }
   },
   "Hoot, Take 404": {
-    "extraRiserCast": ["clank"],
+    "extraRiserCast": [
+      "clank"
+    ],
     "performerMarks": {
-      "clank": { "baseX": -3.02, "baseZ": -0.65, "onRiser": false },
-      "tally": { "baseX": -0.4, "baseZ": 0.4, "topY": 0.4, "onRiser": false, "sideTickerRig": true },
-      "deck": { "baseX": 1.15, "baseZ": 0.28, "onRiser": false },
-      "click": { "baseX": 2.55, "baseZ": 0.16, "onRiser": false }
-    }
+      "clank": {
+        "baseX": -3.02,
+        "baseZ": -0.65,
+        "onRiser": false
+      },
+      "tally": {
+        "baseX": -0.4,
+        "baseZ": 0.4,
+        "topY": 0.4,
+        "onRiser": false,
+        "sideTickerRig": true
+      },
+      "deck": {
+        "baseX": 1.15,
+        "baseZ": 0.28,
+        "onRiser": false
+      },
+      "click": {
+        "baseX": 2.55,
+        "baseZ": 0.16,
+        "onRiser": false
+      }
+    },
+    "worldId": "canopy"
   },
   "Prince of Patchbays": {
-    "riserBand": ["click", "thrum", "clacker", "fuzz"]
+    "riserBand": [
+      "click",
+      "thrum",
+      "clacker",
+      "fuzz"
+    ]
   },
   "The Toaster Knows": {
-    "timedTakes": [{ "who": "gruff", "take": "toaster-shrug", "startSec": 22.8, "durationSec": 3.0 }]
+    "timedTakes": [
+      {
+        "who": "gruff",
+        "take": "toaster-shrug",
+        "startSec": 22.8,
+        "durationSec": 3.0
+      }
+    ]
   },
   "All Rise, Lightly Browned": {
-    "timedTakes": [{ "who": "tabby", "take": "toast", "startSec": 23.5, "durationSec": 6.0 }]
+    "timedTakes": [
+      {
+        "who": "tabby",
+        "take": "toast",
+        "startSec": 23.5,
+        "durationSec": 6.0
+      }
+    ]
   },
   "One Quiet Bar": {
     "riserBand": []
   },
   "Band Night": {
-    "riserBand": ["click", "thrum", "clacker", "fuzz"]
+    "riserBand": [
+      "click",
+      "thrum",
+      "clacker",
+      "fuzz"
+    ]
   },
   "Borrowed Light": {
-    "riserBand": ["thrum"]
+    "riserBand": [
+      "thrum"
+    ]
   },
   "The Neon Playbook": {
-    "riserBand": ["thrum", "clacker", "click"],
-    "extraRiserCast": ["tracker", "hertz"]
+    "riserBand": [
+      "thrum",
+      "clacker",
+      "click"
+    ],
+    "extraRiserCast": [
+      "tracker",
+      "hertz"
+    ]
   },
   "Deep Hum & Twelve-Inch Fret": {
     "riserBand": []
+  },
+  "Sam's Winter Porch": {
+    "voiceToCast": {
+      "tally": "miss-hayley",
+      "deck": "sam"
+    },
+    "voiceDisplayOverrides": {
+      "tally": {
+        "name": "Miss Hayley",
+        "role": "Female Soprano · Barn Teacher"
+      },
+      "deck": {
+        "name": "Mr. Sam",
+        "role": "Male Tenor-Bass · Porch Lead"
+      }
+    },
+    "riserBand": [
+      "mr-pig",
+      "penny"
+    ],
+    "performerMarks": {
+      "miss-hayley": {
+        "baseX": -1.55,
+        "baseZ": 0.18,
+        "onRiser": false,
+        "heightScale": 1.0
+      },
+      "sam": {
+        "baseX": -0.04,
+        "baseZ": 0.44,
+        "onRiser": false,
+        "heightScale": 1.72
+      },
+      "tabby": {
+        "baseX": 1.48,
+        "baseZ": 0.34,
+        "onRiser": false,
+        "heightScale": 0.58
+      }
+    },
+    "worldId": "pig-pen-yard"
+  },
+  "Maisy's Barn Hoedown": {
+    "voiceToCast": {
+      "neon": "maisy",
+      "thrum": "old-macdonald"
+    },
+    "voiceDisplayOverrides": {
+      "neon": {
+        "name": "Maisy Cow",
+        "role": "Mezzo Hoedown Lead (21 Clips)"
+      },
+      "thrum": {
+        "name": "Old MacDonald",
+        "role": "Warm Bass & Porch Guitar"
+      }
+    },
+    "riserBand": [
+      "mr-cow",
+      "mrs-cow"
+    ],
+    "performerMarks": {
+      "old-macdonald": {
+        "baseX": -1.62,
+        "baseZ": 0.14,
+        "onRiser": false,
+        "heightScale": 1.0
+      },
+      "maisy": {
+        "baseX": -0.02,
+        "baseZ": 0.45,
+        "onRiser": false,
+        "heightScale": 1.25
+      },
+      "click": {
+        "baseX": 1.56,
+        "baseZ": 0.32,
+        "onRiser": false,
+        "heightScale": 0.54
+      }
+    },
+    "worldId": "oak-cow-pasture"
+  },
+  "Miss Hayley's Fiddle Lesson": {
+    "voiceToCast": {
+      "tally": "miss-hayley",
+      "deck": "sam"
+    },
+    "voiceDisplayOverrides": {
+      "tally": {
+        "name": "Miss Hayley",
+        "role": "Female Soprano · Fiddle Lead (21 Clips)"
+      },
+      "deck": {
+        "name": "Mr. Sam",
+        "role": "Male Baritone · Porch Guitar"
+      }
+    },
+    "riserBand": [],
+    "performerMarks": {
+      "sam": {
+        "baseX": -1.56,
+        "baseZ": 0.16,
+        "onRiser": false,
+        "heightScale": 1.72
+      },
+      "miss-hayley": {
+        "baseX": -0.02,
+        "baseZ": 0.45,
+        "onRiser": false,
+        "heightScale": 1.0
+      },
+      "watt": {
+        "baseX": 1.52,
+        "baseZ": 0.34,
+        "onRiser": false,
+        "heightScale": 0.56
+      }
+    },
+    "worldId": "winter-farm"
+  },
+  "Old MacDonald's Morning Bell": {
+    "voiceToCast": {
+      "thrum": "old-macdonald",
+      "tally": "miss-hayley"
+    },
+    "voiceDisplayOverrides": {
+      "thrum": {
+        "name": "Old MacDonald",
+        "role": "Warm Bass · Farm Principal (21 Clips)"
+      },
+      "tally": {
+        "name": "Miss Hayley",
+        "role": "Female Soprano · Barn Fiddle"
+      }
+    },
+    "riserBand": [
+      "barn-mouse",
+      "jenny"
+    ],
+    "performerMarks": {
+      "miss-hayley": {
+        "baseX": -1.56,
+        "baseZ": 0.18,
+        "onRiser": false,
+        "heightScale": 1.0
+      },
+      "old-macdonald": {
+        "baseX": -0.02,
+        "baseZ": 0.45,
+        "onRiser": false,
+        "heightScale": 1.0
+      },
+      "clank": {
+        "baseX": 1.54,
+        "baseZ": 0.32,
+        "onRiser": false,
+        "heightScale": 0.56
+      }
+    },
+    "worldId": "hilltop-bell-pavilion"
+  },
+  "Mrs. Puddles' Pond Waltz": {
+    "voiceToCast": {
+      "tabby": "puddles",
+      "tally": "miss-hayley",
+      "thrum": "old-macdonald"
+    },
+    "voiceDisplayOverrides": {
+      "tabby": {
+        "name": "Mrs. Puddles",
+        "role": "Lyric Soprano · 6/8 Pond Waltz (21 Clips)"
+      },
+      "tally": {
+        "name": "Miss Hayley",
+        "role": "Female Soprano · Barn Harmony"
+      },
+      "thrum": {
+        "name": "Old MacDonald",
+        "role": "Warm Waltz Bass"
+      }
+    },
+    "riserBand": [
+      "mr-puddles",
+      "silver-minnow"
+    ],
+    "performerMarks": {
+      "miss-hayley": {
+        "baseX": -1.58,
+        "baseZ": 0.16,
+        "onRiser": false,
+        "heightScale": 1.0
+      },
+      "puddles": {
+        "baseX": -0.02,
+        "baseZ": 0.48,
+        "onRiser": false,
+        "heightScale": 2.45
+      },
+      "old-macdonald": {
+        "baseX": 1.56,
+        "baseZ": 0.18,
+        "onRiser": false,
+        "heightScale": 1.0
+      }
+    },
+    "worldId": "duck-pond-bridge"
+  },
+  "Mr. Rusty's Barn Funk": {
+    "voiceToCast": {
+      "clacker": "rusty",
+      "neon": "maisy",
+      "deck": "sam"
+    },
+    "voiceDisplayOverrides": {
+      "clacker": {
+        "name": "Mr. Rusty",
+        "role": "Soul-Funk Tenor · Pony Percussion (21 Clips)"
+      },
+      "neon": {
+        "name": "Maisy Cow",
+        "role": "Smoky Alto · Dorian Harmony"
+      },
+      "deck": {
+        "name": "Mr. Sam",
+        "role": "Pocket Funk Bass · Baritone"
+      }
+    },
+    "riserBand": [],
+    "performerMarks": {
+      "maisy": {
+        "baseX": -1.56,
+        "baseZ": 0.18,
+        "onRiser": false,
+        "heightScale": 1.25
+      },
+      "rusty": {
+        "baseX": -0.02,
+        "baseZ": 0.46,
+        "onRiser": false,
+        "heightScale": 1.42
+      },
+      "sam": {
+        "baseX": 1.54,
+        "baseZ": 0.22,
+        "onRiser": false,
+        "heightScale": 1.72
+      }
+    },
+    "worldId": "horse-stable-corral"
+  },
+  "Channel 404 (Turn the Needle Loose)": {
+    "voiceToCast": {
+      "watt": "scout",
+      "clacker": "rusty",
+      "thrum": "old-macdonald"
+    },
+    "voiceDisplayOverrides": {
+      "watt": {
+        "name": "Scout Dog",
+        "role": "Porch Skiffle Lead · Hound Pup (21 Clips)"
+      },
+      "clacker": {
+        "name": "Mr. Rusty",
+        "role": "Washboard & Snare Harmony"
+      },
+      "thrum": {
+        "name": "Old MacDonald",
+        "role": "Walking Porch Bass"
+      },
+      "fuzz": {
+        "name": "Fuzz",
+        "role": "90s MIDI Overdrive Guitar"
+      },
+      "zap": {
+        "name": "Zap",
+        "role": "90s Laser Synth Lead"
+      }
+    },
+    "riserBand": [
+      "penny",
+      "corbie",
+      "pip"
+    ],
+    "performerMarks": {
+      "fuzz": {
+        "baseX": -2.42,
+        "baseZ": -0.18,
+        "onRiser": false,
+        "heightScale": 0.72
+      },
+      "rusty": {
+        "baseX": -1.26,
+        "baseZ": 0.22,
+        "onRiser": false,
+        "heightScale": 1.42
+      },
+      "scout": {
+        "baseX": -0.02,
+        "baseZ": 0.52,
+        "onRiser": false,
+        "heightScale": 1.65
+      },
+      "old-macdonald": {
+        "baseX": 1.28,
+        "baseZ": 0.2,
+        "onRiser": false,
+        "heightScale": 1.0
+      },
+      "zap": {
+        "baseX": 2.38,
+        "baseZ": -0.16,
+        "onRiser": false,
+        "heightScale": 0.68
+      }
+    },
+    "worldId": "farmhouse-porch"
+  },
+  "Live From Four-Oh-Four!": {
+    "voiceToCast": {
+      "watt": "scout",
+      "tabby": "puddles"
+    },
+    "voiceDisplayOverrides": {
+      "watt": {
+        "name": "Scout Dog",
+        "role": "Crossover Porch Tenor"
+      },
+      "tabby": {
+        "name": "Mrs. Puddles",
+        "role": "Crossover Lyric Soprano"
+      },
+      "fuzz": {
+        "name": "Fuzz",
+        "role": "90s MIDI Overdrive Guitar"
+      },
+      "zap": {
+        "name": "Zap",
+        "role": "90s Laser Synth Lead"
+      }
+    },
+    "riserBand": [
+      "toasty"
+    ],
+    "performerMarks": {
+      "fuzz": {
+        "baseX": -2.55,
+        "baseZ": -0.18,
+        "onRiser": false
+      },
+      "scout": {
+        "baseX": -1.35,
+        "baseZ": 0.28,
+        "onRiser": false,
+        "heightScale": 1.55
+      },
+      "neon": {
+        "baseX": -0.05,
+        "baseZ": 0.54,
+        "onRiser": false
+      },
+      "puddles": {
+        "baseX": 1.25,
+        "baseZ": 0.3,
+        "onRiser": false,
+        "heightScale": 2.25
+      },
+      "gruff": {
+        "baseX": -1.1,
+        "baseZ": -0.95,
+        "onRiser": true
+      },
+      "zap": {
+        "baseX": 2.35,
+        "baseZ": -0.18,
+        "onRiser": false
+      }
+    },
+    "worldId": "s404-club"
+  },
+  "Shadows Keep the Tempo": {
+    "voiceToCast": {
+      "folio": "whiskers",
+      "tally": "miss-hayley",
+      "deck": "sam"
+    },
+    "voiceDisplayOverrides": {
+      "folio": {
+        "name": "Whiskers Cat",
+        "role": "Velvet Mezzo · Jazz-Tango Lead (21 Clips)"
+      },
+      "tally": {
+        "name": "Miss Hayley",
+        "role": "Harmonic-Minor Tango Fiddle"
+      },
+      "deck": {
+        "name": "Mr. Sam",
+        "role": "Habanera Upright Bass"
+      }
+    },
+    "riserBand": [
+      "barn-mouse",
+      "jenny"
+    ],
+    "performerMarks": {
+      "miss-hayley": {
+        "baseX": -1.56,
+        "baseZ": 0.18,
+        "onRiser": false,
+        "heightScale": 1.0
+      },
+      "whiskers": {
+        "baseX": -0.02,
+        "baseZ": 0.46,
+        "onRiser": false,
+        "heightScale": 1.74
+      },
+      "sam": {
+        "baseX": 1.54,
+        "baseZ": 0.22,
+        "onRiser": false,
+        "heightScale": 1.72
+      }
+    },
+    "worldId": "baking-cottage"
+  },
+  "Five Steps to the Sun": {
+    "voiceToCast": {
+      "chip": "hopper",
+      "watt": "scout",
+      "deck": "sam"
+    },
+    "voiceDisplayOverrides": {
+      "chip": {
+        "name": "Hopper Bunny",
+        "role": "Bright Lydian Ska Lead (21 Clips)"
+      },
+      "watt": {
+        "name": "Scout Dog",
+        "role": "Upstroke Skiffle Harmony"
+      },
+      "deck": {
+        "name": "Mr. Sam",
+        "role": "Offbeat Island Bass"
+      }
+    },
+    "riserBand": [
+      "plush-puppet",
+      "colorful-bird"
+    ],
+    "performerMarks": {
+      "scout": {
+        "baseX": -1.56,
+        "baseZ": 0.18,
+        "onRiser": false,
+        "heightScale": 1.65
+      },
+      "hopper": {
+        "baseX": -0.02,
+        "baseZ": 0.46,
+        "onRiser": false,
+        "heightScale": 1.68
+      },
+      "sam": {
+        "baseX": 1.54,
+        "baseZ": 0.22,
+        "onRiser": false,
+        "heightScale": 1.72
+      }
+    },
+    "worldId": "school-playground"
+  },
+  "Starlight on the Fold": {
+    "voiceToCast": {
+      "moonbell": "woolly",
+      "tabby": "puddles",
+      "thrum": "old-macdonald"
+    },
+    "voiceDisplayOverrides": {
+      "moonbell": {
+        "name": "Woolly Sheep",
+        "role": "Phosphor-Chime Soprano · 3/4 Lullaby (21 Clips)"
+      },
+      "tabby": {
+        "name": "Mrs. Puddles",
+        "role": "Lyric Waltz Harmony"
+      },
+      "thrum": {
+        "name": "Old MacDonald",
+        "role": "Highland Fifth-Drone Bass"
+      }
+    },
+    "riserBand": [
+      "toby-turkey",
+      "pip"
+    ],
+    "performerMarks": {
+      "puddles": {
+        "baseX": -1.56,
+        "baseZ": 0.24,
+        "onRiser": false,
+        "heightScale": 2.45
+      },
+      "woolly": {
+        "baseX": -0.02,
+        "baseZ": 0.46,
+        "onRiser": false,
+        "heightScale": 1.48
+      },
+      "old-macdonald": {
+        "baseX": 1.56,
+        "baseZ": 0.18,
+        "onRiser": false,
+        "heightScale": 1.0
+      }
+    },
+    "worldId": "frosty-fields"
+  },
+  "Scout's Porch Skiffle": {
+    "voiceToCast": {
+      "watt": "scout",
+      "clacker": "rusty",
+      "thrum": "old-macdonald"
+    },
+    "riserBand": [
+      "penny",
+      "corbie",
+      "pip"
+    ],
+    "performerMarks": {
+      "rusty": {
+        "baseX": -1.56,
+        "baseZ": 0.18,
+        "onRiser": false,
+        "heightScale": 1.42
+      },
+      "scout": {
+        "baseX": -0.02,
+        "baseZ": 0.46,
+        "onRiser": false,
+        "heightScale": 1.65
+      },
+      "old-macdonald": {
+        "baseX": 1.56,
+        "baseZ": 0.18,
+        "onRiser": false,
+        "heightScale": 1.0
+      }
+    }
+  },
+  "Bell-Rope Two-Step": {
+    "voiceToCast": {
+      "thrum": "mr-cow",
+      "neon": "mrs-cow",
+      "tabby": "maisy"
+    },
+    "voiceDisplayOverrides": {
+      "thrum": {
+        "name": "Mr. Cow",
+        "role": "Dairy Barn Bass · Overalls (21 Clips)"
+      },
+      "neon": {
+        "name": "Mrs. Cow",
+        "role": "Embroidered Meadow Alto (21 Clips)"
+      },
+      "tabby": {
+        "name": "Maisy Cow",
+        "role": "Spotted Calf · Barn Dancer"
+      },
+      "fuzz": {
+        "name": "Fuzz",
+        "role": "90s Twang Overdrive Guitar"
+      },
+      "clacker": {
+        "name": "Clacker",
+        "role": "Porch Keys & Washboard"
+      }
+    },
+    "riserBand": [
+      "old-macdonald",
+      "miss-hayley"
+    ],
+    "performerMarks": {
+      "fuzz": {
+        "baseX": -2.42,
+        "baseZ": -0.18,
+        "onRiser": false,
+        "heightScale": 0.72
+      },
+      "mr-cow": {
+        "baseX": -1.25,
+        "baseZ": 0.25,
+        "onRiser": false,
+        "heightScale": 1.02
+      },
+      "mrs-cow": {
+        "baseX": 0.0,
+        "baseZ": 0.52,
+        "onRiser": false,
+        "heightScale": 1.02
+      },
+      "maisy": {
+        "baseX": 1.28,
+        "baseZ": 0.25,
+        "onRiser": false,
+        "heightScale": 1.25
+      },
+      "clacker": {
+        "baseX": 2.38,
+        "baseZ": -0.16,
+        "onRiser": false,
+        "heightScale": 0.68
+      }
+    },
+    "worldId": "oak-cow-pasture"
+  },
+  "Five Beats Fast": {
+    "voiceToCast": {
+      "deck": "mr-pig",
+      "watt": "sam"
+    },
+    "voiceDisplayOverrides": {
+      "deck": {
+        "name": "Mr. Pig",
+        "role": "Green-Vest Baritone · 5/4 Lead (21 Clips)"
+      },
+      "watt": {
+        "name": "Sam Pig",
+        "role": "Tenor Harmony · Overalls"
+      },
+      "zap": {
+        "name": "Zap",
+        "role": "90s Synth Arps"
+      },
+      "gruff": {
+        "name": "Gruff",
+        "role": "5/4 Pocket Bass"
+      }
+    },
+    "riserBand": [
+      "penny",
+      "barn-mouse"
+    ],
+    "performerMarks": {
+      "gruff": {
+        "baseX": -2.15,
+        "baseZ": -0.12,
+        "onRiser": false,
+        "heightScale": 0.78
+      },
+      "mr-pig": {
+        "baseX": -0.35,
+        "baseZ": 0.5,
+        "onRiser": false,
+        "heightScale": 1.15
+      },
+      "sam": {
+        "baseX": 1.15,
+        "baseZ": 0.28,
+        "onRiser": false,
+        "heightScale": 1.72
+      },
+      "zap": {
+        "baseX": 2.28,
+        "baseZ": -0.14,
+        "onRiser": false,
+        "heightScale": 0.68
+      }
+    },
+    "worldId": "pig-pen-yard"
+  },
+  "Ripple Under the Bridge": {
+    "voiceToCast": {
+      "ozzi": "mr-puddles",
+      "moonbell": "silver-minnow",
+      "tabby": "puddles",
+      "thrum": "old-macdonald"
+    },
+    "voiceDisplayOverrides": {
+      "ozzi": {
+        "name": "Mr. Puddles",
+        "role": "Pond Drake Tenor (21 Clips)"
+      },
+      "moonbell": {
+        "name": "Silver Minnow",
+        "role": "Brook Soprano (3D GLB)"
+      },
+      "tabby": {
+        "name": "Mrs. Puddles",
+        "role": "6/8 Waltz Harmony"
+      },
+      "thrum": {
+        "name": "Old MacDonald",
+        "role": "Warm Brook Bass"
+      }
+    },
+    "riserBand": [
+      "pip",
+      "corbie"
+    ],
+    "performerMarks": {
+      "puddles": {
+        "baseX": -1.75,
+        "baseZ": 0.16,
+        "onRiser": false,
+        "heightScale": 2.45
+      },
+      "mr-puddles": {
+        "baseX": -0.42,
+        "baseZ": 0.48,
+        "onRiser": false,
+        "heightScale": 2.25
+      },
+      "silver-minnow": {
+        "baseX": 0.78,
+        "baseZ": 0.52,
+        "onRiser": false,
+        "heightScale": 2.6
+      },
+      "old-macdonald": {
+        "baseX": 1.98,
+        "baseZ": 0.16,
+        "onRiser": false,
+        "heightScale": 1.0
+      }
+    },
+    "worldId": "duck-pond-bridge"
+  },
+  "Stitched Out Loud": {
+    "voiceToCast": {
+      "cue": "plush-puppet",
+      "chip": "colorful-bird"
+    },
+    "voiceDisplayOverrides": {
+      "cue": {
+        "name": "Patchwork Puppet",
+        "role": "Teal Plush Lead (21 Clips)"
+      },
+      "chip": {
+        "name": "Patchwork Songbird",
+        "role": "Quilted Porch Warbler (3D GLB)"
+      },
+      "fuzz": {
+        "name": "Fuzz",
+        "role": "90s Lydian Overdrive Guitar"
+      },
+      "zap": {
+        "name": "Zap",
+        "role": "Storybook Synth"
+      },
+      "clank": {
+        "name": "Clank",
+        "role": "Storybook Bass"
+      }
+    },
+    "riserBand": [
+      "toasty"
+    ],
+    "performerMarks": {
+      "fuzz": {
+        "baseX": -2.35,
+        "baseZ": -0.15,
+        "onRiser": false
+      },
+      "plush-puppet": {
+        "baseX": -0.52,
+        "baseZ": 0.48,
+        "onRiser": false,
+        "heightScale": 1.15
+      },
+      "colorful-bird": {
+        "baseX": 0.68,
+        "baseZ": 0.5,
+        "onRiser": false,
+        "heightScale": 0.95
+      },
+      "clank": {
+        "baseX": 1.72,
+        "baseZ": 0.18,
+        "onRiser": false
+      },
+      "zap": {
+        "baseX": 2.48,
+        "baseZ": -0.15,
+        "onRiser": false
+      }
+    },
+    "worldId": "storybook"
+  },
+  "Backpack Parade": {
+    "voiceToCast": {
+      "folio": "jenny",
+      "tally": "penny",
+      "tabby": "miss-hayley"
+    },
+    "voiceDisplayOverrides": {
+      "folio": {
+        "name": "Jenny",
+        "role": "Farm School Student Mezzo (3D GLB)"
+      },
+      "tally": {
+        "name": "Penny Chick",
+        "role": "Blue-Backpack Chick Treble (3D GLB)"
+      },
+      "tabby": {
+        "name": "Miss Hayley",
+        "role": "Barn School Harmony"
+      },
+      "click": {
+        "name": "Click",
+        "role": "Playground Snare"
+      },
+      "clank": {
+        "name": "Clank",
+        "role": "Recess Bass"
+      }
+    },
+    "riserBand": [
+      "scout",
+      "hopper"
+    ],
+    "performerMarks": {
+      "miss-hayley": {
+        "baseX": -2.15,
+        "baseZ": 0.12,
+        "onRiser": false,
+        "heightScale": 1.0
+      },
+      "jenny": {
+        "baseX": -0.58,
+        "baseZ": 0.48,
+        "onRiser": false,
+        "heightScale": 1.35
+      },
+      "penny": {
+        "baseX": 0.66,
+        "baseZ": 0.5,
+        "onRiser": false,
+        "heightScale": 2.2
+      },
+      "click": {
+        "baseX": 1.78,
+        "baseZ": 0.22,
+        "onRiser": false,
+        "heightScale": 0.56
+      },
+      "clank": {
+        "baseX": 2.45,
+        "baseZ": -0.14,
+        "onRiser": false,
+        "heightScale": 0.56
+      }
+    },
+    "worldId": "school-playground"
+  },
+  "Crumb Heist in C Minor": {
+    "voiceToCast": {
+      "hertz": "corbie",
+      "click": "barn-mouse",
+      "chip": "pip"
+    },
+    "voiceDisplayOverrides": {
+      "hertz": {
+        "name": "Corbie Crow",
+        "role": "Lookout Baritone (3D GLB)"
+      },
+      "click": {
+        "name": "Barn Mouse",
+        "role": "Pocket Squeak Soprano (3D GLB)"
+      },
+      "chip": {
+        "name": "Pip Sparrow",
+        "role": "Boot-Sized Songbird (3D GLB)"
+      },
+      "fuzz": {
+        "name": "Fuzz",
+        "role": "Spy-Rag Overdrive Guitar"
+      },
+      "tracker": {
+        "name": "Tracker",
+        "role": "Walking Ragtime Bass"
+      }
+    },
+    "riserBand": [
+      "whiskers"
+    ],
+    "performerMarks": {
+      "fuzz": {
+        "baseX": -2.35,
+        "baseZ": -0.16,
+        "onRiser": false,
+        "heightScale": 0.72
+      },
+      "corbie": {
+        "baseX": -0.95,
+        "baseZ": 0.34,
+        "onRiser": false,
+        "heightScale": 2.35
+      },
+      "barn-mouse": {
+        "baseX": 0.05,
+        "baseZ": 0.52,
+        "onRiser": false,
+        "heightScale": 2.5
+      },
+      "pip": {
+        "baseX": 1.05,
+        "baseZ": 0.38,
+        "onRiser": false,
+        "heightScale": 2.8
+      },
+      "tracker": {
+        "baseX": 2.25,
+        "baseZ": -0.14,
+        "onRiser": false,
+        "heightScale": 0.68
+      }
+    },
+    "worldId": "baking-cottage"
+  },
+  "Feathers and Chrome": {
+    "voiceToCast": {
+      "clacker": "toby-turkey",
+      "watt": "toasty"
+    },
+    "voiceDisplayOverrides": {
+      "clacker": {
+        "name": "Toby Turkey",
+        "role": "Strutting Barnyard Funk Tenor (3D GLB)"
+      },
+      "watt": {
+        "name": "Toasty Guest",
+        "role": "Studio 404 Chrome Toaster (3D GLB)"
+      },
+      "fuzz": {
+        "name": "Fuzz",
+        "role": "90s Club Overdrive Guitar"
+      },
+      "zap": {
+        "name": "Zap",
+        "role": "Green Laser Synth"
+      },
+      "gruff": {
+        "name": "Gruff",
+        "role": "Club Pocket Bass"
+      }
+    },
+    "riserBand": [
+      "neon",
+      "tabby"
+    ],
+    "performerMarks": {
+      "fuzz": {
+        "baseX": -2.35,
+        "baseZ": -0.16,
+        "onRiser": false,
+        "heightScale": 0.72
+      },
+      "toby-turkey": {
+        "baseX": -0.62,
+        "baseZ": 0.48,
+        "onRiser": false,
+        "heightScale": 1.25
+      },
+      "toasty": {
+        "baseX": 0.66,
+        "baseZ": 0.48,
+        "onRiser": false,
+        "heightScale": 1.15
+      },
+      "gruff": {
+        "baseX": 1.78,
+        "baseZ": 0.16,
+        "onRiser": false,
+        "heightScale": 0.75
+      },
+      "zap": {
+        "baseX": 2.48,
+        "baseZ": -0.16,
+        "onRiser": false,
+        "heightScale": 0.68
+      }
+    },
+    "worldId": "s404-club"
+  },
+  "The Five-Beat Alibi": {
+    "voiceToCast": {
+      "deck": "mr-pig",
+      "thrum": "mr-cow",
+      "neon": "mrs-cow",
+      "tally": "penny"
+    },
+    "voiceDisplayOverrides": {
+      "deck": {
+        "name": "Mr. Pig",
+        "role": "Defendant & 5/4 Timekeeper"
+      },
+      "thrum": {
+        "name": "Mr. Cow",
+        "role": "Pasture Gate Witness"
+      },
+      "neon": {
+        "name": "Mrs. Cow",
+        "role": "Meadow Judge"
+      },
+      "tally": {
+        "name": "Penny Chick",
+        "role": "Blue-Backpack Clerk"
+      }
+    },
+    "riserBand": [
+      "sam",
+      "maisy"
+    ],
+    "performerMarks": {
+      "mr-cow": {
+        "baseX": -1.72,
+        "baseZ": 0.18,
+        "onRiser": false,
+        "heightScale": 1.02
+      },
+      "mr-pig": {
+        "baseX": -0.48,
+        "baseZ": 0.48,
+        "onRiser": false,
+        "heightScale": 1.15
+      },
+      "mrs-cow": {
+        "baseX": 0.68,
+        "baseZ": 0.44,
+        "onRiser": false,
+        "heightScale": 1.02
+      },
+      "penny": {
+        "baseX": 1.78,
+        "baseZ": 0.24,
+        "onRiser": false,
+        "heightScale": 2.2
+      }
+    },
+    "worldId": "pig-pen-yard"
+  },
+  "Ten Points for Splash": {
+    "voiceToCast": {
+      "ozzi": "mr-puddles",
+      "moonbell": "silver-minnow",
+      "hertz": "corbie",
+      "click": "barn-mouse"
+    },
+    "voiceDisplayOverrides": {
+      "ozzi": {
+        "name": "Mr. Puddles",
+        "role": "Pond Skipping Coach"
+      },
+      "moonbell": {
+        "name": "Silver Minnow",
+        "role": "Underwater Scorekeeper"
+      },
+      "hertz": {
+        "name": "Corbie Crow",
+        "role": "Pinecone Cannonballer"
+      },
+      "click": {
+        "name": "Barn Mouse",
+        "role": "Precision Pebble Skipper"
+      }
+    },
+    "riserBand": [
+      "puddles",
+      "pip"
+    ],
+    "performerMarks": {
+      "mr-puddles": {
+        "baseX": -1.68,
+        "baseZ": 0.2,
+        "onRiser": false,
+        "heightScale": 2.25
+      },
+      "barn-mouse": {
+        "baseX": -0.46,
+        "baseZ": 0.48,
+        "onRiser": false,
+        "heightScale": 2.5
+      },
+      "corbie": {
+        "baseX": 0.68,
+        "baseZ": 0.46,
+        "onRiser": false,
+        "heightScale": 2.35
+      },
+      "silver-minnow": {
+        "baseX": 1.75,
+        "baseZ": 0.26,
+        "onRiser": false,
+        "heightScale": 2.6
+      }
+    },
+    "worldId": "duck-pond-bridge"
+  },
+  "Backstage at 404: Do Not Unplug the Guest": {
+    "voiceToCast": {
+      "watt": "toasty",
+      "clacker": "toby-turkey",
+      "cue": "plush-puppet",
+      "folio": "jenny",
+      "chip": "colorful-bird"
+    },
+    "voiceDisplayOverrides": {
+      "watt": {
+        "name": "Toasty Guest",
+        "role": "Studio 404 Chrome Guest"
+      },
+      "clacker": {
+        "name": "Toby Turkey",
+        "role": "Dead-Serious Interviewer"
+      },
+      "cue": {
+        "name": "Patchwork Puppet",
+        "role": "Cue Card Wrangler"
+      },
+      "folio": {
+        "name": "Jenny",
+        "role": "Stage Floor Director"
+      },
+      "chip": {
+        "name": "Patchwork Songbird",
+        "role": "Applause Sign Operator"
+      }
+    },
+    "riserBand": [
+      "fuzz",
+      "zap"
+    ],
+    "performerMarks": {
+      "jenny": {
+        "baseX": -2.1,
+        "baseZ": 0.14,
+        "onRiser": false,
+        "heightScale": 1.35
+      },
+      "plush-puppet": {
+        "baseX": -0.95,
+        "baseZ": 0.4,
+        "onRiser": false,
+        "heightScale": 1.15
+      },
+      "toby-turkey": {
+        "baseX": 0.12,
+        "baseZ": 0.48,
+        "onRiser": false,
+        "heightScale": 1.25
+      },
+      "toasty": {
+        "baseX": 1.24,
+        "baseZ": 0.42,
+        "onRiser": false,
+        "heightScale": 1.15
+      },
+      "colorful-bird": {
+        "baseX": 2.24,
+        "baseZ": 0.18,
+        "onRiser": false,
+        "heightScale": 0.95
+      }
+    },
+    "worldId": "theater"
+  },
+  "Four on a Cardboard Horse": {
+    "worldId": "caravan"
+  },
+  "Autocomplete": {
+    "worldId": "makers-bridge"
+  },
+  "Bible · Folio": {
+    "worldId": "storybook"
   }
 }

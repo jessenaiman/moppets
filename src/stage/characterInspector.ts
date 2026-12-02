@@ -158,24 +158,29 @@ export function analyzeAndPrepareModel(
     const meshCenter = new THREE.Vector3();
     meshBox.getCenter(meshCenter);
 
-    const worldDir = meshCenter.sub(wholeCenter);
-    if (worldDir.lengthSq() < 1e-6) {
-      const angle = index * 2.39996;
-      worldDir.set(Math.cos(angle), 0.35, Math.sin(angle));
-    }
-    worldDir.normalize().multiplyScalar(maxDim * 0.45);
+    let localDir: THREE.Vector3;
+    if (mesh.userData?.explodeOffset instanceof THREE.Vector3) {
+      localDir = mesh.userData.explodeOffset.clone();
+    } else {
+      const worldDir = meshCenter.sub(wholeCenter);
+      if (worldDir.lengthSq() < 1e-6) {
+        const angle = index * 2.39996;
+        worldDir.set(Math.cos(angle), 0.35, Math.sin(angle));
+      }
+      worldDir.normalize().multiplyScalar(maxDim * 0.45);
 
-    const localDir = worldDir.clone();
-    if (mesh.parent) {
-      const parentQuat = new THREE.Quaternion();
-      const parentScale = new THREE.Vector3(1, 1, 1);
-      mesh.parent.matrixWorld.decompose(new THREE.Vector3(), parentQuat, parentScale);
-      localDir.applyQuaternion(parentQuat.invert());
-      localDir.set(
-        localDir.x / (Math.abs(parentScale.x) > 1e-4 ? parentScale.x : 1),
-        localDir.y / (Math.abs(parentScale.y) > 1e-4 ? parentScale.y : 1),
-        localDir.z / (Math.abs(parentScale.z) > 1e-4 ? parentScale.z : 1),
-      );
+      localDir = worldDir.clone();
+      if (mesh.parent) {
+        const parentQuat = new THREE.Quaternion();
+        const parentScale = new THREE.Vector3(1, 1, 1);
+        mesh.parent.matrixWorld.decompose(new THREE.Vector3(), parentQuat, parentScale);
+        localDir.applyQuaternion(parentQuat.invert());
+        localDir.set(
+          localDir.x / (Math.abs(parentScale.x) > 1e-4 ? parentScale.x : 1),
+          localDir.y / (Math.abs(parentScale.y) > 1e-4 ? parentScale.y : 1),
+          localDir.z / (Math.abs(parentScale.z) > 1e-4 ? parentScale.z : 1),
+        );
+      }
     }
 
     parts.push({

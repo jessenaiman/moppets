@@ -109,47 +109,63 @@ export function resolveWorldMoodLighting(
   let spotScale = 1.0;
 
   let fogDensity =
-    worldId === "playroom"
-      ? 0.007
-      : worldId === "cosmic"
-        ? 0.012
-        : worldId === "caravan"
-          ? 0.010
-          : worldId === "storybook"
-            ? 0.011
-            : 0.022;
+    worldId === "winter-farm"
+      ? 0.0055
+      : worldId === "playroom"
+        ? 0.007
+        : worldId === "cosmic"
+          ? 0.012
+          : worldId === "caravan"
+            ? 0.010
+            : worldId === "storybook"
+              ? 0.011
+              : 0.022;
 
   let keyHex =
-    worldId === "cosmic"
-      ? "#8ce8ff"
-      : worldId === "playroom"
-        ? "#fff6df"
-        : worldId === "caravan"
-          ? "#ffdcb0"
-          : worldId === "storybook"
-            ? "#ffebd0"
-            : "#ffe0b0";
+    worldId === "winter-farm"
+      ? "#fff5e2"
+      : worldId === "cosmic"
+        ? "#8ce8ff"
+        : worldId === "playroom"
+          ? "#fff6df"
+          : worldId === "caravan"
+            ? "#ffdcb0"
+            : worldId === "storybook"
+              ? "#ffebd0"
+              : "#ffe0b0";
 
-  let hemiSkyHex = worldId === "cosmic" ? "#c2d8ff" : "#fff5e4";
+  let hemiSkyHex =
+    worldId === "winter-farm" ? "#e4f2ff" : worldId === "cosmic" ? "#c2d8ff" : "#fff5e4";
   const hemiGroundHex =
-    worldId === "cosmic"
-      ? "#1e163a"
-      : worldId === "caravan"
-        ? "#354a36"
-        : worldId === "storybook"
-          ? "#4a3624"
-          : "#3a2216";
-  let rimLeftHex = worldId === "cosmic" ? "#6beeff" : worldId === "caravan" ? "#ffbe68" : "#ffbe74";
-  let rimRightHex =
-    worldId === "cosmic"
-      ? "#c084fc"
-      : worldId === "playroom"
-        ? "#7ae6d4"
+    worldId === "winter-farm"
+      ? "#9bb4d4"
+      : worldId === "cosmic"
+        ? "#1e163a"
         : worldId === "caravan"
-          ? "#ff8a62"
+          ? "#354a36"
           : worldId === "storybook"
-            ? "#6be8f2"
-            : "#80e8dc";
+            ? "#4a3624"
+            : "#3a2216";
+  let rimLeftHex =
+    worldId === "winter-farm"
+      ? "#ffcf82"
+      : worldId === "cosmic"
+        ? "#6beeff"
+        : worldId === "caravan"
+          ? "#ffbe68"
+          : "#ffbe74";
+  let rimRightHex =
+    worldId === "winter-farm"
+      ? "#b8dcff"
+      : worldId === "cosmic"
+        ? "#c084fc"
+        : worldId === "playroom"
+          ? "#7ae6d4"
+          : worldId === "caravan"
+            ? "#ff8a62"
+            : worldId === "storybook"
+              ? "#6be8f2"
+              : "#80e8dc";
   let spotHex = world.lighting.spotColorHex;
   let bgHex = world.lighting.backgroundHex;
 
@@ -271,31 +287,40 @@ export class StageParticleField {
   }
 
   update(worldId: StageWorldId, timeSec: number, lightingEnabled: boolean): void {
-    const activeCount = worldId === "cosmic" ? 240 : 72;
+    const isSnow = worldId === "winter-farm";
+    const activeCount = worldId === "cosmic" || isSnow ? 240 : 72;
     this.points.geometry.setDrawRange(0, activeCount);
-    this.points.visible = lightingEnabled;
+    this.points.visible = lightingEnabled || isSnow;
     if (this.activeWorld !== worldId) {
       this.activeWorld = worldId;
       this.mat.color.set(
-        worldId === "cosmic"
-          ? "#b4f2ff"
-          : worldId === "playroom"
-            ? "#fff5cf"
-            : worldId === "caravan"
-              ? "#ffe6a6"
-              : "#ffdba1",
+        isSnow
+          ? "#ffffff"
+          : worldId === "cosmic"
+            ? "#b4f2ff"
+            : worldId === "playroom"
+              ? "#fff5cf"
+              : worldId === "caravan"
+                ? "#ffe6a6"
+                : "#ffdba1",
       );
-      this.mat.size = worldId === "cosmic" ? 0.078 : 0.046;
+      this.mat.opacity = isSnow ? 0.82 : 0.42;
+      this.mat.blending = isSnow ? THREE.NormalBlending : THREE.AdditiveBlending;
+      this.mat.size = isSnow ? 0.072 : worldId === "cosmic" ? 0.078 : 0.046;
+      this.mat.needsUpdate = true;
     }
     const posAttr = this.points.geometry.getAttribute("position") as THREE.BufferAttribute;
     for (let i = 0; i < activeCount; i++) {
       const s = this.seeds[i];
-      const dy =
-        worldId === "cosmic"
+      const dy = isSnow
+        ? 8.4 - ((s.y + timeSec * (0.48 + s.speed * 1.15)) % 8.8)
+        : worldId === "cosmic"
           ? ((s.y + timeSec * s.speed * 0.22) % 8.4) - 0.4
           : (s.y % 5.6) + Math.sin(timeSec * s.speed + s.phase) * 0.22;
-      const dx = (worldId === "cosmic" ? s.x : s.x * 0.56) + Math.cos(timeSec * s.speed * 0.7 + s.phase) * 0.18;
-      const dz = worldId === "cosmic" ? s.z : s.z * 0.26 - 0.8;
+      const dx =
+        (worldId === "cosmic" || isSnow ? s.x * 0.85 : s.x * 0.56) +
+        Math.cos(timeSec * (isSnow ? 0.65 : s.speed * 0.7) + s.phase) * (isSnow ? 0.34 : 0.18);
+      const dz = isSnow ? s.z * 0.65 - 1.5 : worldId === "cosmic" ? s.z : s.z * 0.26 - 0.8;
       posAttr.setXYZ(i, dx, dy, dz);
     }
     posAttr.needsUpdate = true;

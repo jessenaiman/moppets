@@ -1,0 +1,15 @@
+kind: skit
+id: pond-judges
+title: Ten Points for Splash
+about: On the wooden bridge, Mr. Puddles coaches Barn Mouse on skipping pebbles while Corbie drops a pinecone and Silver Minnow scores the splash
+[scene 1]
+ozzi: "Keep your wrist flat and low. A proper pond skip kisses the water three times." ; do nod ; cam wide
+click: "Got it! Flat slate pebble, gentle flick, three neat bounces." ; take happy-idle ; cam closeup
+hertz: "Or, hear me out, what if we drop an entire pine cone straight down?" ; do tilt ; cam reaction
+ozzi: "Corbie, that is not aerodynamics. That is a cannonball." ; do gasp ; cam two-shot
+
+[scene 2]
+hertz: "Splash! Tell me that was not magnificent." ; do cheer ; take jump ; cam wide
+moonbell: "Official river judge report from beneath the bridge!" ; take waving ; cam closeup
+moonbell: "Barn Mouse gets nine point two for grace. Corbie gets nine point eight for bold vertical splash!" ; do nod ; react laugh ; cam closeup
+click: "Next rehearsal I am bringing a bigger pinecone." ; do bow ; celebrate 3 ; cam wide

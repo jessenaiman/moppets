@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import * as THREE from "three";
-import { CAST_MANIFEST } from "../src/choir/castManifest.ts";
+import { CAST_MANIFEST, getCastCharacter } from "../src/choir/castManifest.ts";
 import { parseSongFile, printSongFile } from "../src/choir/songFile.ts";
 import { buildSong, SONGBOOK } from "../src/choir/songbook.ts";
 import { CaravanSetpiece3D, CARAVAN_DECK_BASE_Y, CARAVAN_SADDLE_BASE_Y } from "../src/stage/caravanSetpiece3D.ts";
@@ -20,6 +20,13 @@ import { buildVideoProject } from "../src/choir/videoProject.ts";
 import { planCompleteSongCamera, evaluatePlannedCamera } from "../src/stage/cinemaDirector.ts";
 import { canopyPerformance, tallyPerformanceCel } from "../src/stage/canopyPerformance.ts";
 import { canopySurface } from "../src/stage/worlds/canopyWorld3D.ts";
+import { winterFarmSurface, WinterFarmWorld3D } from "../src/stage/worlds/winterFarmWorld3D.ts";
+import {
+  BIBLE_WORLD_CONFIGS,
+  BibleAtlasWorld3D,
+  type BibleWorldId,
+} from "../src/stage/worlds/bibleAtlasWorld3D.ts";
+import { StudioWorldRig } from "../src/stage/studioWorlds3D.ts";
 import { CANOPY_PERCHES, getSongCastSpec, resolveRiserCastIds } from "../src/choir/songCasting.ts";
 import { defaultWorldForSong } from "../src/stage/stageGrooveAndFormation.ts";
 import { pageSurfaceY, StorybookSetpiece3D, STORYBOOK_WIDTH } from "../src/stage/storybookSetpiece3D.ts";
@@ -34,6 +41,26 @@ describe("S-54 3D stage worlds & setpieces", () => {
       "playroom",
       "canopy",
       "makers-bridge",
+      "winter-farm",
+      "farm-world-map",
+      "s404-habitat-map",
+      "farmhouse-porch",
+      "frosty-fields",
+      "oak-cow-pasture",
+      "hilltop-bell-pavilion",
+      "baking-cottage",
+      "school-playground",
+      "duck-pond-bridge",
+      "pig-pen-yard",
+      "horse-stable-corral",
+      "s404-control-booth",
+      "s404-crt-riser",
+      "s404-workbench",
+      "s404-auditorium",
+      "s404-club",
+      "s404-spark-pit",
+      "s404-quiet-box",
+      "s404-deep-stacks",
     ]);
     for (const spec of STAGE_WORLD_LIST) {
       expect(isStageWorldId(spec.id)).toBe(true);
@@ -279,5 +306,60 @@ describe("S-54 3D stage worlds & setpieces", () => {
     expect(CAST_MANIFEST.characters.hertz?.scaleFactor).toBe(1.5);
     expect(CAST_MANIFEST.characters.gruff?.heightDu).toBe(200);
     expect(CAST_MANIFEST.characters.gruff?.scaleFactor).toBe(2);
+    // D-12 Farm School cast shares getCastCharacter & DU scale system seamlessly without polluting Studio 404 solo counts
+    expect(getCastCharacter("old-macdonald")?.heightDu).toBe(100);
+    expect(getCastCharacter("miss-hayley")?.heightDu).toBe(96);
+    expect(getCastCharacter("maisy")?.heightDu).toBe(68);
+    expect(getCastCharacter("sam")?.heightDu).toBe(45);
+    expect(getCastCharacter("pip")?.heightDu).toBe(14);
+    const apron = winterFarmSurface(0, 0);
+    expect(apron.y).toBeCloseTo(0, 3);
+    const world = new WinterFarmWorld3D();
+    world.update(0.5, 0.3);
+    world.dispose();
+  });
+
+  test("BibleAtlasWorld3D & StudioWorldRig expose calibrated SurfaceSamples, Canon v3 plates, and zero LOC-06", () => {
+    const getSampler = StudioWorldRig.prototype.getCustomSurfaceSampler.bind({} as StudioWorldRig);
+    const bibleIds = Object.keys(BIBLE_WORLD_CONFIGS) as BibleWorldId[];
+    expect(bibleIds).toHaveLength(19);
+
+    for (const id of bibleIds) {
+      const sampler = getSampler(id);
+      expect(sampler).toBeDefined();
+      const center = getSurfaceSampleAt(0, 0, {
+        worldId: id,
+        showRiser: true,
+        riserWidth: 4.5,
+        riserTopY: 0.28,
+        props: [],
+        customSurface: sampler,
+      });
+      expect(center.y).toBe(0);
+      expect(center.normalY).toBe(1);
+
+      const plateDiskPath = `public${BIBLE_WORLD_CONFIGS[id].plateUrl}`;
+      expect(existsSync(plateDiskPath)).toBe(true);
+
+      const world = new BibleAtlasWorld3D(id);
+      world.update(0.75, 0.45, 2.5);
+      world.dispose();
+    }
+
+    // Farmhouse Front Porch step & outer snow yard height calibration
+    const porchSampler = getSampler("farmhouse-porch")!;
+    expect(porchSampler(0, 1.65)?.y).toBeCloseTo(-0.06, 5);
+    expect(porchSampler(0, 2.2)?.y).toBeCloseTo(-0.12, 5);
+
+    // LOC-03 Rear CRT Wall & Click's Riser steps cleanly onto y = 0.28 oak riser
+    const crtSampler = getSampler("s404-crt-riser")!;
+    expect(crtSampler(0, -1.38)).toMatchObject({ surfaceId: "riser", y: 0.28 });
+    expect(crtSampler(0, 0.3)).toMatchObject({ surfaceId: "floor", y: 0 });
+
+    // Map beacons: 16 Old MacDonald zones + 10 Studio 404 locations (LOC-06 retired)
+    expect(BIBLE_WORLD_CONFIGS["farm-world-map"].mapBeacons).toHaveLength(16);
+    const s404Beacons = BIBLE_WORLD_CONFIGS["s404-habitat-map"].mapBeacons!;
+    expect(s404Beacons).toHaveLength(10);
+    expect(s404Beacons.some((b) => b.label.includes("LOC-06"))).toBe(false);
   });
 });

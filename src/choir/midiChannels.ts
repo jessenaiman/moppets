@@ -27,21 +27,68 @@ export function planMidiChannelStems(
   for (const lane of vocalLanes) {
     const baseVoice = voices.find((v) => v.id === lane.voiceId) ?? voices[0];
     if (!baseVoice || !lane.notes.length) continue;
-    // Shape instrumental MIDI stems (`band bass` on Gruff, `band keys` on Clacker, etc.) with
-    // steady zero-vibrato pitch, fast attack lock, and clean low-roughness fundamental resonance.
+    // Shape instrumental MIDI stems (`band bass` on Gruff, `band keys` on Clacker,
+    // `band guitar` on Fuzz as 90s SoundCanvas overdrive guitar, `band arp` on Zap as 90s synth).
     const isBass = lane.program === 33 || lane.channel === 10;
-    const instrumentVoice: MoppetVoice = {
-      ...baseVoice,
-      vibrato: 0,
-      source: {
-        ...baseVoice.source,
-        glide: 0.014,
-        drift: 0.3,
-        roughness: isBass ? 0.04 : Math.min(0.06, baseVoice.source.roughness ?? 0.03),
-        breathiness: isBass ? 0.04 : Math.min(0.08, baseVoice.source.breathiness ?? 0.04),
-        brightness: isBass ? 0.14 : baseVoice.source.brightness,
-      },
-    };
+    const isGuitar = lane.program === 29 || lane.channel === 12;
+    const isSynth = lane.program === 80 || lane.channel === 13;
+    const instrumentVoice: MoppetVoice = isGuitar
+      ? {
+          ...baseVoice,
+          // 90s SoundCanvas "trying-so-hard-to-sound-real" overdrive guitar: twangy epilarynx bite + delayed mod vibrato
+          vibrato: 18,
+          artic: { ...baseVoice.artic, epilarynx: 0.52, larynx: 0.18 },
+          source: {
+            ...baseVoice.source,
+            glide: 0.008,
+            drift: 0.25,
+            tension: 0.68,
+            roughness: 0.22,
+            breathiness: 0.03,
+            brightness: 0.72,
+          },
+        }
+      : isSynth
+        ? {
+            ...baseVoice,
+            // 90s Polysynth / Lead arpeggiator: ultra-crisp step glide + bright resonant upper harmonics
+            vibrato: 6,
+            artic: { ...baseVoice.artic, epilarynx: 0.38, larynx: 0.12 },
+            source: {
+              ...baseVoice.source,
+              glide: 0.005,
+              drift: 0.15,
+              tension: 0.64,
+              roughness: 0.10,
+              breathiness: 0.02,
+              brightness: 0.82,
+            },
+          }
+        : isBass
+          ? {
+              ...baseVoice,
+              vibrato: 0,
+              source: {
+                ...baseVoice.source,
+                glide: 0.009,
+                drift: 0.2,
+                tension: 0.52,
+                roughness: 0.06,
+                breathiness: 0.04,
+                brightness: 0.26,
+              },
+            }
+          : {
+              ...baseVoice,
+              vibrato: 0,
+              source: {
+                ...baseVoice.source,
+                glide: 0.012,
+                drift: 0.3,
+                roughness: Math.min(0.06, baseVoice.source.roughness ?? 0.03),
+                breathiness: Math.min(0.08, baseVoice.source.breathiness ?? 0.04),
+              },
+            };
     const events: ScoreEvent[] = lane.notes.map((n) => ({
       beat: n.beat,
       beats: n.beats,
@@ -49,7 +96,21 @@ export function planMidiChannelStems(
       vel: n.vel,
       text: lane.syllable,
     }));
-    const track: Track = { id: lane.voiceId, channel: lane.channel, program: lane.program, events };
+    const guitarBends = isGuitar
+      ? lane.notes
+          .filter((n) => n.beats >= 0.5)
+          .flatMap((n) => [
+            { beat: n.beat, value: -0.18 },
+            { beat: n.beat + 0.12, value: 0 },
+          ])
+      : undefined;
+    const track: Track = {
+      id: lane.voiceId,
+      channel: lane.channel,
+      program: lane.program,
+      ...(guitarBends?.length ? { midiExpression: { bends: guitarBends } } : {}),
+      events,
+    };
     const plan = planTrack(track, piece, instrumentVoice);
     out.push({
       kind: "singer",

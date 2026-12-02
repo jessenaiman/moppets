@@ -5,6 +5,7 @@
  * Pure and engine-free: zero hardcoded per-character branches.
  */
 import rawManifest from "./castManifest.generated.json";
+import { FARM_CAST_ALIASES, FARM_CAST_CHARACTERS } from "./farmCastManifest.ts";
 import type { PerformerAvatarCel, PerformerPoseInput } from "./performer.ts";
 
 export interface AtlasClipSpec {
@@ -166,6 +167,7 @@ export interface Moppet3DModelSpec {
   readonly faceOverlay?: "tabby-led-mouth" | "anicraft-face-sheet" | "screen-material-slot";
   readonly screenStyle?: "neon-rings" | "crt-phosphor";
   readonly faceSheet?: AniCraftFaceSheetSpec;
+  readonly clipRemap?: Readonly<Record<string, string>>;
 }
 
 export interface CastCharacterManifest {
@@ -215,16 +217,17 @@ export const CAST_MANIFEST: CompiledCastManifest = {
   characters: canonicalCharacters,
 };
 
-/** Resolve aliases (e.g. `tracking` -> `tracker`, `moonbeam` -> `moonbell`, `vee` -> `neon`) to canonical Bible ID. */
+/** Resolve aliases (e.g. `tracking` -> `tracker`, `moonbeam` -> `moonbell`, `vee` -> `neon`, or Farm School cast) to canonical Bible ID. */
 export function canonicalCastId(id: string): string {
   const key = id.toLowerCase();
   if (key === "leadsinger") return "neon";
-  if (CAST_MANIFEST.characters[key]) return key;
-  return CAST_MANIFEST.aliases[key] ?? key;
+  if (CAST_MANIFEST.characters[key] || FARM_CAST_CHARACTERS[key]) return key;
+  return CAST_MANIFEST.aliases[key] ?? FARM_CAST_ALIASES[key] ?? key;
 }
 
 export function getCastCharacter(id: string): CastCharacterManifest | undefined {
-  return CAST_MANIFEST.characters[canonicalCastId(id)];
+  const canon = canonicalCastId(id);
+  return CAST_MANIFEST.characters[canon] ?? FARM_CAST_CHARACTERS[canon];
 }
 
 export interface ActiveTakeState {

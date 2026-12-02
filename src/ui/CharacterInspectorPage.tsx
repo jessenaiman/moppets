@@ -34,7 +34,8 @@ import {
   X,
 } from "lucide-react";
 import { BIBLE_SOLO_ORDER } from "../choir/bibleSolos.ts";
-import { CAST_MANIFEST, canonicalCastId } from "../choir/castManifest.ts";
+import { canonicalCastId, getCastCharacter } from "../choir/castManifest.ts";
+import { FARM_CAST_CHARACTERS } from "../choir/farmCastManifest.ts";
 import {
   analyzeAndPrepareModel,
   applyExplodeAmount,
@@ -52,10 +53,15 @@ import {
   type InspectorMeshPart,
   type InspectorModelAnalysis,
 } from "../stage/characterInspector.ts";
-import { getProceduralCharacter, hasProceduralCharacter } from "../stage/proceduralRegistry.ts";
+import {
+  getProceduralCharacter,
+  hasProceduralCharacter,
+  listProceduralProps,
+} from "../stage/proceduralRegistry.ts";
+import { REAL_SETPIECE_GLBS } from "../stage/stageWorlds.ts";
 
 type SourceMode = "glb" | "procedural" | "local";
-type LightingPresetId = "studio" | "reference" | "grazing";
+type LightingPresetId = "studio" | "reference" | "alpha-matte" | "grazing";
 
 interface LightingConfig {
   readonly label: string;
@@ -89,6 +95,16 @@ const LIGHTING_PRESETS: Readonly<Record<LightingPresetId, LightingConfig>> = {
     rimIntensity: 0.85,
     exposure: 1.05,
   },
+  "alpha-matte": {
+    label: "Alpha Matte (Checker)",
+    bgHex: 0x202630,
+    keyHex: 0xffffff,
+    keyIntensity: 2.1,
+    keyPos: [0.0, 5.5, 6.5],
+    fillIntensity: 0.85,
+    rimIntensity: 0.45,
+    exposure: 1.04,
+  },
   grazing: {
     label: "Grazing Relief",
     bgHex: 0x18171a,
@@ -102,12 +118,32 @@ const LIGHTING_PRESETS: Readonly<Record<LightingPresetId, LightingConfig>> = {
 };
 
 const CAMERA_VIEWS: readonly { readonly label: string; readonly az: number; readonly el: number }[] = [
-  { label: "Hero 0°", az: 0, el: 6 },
+  { label: "0° Front", az: 0, el: 6 },
   { label: "+35°", az: 35, el: 8 },
-  { label: "-35°", az: -35, el: 8 },
-  { label: "Profile", az: 82, el: 6 },
-  { label: "Rear", az: 180, el: 8 },
+  { label: "90° R", az: 90, el: 6 },
+  { label: "180° Rear", az: 180, el: 6 },
+  { label: "270° L", az: -90, el: 6 },
 ];
+
+function makeAlphaCheckerTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#1b2028";
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.fillStyle = "#29313d";
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillRect(32, 32, 32, 32);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(22, 16);
+  return tex;
+}
 
 const CAST_BIBLE_IMAGE_PRESETS: Readonly<Record<string, ReadonlyArray<{ label: string; url: string }>>> = {
   clank: [
@@ -126,14 +162,27 @@ const CAST_BIBLE_IMAGE_PRESETS: Readonly<Record<string, ReadonlyArray<{ label: s
     { label: "06 Expressions 8-Face", url: "/rehearsal/cast/watt/bible/watt_06_expressions_8face_4k.jpg" },
     { label: "08 Lighting Script", url: "/rehearsal/cast/watt/bible/watt_08_lighting_colorscript_4k.jpg" },
   ],
+  "winter-fiddle": [
+    { label: "01 gflow Turnaround + Blowout", url: "/cast/sets/winter-farm/props/fiddle-gflow-sheet.webp" },
+    { label: "02 Alpha Matte & De-Lit Atlas", url: "/cast/sets/winter-farm/props/alpha-matting-atlas.webp" },
+  ],
+  "porch-guitar": [
+    { label: "01 gflow Turnaround + Blowout", url: "/cast/sets/winter-farm/props/guitar-gflow-sheet.webp" },
+    { label: "02 Alpha Matte & De-Lit Atlas", url: "/cast/sets/winter-farm/props/alpha-matting-atlas.webp" },
+  ],
+  "farm-prop-kit": [
+    { label: "01 gflow 4-Prop Scale Atlas", url: "/cast/sets/winter-farm/props/stage-props-gflow-sheet.webp" },
+    { label: "02 Alpha Matte & Cutout Proof", url: "/cast/sets/winter-farm/props/alpha-matting-atlas.webp" },
+  ],
 };
 
 function initialCastIdFromUrl(): string {
   if (typeof window === "undefined") return "click";
   const raw = new URLSearchParams(window.location.search).get("inspector")?.trim() ?? "";
   if (raw) {
+    if (hasProceduralCharacter(raw) || raw in REAL_SETPIECE_GLBS) return raw;
     const canon = canonicalCastId(raw);
-    if (CAST_MANIFEST.characters[canon]) return canon;
+    if (getCastCharacter(canon) || hasProceduralCharacter(canon)) return canon;
   }
   return "click";
 }
@@ -219,7 +268,7 @@ export function CharacterInspectorPage() {
     pointerDownPos: { x: number; y: number } | null;
   } | null>(null);
 
-  const castEntry = CAST_MANIFEST.characters[selectedId];
+  const castEntry = getCastCharacter(selectedId);
   const proceduralEntry = getProceduralCharacter(selectedId);
   const poseStudy = sourceMode === "procedural"
     ? selectedId === "thrum"
@@ -487,12 +536,19 @@ export function CharacterInspectorPage() {
     };
   }, []);
 
-  // Sync lighting preset
+  // Sync lighting preset (including procedural Alpha Matte Checkerboard inspection mode)
   useEffect(() => {
     const ctx = threeRef.current;
     if (!ctx) return;
     const cfg = LIGHTING_PRESETS[lightingMode];
-    ctx.scene.background = new THREE.Color(cfg.bgHex);
+    if (lightingMode === "alpha-matte") {
+      const checker = makeAlphaCheckerTexture();
+      ctx.scene.background = checker ?? new THREE.Color(cfg.bgHex);
+      ctx.floor.visible = false;
+    } else {
+      ctx.scene.background = new THREE.Color(cfg.bgHex);
+      ctx.floor.visible = true;
+    }
     ctx.keyLight.color.setHex(cfg.keyHex);
     ctx.keyLight.intensity = cfg.keyIntensity;
     ctx.keyLight.position.set(cfg.keyPos[0], cfg.keyPos[1], cfg.keyPos[2]);
@@ -629,7 +685,7 @@ export function CharacterInspectorPage() {
       }
     }
 
-    const glbUrl = castEntry?.model3d?.url;
+    const glbUrl = castEntry?.model3d?.url ?? REAL_SETPIECE_GLBS[selectedId]?.url;
     if (!glbUrl) {
       clearCurrentStage();
       setParts([]);
@@ -833,20 +889,43 @@ export function CharacterInspectorPage() {
             {localFileLabel && (
               <option value="__local__">Local: {localFileLabel}</option>
             )}
-            {BIBLE_SOLO_ORDER.map((entry) => {
-              const ch = CAST_MANIFEST.characters[entry.castId];
-              if (!ch) return null;
-              const procTag = hasProceduralCharacter(entry.castId) ? " · Procedural + GLB" : "";
-              return (
-                <option key={entry.castId} value={entry.castId}>
-                  {ch.displayName} ({ch.heightDu} DU{procTag})
+            <optgroup label="Studio 404 Moppets">
+              {BIBLE_SOLO_ORDER.map((entry) => {
+                const ch = getCastCharacter(entry.castId);
+                if (!ch) return null;
+                const procTag = hasProceduralCharacter(entry.castId) ? " · Procedural + GLB" : "";
+                return (
+                  <option key={entry.castId} value={entry.castId}>
+                    {ch.displayName} ({ch.heightDu} DU{procTag})
+                  </option>
+                );
+              })}
+            </optgroup>
+            <optgroup label="Winter Farm School">
+              {Object.values(FARM_CAST_CHARACTERS).map((ch) => (
+                <option key={ch.id} value={ch.id}>
+                  {ch.displayName} ({ch.heightDu} DU · GLB)
                 </option>
-              );
-            })}
+              ))}
+            </optgroup>
+            <optgroup label="Winter Farm Props (img2threejs + gflow)">
+              {listProceduralProps().map((p) => (
+                <option key={p.castId} value={p.castId}>
+                  {p.label} ({p.heightDu ?? 100} DU · Procedural)
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="3D Stage Buildings & Setpieces (GLB)">
+              {Object.entries(REAL_SETPIECE_GLBS).map(([id, spec]) => (
+                <option key={id} value={id}>
+                  {spec.label} (GLB)
+                </option>
+              ))}
+            </optgroup>
           </select>
 
-          {/* GLB vs Procedural toggle when character has procedural TS factory */}
-          {proceduralEntry && (
+          {/* GLB vs Procedural toggle when character has both procedural TS factory & GLB */}
+          {proceduralEntry && castEntry?.model3d?.url && (
             <div
               role="group"
               aria-label="Model source"
@@ -960,8 +1039,8 @@ export function CharacterInspectorPage() {
         >
           <div ref={mountRef} className="h-full w-full" />
 
-          {/* Top-left camera & display controls */}
-          <div className="pointer-events-auto absolute left-3 top-3 right-3 flex items-center justify-between gap-2 overflow-x-auto whitespace-nowrap lg:pointer-events-none lg:flex-wrap lg:overflow-visible">
+          {/* Top-left camera & display controls (wraps cleanly on narrow viewports so Explode & Lighting are always visible) */}
+          <div className="pointer-events-auto absolute left-2.5 top-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5">
             <div className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-lg border border-[#3B352D] bg-[#181614]/85 p-1 backdrop-blur-sm">
               {(selectedId === "thrum" || selectedId === "click") && <button type="button" onClick={() => frameCamera(12, 4, true)}
                 className="rounded px-2 py-1 text-xs text-[#E6DDD0] hover:bg-[#36302A] cursor-pointer">Detail</button>}
@@ -1228,7 +1307,7 @@ export function CharacterInspectorPage() {
                   <h1 className="m-0 text-base font-bold text-[#F4EFE6]">
                     {sourceMode === "local"
                       ? localFileLabel || "Local Model"
-                      : castEntry?.displayName ?? selectedId}
+                      : castEntry?.displayName ?? proceduralEntry?.label ?? selectedId}
                   </h1>
                   <p className="m-0 text-xs text-[#B7AEA0]">
                     {sourceMode === "local"
@@ -1264,7 +1343,15 @@ export function CharacterInspectorPage() {
               )}
 
               {analysis && (
-                <div className="grid grid-cols-4 gap-1.5 text-center font-mono">
+                <div className="grid grid-cols-5 gap-1.5 text-center font-mono">
+                  <div className="rounded-md border border-[#2E2B26] bg-[#121110] px-1.5 py-1.5">
+                    <div className="text-xs font-bold text-[#D9A75C]">
+                      {`${analysis.boundsSize.y.toFixed(2)}m`}
+                    </div>
+                    <div className="text-[10px] text-[#9E9588]">
+                      {`${castEntry?.heightDu ?? proceduralEntry?.heightDu ?? Math.round(analysis.boundsSize.y * 100)} DU`}
+                    </div>
+                  </div>
                   <div className="rounded-md border border-[#2E2B26] bg-[#121110] px-1.5 py-1.5">
                     <div className="text-xs font-bold text-[#F4EFE6]">{analysis.parts.length}</div>
                     <div className="text-[10px] text-[#9E9588]">Meshes</div>
@@ -1279,7 +1366,7 @@ export function CharacterInspectorPage() {
                   </div>
                   <div className="rounded-md border border-[#2E2B26] bg-[#121110] px-1.5 py-1.5">
                     <div className="text-xs font-bold text-[#F4EFE6]">{analysis.boneNames.length || analysis.animatedPivotCount}</div>
-                    <div className="text-[10px] text-[#9E9588]">{analysis.boneNames.length || !analysis.animatedPivotCount ? "Joints" : "Animated pivots"}</div>
+                    <div className="text-[10px] text-[#9E9588]">{analysis.boneNames.length || !analysis.animatedPivotCount ? "Joints" : "Pivots"}</div>
                   </div>
                   <div className="rounded-md border border-[#2E2B26] bg-[#121110] px-1.5 py-1.5">
                     <div className="text-xs font-bold text-[#F4EFE6]">{analysis.clipNames.length}</div>

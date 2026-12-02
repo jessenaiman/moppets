@@ -1,0 +1,35 @@
+title: Five Beats Fast
+id: mr-pig-pocket-watch
+tab: 00 · Mr. Pig: Five Beats Fast (5/4)
+about: A turnip seed jammed Mr. Pig's brass pocket watch into 5/4 time, and soon the whole yard is strutting to his lopsided groove
+lead: deck
+key: A dorian
+meter: 5/4
+bpm: 114
+beat: B . t K . | Pf t B K t (swing .14)
+backing: deck +0, watt +2, zap +4
+bass: gruff
+stage: deck, watt, zap, gruff
+finale: "Time_" = 4/3 0/2
+
+[verse 1: the turnip seed in the gears]
+deck: "Brass watch ticking in my pocket green" = 0/.5 2/.5 4/.5 2/.5 4/.5 5/.5 4/.5 2/.5 0/1 | I 3, IV 2 ; take happy-idle ; cam closeup deck
+deck: "Caught one turnip seed inside the wheel" = 4/.5 5/.5 4/.5 2/.5 1/.5 2/.5 4/.5 2/.5 0/1 | II 3, V 2 ; take crouch-to-stand ; cam closeup deck
+watt: "Roosters count to four all through the day" = 4/.5 5/.5 4/.5 2/.5 4/.5 5/.5 4/.5 2/.5 0/1 | I 3, IV 2 ; do tilt ; cam two-shot deck+watt
+deck: "Why stop early when five feels so real?" = 7/.5 5/.5 4/.5 2/.5 1/.5 2/.5 4/.5 2/.5 0/1 | VII 3, I 2 ; do laugh ; take spin-in-place ; cam wide
+
+[chorus: five-beat barnyard strut, choir]
+deck: "One, two, three, four, five beats fast!" = 0 2 4 5/.5 4/.5 2/.5 0/.5 | I 3, IV 2 ; take dancing ; dance 5 ; cam wide
+  + watt @3: "Five beats fast!" = 7/.5 5/.5 4 ; take clapping
+  + zap @3: "Five beats fast!" = 9/.5 7/.5 5 ; do cheer
+deck: "Make each extra quarter linger past!" = 4/.5 5/.5 4/.5 2/.5 4/.5 2/.5 1/.5 2/.5 0/1 | II 3, V 2 ; take walk ; move left 4 ; cam wide
+deck: "Step, step, turn, lean right on through the sway_" = 0 2 4 5 4/.5 2/.5 0 2 4 5/2 | I 3, VII 2, IV 3, I 2 ; take turning ; cam two-shot deck+gruff
+  + gruff @5: "In the sway!" = 0 2 4/3 ; take guitar-playing
+deck: "Odd time keeps the boredom far away!" = 7/.5 5/.5 4/.5 2/.5 4/.5 2/.5 1/.5 2/.5 0/1 | II 3, V 2 ; celebrate 5 ; cam wide
+  + watt @2: "Far away!" = 4 2 0 ; do bow
+
+[bridge: synth & bass five-step]
+zap: "Laser arps in crooked groups of five!" = 7/.5 5/.5 4/.5 5/.5 4/.5 2/.5 4/.5 5/.5 7/1 | IV 3, I 2 ; do cheer ; cam closeup zap
+gruff: "Walking bassline keeps the yard alive!" = 0/.5 -1/.5 0/.5 2/.5 4/.5 2/.5 0/.5 2/.5 0/1 | II 3, V 2 ; take playing-drums ; cam closeup gruff
+
+[repeat chorus: five-beat barnyard strut, choir]

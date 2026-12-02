@@ -297,4 +297,35 @@ describe("S-2..S-4 Official CHIMERA Rust/WASM MIDI & Vocal contract", () => {
     expect(useController.getState().last).toContain("Beatbox Hum (40)");
     useController.setState({ padMode: "stage" });
   });
+
+  test("Launchkey Mini MK3 DAW port detection, Novation 128-color padSwatch, CC 1 Mod strip, and Mouth/Stage routing", async () => {
+    const { isLaunchkeyDaw, padSwatch } = await import("../src/ui/midi.ts");
+    const { DEFAULT_MAP, handleControl, useController } = await import("../src/choir/controller.ts");
+
+    expect(isLaunchkeyDaw("Launchkey Mini MK3 DAW Port")).toBe(true);
+    expect(isLaunchkeyDaw("Launchkey Mini MK3 MIDI Port")).toBe(false);
+
+    const neonSwatch = padSwatch("#38BDF8");
+    expect(neonSwatch.index).toBeGreaterThan(0);
+    expect(neonSwatch.index).toBeLessThan(128);
+    expect(neonSwatch.color).toMatch(/^#[0-9a-f]{6}$/);
+
+    // Launchkey Mod capacitive strip (CC 1) updates `mod` and drives DEFAULT_MAP[1] without touching MPE `slide`
+    useController.setState({ map: { ...DEFAULT_MAP }, mod: 0, slide: 0.5, learning: null, knobMode: "mixer", padMode: "stage" });
+    expect(handleControl({ kind: "cc", channel: 0, number: 1, value: 100 })).toBe(true);
+    expect(useController.getState().mod).toBeCloseTo(100 / 127, 3);
+    expect(useController.getState().slide).toBe(0.5);
+
+    // Mouth knob bank routes CC 21..28 directly to CHIMERA articulators
+    useController.setState({ knobMode: "mouth" });
+    expect(handleControl({ kind: "cc", channel: 0, number: 21, value: 96 })).toBe(true);
+    expect(useController.getState().last).toContain("Jaw open");
+
+    // DAW-port Session pad 0 and Scene button 104
+    useController.setState({ knobMode: "mixer" });
+    expect(handleControl({ kind: "note", channel: 0, number: 96, value: 127, dawPad: 0 })).toBe(true);
+    expect(useController.getState().last).toContain("Pad 1 →");
+    expect(handleControl({ kind: "note", channel: 0, number: 104, value: 127, dawPad: 104 })).toBe(true);
+    expect(useController.getState().last).toContain("Selected ");
+  });
 });

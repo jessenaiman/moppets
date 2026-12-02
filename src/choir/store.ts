@@ -19,7 +19,6 @@ import { makeSkit, SKITS, type Skit, type SkitId } from "./skits.ts";
 import { inspect, loadPiece, setVoicesProvider } from "./ensemble.ts";
 import { setLiveVoice, setLiveWords, setMelodyEditHook } from "./live.ts";
 import { CAST as defaults, type MoppetVoice } from "./voices.ts";
-import { voicesForMode } from "./studio404.ts";
 import { g2p } from "../audio/g2p.ts";
 
 export type Lesson = "intro" | "school" | "round" | "chip" | "tabby" | "gruff" | SongId | SkitId | "newskit";
@@ -223,7 +222,8 @@ const BUILTIN_LESSONS = new Set(["intro", "school", "round", "chip", "tabby", "g
 
 function resolveInitialLesson(): Lesson {
   if (typeof window === "undefined") return "tabby-solo";
-  const act = new URLSearchParams(window.location.search).get("act");
+  const params = new URLSearchParams(window.location.search);
+  const act = params.get("watch") || params.get("act");
   if (
     act &&
     (BUILTIN_LESSONS.has(act) ||
@@ -393,7 +393,7 @@ export const useMoppet = create<MoppetState>((set, get) => {
     set({ studio404 });
     const s = get();
     if (s.lesson === "intro" || s.piece.kind === "solo") {
-      const piece = s.piece.kind === "solo" ? makeSolo(voicesForMode(s.voices, studio404)[s.selected]) : scoreFor(s);
+      const piece = s.piece.kind === "solo" ? makeSolo(s.voices[s.selected]) : scoreFor(s);
       const scaled = applyTempo(piece, s.tempoScale);
       set(scaled);
       loadPiece(scaled.piece);
@@ -444,7 +444,7 @@ export const useMoppet = create<MoppetState>((set, get) => {
   },
   singSolo: () => {
     const s = get();
-    const v = voicesForMode(s.voices, s.studio404)[s.selected];
+    const v = s.voices[s.selected];
     const { piece, baseBpm } = applyTempo(makeSolo(v), s.tempoScale);
     set({ piece, baseBpm, status: "" });
     loadPiece(piece);

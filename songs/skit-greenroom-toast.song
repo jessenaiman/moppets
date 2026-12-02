@@ -1,0 +1,15 @@
+kind: skit
+id: greenroom-toast
+title: Backstage at 404: Do Not Unplug the Guest
+about: Backstage at Studio 404, Toby Turkey interviews Toasty Guest while Jenny and Patchwork Puppet run the pre-show mic check
+[scene 1]
+folio: "Two minutes to air! Everybody check your clip-on mics and stay off the power cord." ; do nod ; cam wide
+cue: "My button eye is straight, my seams are pressed, and my cue cards are backwards." ; do shrug ; cam closeup
+clacker: "Welcome to Studio 404! Tonight we interview our mysterious chrome guest." ; do cheer ; cam two-shot
+watt: "Ding. Lightly buttered." ; do nod ; cam reaction
+
+[scene 2]
+clacker: "Bold statement! Tell the audience how you feel about minor ninth chords." ; do tilt ; cam closeup
+watt: "Pop. Golden brown on both sides." ; take jump ; cam reaction
+chip: "Cue the applause sign! That was the sharpest interview all season!" ; do cheer ; react laugh ; cam wide
+folio: "Nobody touch that toaster plug until after the finale!" ; do bow ; celebrate 3 ; cam wide

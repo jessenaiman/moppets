@@ -126,8 +126,9 @@ export class SingerFloorRing3D {
   private smoothActive = 0;
 
   constructor() {
+    const glowTex = getSingerGlowTexture();
     this.glowMat = new THREE.MeshBasicMaterial({
-      map: getSingerGlowTexture() ?? undefined,
+      ...(glowTex ? { map: glowTex, alphaMap: glowTex } : {}),
       color: "#ffffff",
       transparent: true,
       opacity: 0,
@@ -185,14 +186,16 @@ export class SingerFloorRing3D {
       return;
     }
     this.group.visible = true;
+    const isWinterFarm = inp.worldId === "winter-farm";
 
     const target = inp.singing ? clamp(0.45 + inp.level * 0.72, 0.45, 1) : 0;
-    const rate = target > this.smoothActive ? 0.34 : 0.14;
+    const rate = target > this.smoothActive ? 0.36 : 0.16;
     this.smoothActive += (target - this.smoothActive) * rate;
     const active = this.smoothActive;
 
     const r = clamp(radius, 0.38, 0.92);
-    const beatBreath = 1 + Math.sin(inp.beat * Math.PI * 2) * 0.035 * active;
+    const beatWave = 0.5 + 0.5 * Math.sin(inp.beat * Math.PI * 2);
+    const beatBreath = 1 + (beatWave - 0.5) * (isWinterFarm ? 0.11 : 0.07) * active;
 
     this.glowMat.color.set(inp.accentColor);
     this.ringMat.color.set(inp.accentColor);
@@ -202,23 +205,27 @@ export class SingerFloorRing3D {
     this.ringMesh.renderOrder = baseOrder - 36;
     this.pulseMesh.renderOrder = baseOrder - 34;
 
-    // Soft colored floor pool: subtle idle dot under feet -> vivid colored spotlight pool when singing
-    const glowScale = r * (2.25 + active * 0.65) * beatBreath;
+    // Soft alpha-masked colored floor pool: whisper-quiet lantern dot at rest -> vivid beat-locked voice pool when singing
+    const glowScale = r * ((isWinterFarm ? 2.05 : 2.25) + active * 0.72) * beatBreath;
     this.glowMesh.scale.set(glowScale, glowScale * 0.78, 1);
-    this.glowMat.opacity = clamp(0.11 + active * 0.52, 0, 0.66);
+    const idleGlow = isWinterFarm ? 0.045 : 0.11;
+    this.glowMat.opacity = clamp(idleGlow + active * (0.44 + beatWave * 0.12), 0, 0.66);
 
-    // Crisp colored ring: quiet resting identity ring -> bright luminous beacon while singing
-    const ringR = r * (0.98 + active * 0.1) * beatBreath;
+    // Crisp colored identity ring: subtle on cedar porch at rest -> bright musical sync ring while singing
+    const ringR = r * (0.96 + active * 0.12) * beatBreath;
     this.ringMesh.scale.set(ringR, ringR, 1);
-    this.ringMat.opacity = clamp(0.24 + active * 0.74, 0, 0.98);
+    const idleRing = isWinterFarm ? 0.09 : 0.24;
+    this.ringMat.opacity = clamp(idleRing + active * (0.64 + beatWave * 0.14), 0, 0.98);
 
-    // Expanding sonic ripple ring only while actively singing
+    // Expanding beat-locked sonic ripple ring only while actively singing
     if (active > 0.08) {
       this.pulseMesh.visible = true;
-      const phase = ((inp.timeSec * 1.45 + inp.phaseIndex * 0.27) % 1 + 1) % 1;
-      const pulseR = ringR * (1.02 + phase * 0.58);
+      const phase = isWinterFarm
+        ? ((inp.beat * 0.5 + inp.phaseIndex * 0.25) % 1 + 1) % 1
+        : ((inp.timeSec * 1.45 + inp.phaseIndex * 0.27) % 1 + 1) % 1;
+      const pulseR = ringR * (1.02 + phase * 0.62);
       this.pulseMesh.scale.set(pulseR, pulseR, 1);
-      this.pulseMat.opacity = clamp((1 - phase) * (1 - phase) * active * 0.72, 0, 0.72);
+      this.pulseMat.opacity = clamp((1 - phase) * (1 - phase) * active * 0.74, 0, 0.74);
     } else {
       this.pulseMesh.visible = false;
     }
@@ -482,7 +489,16 @@ export function createAtlasDepthMaterial(): THREE.ShaderMaterial {
   });
 }
 
-const ROOT_POS_BONES = new Set(["root", "hips", "hip", "pelvis", "armature", "mixamorig:hips", "bone_0"]);
+const ROOT_POS_BONES = new Set([
+  "root",
+  "hips",
+  "hip",
+  "pelvis",
+  "armature",
+  "mixamorig:hips",
+  "mixamorighips",
+  "bone_0",
+]);
 
 /**
  * Enforce Three.js character animation contract on loaded GLB clips:
@@ -521,78 +537,103 @@ export function sanitizeThreeAnimationClip(clip: THREE.AnimationClip): THREE.Ani
   return new THREE.AnimationClip(clip.name, clip.duration, tracks, clip.blendMode);
 }
 
-const CLIP_ALIAS_MAP: Record<string, string> = {
-  dancing: "dance",
-  cheering: "cheer",
-  celebrate: "cheer",
-  party: "cheer",
-  hype: "cheer",
-  clapping: "clap",
-  applaud: "clap",
-  waving: "wave",
-  hello: "wave",
-  hi: "wave",
-  "guitar-playing": "guitar",
-  strum: "guitar",
-  shred: "guitar",
-  "playing-drums": "drums",
-  drum: "drums",
-  laugh: "laugh",
-  giggle: "laugh",
-  chuckle: "laugh",
-  shrug: "shrug",
-  "toaster-shrug": "shrug",
-  dunno: "shrug",
-  gasp: "gasp",
-  shock: "gasp",
-  surprise: "gasp",
-  nod: "nod",
-  "double nod": "nod",
-  agree: "nod",
-  tilt: "tilt",
-  curious: "tilt",
-  think: "tilt",
-  hmm: "tilt",
-  sit: "sit",
-  sitting: "sit",
-  seat: "sit",
-  sneak: "sneak",
-  creep: "sneak",
-  tiptoe: "sneak",
-  run: "run",
-  sprint: "run",
-  dash: "run",
-  jog: "run",
-  strut: "strut",
-  march: "strut",
-  swagger: "strut",
-  conduct: "conduct",
-  maestro: "conduct",
-  direct: "conduct",
-  piano: "piano",
-  keys: "piano",
-  keyboard: "piano",
-  synth: "piano",
-  violin: "violin",
-  fiddle: "violin",
-  strings: "violin",
-  headbang: "headbang",
-  rock: "headbang",
-  metal: "headbang",
-  croon: "croon",
-  ballad: "croon",
-  mic: "croon",
-  yawn: "yawn",
-  sleepy: "yawn",
-  tired: "yawn",
-  sleep: "yawn",
-  panic: "panic",
-  flail: "panic",
-  freakout: "panic",
-  stagger: "stagger",
-  hit_react: "stagger",
-  bonk: "stagger",
-  oof: "stagger",
+const CLIP_CANDIDATES_MAP: Readonly<Record<string, readonly string[]>> = {
+  idle: ["idle", "happy-idle"],
+  "happy-idle": ["happy-idle", "idle"],
+  sing: ["sing", "dancing", "happy-idle", "clapping"],
+  dance: ["dance", "dancing"],
+  dancing: ["dancing", "dance"],
+  cheer: ["cheer", "cheering"],
+  cheering: ["cheering", "cheer"],
+  celebrate: ["cheering", "cheer", "dancing", "dance"],
+  party: ["dancing", "dance", "cheering", "cheer"],
+  hype: ["cheering", "cheer"],
+  clap: ["clap", "clapping"],
+  clapping: ["clapping", "clap"],
+  applaud: ["clapping", "clap"],
+  wave: ["waving", "wave", "wave_goodbye_01"],
+  waving: ["waving", "wave", "wave_goodbye_01"],
+  hello: ["waving", "wave"],
+  hi: ["waving", "wave"],
+  "wave-goodbye": ["wave_goodbye_01", "waving", "wave"],
+  goodbye: ["wave_goodbye_01", "waving", "wave"],
+  guitar: ["guitar-playing", "guitar"],
+  "guitar-playing": ["guitar-playing", "guitar"],
+  strum: ["guitar-playing", "guitar"],
+  shred: ["guitar-playing", "guitar"],
+  drums: ["playing-drums", "drums"],
+  "playing-drums": ["playing-drums", "drums"],
+  drum: ["playing-drums", "drums"],
+  violin: ["playing-the-violin", "violin"],
+  "playing-the-violin": ["playing-the-violin", "violin"],
+  fiddle: ["playing-the-violin", "violin"],
+  strings: ["playing-the-violin", "violin"],
+  laugh: ["laugh", "happy-idle", "cheering"],
+  giggle: ["laugh", "happy-idle"],
+  chuckle: ["laugh", "happy-idle"],
+  shrug: ["shrug", "turning"],
+  "toaster-shrug": ["shrug", "turning"],
+  dunno: ["shrug", "turning"],
+  gasp: ["gasp", "crouch-to-stand"],
+  shock: ["gasp", "crouch-to-stand"],
+  surprise: ["gasp", "crouch-to-stand"],
+  nod: ["nod", "happy-idle", "waving"],
+  "double nod": ["nod", "happy-idle"],
+  agree: ["nod", "happy-idle"],
+  tilt: ["tilt", "turning", "happy-idle"],
+  curious: ["tilt", "turning"],
+  think: ["tilt", "sitting-idle"],
+  hmm: ["tilt", "turning"],
+  sit: ["sit", "sitting-idle"],
+  "sitting-idle": ["sitting-idle", "sit"],
+  sitting: ["sitting-idle", "sit"],
+  seat: ["sitting-idle", "sit"],
+  "crouch-to-stand": ["crouch-to-stand", "sit", "sitting-idle"],
+  crouch: ["crouch-to-stand", "sit", "sitting-idle"],
+  sneak: ["sneak", "walk"],
+  creep: ["sneak", "walk"],
+  tiptoe: ["sneak", "walk"],
+  run: ["run", "running", "walk"],
+  running: ["running", "run", "walk"],
+  sprint: ["running", "run"],
+  dash: ["running", "run"],
+  jog: ["running", "run"],
+  strut: ["strut", "walk", "dancing"],
+  march: ["strut", "walk"],
+  swagger: ["strut", "dancing"],
+  conduct: ["conduct", "waving"],
+  maestro: ["conduct", "waving"],
+  direct: ["conduct", "waving"],
+  piano: ["piano", "playing-drums"],
+  keys: ["piano", "playing-drums"],
+  keyboard: ["piano", "playing-drums"],
+  synth: ["piano", "playing-drums"],
+  headbang: ["headbang", "dancing"],
+  rock: ["headbang", "guitar-playing", "dancing"],
+  metal: ["headbang", "guitar-playing"],
+  croon: ["croon", "happy-idle", "sing"],
+  ballad: ["croon", "happy-idle", "sing"],
+  mic: ["croon", "sing"],
+  yawn: ["yawn", "sleeping-idle"],
+  sleepy: ["yawn", "sleeping-idle"],
+  tired: ["yawn", "sleeping-idle"],
+  sleep: ["sleeping-idle", "yawn"],
+  "sleeping-idle": ["sleeping-idle", "yawn"],
+  panic: ["panic", "running", "jump"],
+  flail: ["panic", "cheering"],
+  freakout: ["panic", "running"],
+  stagger: ["stagger", "turning"],
+  hit_react: ["stagger", "turning"],
+  bonk: ["stagger", "turning"],
+  oof: ["stagger", "turning"],
+  spin: ["spin", "spin-in-place", "turning"],
+  "spin-in-place": ["spin-in-place", "spin", "turning"],
+  turn: ["turning", "spin-in-place", "spin"],
+  turning: ["turning", "spin-in-place", "spin"],
+  bow: ["bow", "quick-formal-bow"],
+  "quick-formal-bow": ["quick-formal-bow", "bow"],
+  "jump-down": ["jump_down", "jump"],
+  jump_down: ["jump_down", "jump"],
 };
 
 const CORE_CLIPS = new Set(["idle", "sing", "walk", "jump", "spin", "bow"]);
@@ -630,17 +671,40 @@ export function resolve3DClipName(
   availableActions?: ReadonlyMap<string, THREE.AnimationAction>,
 ): string {
   const raw = (actionClip ?? "").trim().toLowerCase();
-  if (!raw) return singing ? "sing" : "idle";
-  const nativeAlias = CLIP_ALIAS_MAP[raw] ?? raw;
-  if (availableActions?.has(nativeAlias)) {
-    return nativeAlias;
+  if (!raw) {
+    if (availableActions) {
+      const defaults = singing
+        ? ["sing", "happy-idle", "dancing", "idle"]
+        : ["idle", "happy-idle"];
+      for (const d of defaults) {
+        if (availableActions.has(d)) return d;
+      }
+    }
+    return singing ? "sing" : "idle";
+  }
+  if (availableActions?.has(raw)) {
+    return raw;
+  }
+  const candidates = CLIP_CANDIDATES_MAP[raw];
+  if (candidates && availableActions) {
+    for (const c of candidates) {
+      if (availableActions.has(c)) return c;
+    }
+  } else if (candidates && candidates.length > 0) {
+    return candidates[0]!;
   }
   if (CORE_CLIPS.has(raw)) return raw;
   if (raw.includes("walk") || WALK_ALIASES.has(raw)) return "walk";
   if (raw.includes("jump") || JUMP_ALIASES.has(raw)) return "jump";
-  if (raw.includes("spin") || raw.includes("turn") || SPIN_ALIASES.has(raw)) return "spin";
-  if (raw.includes("bow") || raw.includes("curtain")) return "bow";
-  if (raw.includes("sing") || raw === "belt" || raw === "acting-sheet") return "sing";
+  if (raw.includes("spin") || raw.includes("turn") || SPIN_ALIASES.has(raw)) {
+    return availableActions?.has("spin-in-place") ? "spin-in-place" : "spin";
+  }
+  if (raw.includes("bow") || raw.includes("curtain")) {
+    return availableActions?.has("quick-formal-bow") ? "quick-formal-bow" : "bow";
+  }
+  if (raw.includes("sing") || raw === "belt" || raw === "acting-sheet") {
+    return availableActions?.has("sing") ? "sing" : availableActions?.has("dancing") ? "dancing" : "sing";
+  }
   return singing ? "sing" : "idle";
 }
 

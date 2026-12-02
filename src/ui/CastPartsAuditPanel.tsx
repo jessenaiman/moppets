@@ -11,6 +11,7 @@ import {
   type BibleAuditRecord,
   type CastCharacterManifest,
 } from "../choir/castManifest.ts";
+import { FARM_CAST_CHARACTERS } from "../choir/farmCastManifest.ts";
 import { inspect, setSoloMix, useEnsemble } from "../choir/ensemble.ts";
 import { auditionNote } from "../choir/live.ts";
 import type { Piece } from "../choir/music.ts";
@@ -191,7 +192,10 @@ export function buildFull21CastAuditSummary(
   const seenArt = new Set(onstage.items.map((item) => item.artKey));
   const backstageItems: CastAuditItem[] = [];
 
-  for (const manifest of Object.values(CAST_MANIFEST.characters)) {
+  for (const manifest of [
+    ...Object.values(CAST_MANIFEST.characters),
+    ...Object.values(FARM_CAST_CHARACTERS),
+  ]) {
     if (seenArt.has(manifest.id)) continue;
     seenArt.add(manifest.id);
     backstageItems.push({

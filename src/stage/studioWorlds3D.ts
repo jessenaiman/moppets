@@ -15,6 +15,13 @@ import type { StageWorldId } from "./stageWorlds.ts";
 import { StorybookSetpiece3D } from "./storybookSetpiece3D.ts";
 import { MakersBridgeWorld3D } from "./worlds/makersBridgeWorld3D.ts";
 import { CanopyWorld3D, canopySurface } from "./worlds/canopyWorld3D.ts";
+import { WinterFarmWorld3D, winterFarmSurface } from "./worlds/winterFarmWorld3D.ts";
+import {
+  BibleAtlasWorld3D,
+  bibleAtlasSurface,
+  isBibleWorldId,
+  type BibleWorldId,
+} from "./worlds/bibleAtlasWorld3D.ts";
 import { CosmicWorld3D } from "./worlds/cosmicWorld3D.ts";
 import { PlayroomWorld3D } from "./worlds/playroomWorld3D.ts";
 import { getSongCastSpec } from "../choir/songCasting.ts";
@@ -39,6 +46,8 @@ export class StudioWorldRig {
   private readonly theaterWorld: TheaterWorld3D;
   private bridge?: MakersBridgeWorld3D;
   private canopy?: CanopyWorld3D;
+  private winterFarm?: WinterFarmWorld3D;
+  private readonly bibleWorlds = new Map<BibleWorldId, BibleAtlasWorld3D>();
   private readonly cosmicWorld: CosmicWorld3D;
   private readonly playroomWorld: PlayroomWorld3D;
   private readonly caravanSetpiece = new CaravanSetpiece3D();
@@ -74,9 +83,11 @@ export class StudioWorldRig {
     );
   }
 
-  /** Expose custom 3D heightfield surface sampler for `caravan` and `storybook`. */
+  /** Expose custom 3D heightfield surface sampler for `caravan`, `storybook`, `canopy`, `winter-farm`, and Bible Atlas stages. */
   getCustomSurfaceSampler(worldId: StageWorldId): ((x: number, z: number) => SurfaceSample | null) | undefined {
     if (worldId === "canopy") return canopySurface;
+    if (worldId === "winter-farm") return winterFarmSurface;
+    if (isBibleWorldId(worldId)) return (x, z) => bibleAtlasSurface(worldId, x, z);
     if (worldId === "caravan") return (x, z) => this.caravanSetpiece.getSurfaceAt(x, z);
     if (worldId === "storybook") return (x, z) => this.storybookSetpiece.getSurfaceAt(x, z);
     return undefined;
@@ -126,6 +137,24 @@ export class StudioWorldRig {
       this.canopy.setVisible(worldId === "canopy");
       if (this.canopy.group.visible) this.canopy.update(timeSec, params.canopyTake);
     }
+    if (worldId === "winter-farm" && !this.winterFarm) {
+      this.winterFarm = new WinterFarmWorld3D();
+      this.root.add(this.winterFarm.group);
+    }
+    if (this.winterFarm) {
+      this.winterFarm.setVisible(worldId === "winter-farm");
+      if (this.winterFarm.group.visible) this.winterFarm.update(timeSec, voiceEnergy, beat);
+    }
+    if (isBibleWorldId(worldId) && !this.bibleWorlds.has(worldId)) {
+      const world = new BibleAtlasWorld3D(worldId);
+      this.bibleWorlds.set(worldId, world);
+      this.root.add(world.group);
+    }
+    for (const [id, world] of this.bibleWorlds) {
+      const active = id === worldId;
+      world.setVisible(active);
+      if (active) world.update(timeSec, voiceEnergy, beat);
+    }
     this.theaterWorld.group.visible = worldId === "theater";
     this.caravanSetpiece.group.visible = worldId === "caravan";
     this.storybookSetpiece.group.visible = worldId === "storybook";
@@ -161,6 +190,11 @@ export class StudioWorldRig {
     this.scene.remove(this.root);
     this.bridge?.dispose();
     this.canopy?.dispose();
+    this.winterFarm?.dispose();
+    for (const world of this.bibleWorlds.values()) {
+      world.dispose();
+    }
+    this.bibleWorlds.clear();
     this.theaterWorld.dispose();
     this.cosmicWorld.dispose();
     this.playroomWorld.dispose();

@@ -8,11 +8,20 @@ import { createClankModel } from "./procedural/clank/createClankModel";
 import { createWattModel } from "./procedural/watt/createWattModel";
 import { canonicalCastId } from "../choir/castManifest.ts";
 import { createClickModel, type ProceduralModelOptions } from "./procedural/click/createClickModel.ts";
+import {
+  createPorchGuitarModel,
+  createPorchSnareSetModel,
+  createWinterFiddleSetModel,
+  createWinterSchoolPropKitModel,
+} from "./procedural/winter-farm/createWinterFarmProps.ts";
+import { createSkiffleWashboardModel } from "./procedural/winter-farm/createTexturedSkiffleProps.ts";
 
 export interface ProceduralCharacterEntry {
   readonly castId: string;
   readonly label: string;
   readonly sourcePath: string;
+  readonly heightDu?: number;
+  readonly isPropAsset?: boolean;
   /** Promote this procedural 3D model ahead of static GLBs on the live stage & scale lineup. */
   readonly liveStageDefault?: boolean;
   readonly createModel: (options?: ProceduralModelOptions) => THREE.Group;
@@ -65,10 +74,54 @@ const PROCEDURAL_CHARACTERS: Readonly<Record<string, ProceduralCharacterEntry>> 
         ...options,
       }),
   },
+  "winter-fiddle": {
+    castId: "winter-fiddle",
+    label: "Winter Barn Spruce Fiddle & Bow (0.59m)",
+    sourcePath: "src/stage/procedural/winter-farm/createWinterFarmProps.ts",
+    heightDu: 59,
+    isPropAsset: true,
+    createModel: (options) => createWinterFiddleSetModel({ castShadow: true, receiveShadow: true, ...options }),
+  },
+  "porch-guitar": {
+    castId: "porch-guitar",
+    label: "Porch Dreadnought Guitar (1.02m)",
+    sourcePath: "src/stage/procedural/winter-farm/createWinterFarmProps.ts",
+    heightDu: 102,
+    isPropAsset: true,
+    createModel: (options) => createPorchGuitarModel({ castShadow: true, receiveShadow: true, ...options }),
+  },
+  "farm-prop-kit": {
+    castId: "farm-prop-kit",
+    label: "Winter Farm School Prop Kit (1.20m)",
+    sourcePath: "src/stage/procedural/winter-farm/createWinterFarmProps.ts",
+    heightDu: 120,
+    isPropAsset: true,
+    createModel: (options) => createWinterSchoolPropKitModel({ castShadow: true, receiveShadow: true, ...options }),
+  },
+  "porch-snare": {
+    castId: "porch-snare",
+    label: "Barn Parade Snare & Hickory Sticks (0.78m)",
+    sourcePath: "src/stage/procedural/winter-farm/createWinterFarmProps.ts",
+    heightDu: 78,
+    isPropAsset: true,
+    createModel: (options) => createPorchSnareSetModel({ castShadow: true, receiveShadow: true, ...options }),
+  },
+  "skiffle-washboard": {
+    castId: "skiffle-washboard",
+    label: "Scout's PBR Skiffle Washboard & Brass Lantern (0.64m)",
+    sourcePath: "src/stage/procedural/winter-farm/createTexturedSkiffleProps.ts",
+    heightDu: 64,
+    isPropAsset: true,
+    createModel: (options) => createSkiffleWashboardModel({ castShadow: true, receiveShadow: true, ...options }),
+  },
 };
 
 export function getProceduralCharacter(id: string): ProceduralCharacterEntry | undefined {
-  return PROCEDURAL_CHARACTERS[canonicalCastId(id)];
+  return PROCEDURAL_CHARACTERS[id] ?? PROCEDURAL_CHARACTERS[canonicalCastId(id)];
+}
+
+export function listProceduralProps(): ProceduralCharacterEntry[] {
+  return Object.values(PROCEDURAL_CHARACTERS).filter((e) => e.isPropAsset);
 }
 
 export function hasProceduralCharacter(id: string): boolean {

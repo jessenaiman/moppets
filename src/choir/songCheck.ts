@@ -170,3 +170,22 @@ export function songProblems(song: Song): string[] {
     }
   return out;
 }
+
+/** Every prosodic stress mismatch in a song (stressed syllable off-beat while unstressed lands on-beat). */
+export function songProsodyHints(song: Song): string[] {
+  const out: string[] = [];
+  const lang = song.lang ?? "en";
+  const starts = lineStarts(song);
+  for (const section of new Set(song.sections))
+    for (const l of section.lines) {
+      if ("rest" in l) continue;
+      const st = starts.get(l) ?? 0;
+      const c0 = checkSung(l, st, lang);
+      if (c0.hint) out.push(`"${l.words}": ${c0.hint}`);
+      for (const w of l.with ?? []) {
+        const cw = checkSung(w, st + (w.offset ?? 0), lang);
+        if (cw.hint) out.push(`"${w.words}": ${cw.hint}`);
+      }
+    }
+  return out;
+}

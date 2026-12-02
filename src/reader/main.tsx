@@ -3,8 +3,7 @@
  * Initializes CHIMERA (`moppet.wasm`) + CMUdict (`g2p`), then mounts `ReaderApp`
  * with zero Three.js / `.glb` / sprite-atlas bundle weight.
  */
-import "@chimera/ui/styles.css";
-import "../ui/tailwind.css";
+import "../main.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { initChimera } from "@chimera/wasm/chimera.ts";

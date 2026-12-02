@@ -2,6 +2,7 @@
  * Studio 404 Conductor's Sheet Music Stand (`vextab/browser`):
  * - Multi-measure VexTab 7 engraving (`unscaledWidth = containerWidth / scale`)
  * - Studio 404 character ink color-coding (`alias`) + 1-click part extraction pills
+ * - Real-time CHIMERA playhead cursor, sounding-note glow, and viewBox-scaled auto-scroll
  * - Direct SVG grab-and-drag pitch editing (`hitTest` + `rangeFor`) + quick duration/lyric bar
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -10,13 +11,12 @@ import { Player, renderConductor, renderEdition, renderScore, ScoreV2Error, type
 import type { ScoreHitRegion } from "vexflow";
 import "vextab/vextab.css";
 import { livePlaybackClock, loadPiece, seek, useEnsemble } from "../../choir/ensemble.ts";
-import { measures } from "../../choir/meter.ts";
 import { hasAccompaniment } from "../../choir/mix.ts";
 import type { Piece } from "../../choir/music.ts";
 import { resolvePerformerIdentity } from "../../choir/performer.ts";
 import { useMoppet } from "../../choir/store.ts";
 import { beatSeconds, LEAD_IN } from "../../choir/timeline.ts";
-import { createChimeraPlaybackPlugin, timeToScoreLocation } from "../../choir/vextabPlayback.ts";
+import { createChimeraPlaybackPlugin, scoreMeasures, timeToScoreLocation } from "../../choir/vextabPlayback.ts";
 import { applyVexTabToPiece, compilePieceToVexTab, listVexTabParts, midiToVexPitch, parseScore, vexKeySignature, type ScoreNoteRef } from "../../choir/vextabScore.ts";
 import { resolveVoiceColorPair } from "../../choir/voiceColors.ts";
 import { useStageView } from "../../stage/stageViewStore.ts";
@@ -26,6 +26,7 @@ interface RenderedApi {
   hitTest: (x: number, y: number) => ScoreHitRegion | undefined;
   rangeFor: (id: string, revision: string) => { start: number; end: number } | undefined;
   source: string;
+  partCount: number;
 }
 
 const DUR_CHOICES = [{ label: "1/16", beats: 0.25 }, { label: "1/8", beats: 0.5 }, { label: "1/4", beats: 1 }, { label: "1/2", beats: 2 }, { label: "1", beats: 4 }] as const;
@@ -63,8 +64,21 @@ function SpokenSkitReader({ piece, isPaper }: { piece: Piece; isPaper: boolean }
 }
 
 export function ResponsiveSheetMusic() {
-  const { piece, lesson, voices, select: selectVoice, studio404, band, setBand, songEdits, revertSongFile, shiftTrackNote, editNotePitch, editNoteDuration, editNoteLyric } = useMoppet();
-  const { sheetOnly, setSheetOnly } = useStageView();
+  const piece = useMoppet((s) => s.piece);
+  const lesson = useMoppet((s) => s.lesson);
+  const voices = useMoppet((s) => s.voices);
+  const selectVoice = useMoppet((s) => s.select);
+  const studio404 = useMoppet((s) => s.studio404);
+  const band = useMoppet((s) => s.band);
+  const setBand = useMoppet((s) => s.setBand);
+  const hasEdits = useMoppet((s) => Object.keys(s.songEdits).length > 0);
+  const revertSongFile = useMoppet((s) => s.revertSongFile);
+  const shiftTrackNote = useMoppet((s) => s.shiftTrackNote);
+  const editNotePitch = useMoppet((s) => s.editNotePitch);
+  const editNoteDuration = useMoppet((s) => s.editNoteDuration);
+  const editNoteLyric = useMoppet((s) => s.editNoteLyric);
+  const sheetOnly = useStageView((s) => s.sheetOnly);
+  const setSheetOnly = useStageView((s) => s.setSheetOnly);
 
   const [viewTarget, setViewTarget] = useState("conductor");
   const [layoutMode, setLayoutMode] = useState<"condensed" | "open">("condensed");
@@ -83,6 +97,9 @@ export function ResponsiveSheetMusic() {
 
   const scrollWrapRef = useRef<HTMLDivElement>(null), scoreHostRef = useRef<HTMLDivElement>(null), textareaRef = useRef<HTMLTextAreaElement>(null);
   const overlayRef = useRef<PlaybackOverlay | null>(null), apiRef = useRef<RenderedApi | null>(null), playerRef = useRef<Player | null>(null);
+  const notesRef = useRef<ScoreNoteRef[]>([]);
+  const lastScrolledSystemRef = useRef<number>(-1);
+  const lastScrollAtRef = useRef<number>(0);
   const dragRef = useRef<{ trackId: string; eventIndex: number; startY: number; baseMidi: number; appliedDelta: number; moved: boolean; alt: boolean } | null>(null);
 
   const singerSpecs = useMemo(
@@ -97,7 +114,7 @@ export function ResponsiveSheetMusic() {
   const pieceHasBand = useMemo(() => hasAccompaniment(piece), [piece]);
   const hasDrumsPart = useMemo(() => partOptions.some((p) => p.id === "drums"), [partOptions]);
 
-  useEffect(() => { setViewTarget("conductor"); setSourceOverride(null); setErrorMsg(null); setSelectedNote(null); }, [lesson]);
+  useEffect(() => { setViewTarget("conductor"); setSourceOverride(null); setErrorMsg(null); setSelectedNote(null); lastScrolledSystemRef.current = -1; }, [lesson]);
 
   const effectiveScale = useMemo(() => Number(((sheetOnly ? 0.8 : 0.64) * (zoom / 100)).toFixed(2)), [sheetOnly, zoom]);
   const compiled = useMemo(
@@ -107,6 +124,7 @@ export function ResponsiveSheetMusic() {
     }),
     [piece, voices, studio404, band, surface, effectiveScale, viewTarget, layoutMode],
   );
+  notesRef.current = compiled.notes;
   const activeSource = sourceOverride ?? compiled.source;
 
   const activeNoteRef = useMemo(() => {
@@ -129,24 +147,86 @@ export function ResponsiveSheetMusic() {
     return () => ro.disconnect();
   }, [sheetOnly, piece.kind]);
 
+  const syncPlayheadNow = useCallback((pieceNow: Piece, shouldFollow: boolean, instant = false) => {
+    const ov = overlayRef.current, api = apiRef.current;
+    if (!ov || !api) return;
+    const clk = livePlaybackClock();
+    const active = clk.status === "playing" || ((clk.status === "paused" || clk.status === "buffering") && clk.timeSec > LEAD_IN);
+    const baseLoc = active ? timeToScoreLocation(pieceNow, clk.timeSec, 0) : null;
+    if (!baseLoc) {
+      ov.clear();
+      scoreHostRef.current?.removeAttribute("data-active-measure");
+      lastScrolledSystemRef.current = -1;
+      return;
+    }
+    let resolvedLoc = baseLoc;
+    let pos = api.layoutMap.positionAt(resolvedLoc);
+    if (!pos && api.partCount > 1) {
+      for (let p = 1; p < api.partCount && !pos; p++) {
+        const alt = { ...baseLoc, partIndex: p };
+        pos = api.layoutMap.positionAt(alt);
+        if (pos) resolvedLoc = alt;
+      }
+    }
+    ov.setPosition(resolvedLoc, pieceNow.bpm);
+    scoreHostRef.current?.setAttribute("data-active-measure", String(resolvedLoc.measure));
+
+    if (!shouldFollow || !pos) return;
+    const wrap = scrollWrapRef.current, svg = scoreHostRef.current?.querySelector("svg");
+    if (!wrap || !svg || wrap.clientHeight <= 60) return;
+
+    // VexTab scales SVG via `svg.style.zoom = String(effectiveScale)` rather than `viewBox`.
+    // Compare `svg.getBoundingClientRect().height` against intrinsic SVG height for exact CSS pixels.
+    const svgRect = svg.getBoundingClientRect();
+    const wrapRect = wrap.getBoundingClientRect();
+    const intrinsicH =
+      svg.viewBox?.baseVal?.height ||
+      svg.height?.baseVal?.value ||
+      parseFloat(svg.getAttribute("height") || svg.style.height || "0");
+    const scaleY = intrinsicH > 0 && svgRect.height > 0 ? svgRect.height / intrinsicH : effectiveScale;
+    const sysTopClientY = svgRect.top + pos.systemBounds.top * scaleY;
+    const sysBotClientY = svgRect.top + pos.systemBounds.bottom * scaleY;
+    const outOfView = sysTopClientY < wrapRect.top + 14 || sysBotClientY > wrapRect.bottom - 18;
+    const systemKey = Math.round(pos.systemBounds.top);
+    const now = performance.now();
+    const systemChanged = lastScrolledSystemRef.current !== systemKey;
+
+    if ((systemChanged && outOfView) || (instant && outOfView) || (outOfView && now - lastScrollAtRef.current > 450)) {
+      lastScrolledSystemRef.current = systemKey;
+      lastScrollAtRef.current = now;
+      const targetTop = Math.max(0, wrap.scrollTop + (sysTopClientY - wrapRect.top) - 24);
+      wrap.scrollTo({ top: targetTop, behavior: instant || Math.abs(targetTop - wrap.scrollTop) > wrap.clientHeight * 1.25 ? "auto" : "smooth" });
+    } else if (!outOfView) {
+      lastScrolledSystemRef.current = systemKey;
+    }
+  }, [effectiveScale]);
+
   useEffect(() => {
     if (piece.kind === "skit" || !scoreHostRef.current) return;
     const host = scoreHostRef.current, unscaledWidth = Math.max(360, Math.round(containerWidth / effectiveScale));
     overlayRef.current?.dispose(); playerRef.current?.dispose();
     try {
       const doc = parseScore(activeSource);
-      const rendered = viewTarget === "conductor" || !doc.parts.some((p) => p.id === viewTarget)
+      const isConductor = viewTarget === "conductor" || !doc.parts.some((p) => p.id === viewTarget);
+      const rendered = isConductor
         ? renderConductor(host, doc, { width: unscaledWidth, renderer: "svg" })
         : renderScore(host, doc, { partId: viewTarget, width: unscaledWidth, renderer: "svg" });
       setDiagCount(rendered.diagnostics.length + (rendered.composition.sheet.getContinuousLayout()?.diagnostics.length ?? 0));
       setErrorMsg(null);
-      apiRef.current = { layoutMap: rendered.layoutMap, hitTest: rendered.hitTest, rangeFor: rendered.rangeFor, source: rendered.score.source };
+      apiRef.current = {
+        layoutMap: rendered.layoutMap,
+        hitTest: rendered.hitTest,
+        rangeFor: rendered.rangeFor,
+        source: rendered.score.source,
+        partCount: isConductor ? Math.max(1, doc.parts.length) : 1,
+      };
       overlayRef.current = rendered.createPlaybackOverlay();
+      lastScrolledSystemRef.current = -1;
       const svg = host.querySelector("svg");
       if (svg) {
-        Object.assign(svg.style, { display: "block", width: "100%", height: "auto" });
+        svg.style.display = "block";
         if (selectedNote && !sourceOverride) {
-          const span = compiled.notes.find((n) => n.trackId === selectedNote.trackId && n.eventIndex === selectedNote.eventIndex);
+          const span = notesRef.current.find((n) => n.trackId === selectedNote.trackId && n.eventIndex === selectedNote.eventIndex);
           const reg = span ? rendered.navigation.regions.find((r) => { const rng = rendered.rangeFor(r.id, rendered.score.source); return r.kind === "event" && rng && rng.start < span.end && rng.end > span.start; }) : undefined;
           if (reg) {
             const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
@@ -160,39 +240,31 @@ export function ResponsiveSheetMusic() {
           playerRef.current = player;
         }
       }
+      requestAnimationFrame(() => syncPlayheadNow(useMoppet.getState().piece, follow, true));
     } catch (err) {
       setDiagCount(1);
       setErrorMsg(err instanceof ScoreV2Error ? `${err.line}:${err.column} — ${err.message}` : String(err));
     }
     return () => { overlayRef.current?.dispose(); playerRef.current?.dispose(); };
-  }, [activeSource, viewTarget, containerWidth, effectiveScale, sheetOnly, piece.kind, piece.bpm, selectedNote, sourceOverride, compiled.notes]);
+  }, [activeSource, viewTarget, containerWidth, effectiveScale, sheetOnly, piece.kind, piece.bpm, selectedNote, sourceOverride, follow, syncPlayheadNow]);
 
   useEffect(() => {
     if (piece.kind === "skit") return;
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const ov = overlayRef.current, api = apiRef.current;
-      if (!ov) return;
-      const clk = livePlaybackClock();
-      const loc = clk.status === "playing" || (clk.status === "paused" && clk.timeSec > LEAD_IN) ? timeToScoreLocation(piece, clk.timeSec, 0) : null;
-      if (!loc) { ov.clear(); return; }
-      ov.setPosition(loc, piece.bpm);
-      const pos = follow && api ? api.layoutMap.positionAt(loc) : undefined, wrap = scrollWrapRef.current;
-      if (pos && wrap && wrap.clientHeight > 60 && (pos.systemBounds.top < wrap.scrollTop + 16 || pos.systemBounds.bottom > wrap.scrollTop + wrap.clientHeight - 24)) {
-        wrap.scrollTo({ top: Math.max(0, pos.systemBounds.top - 24), behavior: "smooth" });
-      }
+      syncPlayheadNow(piece, follow, false);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [piece, follow]);
+  }, [piece, follow, syncPlayheadNow]);
 
   const hitVocalNote = useCallback((e: { clientX: number; clientY: number }): ScoreNoteRef | undefined => {
     if (sourceOverride) return undefined;
     const api = apiRef.current, pt = api?.layoutMap.clientPoint(e), reg = api && pt ? api.hitTest(pt.x, pt.y) : undefined;
     const rng = api && reg ? api.rangeFor(reg.id, api.source) : undefined;
-    return rng ? compiled.notes.find((n) => rng.start < n.end && rng.end > n.start) : undefined;
-  }, [compiled.notes, sourceOverride]);
+    return rng ? notesRef.current.find((n) => rng.start < n.end && rng.end > n.start) : undefined;
+  }, [sourceOverride]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement | null)?.closest(".vextab-transport")) return;
@@ -208,8 +280,11 @@ export function ResponsiveSheetMusic() {
     }
     setSelectedNote(null);
     const api = apiRef.current, pt = api?.layoutMap.clientPoint(e), hit = api && pt ? api.layoutMap.hitTest(pt) : undefined;
-    const bar = hit ? measures(piece)[hit.measure - 1] : undefined;
-    if (hit && bar) seek(LEAD_IN + (bar.start + Number(hit.offset) * 4) * beatSeconds(piece));
+    const bar = hit ? scoreMeasures(piece)[hit.measure - 1] : undefined;
+    if (hit && bar) {
+      seek(LEAD_IN + (bar.start + Number(hit.offset) * 4) * beatSeconds(piece));
+      requestAnimationFrame(() => syncPlayheadNow(piece, false, false));
+    }
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -271,7 +346,7 @@ export function ResponsiveSheetMusic() {
     } catch (err) { console.error(err); }
   };
 
-  const isPaper = surface === "paper", { useFlats } = vexKeySignature(piece.key, piece.mode), hasEdits = Object.keys(songEdits).length > 0;
+  const isPaper = surface === "paper", { useFlats } = vexKeySignature(piece.key, piece.mode);
   const pillCls = (on: boolean) => `inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-xs font-semibold cursor-pointer ${on ? "border-[#34D399]/80 bg-[#152821] text-[#34D399]" : "border-[#3B362E] bg-[#121110] text-[#D6CEC0] hover:border-[#D9A75C]"}`;
 
   return (
@@ -293,7 +368,7 @@ export function ResponsiveSheetMusic() {
           )}
           {piece.kind !== "skit" && (
             <>
-              <button type="button" data-testid="score-follow-toggle" aria-pressed={follow} onClick={() => setFollow((v) => !v)} className={pillCls(follow)}><LocateFixed className="size-3.5" /> Follow</button>
+              <button type="button" data-testid="score-follow-toggle" aria-pressed={follow} onClick={() => { setFollow((v) => { const next = !v; if (next) requestAnimationFrame(() => syncPlayheadNow(piece, true, true)); return next; }); }} className={pillCls(follow)}><LocateFixed className="size-3.5" /> Follow</button>
               <div className="inline-flex rounded-lg border border-[#3B362E] bg-[#121110] p-0.5">
                 {([80, 100, 125] as const).map((pct) => <button key={pct} type="button" onClick={() => setZoom(pct)} className={`h-6 rounded px-1.5 text-xs font-semibold cursor-pointer ${zoom === pct ? "bg-[#2A2621] text-[#F4EFE6]" : "text-[#B7AEA0]"}`}>{pct}%</button>)}
               </div>
@@ -317,20 +392,23 @@ export function ResponsiveSheetMusic() {
       </div>
 
       {piece.kind !== "skit" && singerSpecs.length > 0 && (
-        <div className={`flex flex-wrap items-center gap-1.5 border-b px-3 py-1.5 text-xs ${isPaper ? "border-[#DFD4BF] bg-[#F2EBD9] text-[#2A2118]" : "border-[#2E2B26] bg-[#191714] text-[#EFE8DA]"}`}>
-          <button type="button" onClick={() => setViewTarget("conductor")} style={viewTarget === "conductor" ? { backgroundColor: "#2A2118", color: "#FAF5E8", borderColor: "#2A2118" } : { backgroundColor: isPaper ? "rgba(255,255,255,0.82)" : "#121110", color: isPaper ? "#3A2E22" : "#B7AEA0", borderColor: isPaper ? "#CBBFA8" : "#3B362E" }} className="rounded-md border px-2.5 py-0.5 text-xs font-semibold cursor-pointer">All Voices ({singerSpecs.length})</button>
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-[#2E2B26] bg-[#191714] px-3 py-1.5 text-xs text-[#EFE8DA]">
+          <button type="button" onClick={() => setViewTarget("conductor")} className={`rounded-md border px-2.5 py-0.5 text-xs font-semibold cursor-pointer ${viewTarget === "conductor" ? "border-[#34D399]/80 bg-[#152821] text-[#34D399]" : "border-[#3B362E] bg-[#121110] text-[#D6CEC0] hover:border-[#D9A75C]"}`}>
+            All Voices ({singerSpecs.length})
+          </button>
           {singerSpecs.map((sp) => {
             const isolated = viewTarget === sp.id, active = viewTarget === "conductor" || isolated;
             return (
-              <button key={sp.id} type="button" data-testid={`part-pill-${sp.id}`} aria-pressed={isolated} onClick={() => { const idx = voices.findIndex((v) => v.id === sp.id); if (idx >= 0) selectVoice(idx); setViewTarget((c) => (c === sp.id ? "conductor" : sp.id)); }} style={{ backgroundColor: isolated ? (isPaper ? "#FFF" : "#26221B") : isPaper ? "rgba(255,255,255,0.78)" : "#1E1C19", borderColor: isolated ? sp.dark : isPaper ? "#D8CDB8" : "#2E2B26", color: isPaper ? sp.paper : sp.dark }} className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold cursor-pointer ${active ? "opacity-100" : "opacity-50 hover:opacity-90"}`}>
-                <span className="size-2.5 rounded-full" style={{ backgroundColor: sp.dark }} />{sp.name}
+              <button key={sp.id} type="button" data-testid={`part-pill-${sp.id}`} aria-pressed={isolated} onClick={() => { const idx = voices.findIndex((v) => v.id === sp.id); if (idx >= 0) selectVoice(idx); setViewTarget((c) => (c === sp.id ? "conductor" : sp.id)); }} style={{ borderColor: isolated ? sp.dark : "#34302A", backgroundColor: isolated ? "#26221B" : "#141311", color: sp.dark }} className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold cursor-pointer ${active ? "" : "opacity-55 hover:opacity-95"}`}>
+                <span className="size-2.5 rounded-full" style={{ backgroundColor: sp.dark }} />
+                <span>{sp.name}</span>
               </button>
             );
           })}
           {pieceHasBand && (
             <div className="ml-auto flex items-center gap-1">
-              <button type="button" data-testid="part-pill-band" onClick={() => setViewTarget((c) => (c === "band" ? "conductor" : "band"))} className="rounded-md border border-[#CBBFA8] bg-white/70 px-2 py-0.5 text-[11px] font-semibold text-[#4A3B2A] cursor-pointer">Keys / Bass</button>
-              {hasDrumsPart && <button type="button" data-testid="part-pill-drums" onClick={() => setViewTarget((c) => (c === "drums" ? "conductor" : "drums"))} className="rounded-md border border-[#CBBFA8] bg-white/70 px-2 py-0.5 text-[11px] font-semibold text-[#4A3B2A] cursor-pointer">Drums</button>}
+              <button type="button" data-testid="part-pill-band" onClick={() => setViewTarget((c) => (c === "band" ? "conductor" : "band"))} className={pillCls(viewTarget === "band")}>Keys / Bass</button>
+              {hasDrumsPart && <button type="button" data-testid="part-pill-drums" onClick={() => setViewTarget((c) => (c === "drums" ? "conductor" : "drums"))} className={pillCls(viewTarget === "drums")}>Drums</button>}
             </div>
           )}
         </div>
@@ -374,7 +452,7 @@ export function ResponsiveSheetMusic() {
       {piece.kind === "skit" ? (
         <SpokenSkitReader piece={piece} isPaper={isPaper} />
       ) : (
-        <div ref={scrollWrapRef} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} style={{ backgroundColor: isPaper ? "#FAF5E8" : "#141311", cursor: dragRef.current || hoverNote ? "ns-resize" : "pointer", touchAction: dragRef.current ? "none" : "pan-y" }} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-2 select-none">
+        <div ref={scrollWrapRef} data-testid="vextab-scroll-wrap" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} style={{ backgroundColor: isPaper ? "#FAF5E8" : "#141311", cursor: dragRef.current || hoverNote ? "ns-resize" : "pointer", touchAction: dragRef.current ? "none" : "pan-y" }} className="vextab-paper-surface relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-2 select-none">
           <div ref={scoreHostRef} data-testid="vextab-score-host" className="mx-auto w-full" />
         </div>
       )}

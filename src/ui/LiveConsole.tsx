@@ -154,20 +154,24 @@ export function LiveConsole({
         readerMode={readerMode}
       />
 
-      <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-3 p-3">
+      <main className="mx-auto flex w-full max-w-[1640px] flex-1 flex-col gap-2.5 p-2 sm:gap-3 sm:p-3">
         {sheetOnly ? (
           /* Sheet-Only Mode: 3D WebGL stage & VintageControlStrip are completely unmounted;
              VexTab's native floating transport pill is the SOLE Play/Pause control! */
           <div
             data-testid="sheet-only-viewport"
-            className="relative flex min-h-[calc(100dvh-84px)] w-full flex-1 flex-col"
+            className="relative flex min-h-[calc(100dvh-76px)] w-full flex-1 flex-col"
           >
             <ResponsiveSheetMusic />
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-stretch">
+          <div
+            className={`grid grid-cols-1 gap-2.5 sm:gap-3 lg:grid-cols-12 lg:items-stretch ${
+              scoreOpen && !keyboardOpen ? "lg:min-h-[calc(100dvh-76px)]" : ""
+            }`}
+          >
             <div
-              className={`flex min-w-0 flex-col gap-3 ${
+              className={`flex min-w-0 flex-col gap-2.5 sm:gap-3 ${
                 scoreOpen ? "lg:col-span-6" : "lg:col-span-12 lg:mx-auto lg:w-full lg:max-w-[1100px]"
               }`}
             >
@@ -178,14 +182,8 @@ export function LiveConsole({
             </div>
 
             {scoreOpen && (
-              <div
-                className={`relative flex h-[max(480px,80dvh)] min-w-0 flex-col lg:col-span-6 ${
-                  keyboardOpen
-                    ? "lg:h-auto lg:min-h-[max(640px,80dvh)]"
-                    : "lg:h-[calc(100dvh-88px)] lg:min-h-[680px]"
-                }`}
-              >
-                <div className="absolute inset-0 flex flex-col">
+              <div className="relative flex h-[min(68dvh,560px)] min-h-[380px] min-w-0 flex-col lg:col-span-6 lg:h-auto lg:min-h-0">
+                <div className="flex min-h-0 flex-1 flex-col lg:absolute lg:inset-0">
                   <ResponsiveSheetMusic />
                 </div>
               </div>

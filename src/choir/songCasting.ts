@@ -18,6 +18,7 @@ export interface TimedDirectedTake {
 }
 
 export interface SongCastSpec {
+  readonly worldId?: string;
   readonly voiceToCast?: Readonly<Record<string, string>>;
   readonly voiceDisplayOverrides?: Readonly<Record<string, { name: string; role?: string }>>;
   readonly riserBand?: readonly string[];
@@ -54,7 +55,11 @@ export function resolveSongCastId(voiceId: string, _studio404 = true, songTitle?
 }
 
 /** Determine upstage riser band / extra Bible characters for `piece` (never duplicating downstage cast). */
-export function resolveRiserCastIds(piece: Piece, downstageCastIds: readonly string[], _studio404 = true): string[] {
+export function resolveRiserCastIds(
+  piece: Piece,
+  downstageCastIds: readonly string[],
+  _studio404 = true,
+): string[] {
   const downSet = new Set(downstageCastIds.map(canonicalCastId));
   const spec = getSongCastSpec(piece.title);
   const requested: string[] = [];
@@ -95,12 +100,13 @@ export function resolveActiveDirectedTake(
   for (const tk of piece.takes ?? []) {
     if (tk.who !== voiceId && canonicalCastId(tk.who) !== canon) continue;
     const clip = resolveDirectedTakeClip(canon, tk.take);
-    if (!clip) continue;
-    const clipDur = clip.frames / Math.max(1, clip.fps);
+    const ch = getCastCharacter(canon);
+    if (!clip && !ch?.model3d) continue;
+    const clipDur = clip ? clip.frames / Math.max(1, clip.fps) : Math.max(1.8, (tk.beats ?? 4) * beatSec);
     const startSec = leadInSec + tk.beat * beatSec;
     const elapsed = timeSec - startSec;
     if (elapsed >= 0 && elapsed < clipDur) {
-      return { clipKey: clip.clipKey, elapsedSec: elapsed, durationSec: clipDur };
+      return { clipKey: clip ? clip.clipKey : tk.take, elapsedSec: elapsed, durationSec: clipDur };
     }
   }
 

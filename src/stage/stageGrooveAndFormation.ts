@@ -5,10 +5,13 @@
 import { canonicalCastId, getCastCharacter } from "../choir/castManifest.ts";
 import type { CinemaShotPreset, Piece } from "../choir/music.ts";
 import type { Pose } from "../choir/pose.ts";
+import { SKITS } from "../choir/skits.ts";
+import { SONGBOOK } from "../choir/songbook.ts";
+import { getSongCastSpec } from "../choir/songCasting.ts";
 import type { VocalArticSample } from "../choir/vocalTiming.ts";
 import type { MoppetVoice } from "../choir/voices.ts";
 import type { StageAutopilotFrame, StagePropState } from "./stageAutopilot.ts";
-import type { StageWorldId } from "./stageWorlds.ts";
+import { isStageWorldId, type StageWorldId } from "./stageWorlds.ts";
 import type { CameraMode } from "./studioWorlds3D.ts";
 
 export const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -313,11 +316,12 @@ export function resolveRiserBandX(ri: number, riserCount: number, downstageTotal
 }
 
 export function defaultWorldForSong(songId: string): StageWorldId | null {
-  if (songId === "autocomplete") return "makers-bridge";
-  if (songId === "tally-audition" || songId === "hoot-take-404") return "canopy";
-  if (songId === "cardboard-horse") return "caravan";
-  if (songId === "bible-folio") return "storybook";
-  return null;
+  const title =
+    SONGBOOK.find((entry) => entry.id === songId)?.song.title ??
+    SKITS.find((skit) => skit.id === songId)?.title ??
+    songId;
+  const worldId = getSongCastSpec(title)?.worldId;
+  return isStageWorldId(worldId) ? worldId : null;
 }
 
 export function resolveEffectiveCameraMode(

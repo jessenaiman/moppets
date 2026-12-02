@@ -205,7 +205,7 @@ export function VintageConsoleHeader({
             </>
           )}
 
-          <MidiConnectButton />
+          <MidiConnectButton onConnect={() => onToggleKeyboard(true)} />
 
           {!readerMode && <VintageToggleSwitch label="Score" checked={scoreOpen} onCheckedChange={onToggleScore} />}
           <VintageToggleSwitch

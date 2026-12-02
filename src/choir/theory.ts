@@ -34,6 +34,8 @@ export const PROGRESSIONS: Progression[] = [
   { id: "andalusian", label: "Andalusian descent · i–VII–VI–V", degrees: [0, 6, 5, 4, 0, 6] },
   { id: "plagal", label: "Gospel plagal · I–IV–I–IV", degrees: [0, 3, 0, 3, 5, 3] },
   { id: "vamp", label: "Modal vamp · I–♭VII–I–IV", degrees: [0, 6, 0, 3, 0, 6] },
+  { id: "ragtime", label: "Ragtime turnaround · I–VI–II–V", degrees: [0, 5, 1, 4, 0, 5] },
+  { id: "backdoor", label: "Backdoor soul · IV–♭VII–I–vi", degrees: [3, 6, 0, 5, 3, 6] },
 ];
 
 export interface Groove {
@@ -59,6 +61,8 @@ export const GROOVES: Groove[] = [
   { id: "funk", label: "Sticky funk", bpm: 106, cells: [[0.5, 0.5, 0.75, 0.25, 1, 1], [0.75, 0.25, 0.5, 0.5, 2], [1, 0.5, 0.5, 1, 1]], pad: 1, bass: [0.75, 0.75, 0.5, 2], scat: ["wop", "get", "bam", "hey"], beat: { text: "B . t K | Pf t . t | B B t K | Pf . B t", swing: 0.1 } },
   { id: "doowop", label: "Slow doo-wop", bpm: 72, cells: [[2, 2], [1, 1, 2], [2, 1, 1]], pad: 4, bass: [1, 1, 1, 1], scat: ["shoo", "bop", "sha", "la"], beat: { text: "B . . . | Pf . t . | B . . . | Pf . t .", swing: 0.3 } },
   { id: "march", label: "Sock-puppet march", bpm: 124, cells: [[1, 1, 1, 1], [0.5, 0.5, 1, 1, 1], [1, 0.5, 0.5, 2]], pad: 2, bass: [1, 1, 1, 1], scat: ["rum", "tum", "ta", "dum"], beat: { text: "B . t . | B . t . | B . tss . | B . t .", swing: 0 } },
+  { id: "piedmont", label: "Piedmont skiffle washboard", bpm: 118, cells: [[0.5, 0.5, 1.5, 0.5, 1], [0.5, 0.5, 0.5, 0.5, 2], [1.5, 0.5, 1, 1]], pad: 2, bass: [0.75, 0.75, 0.5, 2], scat: ["skoo", "bop", "dya", "hey"], beat: { text: "kch t K t | Pf t B tss | B t ^K ! | Pf P! K t", swing: 0.28 } },
+  { id: "mayhem", label: "Electric Mayhem broadcast", bpm: 126, cells: [[0.5, 0.5, 0.5, 0.5, 1.5, 0.5], [1.5, 0.5, 1, 1], [0.5, 0.5, 1, 2]], pad: 2, bass: [0.75, 0.25, 1, 2], scat: ["zii", "dya", "bam", "ow"], beat: { text: "kch B ^K t | Pf B ^K tss | B t ^K ! | P! Pf ^K t", swing: 0.22 } },
 ];
 
 /** A grouping of CHIMERA's sound sources to arrange the piece for. */
