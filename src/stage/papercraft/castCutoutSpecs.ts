@@ -529,6 +529,43 @@ export function getCastCutoutSpec(castId: string): CastCutoutSpec | undefined {
   return CAST_CUTOUT_SPECS[canonicalCastId(castId)];
 }
 
+export interface CastRigContract {
+  readonly rigJsonUrl?: string;
+  readonly armsBaked: boolean;
+  readonly heroFrontUrl?: string;
+  readonly zeroHalo: boolean;
+  readonly tCardCrossed: boolean;
+  readonly stepLength: number;
+  readonly legLength: number;
+  readonly stringlessGuitarUrl?: string;
+}
+
+export const CAST_RIG_CONTRACTS: Record<string, CastRigContract> = {
+  fuzz: {
+    rigJsonUrl: "/cast/fuzz/rig.json",
+    armsBaked: false,
+    heroFrontUrl: "/cast/fuzz/layers/hero_front.png",
+    zeroHalo: true,
+    tCardCrossed: true,
+    stepLength: 0.58,
+    legLength: 0.36,
+    stringlessGuitarUrl: "/cast/fuzz/layers/guitar_stringless.png",
+  },
+};
+
+export function getCastRigContract(castId: string): CastRigContract {
+  const canon = canonicalCastId(castId);
+  return (
+    CAST_RIG_CONTRACTS[canon] ?? {
+      armsBaked: true,
+      zeroHalo: false,
+      tCardCrossed: true,
+      stepLength: 0.58,
+      legLength: 0.36,
+    }
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Handcrafted RGBA Instrument Cutouts (`public/cast/instruments/manifest.json`)
 // Strictly separated by D-46 world bucket (`studio404` vs `farm`).

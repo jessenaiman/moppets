@@ -22,11 +22,23 @@ import {
 } from "../actors/actorShared.ts";
 import {
   getCastLandmarkRig,
+  getCastRigContract,
   getInstrumentSpecForCast,
+  type CastRigContract,
   type InstrumentCutoutSpec,
 } from "./castCutoutSpecs.ts";
 import { createComicPerformerTextures, type ComicPerformerTextures } from "./comicCutoutPainter.ts";
 import { CutoutExtruder, type ExtrudedCardGroup } from "./cutoutExtruder.ts";
+import {
+  FlowFilmstripPlayer,
+  loadCastRigJson,
+  normalizeRigAssetUrl,
+  type DistanceGaitPose,
+  type FuzzHandPoseKey,
+  type FuzzHeadStateKey,
+  type FuzzVisemeKey,
+  type RigJsonSchema,
+} from "./flowFilmstripPlayer.ts";
 import {
   createLineArtGait,
   drawInstrumentPlayArms,
@@ -72,6 +84,71 @@ function getOrLoadInstrumentTexture(
   return tex;
 }
 
+interface ModularRigPart {
+  readonly name: string;
+  readonly pivot: THREE.Group;
+  readonly mesh: THREE.Mesh;
+  readonly mat: THREE.MeshStandardMaterial;
+  readonly width: number;
+  readonly height: number;
+  readonly thickness: number;
+  readonly baseX: number;
+  readonly baseY: number;
+  readonly baseZ: number;
+  readonly isProfile?: boolean;
+}
+
+interface ModularRigAssembly {
+  readonly root: THREE.Group;
+  readonly parts: Map<string, ModularRigPart>;
+  readonly visemeTex: Partial<Record<FuzzVisemeKey, THREE.Texture>>;
+  readonly headStateTex: Partial<Record<FuzzHeadStateKey, THREE.Texture>>;
+  readonly handTex: Partial<Record<FuzzHandPoseKey, THREE.Texture>>;
+  readonly setGlow: (v: number) => void;
+}
+
+const RIG_CARD_THICKNESS = 0.008;
+
+function createZeroHaloRigPlane(
+  name: string,
+  width: number,
+  height: number,
+  pivotNorm: readonly [number, number],
+  options: {
+    color?: number;
+    emissiveColor?: number;
+    emissiveIntensity?: number;
+    mirrored?: boolean;
+  } = {},
+): { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial } {
+  const geo = new THREE.PlaneGeometry(width, height);
+  // Anchor geometry at normalized top-left pivot [px, py] so rotation happens at the joint.
+  const dx = (0.5 - pivotNorm[0]) * width;
+  const dy = (pivotNorm[1] - 0.5) * height;
+  geo.translate(dx, dy, 0);
+
+  const mat = new THREE.MeshStandardMaterial({
+    color: options.color ?? 0xffffff,
+    transparent: true,
+    alphaTest: 0.35,
+    roughness: 0.94,
+    metalness: 0.0,
+    side: THREE.FrontSide,
+    emissive: new THREE.Color(options.emissiveColor ?? 0x000000),
+    emissiveIntensity: options.emissiveIntensity ?? 0,
+  });
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = name;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  if (options.mirrored) {
+    mesh.scale.x = -1;
+    mat.side = THREE.DoubleSide;
+  }
+  return { mesh, mat };
+}
+
 export class PapercraftPerformer3D implements StageActor3D {
   readonly group = new THREE.Group();
   private readonly yawGroup = new THREE.Group();
@@ -81,8 +158,20 @@ export class PapercraftPerformer3D implements StageActor3D {
 
   private readonly castId: string;
   private readonly accentColor: string;
+  private readonly rigContract: CastRigContract;
+  private readonly flowPlayer: FlowFilmstripPlayer;
   private readonly comic: ComicPerformerTextures | null;
   private readonly bodyCard: ExtrudedCardGroup | null = null;
+  private tCrossProfileMesh: THREE.Mesh | null = null;
+  private tCrossBackMesh: THREE.Mesh | null = null;
+  private modularRig: ModularRigAssembly | null = null;
+  private modularRigLoaded = false;
+  private rigSchema: RigJsonSchema | null = null;
+  private cordsLagAngle = 0;
+  private lastHeadStateKey: FuzzHeadStateKey = "neutral_404";
+  private lastVisemeKey: FuzzVisemeKey = "closed";
+  private lastHandLeftKey: FuzzHandPoseKey = "neutral";
+  private lastHandRightKey: FuzzHandPoseKey = "pick";
   private propCard: ExtrudedCardGroup | null = null;
   private instrumentCard: ExtrudedCardGroup | null = null;
   private instrumentSpec: InstrumentCutoutSpec | undefined;
@@ -126,8 +215,15 @@ export class PapercraftPerformer3D implements StageActor3D {
     this.castId = castId;
     this.accentColor = accentColor;
     const canon = canonicalCastId(castId);
+    this.rigContract = getCastRigContract(canon);
+    this.flowPlayer = new FlowFilmstripPlayer({
+      stepLength: this.rigContract.stepLength,
+      legLength: this.rigContract.legLength,
+    });
     this.group.name = `papercraft-actor:${castId}`;
     this.group.userData.pickActorCastId = castId;
+    this.group.userData.clips = () => this.clips();
+    this.group.userData.setGlow = (v: number) => this.setGlow(v);
 
     this.yawGroup.rotation.order = "YXZ";
     this.hingePivot.rotation.order = "YXZ";
@@ -158,7 +254,60 @@ export class PapercraftPerformer3D implements StageActor3D {
         receiveShadow: true,
       });
       this.bodyCard.userData.frontMesh.userData.pickActorCastId = castId;
+      this.bodyCard.userData.frontMesh.name = `${canon}:front`;
+      this.bodyCard.userData.frontMesh.userData.setGlow = (v: number) => this.setGlow(v);
       this.bodyScaleGroup.add(this.bodyCard);
+
+      // Tier-1 papercraft T-crossed card rendering (mechanisms.md Sec 12):
+      // mirrored back + 90° profile card wholly behind frontal card (zero white sticker rim).
+      if (this.rigContract.tCardCrossed) {
+        const cardW = this.comic.bodyAspect;
+        const cardH = 1.0;
+        const backGeo = new THREE.PlaneGeometry(cardW, cardH);
+        backGeo.translate(0, cardH * 0.5, 0);
+        const backMat = new THREE.MeshStandardMaterial({
+          map: this.comic.bodyTexture,
+          color: new THREE.Color(0xe2d4be),
+          alphaTest: 0.4,
+          roughness: 0.96,
+          metalness: 0.0,
+          side: THREE.FrontSide,
+        });
+        const backMesh = new THREE.Mesh(backGeo, backMat);
+        backMesh.name = `${canon}:back`;
+        backMesh.position.set(0, 0, -0.012);
+        backMesh.rotation.y = Math.PI;
+        backMesh.castShadow = true;
+        backMesh.receiveShadow = true;
+        this.bodyCard.add(backMesh);
+        this.tCrossBackMesh = backMesh;
+
+        const profileDepth = Math.max(0.18, cardW * 0.42);
+        const profileH = 0.88; // Strictly below frontal card top so profile never pokes above crown
+        const profileGeo = new THREE.PlaneGeometry(profileDepth, profileH);
+        profileGeo.translate(0, profileH * 0.5, 0);
+        const profileMat = new THREE.MeshStandardMaterial({
+          map: this.comic.bodyTexture,
+          color: new THREE.Color(0xd2c2a8),
+          alphaTest: 0.4,
+          roughness: 0.98,
+          metalness: 0.0,
+          side: THREE.DoubleSide,
+        });
+        const profileMesh = new THREE.Mesh(profileGeo, profileMat);
+        profileMesh.name = `${canon}:profile`;
+        profileMesh.rotation.y = Math.PI / 2;
+        // Wholly behind frontal + back cards (`front edge` at `-0.024`, never crossing face/body)
+        profileMesh.position.set(0, 0, -(0.024 + profileDepth * 0.5));
+        profileMesh.castShadow = true;
+        profileMesh.receiveShadow = true;
+        this.bodyCard.add(profileMesh);
+        this.tCrossProfileMesh = profileMesh;
+      }
+
+      if (!this.rigContract.armsBaked && this.rigContract.rigJsonUrl) {
+        void this.initModularRigFromJson(this.rigContract.rigJsonUrl);
+      }
 
       const isInstrument = canon === "fuzz" || canon === "gruff";
       this.propCard = extruder.createCard({
@@ -193,6 +342,379 @@ export class PapercraftPerformer3D implements StageActor3D {
     this.group.add(this.floorRing.group);
   }
 
+  private async initModularRigFromJson(rigUrl: string): Promise<void> {
+    if (this.modularRigLoaded) return;
+    this.modularRigLoaded = true;
+    const schema = await loadCastRigJson(rigUrl);
+    if (!schema || schema.armsBaked) return;
+    this.rigSchema = schema;
+
+    const root = new THREE.Group();
+    root.name = `${schema.id}:modular-rig`;
+    const parts = new Map<string, ModularRigPart>();
+    const visemeTex: Partial<Record<FuzzVisemeKey, THREE.Texture>> = {};
+    const headStateTex: Partial<Record<FuzzHeadStateKey, THREE.Texture>> = {};
+    const handTex: Partial<Record<FuzzHandPoseKey, THREE.Texture>> = {};
+
+    const partLayout: Record<
+      string,
+      { w: number; h: number; x: number; y: number; z: number; rotZ?: number }
+    > = {
+      pelvis: { w: 0.16, h: 0.09, x: 0, y: 0.34, z: 0.0 },
+      leg_l: { w: 0.12, h: 0.34, x: -0.075, y: 0.34, z: -0.01 },
+      leg_r: { w: 0.12, h: 0.34, x: 0.075, y: 0.34, z: 0.01 },
+      torso: { w: 0.3, h: 0.38, x: 0, y: 0.34, z: 0.02 },
+      head: { w: 0.32, h: 0.3, x: 0, y: 0.68, z: 0.032 },
+      cords: { w: 0.44, h: 0.22, x: 0, y: 0.92, z: -0.022 },
+      upper_arm_l: { w: 0.13, h: 0.2, x: -0.19, y: 0.62, z: 0.044 },
+      forearm_l: { w: 0.08, h: 0.22, x: -0.22, y: 0.46, z: 0.056 },
+      hand_l: { w: 0.12, h: 0.1, x: -0.22, y: 0.27, z: 0.068 },
+      upper_arm_r: { w: 0.13, h: 0.2, x: 0.19, y: 0.62, z: 0.044 },
+      forearm_r: { w: 0.08, h: 0.22, x: 0.22, y: 0.46, z: 0.056 },
+      hand_r: { w: 0.12, h: 0.1, x: 0.22, y: 0.27, z: 0.068 },
+      guitar_stringless: { w: 0.22, h: 0.58, x: 0.02, y: 0.44, z: 0.08, rotZ: 0.52 },
+    };
+
+    const loadTex = (src: string, onReady: (tex: THREE.Texture) => void): void => {
+      const url = normalizeRigAssetUrl(src);
+      getOrLoadInstrumentTexture(url, onReady);
+    };
+
+    for (const [name, layer] of Object.entries(schema.layers)) {
+      const layout = partLayout[name];
+      if (!layout) continue;
+      const pivot = new THREE.Group();
+      pivot.name = `${schema.id}:${name}:pivot`;
+      pivot.position.set(layout.x, layout.y, layout.z);
+      const isHead = name === "head";
+      const { mesh, mat } = createZeroHaloRigPlane(
+        `${schema.id}:${name}`,
+        layout.w,
+        layout.h,
+        layer.pivot,
+        {
+          emissiveColor: isHead ? 0xf59e0b : 0x000000,
+          emissiveIntensity: isHead ? 0.35 : 0,
+        },
+      );
+      mesh.userData.pickActorCastId = this.castId;
+      pivot.add(mesh);
+      root.add(pivot);
+
+      parts.set(name, {
+        name,
+        pivot,
+        mesh,
+        mat,
+        width: layout.w,
+        height: layout.h,
+        thickness: RIG_CARD_THICKNESS,
+        baseX: layout.x,
+        baseY: layout.y,
+        baseZ: layout.z,
+      });
+
+      loadTex(layer.src, (tex) => {
+        mat.map = tex;
+        if (isHead) mat.emissiveMap = tex;
+        mat.needsUpdate = true;
+      });
+
+      if (layer.visemes) {
+        for (const [vk, vSrc] of Object.entries(layer.visemes)) {
+          loadTex(vSrc, (tex) => {
+            visemeTex[vk as FuzzVisemeKey] = tex;
+          });
+        }
+      }
+      if (layer.states) {
+        for (const [sk, sSrc] of Object.entries(layer.states)) {
+          loadTex(sSrc, (tex) => {
+            headStateTex[sk as FuzzHeadStateKey] = tex;
+          });
+        }
+      }
+      if (layer.replacements) {
+        for (const [hk, hSrc] of Object.entries(layer.replacements)) {
+          loadTex(hSrc, (tex) => {
+            handTex[hk as FuzzHandPoseKey] = tex;
+          });
+        }
+      }
+    }
+
+    const guitarSpec = schema.props?.guitar_stringless;
+    if (guitarSpec) {
+      const gl = partLayout.guitar_stringless;
+      const pivot = new THREE.Group();
+      pivot.name = `${schema.id}:guitar_stringless:pivot`;
+      pivot.position.set(gl.x, gl.y, gl.z);
+      pivot.rotation.z = gl.rotZ ?? 0.52;
+      const { mesh, mat } = createZeroHaloRigPlane(
+        `${schema.id}:guitar_stringless`,
+        gl.w,
+        gl.h,
+        guitarSpec.pivot,
+      );
+      mesh.userData.pickActorCastId = this.castId;
+      pivot.add(mesh);
+      root.add(pivot);
+      parts.set("guitar_stringless", {
+        name: "guitar_stringless",
+        pivot,
+        mesh,
+        mat,
+        width: gl.w,
+        height: gl.h,
+        thickness: RIG_CARD_THICKNESS,
+        baseX: gl.x,
+        baseY: gl.y,
+        baseZ: gl.z,
+      });
+      loadTex(guitarSpec.src, (tex) => {
+        mat.map = tex;
+        mat.needsUpdate = true;
+      });
+    }
+
+    // Tier-1 T-crossed profile card wholly behind modular rig (`z = -0.14`)
+    if (this.rigContract.tCardCrossed) {
+      const profDepth = 0.22;
+      const profH = 0.86;
+      const pivot = new THREE.Group();
+      pivot.name = `${schema.id}:profile:pivot`;
+      pivot.position.set(0, 0, -(0.03 + profDepth * 0.5));
+      pivot.rotation.y = Math.PI / 2;
+      const { mesh, mat } = createZeroHaloRigPlane(
+        `${schema.id}:profile`,
+        profDepth,
+        profH,
+        [0.5, 1.0],
+        { color: 0xd2c2a8 },
+      );
+      mat.side = THREE.DoubleSide;
+      if (this.comic) {
+        mat.map = this.comic.bodyTexture;
+        mat.needsUpdate = true;
+      }
+      pivot.add(mesh);
+      root.add(pivot);
+      parts.set("profile", {
+        name: "profile",
+        pivot,
+        mesh,
+        mat,
+        width: profDepth,
+        height: profH,
+        thickness: RIG_CARD_THICKNESS,
+        baseX: 0,
+        baseY: 0,
+        baseZ: -(0.03 + profDepth * 0.5),
+        isProfile: true,
+      });
+    }
+
+    const headPart = parts.get("head");
+    const setGlow = (v: number): void => {
+      if (headPart) {
+        headPart.mat.emissiveIntensity = Math.max(0, v);
+      }
+    };
+    if (headPart) {
+      headPart.mesh.userData.setGlow = setGlow;
+    }
+
+    this.modularRig = { root, parts, visemeTex, headStateTex, handTex, setGlow };
+    this.bodyScaleGroup.add(root);
+
+    // Hide fallback single-card & legacy prop/IK overlay so there are zero double-arms or double-guitars
+    if (this.bodyCard) this.bodyCard.visible = false;
+    if (this.propCard) this.propCard.visible = false;
+    if (this.instrumentCard) this.instrumentCard.visible = false;
+    if (this.armOverlayMesh) this.armOverlayMesh.visible = false;
+  }
+
+  /** Modulate emissive glow mask intensity across T-crossed card & modular rig sockets. */
+  setGlow(v: number): void {
+    const clamped = Math.max(0, v);
+    if (this.bodyCard) {
+      this.bodyCard.userData.frontMat.emissiveIntensity = clamped;
+    }
+    this.modularRig?.setGlow(clamped);
+  }
+
+  /**
+   * Check card-to-card interpenetration at standing + across two stride cycles (`mechanisms.md` Sec 12).
+   * Returns count of clipping card pairs (`0` when clean).
+   */
+  clips(): number {
+    const testPhases = [0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5].map((k) => k * Math.PI);
+    const clipPairs = new Set<string>();
+
+    if (this.modularRig) {
+      const entries = Array.from(this.modularRig.parts.values());
+      for (const ph of testPhases) {
+        const gait = ph === 0 ? 0 : 1;
+        const s = Math.sin(ph);
+        const legSwing = gait * 0.42 * s;
+        const armSwing = gait * 0.24 * Math.cos(ph);
+
+        const boxes = entries.map((p) => {
+          let rotZ = p.pivot.rotation.z;
+          if (p.name === "leg_l") rotZ = legSwing;
+          else if (p.name === "leg_r") rotZ = -legSwing;
+          else if (p.name === "upper_arm_l") rotZ = armSwing;
+          else if (p.name === "upper_arm_r") rotZ = -armSwing;
+
+          const cos = Math.abs(Math.cos(rotZ));
+          const sin = Math.abs(Math.sin(rotZ));
+          const halfW = p.isProfile ? p.thickness * 0.5 : (p.width * cos + p.height * sin) * 0.5;
+          const halfH = (p.width * sin + p.height * cos) * 0.5;
+          const halfZ = p.isProfile ? p.width * 0.5 : p.thickness * 0.5;
+          const cy = p.baseY + (p.isProfile ? p.height * 0.5 : 0);
+          return {
+            name: p.name,
+            minX: p.baseX - halfW,
+            maxX: p.baseX + halfW,
+            minY: cy - halfH,
+            maxY: cy + halfH,
+            minZ: p.baseZ - halfZ,
+            maxZ: p.baseZ + halfZ,
+          };
+        });
+
+        for (let i = 0; i < boxes.length; i++) {
+          for (let j = i + 1; j < boxes.length; j++) {
+            const a = boxes[i];
+            const b = boxes[j];
+            const ox = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
+            const oy = Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY);
+            const oz = Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ);
+            if (ox > 0.002 && oy > 0.002 && oz > 0.001) {
+              clipPairs.add(`${a.name}/${b.name}`);
+            }
+          }
+        }
+      }
+      return clipPairs.size;
+    }
+
+    // Fallback check for T-crossed single card: verify profile card stays wholly behind front & back cards.
+    if (this.bodyCard && this.tCrossProfileMesh && this.tCrossBackMesh) {
+      const profileDepth = (this.tCrossProfileMesh.geometry as THREE.PlaneGeometry).parameters.width;
+      const profileFrontZ = this.tCrossProfileMesh.position.z + profileDepth * 0.5;
+      const backZ = this.tCrossBackMesh.position.z;
+      if (profileFrontZ >= backZ - 0.002) {
+        return 1;
+      }
+    }
+    return 0;
+  }
+
+  private syncModularRigPose(
+    inp: PerformerUpdateInput,
+    gaitPose: DistanceGaitPose,
+    dt: number,
+  ): void {
+    const rig = this.modularRig;
+    if (!rig) return;
+
+    const legL = rig.parts.get("leg_l");
+    const legR = rig.parts.get("leg_r");
+    if (legL) {
+      legL.pivot.rotation.z = gaitPose.legLAngle * 0.55;
+      legL.pivot.position.y = legL.baseY + gaitPose.legLLift;
+    }
+    if (legR) {
+      legR.pivot.rotation.z = gaitPose.legRAngle * 0.55;
+      legR.pivot.position.y = legR.baseY + gaitPose.legRLift;
+    }
+
+    const torso = rig.parts.get("torso");
+    if (torso) {
+      torso.pivot.rotation.z = gaitPose.torsoLagRad;
+    }
+
+    const head = rig.parts.get("head");
+    if (head) {
+      head.pivot.rotation.z = gaitPose.headNodRad + (inp.headRoll ?? 0) * 0.5;
+      head.pivot.rotation.y = (inp.headYaw ?? 0) * 0.4;
+
+      const headState = this.flowPlayer.resolveHeadState(
+        inp.singing,
+        inp.gagActive,
+        inp.level,
+        inp.actionClip,
+      );
+      const viseme = this.flowPlayer.resolveViseme(
+        inp.artic,
+        inp.singing,
+        inp.mouthOpen,
+        inp.level,
+      );
+      if (viseme !== this.lastVisemeKey || headState !== this.lastHeadStateKey) {
+        this.lastVisemeKey = viseme;
+        this.lastHeadStateKey = headState;
+        const nextTex =
+          (viseme !== "closed" ? rig.visemeTex[viseme] : undefined) ??
+          rig.headStateTex[headState] ??
+          rig.visemeTex.closed;
+        if (nextTex && head.mat.map !== nextTex) {
+          head.mat.map = nextTex;
+          head.mat.emissiveMap = nextTex;
+          head.mat.needsUpdate = true;
+        }
+      }
+      const glowTarget = headState === "no_net_overdrive" ? 1.85 : inp.singing ? 1.15 : 0.35;
+      rig.setGlow(glowTarget);
+    }
+
+    // 3-frame follow-through lag on Fuzz's head cords (`followThroughLagFrames: 3`)
+    const cords = rig.parts.get("cords");
+    if (cords) {
+      const targetCord = -gaitPose.torsoLagRad * 1.8 - gaitPose.rollRad * 1.4;
+      const lagBlend = 1 - Math.exp(-12 * Math.max(1 / 120, dt));
+      this.cordsLagAngle += (targetCord - this.cordsLagAngle) * lagBlend;
+      cords.pivot.rotation.z = clamp(this.cordsLagAngle, (-12 * Math.PI) / 180, (12 * Math.PI) / 180);
+    }
+
+    const strum = inp.performing || inp.singing ? Math.sin(inp.beat * Math.PI * 2) * 0.24 : 0;
+    const upperL = rig.parts.get("upper_arm_l");
+    const forearmL = rig.parts.get("forearm_l");
+    const handL = rig.parts.get("hand_l");
+    const upperR = rig.parts.get("upper_arm_r");
+    const forearmR = rig.parts.get("forearm_r");
+    const handR = rig.parts.get("hand_r");
+
+    if (upperL) upperL.pivot.rotation.z = gaitPose.armLAngle + 0.12;
+    if (forearmL) forearmL.pivot.rotation.z = -0.35 + strum * 0.25;
+    if (upperR) upperR.pivot.rotation.z = gaitPose.armRAngle - 0.12;
+    if (forearmR) forearmR.pivot.rotation.z = 0.42 + strum * 0.7;
+
+    const handPoses = this.flowPlayer.resolveHandPoses(
+      inp.performing,
+      inp.singing,
+      Boolean(rig.parts.get("guitar_stringless")),
+      inp.actionClip,
+    );
+    if (handL && handPoses.left !== this.lastHandLeftKey) {
+      this.lastHandLeftKey = handPoses.left;
+      const tex = rig.handTex[handPoses.left];
+      if (tex) {
+        handL.mat.map = tex;
+        handL.mat.needsUpdate = true;
+      }
+    }
+    if (handR && handPoses.right !== this.lastHandRightKey) {
+      this.lastHandRightKey = handPoses.right;
+      const tex = rig.handTex[handPoses.right];
+      if (tex) {
+        handR.mat.map = tex;
+        handR.mat.needsUpdate = true;
+      }
+    }
+  }
+
   triggerClickImpulse(): void {
     this.hinge.impulse(1.15, this.propPivot);
     this.propPendulum.kick(3.2);
@@ -210,6 +732,10 @@ export class PapercraftPerformer3D implements StageActor3D {
   private ensureInstrumentRig(worldId: string): void {
     if (this.resolvedInstrumentWorldId === worldId) return;
     this.resolvedInstrumentWorldId = worldId;
+    if (!this.rigContract.armsBaked && this.rigContract.rigJsonUrl) {
+      // Modular rig (`rig.json`) owns its aligned stringless prop & articulated elbow-split arms.
+      return;
+    }
     const spec = getInstrumentSpecForCast(this.castId, worldId);
     this.instrumentSpec = spec;
     if (!spec || !this.comic) return;
@@ -421,14 +947,21 @@ export class PapercraftPerformer3D implements StageActor3D {
     const dt = timeJump || rawDt <= 0 ? 1 / 60 : Math.min(0.05, rawDt);
     this.lastTimeSec = inp.timeSec;
 
-    // Measure real planar ground velocity for `line-art-animation` foot-planted gait!
+    // Measure real planar distance moved for distance-driven gait (`moved / stepLength * Math.PI`, never time)
+    let distMoved = 0;
     let planarSpeed = 0;
     if (!timeJump && Number.isFinite(this.prevX) && Number.isFinite(this.prevZ)) {
-      const distMoved = Math.hypot(inp.x - this.prevX, inp.z - this.prevZ);
+      distMoved = Math.hypot(inp.x - this.prevX, inp.z - this.prevZ);
       planarSpeed = distMoved / Math.max(1e-3, dt);
     }
     this.prevX = inp.x;
     this.prevZ = inp.z;
+
+    if (timeJump) {
+      this.flowPlayer.reset();
+    }
+    const hasInstrument = Boolean(this.instrumentSpec || this.modularRig);
+    const distancePose = this.flowPlayer.stepDistanceGait(distMoved, dt, planarSpeed, 1.9, hasInstrument);
 
     const isWalkingClip =
       Boolean(inp.entering) ||
@@ -441,13 +974,13 @@ export class PapercraftPerformer3D implements StageActor3D {
 
     if (typeof inp.clipProgress01 === "number" && Number.isFinite(inp.clipProgress01) && gaitGo > 0.05) {
       this.localGaitPhase = inp.clipProgress01;
-    } else if (gaitGo > 0.02) {
-      this.localGaitPhase = (this.localGaitPhase + (dt / this.walkGait.period) * Math.max(0.4, gaitGo)) % 1;
+    } else {
+      this.localGaitPhase = (((distancePose.phase / (Math.PI * 2)) % 1) + 1) % 1;
     }
 
     const gaitPose = this.walkGait.pose(this.localGaitPhase, gaitGo);
-    // Geometric leg-reach hip height from `gait.ts` (positive `bob` = double-support dip; rise at mid-stance)
-    const gaitLiftM = gaitGo > 0.02 ? clamp(-gaitPose.bob * 0.012 * h, -0.025, 0.045) : 0;
+    // Geometric leg-reach hip height from distance gait (`motion.md` Sec 8)
+    const gaitLiftM = distancePose.hopY * h;
     const hopY = Math.max(0, rawHopY + gaitLiftM);
 
     this.hinge.foldLayer = inp.phaseIndex;
@@ -550,7 +1083,16 @@ export class PapercraftPerformer3D implements StageActor3D {
       gaitGo,
     );
     if (this.armOverlayMesh) {
-      this.armOverlayMesh.visible = this.hinge.isUp && !foldFlat && Boolean(this.instrumentSpec?.showIkArmOverlay);
+      this.armOverlayMesh.visible =
+        !this.rigContract.armsBaked &&
+        !this.modularRig &&
+        this.hinge.isUp &&
+        !foldFlat &&
+        Boolean(this.instrumentSpec?.showIkArmOverlay);
+    }
+    this.syncModularRigPose(inp, distancePose, dt);
+    if (this.modularRig) {
+      this.modularRig.root.visible = this.hinge.isUp && !foldFlat;
     }
     if (this.instrumentSpec) {
       this.propPivot.rotation.z = this.hinge.isUp
@@ -583,6 +1125,20 @@ export class PapercraftPerformer3D implements StageActor3D {
   dispose(): void {
     this.hinge.dispose();
     const extruder = getExtruder();
+    if (this.tCrossBackMesh) {
+      this.tCrossBackMesh.geometry.dispose();
+      (this.tCrossBackMesh.material as THREE.Material).dispose();
+    }
+    if (this.tCrossProfileMesh) {
+      this.tCrossProfileMesh.geometry.dispose();
+      (this.tCrossProfileMesh.material as THREE.Material).dispose();
+    }
+    if (this.modularRig) {
+      for (const part of this.modularRig.parts.values()) {
+        part.mesh.geometry.dispose();
+        part.mat.dispose();
+      }
+    }
     if (this.bodyCard) extruder.disposeCard(this.bodyCard);
     if (this.propCard) extruder.disposeCard(this.propCard);
     if (this.instrumentCard) extruder.disposeCard(this.instrumentCard);
