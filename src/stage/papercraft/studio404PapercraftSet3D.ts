@@ -707,12 +707,12 @@ export class Studio404PapercraftSet3D {
     this.boothGate = new GateFoldRig(this.boothWingPivot, dummyA, { openLeftYaw: 0.42, openRightYaw: -0.42, foldLayer: 2 });
     this.benchGate = new GateFoldRig(dummyB, this.benchWingPivot, { openLeftYaw: 0.42, openRightYaw: -0.42, foldLayer: 3 });
 
-    // 6. Proscenium Burgundy Velvet Curtain Wings (`Paper_03`)
+    // 6. Proscenium Burgundy Velvet Curtain Wings (`Paper_03`) — placed at downstage proscenium lip clear of LOC-02 Control Booth
     const curtainLeftPivot = new THREE.Group();
-    curtainLeftPivot.position.set(-5.65, 0, -0.85);
+    curtainLeftPivot.position.set(-5.85, 0, 1.85);
     curtainLeftPivot.rotation.y = 0.18;
     const curtainRightPivot = new THREE.Group();
-    curtainRightPivot.position.set(5.65, 0, -0.85);
+    curtainRightPivot.position.set(5.85, 0, 1.85);
     curtainRightPivot.rotation.y = -0.18;
     this.group.add(curtainLeftPivot, curtainRightPivot);
 

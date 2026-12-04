@@ -93,7 +93,7 @@ export function resolveStudio404RoomsUp(
     club: y > 0.55 || (onStage && x > 3.6 - m("club") && z >= 1.0 - m("club") && z <= STUDIO_404_STAGE_FRONT_Z + m("club")),
     b1:
       (y < -0.12 && z < STUDIO_404_STAGE_FRONT_Z && !inStageStairsXZ(x, z)) ||
-      (onStage && x >= 2.2 - m("b1") && x <= 4.6 + m("b1") && z >= 0.3 - m("b1") && z <= STUDIO_404_STAGE_FRONT_Z),
+      (onStage && x >= 2.65 - m("b1") && x <= 4.35 + m("b1") && z >= 1.15 - m("b1") && z <= 2.15 + m("b1")),
     audience: z > 2.2 - m("audience"),
   };
 }

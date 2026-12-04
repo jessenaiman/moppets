@@ -377,6 +377,7 @@ export class StudioWorldRig {
       worldId,
       timeSec,
       sunDir: this.lightRig.keyLight.position,
+      foldFlat: Boolean(params.foldFlat) || this.fullMapRig.isFolded(),
     });
     if (this.winterFarm) {
       this.winterFarm.setVisible(worldId === "winter-farm");

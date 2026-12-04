@@ -310,7 +310,7 @@ export const STUDIO_404_OBSTACLES: readonly Studio404WalkObstacle[] = [
 /** Exact walkable spawns for all 15 Studio 404 spaces on their true B1 / 1F / 2F elevations. */
 export const STUDIO_404_SPACE_SPAWNS: Readonly<Record<string, Studio404SpaceSpawn>> = {
   "LOC-01": { id: "LOC-01", level: "1F", x: 0, y: 0, z: 0.85, facingYaw: 0 },
-  "LOC-02": { id: "LOC-02", level: "1F", x: -4.75, y: 0, z: -1.25, facingYaw: Math.PI * 0.42 },
+  "LOC-02": { id: "LOC-02", level: "1F", x: -3.55, y: 0, z: -1.05, facingYaw: -Math.PI * 0.42 },
   "LOC-03": { id: "LOC-03", level: "1F", x: 0, y: STUDIO_404_RISER_TOP_Y, z: -1.38, facingYaw: 0 },
   "LOC-04": { id: "LOC-04", level: "1F", x: 4.1, y: 0, z: -1.15, facingYaw: -Math.PI * 0.35 },
   "LOC-05": { id: "LOC-05", level: "1F", x: 0, y: studio404HouseHeightAt(5.2), z: 5.2, facingYaw: Math.PI },
@@ -544,8 +544,11 @@ export function studio404SurfaceAt(
   // 3. Open B1 Spark Pit Hatch Steps (`1F 0.0m` <-> `B1 -0.86m`) with vertical hysteresis
   if (inB1Stairs(x, z, 0.08)) {
     const rampY = stairB1HeightAtZ(z);
-    // Catch smoothly from 1F near hatch lip (z >= 0.72) OR anywhere along ramp when already descending/on B1
-    if (Math.abs(rampY - safeCurY) <= 0.56 || (safeCurY <= -0.35 && z <= STUDIO_404_GEOM.stairsB1.zTop + 0.15)) {
+    // From 1F, only catch at the downstage hatch entry lip (z >= zTop - 0.25) so walking stage-right
+    // across LOC-01 toward LOC-04 never drops into LOC-08; once descending/on B1, stay on the ramp.
+    const from1FLip = safeCurY > -0.04 && z >= STUDIO_404_GEOM.stairsB1.zTop - 0.25 && Math.abs(rampY - safeCurY) <= 0.18;
+    const fromB1OrRamp = safeCurY <= -0.04 && z <= STUDIO_404_GEOM.stairsB1.zTop + 0.15;
+    if (from1FLip || fromB1OrRamp) {
       const slope =
         (STUDIO_404_GEOM.stairsB1.yTop - STUDIO_404_GEOM.stairsB1.yBottom) /
         (STUDIO_404_GEOM.stairsB1.zTop - STUDIO_404_GEOM.stairsB1.zBottom);
