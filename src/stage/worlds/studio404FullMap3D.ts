@@ -132,7 +132,7 @@ export const STUDIO_404_SPACES: readonly Studio404MapSpaceSummary[] = [
   { id: "ACT-01", name: "Curtain Wings & Launchpad Alley", level: "1F", kind: "action", centerM: [-3.95, 0, 1.5], sizeM: [1.6, 3.2, 2.0], spawnM: sp("ACT-01") },
   { id: "ACT-02", name: "Front Apron, Footlight Trench & Camera-1 Dolly Track", level: "1F", kind: "action", centerM: [0, 0, 2.55], sizeM: [7.6, 0.8, 1.0], spawnM: sp("ACT-02") },
   { id: "ACT-03", name: "Scene Dock & Rolling Flat-Wagon Bay", level: "1F", kind: "action", centerM: [4.4, 0, 1.35], sizeM: [1.8, 3.0, 2.0], spawnM: sp("ACT-03") },
-  { id: "ACT-04", name: "Floor-Pocket Cable Subway (Under-Deck XLR/TRS Trench)", level: "B1", kind: "action", centerM: [0, -0.4, 1.0], sizeM: [4.8, 0.6, 0.9], spawnM: sp("ACT-04") },
+  { id: "ACT-04", name: "Floor-Pocket Cable Subway (Under-Deck XLR/TRS Trench)", level: "1F", kind: "action", centerM: [0, 0, 1.0], sizeM: [4.8, 0.6, 0.9], spawnM: sp("ACT-04") },
 ];
 
 export function listStudio404Spaces(): readonly Studio404MapSpaceSummary[] {
@@ -855,7 +855,7 @@ export class Studio404FullMap3D implements Studio404FullMapController {
     // (two stacked gobos per hinged wall) + swung-open `QUIET BOX · 404` door + brass music stand
     const q = { x: -5.15, z: -3.45 };
     const quietFlat = this.addFlatGroup("quiet", this.group, "LOC-09-QuietBox", q.x, 0, q.z);
-    this.addCardBox(quietFlat, 1.9, 0.024, 1.7, 0, 0, 0, this.quietFloorMat, "LOC-09-acoustic-mat", false);
+    this.addCardBox(quietFlat, 1.9, 0.024, 1.7, 0, 0.002, 0, this.quietFloorMat, "LOC-09-acoustic-mat", false);
     this.addCardBox(quietFlat, 1.92, 0.08, 0.08, 0, 1.24, -0.82, this.kraftMat, "LOC-09-frame-north", false);
     this.addCardBox(quietFlat, 0.08, 0.08, 1.7, -0.92, 1.24, 0, this.kraftMat, "LOC-09-frame-west", false);
     const goboN = this.addHingeBlock("quiet", this.group, q.x, 0, q.z - 0.82, 0, "LOC-09-gobo-north-hinge");
@@ -1002,7 +1002,7 @@ export class Studio404FullMap3D implements Studio404FullMapController {
     });
     pilasterInst.instanceMatrix.needsUpdate = true;
     doorsFlat.add(pilasterInst);
-    this.addCardBox(doorsFlat, 3.4, 0.018, 0.14, 0, 0, 7.65, this.brassMat, "LOC-05-brass-threshold", false);
+    this.addCardBox(doorsFlat, 3.4, 0.018, 0.14, 0, 0.002, 7.65, this.brassMat, "LOC-05-brass-threshold", false);
 
     // Twin Art-Deco Porthole Doors (`Paper_12`) UV-split into two leaves swung WIDE OPEN at the `Z = 7.65` threshold
     this.addSpriteCard(this.group, "/worlds/studio-404/loc06-artdeco-doors.webp", 1.18, 2.42, -1.62, hb, 7.69, "LOC-06-artdeco-door-left", {

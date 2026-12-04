@@ -6,7 +6,16 @@
  */
 import rawManifest from "./castManifest.generated.json";
 import { FARM_CAST_ALIASES, FARM_CAST_CHARACTERS } from "./farmCastManifest.ts";
+import {
+  DU_TO_METERS,
+  STAGE_WORLD_VISUAL_SCALE_MULTIPLIER,
+  STUDIO_404_CAST_SCALE_ANCHORS_DU,
+  duToMeters,
+  duToStageWorldMeters,
+} from "../stage/worlds/studio404DuMap.ts";
 import type { PerformerAvatarCel, PerformerPoseInput } from "./performerTypes.ts";
+
+export { DU_TO_METERS, STAGE_WORLD_VISUAL_SCALE_MULTIPLIER, duToMeters, duToStageWorldMeters };
 
 export interface AtlasClipSpec {
   readonly url: string;
@@ -228,6 +237,21 @@ export function canonicalCastId(id: string): string {
 export function getCastCharacter(id: string): CastCharacterManifest | undefined {
   const canon = canonicalCastId(id);
   return CAST_MANIFEST.characters[canon] ?? FARM_CAST_CHARACTERS[canon];
+}
+
+/** Return canonical DU height for any Studio 404 or Farm cast ID (`1 DU = 2.54 mm`). */
+export function getCastDuHeight(id: string): number {
+  const canon = canonicalCastId(id);
+  return (
+    getCastCharacter(canon)?.heightDu ??
+    STUDIO_404_CAST_SCALE_ANCHORS_DU[canon]?.du ??
+    100
+  );
+}
+
+/** Return true CAD height in meters (`heightDu * 0.00254`) for any cast ID. */
+export function getCastCadMeters(id: string): number {
+  return duToMeters(getCastDuHeight(id));
 }
 
 export interface ActiveTakeState {

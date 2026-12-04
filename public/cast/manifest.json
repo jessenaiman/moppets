@@ -1111,8 +1111,8 @@
       "role": "Brass-hood teleprompter & stage director",
       "color": "#c9c2ae",
       "accentB": "#e3bd7f",
-      "heightDu": 88,
-      "scaleFactor": 0.88,
+      "heightDu": 96,
+      "scaleFactor": 0.96,
       "portraitUrl": "/cast/cue/portrait.webp",
       "renderMode": "atlas",
       "clips": {
@@ -5435,8 +5435,8 @@
       "role": "Clothed power-strip squirrel \u00b7 Six-socket stage tech",
       "color": "#e06a4f",
       "accentB": "#f6d55c",
-      "heightDu": 92,
-      "scaleFactor": 0.92,
+      "heightDu": 95,
+      "scaleFactor": 0.95,
       "portraitUrl": "/cast/watt/portrait.webp",
       "renderMode": "atlas",
       "clips": {
@@ -5602,8 +5602,8 @@
       "role": "Universal remote, self-appointed director",
       "color": "#7fd36b",
       "accentB": "#57d3e8",
-      "heightDu": 96,
-      "scaleFactor": 0.96,
+      "heightDu": 92,
+      "scaleFactor": 0.92,
       "portraitUrl": "/cast/zap/portrait.webp",
       "renderMode": "atlas",
       "clips": {

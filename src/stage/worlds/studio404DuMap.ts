@@ -6,17 +6,35 @@
  * `Studio 404 World/reference-pack/studio-404-du-map.json`.
  */
 
+/** Locked CAD scale constant: `1 DU = 2.54 mm = 0.00254 m` (`120 DU = 1'-0" = 304.8 mm`). */
+export const DU_TO_METERS = 0.00254 as const;
+export const DU_TO_MILLIMETERS = 2.54 as const;
+export const DU_PER_FOOT = 120 as const;
+
+/**
+ * Explicit Three.js stage-world visual scale multiplier (`100 DU = 1.65 m` on stage vs `0.254 m` true CAD).
+ * Keeps Studio 404 characters readable on the full-size soundstage deck instead of shrinking into ants.
+ */
+export const STAGE_WORLD_VISUAL_SCALE_MULTIPLIER = 1.65 / (100 * DU_TO_METERS);
+
 export const STUDIO_404_DU_SCALE = {
   duPerUnit: 100,
+  duToMeters: DU_TO_METERS,
   mmPer100DU: 254,
   metersPer100DU: 0.254,
   duPerMeter: 393.700787,
+  visualScaleMultiplier: STAGE_WORLD_VISUAL_SCALE_MULTIPLIER,
   floorPlaneY: 0,
 } as const;
 
-/** Convert `DU` (`100 DU = 0.254 m`) to Three.js world meters. */
+/** Convert `DU` (`1 DU = 2.54 mm = 0.00254 m`) to true CAD meters. */
 export function duToMeters(du: number): number {
-  return du * (STUDIO_404_DU_SCALE.metersPer100DU / STUDIO_404_DU_SCALE.duPerUnit);
+  return du * DU_TO_METERS;
+}
+
+/** Convert `DU` to Three.js stage-world visual meters using the explicit stage-world multiplier. */
+export function duToStageWorldMeters(du: number, multiplier = STAGE_WORLD_VISUAL_SCALE_MULTIPLIER): number {
+  return du * DU_TO_METERS * multiplier;
 }
 
 export function duVec3ToMeters(v: readonly [number, number, number]): readonly [number, number, number] {
@@ -104,6 +122,7 @@ export const STUDIO_404_CAST_SCALE_ANCHORS_DU: Readonly<Record<string, Studio404
   carbon: { du: 124, mm: 315, m: 0.315 },
   hertz: { du: 150, mm: 381, m: 0.381 },
   gruff: { du: 200, mm: 508, m: 0.508 },
+  caretaker: { du: 220, mm: 558.8, m: 0.5588 },
   caretakerDoorway: { du: 1200, mm: 3048, m: 3.048 },
 };
 
@@ -272,10 +291,74 @@ export const STUDIO_404_DU_CAMERA_PROOFS: readonly Studio404DuCameraProof[] = [
   },
 ];
 
+export interface Studio404CastStationAnchor {
+  readonly id: string;
+  readonly zoneId: string;
+  readonly locId: string;
+  readonly heightDu: number;
+  readonly cadPosMeters: readonly [number, number, number];
+  readonly cadRotY: number;
+}
+
+/**
+ * Authoritative Studio 404 cast station anchors (`25` Studio 404 cast + Caretaker, zero `Pip`),
+ * reconciled with `cast-station-anchors.json` (`1 DU = 2.54 mm = 0.00254 m`).
+ */
+export const STUDIO_404_CAST_STATION_ANCHORS: readonly Studio404CastStationAnchor[] = [
+  { id: "moonbell", zoneId: "Z-10", locId: "LOC-10", heightDu: 70, cadPosMeters: [6.7056, 4.2748, 5.3645], cadRotY: -1.57 },
+  { id: "tracker", zoneId: "Z-04", locId: "LOC-04", heightDu: 75, cadPosMeters: [5.2426, 0.0, 12.5578], cadRotY: -2.6 },
+  { id: "click", zoneId: "Z-03", locId: "LOC-03", heightDu: 82, cadPosMeters: [8.7173, 0.3048, 0.0], cadRotY: -1.57 },
+  { id: "chip", zoneId: "Z-08", locId: "LOC-08", heightDu: 84, cadPosMeters: [2.8042, -3.048, 12.4968], cadRotY: 0.4 },
+  { id: "latch", zoneId: "Z-09", locId: "LOC-09", heightDu: 84, cadPosMeters: [6.4618, 0.0, -6.6446], cadRotY: 1.57 },
+  { id: "splice", zoneId: "Z-10", locId: "LOC-10", heightDu: 88, cadPosMeters: [4.7549, 4.2748, -5.2426], cadRotY: 0.0 },
+  { id: "zap", zoneId: "Z-08", locId: "LOC-08", heightDu: 92, cadPosMeters: [2.3774, -3.048, 11.9482], cadRotY: -0.35 },
+  { id: "fuzz", zoneId: "Z-01", locId: "LOC-01", heightDu: 94, cadPosMeters: [3.81, 0.0, 1.8898], cadRotY: -1.82 },
+  { id: "watt", zoneId: "Z-08", locId: "LOC-08", heightDu: 95, cadPosMeters: [4.511, -3.048, 12.0396], cadRotY: -0.45 },
+  { id: "cue", zoneId: "Z-10", locId: "LOC-10", heightDu: 96, cadPosMeters: [2.9261, 4.2748, -5.2426], cadRotY: 0.15 },
+  { id: "duplex", zoneId: "Z-01", locId: "LOC-01", heightDu: 96, cadPosMeters: [6.7056, 0.0, -3.109], cadRotY: -1.1 },
+  { id: "folio", zoneId: "Z-11", locId: "LOC-11", heightDu: 96, cadPosMeters: [13.4112, 0.0, -1.1582], cadRotY: -1.57 },
+  { id: "kerning", zoneId: "Z-02", locId: "LOC-02", heightDu: 96, cadPosMeters: [3.7033, 0.2804, -6.1265], cadRotY: 0.0 },
+  { id: "clacker", zoneId: "Z-01", locId: "LOC-01", heightDu: 98, cadPosMeters: [5.0292, 0.0, 2.8956], cadRotY: -2.15 },
+  { id: "deck", zoneId: "Z-11", locId: "LOC-11", heightDu: 98, cadPosMeters: [17.0078, 0.0, 3.2004], cadRotY: 2.4 },
+  { id: "tabby", zoneId: "Z-01", locId: "LOC-01", heightDu: 100, cadPosMeters: [1.8898, 0.2795, 0.6706], cadRotY: -1.57 },
+  { id: "leadsinger", zoneId: "Z-01", locId: "LOC-01", heightDu: 102, cadPosMeters: [2.1946, 0.0, -0.7315], cadRotY: -1.52 },
+  { id: "thrum", zoneId: "Z-01", locId: "LOC-01", heightDu: 106, cadPosMeters: [7.1628, 0.0, -2.0726], cadRotY: -1.35 },
+  { id: "clank", zoneId: "Z-07", locId: "LOC-07", heightDu: 108, cadPosMeters: [7.7724, 4.2672, 7.7724], cadRotY: -2.2 },
+  { id: "ozzi", zoneId: "Z-08", locId: "LOC-08", heightDu: 108, cadPosMeters: [3.5966, -3.048, 12.253], cadRotY: 0.0 },
+  { id: "neon", zoneId: "Z-07", locId: "LOC-07", heightDu: 112, cadPosMeters: [6.5532, 4.2672, 9.6012], cadRotY: 0.65 },
+  { id: "tally", zoneId: "Z-03", locId: "LOC-03", heightDu: 112, cadPosMeters: [10.1803, 3.1364, -1.0668], cadRotY: -1.57 },
+  { id: "carbon", zoneId: "Z-11", locId: "LOC-11", heightDu: 124, cadPosMeters: [15.3924, 0.0, 0.5486], cadRotY: 1.57 },
+  { id: "hertz", zoneId: "Z-04", locId: "LOC-04", heightDu: 150, cadPosMeters: [6.035, 0.0, 12.3749], cadRotY: -2.5 },
+  { id: "gruff", zoneId: "Z-01", locId: "LOC-01", heightDu: 200, cadPosMeters: [4.2062, 0.0, -1.8898], cadRotY: -1.4 },
+  { id: "caretaker", zoneId: "Z-04", locId: "LOC-04", heightDu: 220, cadPosMeters: [2.987, 0.0, 12.131], cadRotY: 0.0 },
+];
+
+export interface Studio404SocketSpec {
+  readonly id: string;
+  readonly zoneId: string;
+  readonly label: string;
+  readonly cadPosMeters: readonly [number, number, number];
+  readonly sizeMeters: readonly [number, number];
+  readonly normal: readonly [number, number, number];
+  readonly defaultEmissiveHex: string;
+}
+
+/** Emissive sockets from `sockets.json` in `1 DU = 2.54 mm` CAD meters relative to L1 Soundstage 0 DU deck. */
+export const STUDIO_404_SOCKETS: readonly Studio404SocketSpec[] = [
+  { id: "socket-crt-scope", zoneId: "Z-08", label: "Tektronix Green Lissajous / Sine Scope Face", cadPosMeters: [3.4138, -2.4689, 12.7345], sizeMeters: [0.28, 0.22], normal: [0, 0, -1], defaultEmissiveHex: "#34D399" },
+  { id: "socket-crt-bars", zoneId: "Z-03", label: "Rear Rack 1990s Broadcast SMPTE Bars CRT Screen", cadPosMeters: [9.8999, 1.3411, -2.7432], sizeMeters: [0.4, 0.3], normal: [-1, 0, 0], defaultEmissiveHex: "#38BDF8" },
+  { id: "socket-on-air", zoneId: "Z-02", label: "Control Booth Exterior ON AIR Metal Lightbox", cadPosMeters: [3.81, 2.4536, -6.224], sizeMeters: [0.48, 0.16], normal: [0, 0, 1], defaultEmissiveHex: "#EF4444" },
+  { id: "socket-vu-404", zoneId: "Z-02", label: "24-Ch Mixing Console 404 VU Meter Bridge", cadPosMeters: [3.81, 0.8778, -6.7818], sizeMeters: [1.42, 0.18], normal: [0, 0.42, 0.91], defaultEmissiveHex: "#F59E0B" },
+  { id: "socket-standby-go", zoneId: "Z-02", label: "Stage-Manager STANDBY / GO Cue Light Box", cadPosMeters: [2.2098, 1.7069, -6.3033], sizeMeters: [0.22, 0.34], normal: [0, 0, 1], defaultEmissiveHex: "#10B981" },
+  { id: "socket-footlights", zoneId: "Z-01", label: "Downstage Apron Hooded Brass Footlight Trough", cadPosMeters: [0.2591, 0.0427, 0.0], sizeMeters: [5.8, 0.14], normal: [0.89, 0.45, 0], defaultEmissiveHex: "#FBBF24" },
+];
+
 export const STUDIO_404_DU_MAP = {
   schema: "studio-404-du-map/v1",
   scale: STUDIO_404_DU_SCALE,
   castScaleAnchorsDU: STUDIO_404_CAST_SCALE_ANCHORS_DU,
+  castStationAnchors: STUDIO_404_CAST_STATION_ANCHORS,
+  sockets: STUDIO_404_SOCKETS,
   zones: STUDIO_404_DU_ZONES,
   actionSpaces: STUDIO_404_DU_ACTION_SPACES,
   cameraProofs: STUDIO_404_DU_CAMERA_PROOFS,

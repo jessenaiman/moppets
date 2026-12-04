@@ -2231,7 +2231,7 @@ export function createWattModel(options: ProceduralModelOptions = {}): THREE.Gro
   root.userData.animations = root.animations;
   root.userData.sculptRuntime = {
     castId: "watt",
-    heightDu: 92,
+    heightDu: 95,
     focalPoints: ["HeadBone", "RockerSwitchBone", "TailSwayBone"],
     pivots: {
       root: rootBone,
@@ -2244,7 +2244,7 @@ export function createWattModel(options: ProceduralModelOptions = {}): THREE.Gro
   };
   root.userData.proceduralSummary = {
     castId: "watt",
-    heightDu: 92,
+    heightDu: 95,
     crownHeightM: headTopBone.getWorldPosition(new THREE.Vector3()).y,
     clipNames: root.animations.map((c) => c.name),
   };

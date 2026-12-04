@@ -13,6 +13,26 @@
  *   (`(rightEyeX - leftEyeX) / width`, so eyes sit near `mouthCenter[0] ± eyeSpanX * 0.5`).
  */
 import { canonicalCastId } from "../../choir/castManifest.ts";
+import {
+  DU_TO_METERS,
+  STAGE_WORLD_VISUAL_SCALE_MULTIPLIER,
+  STUDIO_404_CAST_SCALE_ANCHORS_DU,
+  duToMeters,
+  duToStageWorldMeters,
+} from "../worlds/studio404DuMap.ts";
+
+export { DU_TO_METERS, STAGE_WORLD_VISUAL_SCALE_MULTIPLIER, duToMeters, duToStageWorldMeters };
+
+/** Return canonical DU height for a Studio 404 cutout/rig (`1 DU = 2.54 mm`). */
+export function getCastCutoutHeightDu(castId: string): number {
+  const canon = canonicalCastId(castId);
+  return CAST_RIG_CONTRACTS[canon]?.duHeight ?? STUDIO_404_CAST_SCALE_ANCHORS_DU[canon]?.du ?? 100;
+}
+
+/** Return true CAD height in meters (`du * 0.00254`) for a Studio 404 cutout/rig. */
+export function getCastCutoutCadMeters(castId: string): number {
+  return duToMeters(getCastCutoutHeightDu(castId));
+}
 
 export type FaceOverlayStyle =
   | "neon-rings"

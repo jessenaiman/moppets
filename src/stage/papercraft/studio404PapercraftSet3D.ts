@@ -674,7 +674,7 @@ export class Studio404PapercraftSet3D {
     };
 
     // Interior timber booth floor stays as printed ground
-    addBoothBox(this.boothRoomPivot, 2.38, 0.032, 2.1, 0, 0, 1.05, boothFloorMat, "LOC-02-interior-floor");
+    addBoothBox(this.boothRoomPivot, 2.38, 0.032, 2.1, 0, 0.002, 1.05, boothFloorMat, "LOC-02-interior-floor");
     // Rear wall + outer west wall hinge on their own base creases
     const rearPivot = new THREE.Group();
     rearPivot.position.set(0, 0, 0);
