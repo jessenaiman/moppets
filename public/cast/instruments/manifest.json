@@ -1,0 +1,269 @@
+{
+  "version": 1,
+  "buckets": {
+    "studio404": [
+      "s404-overdrive-guitar",
+      "s404-upright-synth-bass",
+      "s404-retro-polysynth-keys",
+      "s404-drum-kit-sticks",
+      "s404-vintage-mic-stand"
+    ],
+    "farm": [
+      "farm-acoustic-guitar",
+      "farm-dulcimer-fiddle",
+      "farm-rhythm-sticks",
+      "farm-brass-handbell"
+    ]
+  },
+  "instruments": [
+    {
+      "id": "s404-overdrive-guitar",
+      "bucket": "studio404",
+      "file": "/cast/instruments/s404-overdrive-guitar.webp",
+      "width": 229,
+      "height": 512,
+      "aspect": 0.4473,
+      "characters": [
+        "fuzz"
+      ],
+      "playStyle": "guitar",
+      "mount": {
+        "offsetX": 0.04,
+        "offsetY": 0.24,
+        "offsetZ": 0.045,
+        "heightScale": 0.62,
+        "tiltRad": 0.58,
+        "handLeftUv": [
+          0.46,
+          0.22
+        ],
+        "handRightUv": [
+          0.54,
+          0.68
+        ]
+      }
+    },
+    {
+      "id": "s404-upright-synth-bass",
+      "bucket": "studio404",
+      "file": "/cast/instruments/s404-upright-synth-bass.webp",
+      "width": 186,
+      "height": 512,
+      "aspect": 0.3633,
+      "characters": [
+        "gruff"
+      ],
+      "playStyle": "bass",
+      "mount": {
+        "offsetX": 0.28,
+        "offsetY": 0.0,
+        "offsetZ": 0.045,
+        "heightScale": 0.92,
+        "tiltRad": -0.06,
+        "handLeftUv": [
+          0.58,
+          0.24
+        ],
+        "handRightUv": [
+          0.42,
+          0.48
+        ]
+      }
+    },
+    {
+      "id": "s404-retro-polysynth-keys",
+      "bucket": "studio404",
+      "file": "/cast/instruments/s404-retro-polysynth-keys.webp",
+      "width": 512,
+      "height": 365,
+      "aspect": 1.4027,
+      "characters": [
+        "clacker"
+      ],
+      "playStyle": "keys",
+      "mount": {
+        "offsetX": 0.0,
+        "offsetY": 0.0,
+        "offsetZ": 0.055,
+        "heightScale": 0.62,
+        "tiltRad": 0.0,
+        "handLeftUv": [
+          0.34,
+          0.42
+        ],
+        "handRightUv": [
+          0.68,
+          0.42
+        ]
+      }
+    },
+    {
+      "id": "s404-drum-kit-sticks",
+      "bucket": "studio404",
+      "file": "/cast/instruments/s404-drum-kit-sticks.webp",
+      "width": 408,
+      "height": 379,
+      "aspect": 1.0765,
+      "characters": [
+        "click"
+      ],
+      "playStyle": "drums",
+      "mount": {
+        "offsetX": 0.0,
+        "offsetY": 0.0,
+        "offsetZ": 0.055,
+        "heightScale": 0.64,
+        "tiltRad": 0.0,
+        "handLeftUv": [
+          0.36,
+          0.36
+        ],
+        "handRightUv": [
+          0.62,
+          0.3
+        ]
+      }
+    },
+    {
+      "id": "s404-vintage-mic-stand",
+      "bucket": "studio404",
+      "file": "/cast/instruments/s404-vintage-mic-stand.webp",
+      "width": 128,
+      "height": 512,
+      "aspect": 0.25,
+      "characters": [
+        "tabby",
+        "neon",
+        "leadsinger"
+      ],
+      "playStyle": "mic",
+      "mount": {
+        "offsetX": 0.22,
+        "offsetY": 0.0,
+        "offsetZ": 0.05,
+        "heightScale": 0.84,
+        "tiltRad": -0.05,
+        "handLeftUv": [
+          0.35,
+          0.14
+        ],
+        "handRightUv": [
+          0.42,
+          0.24
+        ]
+      }
+    },
+    {
+      "id": "farm-acoustic-guitar",
+      "bucket": "farm",
+      "file": "/cast/instruments/farm-acoustic-guitar.webp",
+      "width": 216,
+      "height": 407,
+      "aspect": 0.5307,
+      "characters": [
+        "old-macdonald"
+      ],
+      "playStyle": "guitar",
+      "mount": {
+        "offsetX": 0.03,
+        "offsetY": 0.23,
+        "offsetZ": 0.045,
+        "heightScale": 0.58,
+        "tiltRad": 0.62,
+        "handLeftUv": [
+          0.48,
+          0.24
+        ],
+        "handRightUv": [
+          0.52,
+          0.66
+        ]
+      }
+    },
+    {
+      "id": "farm-dulcimer-fiddle",
+      "bucket": "farm",
+      "file": "/cast/instruments/farm-dulcimer-fiddle.webp",
+      "width": 276,
+      "height": 471,
+      "aspect": 0.586,
+      "characters": [
+        "miss-hayley",
+        "rusty",
+        "mr-rusty"
+      ],
+      "playStyle": "fiddle",
+      "mount": {
+        "offsetX": 0.14,
+        "offsetY": 0.36,
+        "offsetZ": 0.045,
+        "heightScale": 0.46,
+        "tiltRad": 0.32,
+        "handLeftUv": [
+          0.32,
+          0.22
+        ],
+        "handRightUv": [
+          0.68,
+          0.58
+        ]
+      }
+    },
+    {
+      "id": "farm-rhythm-sticks",
+      "bucket": "farm",
+      "file": "/cast/instruments/farm-rhythm-sticks.webp",
+      "width": 512,
+      "height": 434,
+      "aspect": 1.1797,
+      "characters": [
+        "sam",
+        "sam-pig"
+      ],
+      "playStyle": "sticks",
+      "mount": {
+        "offsetX": 0.16,
+        "offsetY": 0.34,
+        "offsetZ": 0.045,
+        "heightScale": 0.34,
+        "tiltRad": 0.08,
+        "handLeftUv": [
+          0.28,
+          0.72
+        ],
+        "handRightUv": [
+          0.72,
+          0.72
+        ]
+      }
+    },
+    {
+      "id": "farm-brass-handbell",
+      "bucket": "farm",
+      "file": "/cast/instruments/farm-brass-handbell.webp",
+      "width": 159,
+      "height": 186,
+      "aspect": 0.8548,
+      "characters": [
+        "woolly",
+        "woolly-sheep"
+      ],
+      "playStyle": "handbell",
+      "mount": {
+        "offsetX": 0.24,
+        "offsetY": 0.38,
+        "offsetZ": 0.045,
+        "heightScale": 0.28,
+        "tiltRad": 0.12,
+        "handLeftUv": [
+          0.5,
+          0.16
+        ],
+        "handRightUv": [
+          0.5,
+          0.16
+        ]
+      }
+    }
+  ]
+}

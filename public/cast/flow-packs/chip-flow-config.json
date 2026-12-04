@@ -1,0 +1,67 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "chip",
+  "name": "Chip",
+  "du": 84,
+  "mm": 213,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.5011,
+      "y": 0.9648
+    },
+    "pelvis": {
+      "x": 0.502,
+      "y": 0.6621
+    },
+    "spine": {
+      "x": 0.5,
+      "y": 0.4687
+    },
+    "neck": {
+      "x": 0.5,
+      "y": 0.3281
+    },
+    "head-jaw": {
+      "x": 0.498,
+      "y": 0.2529
+    },
+    "shoulder-l": {
+      "x": 0.3594,
+      "y": 0.3789
+    },
+    "hand-l": {
+      "x": 0.3125,
+      "y": 0.6563
+    },
+    "shoulder-r": {
+      "x": 0.6445,
+      "y": 0.3789
+    },
+    "hand-r": {
+      "x": 0.6914,
+      "y": 0.6602
+    }
+  },
+  "instrument": "PCB circuit crest & alligator-clip talons",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Chip/img/chip_staged_front.png",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Chip/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Chip/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/chip/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/chip/cardboard-cutout.webp"
+  ]
+}

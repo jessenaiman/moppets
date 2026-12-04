@@ -1,0 +1,66 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "neon",
+  "name": "Neon",
+  "du": 112,
+  "mm": 284,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.5005,
+      "y": 0.9281
+    },
+    "pelvis": {
+      "x": 0.4958,
+      "y": 0.6721
+    },
+    "spine": {
+      "x": 0.5,
+      "y": 0.5085
+    },
+    "neck": {
+      "x": 0.4958,
+      "y": 0.3895
+    },
+    "head-jaw": {
+      "x": 0.5,
+      "y": 0.3257
+    },
+    "shoulder-l": {
+      "x": 0.325,
+      "y": 0.4313
+    },
+    "hand-l": {
+      "x": 0.2083,
+      "y": 0.6563
+    },
+    "shoulder-r": {
+      "x": 0.6083,
+      "y": 0.4313
+    },
+    "hand-r": {
+      "x": 0.7875,
+      "y": 0.6531
+    }
+  },
+  "instrument": "Glowing cyan/magenta neon tube synth",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/neon/portrait.webp",
+  "bodyTurnaroundImage": null,
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/neon/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/neon/cardboard-cutout.webp"
+  ]
+}

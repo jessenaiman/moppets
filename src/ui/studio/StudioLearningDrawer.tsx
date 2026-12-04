@@ -65,12 +65,15 @@ export interface StudioLearningDrawerProps {
   readonly onSetDuMaquetteVisible?: (visible: boolean) => void;
   readonly onSetDuFitDebugVisible?: (visible: boolean) => void;
   readonly filmMaskDebugMode?: FilmMaskDebugMode;
+  readonly filmMaskChromaMode?: "green" | "blue";
   readonly filmMaskSocketGlow?: number;
   readonly filmMaskChromaDespill?: number;
   readonly filmMaskTelemetry?: FilmMaskTelemetry | null;
   readonly onSetFilmMaskDebugMode?: (mode: FilmMaskDebugMode) => void;
+  readonly onSetFilmMaskChromaMode?: (mode: "green" | "blue") => void;
   readonly onSetFilmMaskSocketGlow?: (glow: number) => void;
   readonly onSetFilmMaskChromaDespill?: (despill: number) => void;
+  readonly onTriggerPopUpFold?: () => void;
 }
 
 export const CINEMA_PRESET_OPTIONS: readonly {
@@ -371,12 +374,15 @@ export function StudioLearningDrawer({
   onSetDuMaquetteVisible,
   onSetDuFitDebugVisible,
   filmMaskDebugMode = "composite",
+  filmMaskChromaMode = "green",
   filmMaskSocketGlow = 1.25,
   filmMaskChromaDespill = 0.85,
   filmMaskTelemetry = null,
   onSetFilmMaskDebugMode,
+  onSetFilmMaskChromaMode,
   onSetFilmMaskSocketGlow,
   onSetFilmMaskChromaDespill,
+  onTriggerPopUpFold,
 }: StudioLearningDrawerProps) {
   const [pillar4Open, setPillar4Open] = useState(true);
   const [pillar5Open, setPillar5Open] = useState(true);
@@ -1117,6 +1123,17 @@ export function StudioLearningDrawer({
                 )}
               </div>
 
+              {onTriggerPopUpFold && (
+                <button
+                  type="button"
+                  data-testid="drawer-popup-fold"
+                  onClick={onTriggerPopUpFold}
+                  className="w-full rounded-lg border border-[#D9A75C]/60 bg-[#241D14] px-2.5 py-1.5 text-left text-[11px] font-semibold text-[#FFE099] hover:border-[#FFE099] cursor-pointer"
+                >
+                  Pop-Up Fold · Hinged Cardstock Unfold
+                </button>
+              )}
+
               <div
                 data-testid="du-maquette-telemetry"
                 className="rounded-lg border border-[#2D2923] bg-[#110F0D] p-2 text-[10px] tabular-nums"
@@ -1172,6 +1189,45 @@ export function StudioLearningDrawer({
 
           {filmMaskOpen && (
             <div className="space-y-2.5">
+              {onSetFilmMaskChromaMode && (
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="grid flex-1 grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      data-testid="film-mask-chroma-green"
+                      aria-pressed={filmMaskChromaMode === "green"}
+                      onClick={() => onSetFilmMaskChromaMode("green")}
+                      className={`rounded-md border px-2 py-1 text-[10px] font-bold transition-colors cursor-pointer ${
+                        filmMaskChromaMode === "green"
+                          ? "border-[#00FF00] bg-[#0D2B14] text-[#7EF0B1]"
+                          : "border-[#2D2923] bg-[#1A1714] text-[#9E9587] hover:border-[#00FF00]/40"
+                      }`}
+                    >
+                      #00FF00 Mode G
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="film-mask-chroma-blue"
+                      aria-pressed={filmMaskChromaMode === "blue"}
+                      onClick={() => onSetFilmMaskChromaMode("blue")}
+                      className={`rounded-md border px-2 py-1 text-[10px] font-bold transition-colors cursor-pointer ${
+                        filmMaskChromaMode === "blue"
+                          ? "border-[#62A8FF] bg-[#0E2038] text-[#93C5FD]"
+                          : "border-[#2D2923] bg-[#1A1714] text-[#9E9587] hover:border-[#62A8FF]/40"
+                      }`}
+                    >
+                      #0000FF Mode B
+                    </button>
+                  </div>
+                  <span
+                    data-testid="film-mask-socket-count-badge"
+                    className="shrink-0 rounded border border-[#F472B6]/40 bg-[#2D1422] px-1.5 py-1 text-[9px] font-bold text-[#FBCFE8] tabular-nums"
+                  >
+                    {filmMaskTelemetry?.socketCount ?? 6} sockets
+                  </span>
+                </div>
+              )}
+
               {onSetFilmMaskDebugMode && (
                 <div className="grid grid-cols-2 gap-1.5">
                   {FILM_MASK_OPTIONS.map((opt) => {

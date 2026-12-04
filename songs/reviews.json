@@ -108,6 +108,22 @@
       ],
       "feedbackMarkdown": "",
       "updatedAt": "2026-12-03T05:54:49.189Z"
+    },
+    "chip": {
+      "songId": "chip",
+      "songTitle": "Chip Reads the Manual",
+      "status": "unreviewed",
+      "tasks": [
+        {
+          "id": "chip-mx8hmnu9-1",
+          "text": "Strange offbit midi hicup",
+          "done": false,
+          "author": "user",
+          "createdAt": "2026-12-04T04:32:47.409Z"
+        }
+      ],
+      "feedbackMarkdown": "",
+      "updatedAt": "2026-12-04T04:32:47.409Z"
     }
   }
 }

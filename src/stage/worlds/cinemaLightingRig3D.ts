@@ -109,23 +109,23 @@ export const CINEMA_LIGHTING_PRESETS: Readonly<Record<CinemaLightingPresetId, Ci
   daylight: {
     id: "daylight",
     label: "Daylight Diorama",
-    keyElevationDeg: 38,
-    keyAzimuthDeg: -38,
-    keyHex: "#fff6e5",
-    keyIntensity: 2.85,
-    hemiSkyHex: "#d6ebff",
-    hemiGroundHex: "#7b6855",
-    hemiIntensity: 0.56,
-    rimLeftHex: "#ffe6bd",
-    rimLeftIntensity: 0.42,
-    rimRightHex: "#b8dcff",
-    rimRightIntensity: 0.38,
-    envIntensity: 0.44,
-    practicalScale: 0.25,
-    contactAoOpacity: 0.52,
-    bgHexStudio: "#2d2622",
-    bgHexExterior: "#8cb4d8",
-    fogDensity: 0.0055,
+    keyElevationDeg: 48,
+    keyAzimuthDeg: -48,
+    keyHex: "#fff3dc",
+    keyIntensity: 3.35,
+    hemiSkyHex: "#ffeac8",
+    hemiGroundHex: "#9e4d20",
+    hemiIntensity: 0.62,
+    rimLeftHex: "#ffdca8",
+    rimLeftIntensity: 0.45,
+    rimRightHex: "#ffcf96",
+    rimRightIntensity: 0.28,
+    envIntensity: 0.38,
+    practicalScale: 0.45,
+    contactAoOpacity: 0.78,
+    bgHexStudio: "#c29d74",
+    bgHexExterior: "#9bc1e4",
+    fogDensity: 0.0,
   },
   "golden-hour": {
     id: "golden-hour",
@@ -548,34 +548,38 @@ function createPracticalFixtureInstance(spec: PracticalFixtureSpec, phaseIndex: 
     toneMapped: false,
   });
 
-  if (spec.kind === "footlight") {
-    const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.24 * scale, 0.1 * scale, 0.14 * scale), metalMat);
-    scoop.position.y = 0.05 * scale;
-    scoop.castShadow = false;
-    scoop.receiveShadow = true;
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.048 * scale, 10, 8), bulbMat);
-    bulb.position.set(0, 0.07 * scale, -0.02 * scale);
-    group.add(scoop, bulb);
-  } else if (spec.kind === "barn-lantern" || spec.kind === "porch-lamp") {
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.11 * scale, 0.09 * scale, 8), metalMat);
-    cap.position.y = 0.14 * scale;
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * scale, 0.095 * scale, 0.05 * scale, 8), metalMat);
-    base.position.y = -0.1 * scale;
-    const globe = new THREE.Mesh(new THREE.CylinderGeometry(0.068 * scale, 0.068 * scale, 0.18 * scale, 10), bulbMat);
-    globe.position.y = 0.02 * scale;
-    group.add(cap, base, globe);
-  } else if (spec.kind === "glowing-window") {
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.68 * scale, 0.52 * scale, 0.06 * scale), metalMat);
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.56 * scale, 0.4 * scale), bulbMat);
-    pane.position.z = 0.036 * scale;
-    group.add(frame, pane);
-  } else {
-    // fresnel-lamp or booth-lamp
-    const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * scale, 0.11 * scale, 0.2 * scale, 10), metalMat);
-    housing.rotation.x = Math.PI * 0.35;
-    const lens = new THREE.Mesh(new THREE.SphereGeometry(0.062 * scale, 10, 8), bulbMat);
-    lens.position.set(0, -0.05 * scale, 0.06 * scale);
-    group.add(housing, lens);
+  const hideTheaterDuplicateMesh = spec.id.startsWith("theater-");
+
+  if (!hideTheaterDuplicateMesh) {
+    if (spec.kind === "footlight") {
+      const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.24 * scale, 0.1 * scale, 0.14 * scale), metalMat);
+      scoop.position.y = 0.05 * scale;
+      scoop.castShadow = false;
+      scoop.receiveShadow = true;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.048 * scale, 10, 8), bulbMat);
+      bulb.position.set(0, 0.07 * scale, -0.02 * scale);
+      group.add(scoop, bulb);
+    } else if (spec.kind === "barn-lantern" || spec.kind === "porch-lamp") {
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.11 * scale, 0.09 * scale, 8), metalMat);
+      cap.position.y = 0.14 * scale;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.085 * scale, 0.095 * scale, 0.05 * scale, 8), metalMat);
+      base.position.y = -0.1 * scale;
+      const globe = new THREE.Mesh(new THREE.CylinderGeometry(0.068 * scale, 0.068 * scale, 0.18 * scale, 10), bulbMat);
+      globe.position.y = 0.02 * scale;
+      group.add(cap, base, globe);
+    } else if (spec.kind === "glowing-window") {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.68 * scale, 0.52 * scale, 0.06 * scale), metalMat);
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.56 * scale, 0.4 * scale), bulbMat);
+      pane.position.z = 0.036 * scale;
+      group.add(frame, pane);
+    } else {
+      // fresnel-lamp or booth-lamp
+      const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * scale, 0.11 * scale, 0.2 * scale, 10), metalMat);
+      housing.rotation.x = Math.PI * 0.35;
+      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.062 * scale, 10, 8), bulbMat);
+      lens.position.set(0, -0.05 * scale, 0.06 * scale);
+      group.add(housing, lens);
+    }
   }
 
   // Real physical PointLight (castShadow = false: single key owns shadows, practicals fill nearby cutouts/actors)

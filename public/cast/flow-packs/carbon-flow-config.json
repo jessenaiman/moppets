@@ -1,0 +1,55 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "carbon",
+  "name": "Carbon",
+  "du": 124,
+  "mm": 315,
+  "fps": 12,
+  "limbPivots": {
+    "head": {
+      "x": 0.5,
+      "y": 0.25
+    },
+    "torso": {
+      "x": 0.5,
+      "y": 0.55
+    },
+    "leftArm": {
+      "x": 0.25,
+      "y": 0.55
+    },
+    "rightArm": {
+      "x": 0.75,
+      "y": 0.55
+    },
+    "leftFoot": {
+      "x": 0.42,
+      "y": 0.94
+    },
+    "rightFoot": {
+      "x": 0.58,
+      "y": 0.94
+    }
+  },
+  "instrument": "Audit clipboard & cast-iron crowbar percussion",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Carbon/cutouts/carbon-front-2x.png",
+  "bodyTurnaroundImage": null,
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Carbon/cutouts/carbon-walk-right.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Carbon/cutouts/carbon-read-clipboard.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Carbon/cutouts/carbon-point-crowbar.png"
+  ]
+}

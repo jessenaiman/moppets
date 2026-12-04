@@ -528,3 +528,144 @@ export function getCardboardSheetAtlasSpec(castId: string): CardboardSheetAtlasS
 export function getCastCutoutSpec(castId: string): CastCutoutSpec | undefined {
   return CAST_CUTOUT_SPECS[canonicalCastId(castId)];
 }
+
+// ---------------------------------------------------------------------------
+// Handcrafted RGBA Instrument Cutouts (`public/cast/instruments/manifest.json`)
+// Strictly separated by D-46 world bucket (`studio404` vs `farm`).
+// ---------------------------------------------------------------------------
+
+export type InstrumentBucket = "studio404" | "farm";
+export type InstrumentPlayStyle =
+  | "guitar"
+  | "bass"
+  | "keys"
+  | "drums"
+  | "mic"
+  | "fiddle"
+  | "sticks"
+  | "handbell";
+
+export interface InstrumentMountSpec {
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly offsetZ: number;
+  readonly heightScale: number;
+  readonly tiltRad: number;
+  /** Normalized `[0..1, 0..1]` left-hand grip/fret/key target on the instrument cutout. */
+  readonly handLeftUv: readonly [number, number];
+  /** Normalized `[0..1, 0..1]` right-hand strum/pick/bow/stick target on the instrument cutout. */
+  readonly handRightUv: readonly [number, number];
+}
+
+export interface InstrumentCutoutSpec {
+  readonly id: string;
+  readonly bucket: InstrumentBucket;
+  readonly file: string;
+  readonly aspect: number;
+  readonly characters: readonly string[];
+  readonly playStyle: InstrumentPlayStyle;
+  readonly mount: InstrumentMountSpec;
+  /** Enable 2-bone IK arm overlay only for modular/armless torso cutouts (default false for painted full-body sprites). */
+  readonly showIkArmOverlay?: boolean;
+}
+
+export const INSTRUMENT_CUTOUT_SPECS: readonly InstrumentCutoutSpec[] = [
+  // Studio 404 Bucket (D-46 General Band ONLY)
+  {
+    id: "s404-overdrive-guitar",
+    bucket: "studio404",
+    file: "/cast/instruments/s404-overdrive-guitar.webp",
+    aspect: 235 / 512,
+    characters: ["fuzz"],
+    playStyle: "guitar",
+    mount: { offsetX: 0.04, offsetY: 0.22, offsetZ: 0.044, heightScale: 0.58, tiltRad: 0.58, handLeftUv: [0.46, 0.22], handRightUv: [0.54, 0.68] },
+  },
+  {
+    id: "s404-upright-synth-bass",
+    bucket: "studio404",
+    file: "/cast/instruments/s404-upright-synth-bass.webp",
+    aspect: 187 / 512,
+    characters: ["gruff"],
+    playStyle: "bass",
+    mount: { offsetX: 0.28, offsetY: 0.0, offsetZ: 0.044, heightScale: 0.90, tiltRad: -0.06, handLeftUv: [0.58, 0.26], handRightUv: [0.42, 0.48] },
+  },
+  {
+    id: "s404-retro-polysynth-keys",
+    bucket: "studio404",
+    file: "/cast/instruments/s404-retro-polysynth-keys.webp",
+    aspect: 512 / 365,
+    characters: ["clacker"],
+    playStyle: "keys",
+    mount: { offsetX: 0.0, offsetY: 0.0, offsetZ: 0.055, heightScale: 0.56, tiltRad: 0.0, handLeftUv: [0.34, 0.42], handRightUv: [0.68, 0.42] },
+  },
+  {
+    id: "s404-drum-kit-sticks",
+    bucket: "studio404",
+    file: "/cast/instruments/s404-drum-kit-sticks.webp",
+    aspect: 512 / 478,
+    characters: ["click"],
+    playStyle: "drums",
+    mount: { offsetX: 0.0, offsetY: 0.0, offsetZ: 0.052, heightScale: 0.62, tiltRad: 0.0, handLeftUv: [0.36, 0.36], handRightUv: [0.62, 0.30] },
+  },
+  {
+    id: "s404-vintage-mic-stand",
+    bucket: "studio404",
+    file: "/cast/instruments/s404-vintage-mic-stand.webp",
+    aspect: 128 / 512,
+    characters: ["tabby", "neon", "leadsinger"],
+    playStyle: "mic",
+    mount: { offsetX: 0.22, offsetY: 0.0, offsetZ: 0.048, heightScale: 0.84, tiltRad: -0.05, handLeftUv: [0.30, 0.62], handRightUv: [0.54, 0.42] },
+  },
+  // Old MacDonald Farm Bucket (D-46 Children ONLY)
+  {
+    id: "farm-acoustic-guitar",
+    bucket: "farm",
+    file: "/cast/instruments/farm-acoustic-guitar.webp",
+    aspect: 277 / 512,
+    characters: ["old-macdonald"],
+    playStyle: "guitar",
+    mount: { offsetX: 0.03, offsetY: 0.23, offsetZ: 0.044, heightScale: 0.58, tiltRad: 0.62, handLeftUv: [0.48, 0.24], handRightUv: [0.52, 0.66] },
+  },
+  {
+    id: "farm-dulcimer-fiddle",
+    bucket: "farm",
+    file: "/cast/instruments/farm-dulcimer-fiddle.webp",
+    aspect: 300 / 512,
+    characters: ["miss-hayley", "rusty", "mr-rusty"],
+    playStyle: "fiddle",
+    mount: { offsetX: 0.14, offsetY: 0.36, offsetZ: 0.044, heightScale: 0.46, tiltRad: 0.32, handLeftUv: [0.32, 0.22], handRightUv: [0.68, 0.58] },
+  },
+  {
+    id: "farm-rhythm-sticks",
+    bucket: "farm",
+    file: "/cast/instruments/farm-rhythm-sticks.webp",
+    aspect: 512 / 434,
+    characters: ["sam", "sam-pig"],
+    playStyle: "sticks",
+    mount: { offsetX: 0.16, offsetY: 0.34, offsetZ: 0.044, heightScale: 0.34, tiltRad: 0.08, handLeftUv: [0.28, 0.72], handRightUv: [0.72, 0.72] },
+  },
+  {
+    id: "farm-brass-handbell",
+    bucket: "farm",
+    file: "/cast/instruments/farm-brass-handbell.webp",
+    aspect: 438 / 512,
+    characters: ["woolly", "woolly-sheep"],
+    playStyle: "handbell",
+    mount: { offsetX: 0.24, offsetY: 0.38, offsetZ: 0.044, heightScale: 0.28, tiltRad: 0.12, handLeftUv: [0.5, 0.16], handRightUv: [0.5, 0.16] },
+  },
+];
+
+/**
+ * Resolve the canonical RGBA instrument cutout for `castId` within `worldId`.
+ * Strictly enforces D-46 bucket separation (`macdonald-farm` vs `studio404`).
+ */
+export function getInstrumentSpecForCast(
+  castId: string,
+  worldId?: string,
+): InstrumentCutoutSpec | undefined {
+  const canon = canonicalCastId(castId);
+  const bucket: InstrumentBucket = worldId === "macdonald-farm" ? "farm" : "studio404";
+  return INSTRUMENT_CUTOUT_SPECS.find(
+    (spec) => spec.bucket === bucket && spec.characters.includes(canon),
+  );
+}

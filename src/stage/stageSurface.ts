@@ -7,9 +7,21 @@
  *    the oak riser, clamps riser band members cleanly within the riser footprint, keeps actors clear
  *    of the broadcast mic stand & CRT studio racks, and gently resolves inter-actor XZ overlaps.
  */
-import { getMapLocation, type MapObstacleCollider } from "./mapLocations.ts";
+import {
+  getDynamicLocationObstacles,
+  getMapLocation,
+  type MapObstacleCollider,
+} from "./mapLocations.ts";
 import type { StagePropState } from "./stageAutopilot.ts";
 import type { StageWorldId } from "./stageWorlds.ts";
+import {
+  resolveStudio404WalkPosition,
+  studio404SurfaceAt,
+} from "./worlds/studio404WalkField.ts";
+import {
+  resolveWinterFarmWalkPosition,
+  winterFarmSurface,
+} from "./worlds/winterFarmWalkField.ts";
 
 /** Exact top surface Y of the beveled Studio 404 oak riser (`riserDeck` center 0.25 + height 0.06 / 2). */
 export const STUDIO_RISER_TOP_Y = 0.28;
@@ -179,6 +191,10 @@ export function getSurfaceSampleAt(x: number, z: number, ctx: StageSurfaceContex
       }
     }
     return FLOOR_SAMPLE;
+  }
+
+  if (ctx.worldId === "winter-farm") {
+    return winterFarmSurface(x, z);
   }
 
   return FLOOR_SAMPLE;
@@ -373,13 +389,59 @@ export function resolveMapWalkPosition(
   worldId: StageWorldId,
   x: number,
   z: number,
-  surfaceCtx?: Partial<StageSurfaceContext>,
+  surfaceCtx?: Partial<StageSurfaceContext> & { readonly currentY?: number },
 ): {
   readonly x: number;
   readonly y: number;
   readonly z: number;
   readonly surface: SurfaceSample;
 } {
+  if (worldId === "theater") {
+    const curY = surfaceCtx?.currentY ?? 0;
+    const dynObs = Math.abs(curY) < 1.2 ? getDynamicLocationObstacles("theater") : [];
+    const pt = { x, z };
+    if (dynObs.length > 0) {
+      pushOutOfMapObstacles(pt, dynObs, 0.34);
+    }
+    const resolved = resolveStudio404WalkPosition(pt.x, pt.z, curY, {
+      showRiser: surfaceCtx?.showRiser ?? true,
+      riserWidth: surfaceCtx?.riserWidth ?? 4.8,
+      riserTopY: surfaceCtx?.riserTopY ?? STUDIO_RISER_TOP_Y,
+    });
+    const s404Sample = studio404SurfaceAt(resolved.x, resolved.z, resolved.y, {
+      showRiser: surfaceCtx?.showRiser ?? true,
+      riserWidth: surfaceCtx?.riserWidth ?? 4.8,
+      riserTopY: surfaceCtx?.riserTopY ?? STUDIO_RISER_TOP_Y,
+    });
+    const surface: SurfaceSample = {
+      y: Number.isFinite(s404Sample.y) ? s404Sample.y : 0,
+      normalX: s404Sample.normalX,
+      normalY: s404Sample.normalY,
+      normalZ: s404Sample.normalZ,
+      surfaceId: s404Sample.surfaceId === "riser" ? "riser" : "floor",
+    };
+    return {
+      x: resolved.x,
+      y: Number.isFinite(resolved.y) ? resolved.y : 0,
+      z: resolved.z,
+      surface,
+    };
+  }
+  if (worldId === "winter-farm") {
+    const dynObs = getDynamicLocationObstacles("winter-farm");
+    const pt = { x, z };
+    if (dynObs.length > 0) {
+      pushOutOfMapObstacles(pt, dynObs, 0.34);
+    }
+    const resolved = resolveWinterFarmWalkPosition(pt.x, pt.z);
+    const surface = winterFarmSurface(resolved.x, resolved.z);
+    return {
+      x: resolved.x,
+      y: Number.isFinite(resolved.y) ? resolved.y : 0,
+      z: resolved.z,
+      surface,
+    };
+  }
   const loc = getMapLocation(worldId);
   const pt: StageActorXZ = {
     x: Number.isFinite(x) ? x : loc.spawnPoint.x,
@@ -393,7 +455,7 @@ export function resolveMapWalkPosition(
   }
   const surface = getSurfaceSampleAt(pt.x, pt.z, {
     worldId,
-    showRiser: surfaceCtx?.showRiser ?? (worldId === "theater" || worldId === "s404-crt-riser"),
+    showRiser: surfaceCtx?.showRiser ?? worldId === "s404-crt-riser",
     riserWidth: surfaceCtx?.riserWidth ?? 4.8,
     riserTopY: surfaceCtx?.riserTopY ?? STUDIO_RISER_TOP_Y,
     props: surfaceCtx?.props ?? [],

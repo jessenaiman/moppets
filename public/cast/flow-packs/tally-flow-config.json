@@ -1,0 +1,56 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "tally",
+  "name": "Tally",
+  "du": 112,
+  "mm": 284,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.5,
+      "y": 0.9602
+    },
+    "pelvis": {
+      "x": 0.5,
+      "y": 0.9602
+    },
+    "spine": {
+      "x": 0.5,
+      "y": 0.4981
+    },
+    "head-jaw": {
+      "x": 0.5,
+      "y": 0.4815
+    },
+    "prop": {
+      "x": 0.5,
+      "y": 0.3167
+    }
+  },
+  "instrument": "Paper ticker cue bell & tally beacon",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_Hero_CANON.jpg",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_02_Turnaround_360.jpg",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_Hero_CANON.jpg",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_Hero_HOOT_FINAL.jpg",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_02_Turnaround_360.jpg",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_03_PreRigged_Parts.jpg",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_04_Blowout_6Panel.jpg",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_05_Comedy_4Pose.jpg",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_07_Studio404_Still.jpg",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tally/cardboard-cutout.webp"
+  ]
+}

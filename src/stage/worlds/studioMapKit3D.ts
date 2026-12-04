@@ -206,30 +206,8 @@ export class StudioMapKit3D {
     }
     bundle.add(curbBatch);
 
-    if (corridorCount > 0) {
-      if (worldId === "theater") {
-        // Keep LOC-01 unobstructed: use flush floor threshold plates instead of tall 3D doorway frames (`D-22`)
-        const thresholdBatch = new THREE.BatchedMesh(
-          corridorCount,
-          unitBox.attributes.position.count,
-          unitBox.index ? unitBox.index.count : 36,
-          archMat,
-        );
-        thresholdBatch.castShadow = false;
-        thresholdBatch.receiveShadow = true;
-        const thresholdGeoId = thresholdBatch.addGeometry(unitBox);
-
-        for (const p of plan.portals) {
-          if (!p.isCorridor) continue;
-          const stripInst = thresholdBatch.addInstance(thresholdGeoId);
-          dummy.position.set(p.portal.x, 0.01, p.portal.z);
-          dummy.rotation.set(0, p.yaw, 0);
-          dummy.scale.set(1.56, 0.02, 0.24);
-          dummy.updateMatrix();
-          thresholdBatch.setMatrixAt(stripInst, dummy.matrix);
-        }
-        bundle.add(thresholdBatch);
-      } else {
+    if (corridorCount > 0 && worldId !== "theater") {
+      {
         const archBatch = new THREE.BatchedMesh(
           corridorCount * 3,
           unitBox.attributes.position.count * 3,

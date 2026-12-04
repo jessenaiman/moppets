@@ -1,0 +1,71 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "hertz",
+  "name": "Hertz",
+  "du": 150,
+  "mm": 381,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.5,
+      "y": 0.9213
+    },
+    "pelvis": {
+      "x": 0.5,
+      "y": 0.7639
+    },
+    "spine": {
+      "x": 0.5,
+      "y": 0.7574
+    },
+    "neck": {
+      "x": 0.5,
+      "y": 0.3935
+    },
+    "head-jaw": {
+      "x": 0.5,
+      "y": 0.3843
+    },
+    "shoulder-l": {
+      "x": 0.3759,
+      "y": 0.5593
+    },
+    "hand-l": {
+      "x": 0.2244,
+      "y": 0.7676
+    },
+    "shoulder-r": {
+      "x": 0.6241,
+      "y": 0.5593
+    },
+    "hand-r": {
+      "x": 0.7756,
+      "y": 0.7701
+    },
+    "prop": {
+      "x": 0.4796,
+      "y": 0.3843
+    }
+  },
+  "instrument": "VHF/UHF rotary dial percussion & speaker resonance",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/hertz/portrait.webp",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Hertz/img/Hertz_90sCRTTV_3View_Turnaround_CANON.png",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Hertz/img/Hertz_90sCRTTV_3View_Turnaround_CANON.png",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/hertz/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/hertz/cardboard-cutout.webp"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "folio",
+  "name": "Folio",
+  "du": 96,
+  "mm": 244,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.516,
+      "y": 0.9781
+    },
+    "pelvis": {
+      "x": 0.5417,
+      "y": 0.7094
+    },
+    "spine": {
+      "x": 0.4875,
+      "y": 0.5375
+    },
+    "neck": {
+      "x": 0.4938,
+      "y": 0.4125
+    },
+    "head-jaw": {
+      "x": 0.5021,
+      "y": 0.3453
+    },
+    "shoulder-l": {
+      "x": 0.2958,
+      "y": 0.4562
+    },
+    "hand-l": {
+      "x": 0.1625,
+      "y": 0.6438
+    },
+    "shoulder-r": {
+      "x": 0.6875,
+      "y": 0.4562
+    },
+    "hand-r": {
+      "x": 0.8833,
+      "y": 0.7094
+    }
+  },
+  "instrument": "Hand-cranked parchment teleprompter scroll",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/folio/portrait.webp",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Folio/img/folio-turnaround.png",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Folio/img/folio-turnaround.png",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/folio/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/folio/cardboard-cutout.webp"
+  ]
+}

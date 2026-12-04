@@ -1,0 +1,500 @@
+{
+  "schema": "studio404.moppet-flow-roster/v1",
+  "projectId": "1a6c4b90-11cd-4576-9a28-5cb787852a4a",
+  "verifiedCount": 23,
+  "quarantinedCount": 0,
+  "uploadedReferenceMedia": [
+    {
+      "label": "Studio 404 Complete 21-Cast Measured Scale Lineup",
+      "localPath": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+      "mediaId": "144bb93b-895b-4300-a419-eb9a0b78ee17",
+      "projectId": "1a6c4b90-11cd-4576-9a28-5cb787852a4a"
+    },
+    {
+      "label": "Paper_13_Fuzz_BottomLCD_CardboardCutout (Canon Bottom-LCD Fuzz)",
+      "localPath": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/reference-pack/papercraft/Paper_13_Fuzz_BottomLCD_CardboardCutout.jpg",
+      "mediaId": "90b95654-dc87-42a3-9cac-cc8a365a6045",
+      "projectId": "1a6c4b90-11cd-4576-9a28-5cb787852a4a"
+    }
+  ],
+  "characters": [
+    {
+      "id": "gruff",
+      "displayName": "Gruff",
+      "status": "verified_canon",
+      "du": 200,
+      "mm": 508,
+      "loreSummary": "200 DU (508 mm) towering wired cable-monster upright bassist wrapped in purple/black XLR & RCA cables and a patched work coat; gentle giant of Studio 404.",
+      "instrument": "Washtub upright bass & XLR cable patch",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/gruff/portrait.webp",
+      "bodyTurnaroundImage": null,
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/gruff/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/gruff/cardboard-cutout.webp",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Gruff/img/gruff_staged_front_v3.png"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/gruff-flow-config.json",
+      "portraitMediaId": "e88aa4fe-4879-42a4-a094-5e8c6e48b2d1"
+    },
+    {
+      "id": "hertz",
+      "displayName": "Hertz",
+      "status": "verified_canon",
+      "du": 150,
+      "mm": 381,
+      "loreSummary": "150 DU (381 mm) tall wood-grain 1990s console CRT TV straight man with rabbit-ear antennas, CH 04 VIDEO 1 phosphor face, brown patched vest, and mismatched red/black claws.",
+      "instrument": "VHF/UHF rotary dial percussion & speaker resonance",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/hertz/portrait.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Hertz/img/Hertz_90sCRTTV_3View_Turnaround_CANON.png",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Hertz/img/Hertz_90sCRTTV_3View_Turnaround_CANON.png",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/hertz/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/hertz/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/hertz-flow-config.json",
+      "portraitMediaId": "35153d2e-e50c-434f-8fc3-8bf3cf3ab64b",
+      "bodyTurnaroundMediaId": "2bbf0fb8-f36a-477e-be30-de50da3b5134"
+    },
+    {
+      "id": "carbon",
+      "displayName": "Carbon",
+      "status": "verified_canon",
+      "du": 124,
+      "mm": 315,
+      "loreSummary": "124 DU (315 mm) matte-black metal 404 AUDIT C-6 inspector with warm amber slit eyes and mouth, carrying a steel audit clipboard and iron crowbar.",
+      "instrument": "Audit clipboard & cast-iron crowbar percussion",
+      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Carbon/cutouts/carbon-front-2x.png",
+      "bodyTurnaroundImage": null,
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Carbon/cutouts/carbon-walk-right.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Carbon/cutouts/carbon-read-clipboard.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Carbon/cutouts/carbon-point-crowbar.png"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/carbon-flow-config.json",
+      "portraitMediaId": "fda8a3ac-5740-4d0d-8de4-e86fe2a65353"
+    },
+    {
+      "id": "neon",
+      "displayName": "Neon",
+      "status": "verified_canon",
+      "du": 112,
+      "mm": 284,
+      "loreSummary": "112 DU (284 mm) backstage dual-tube neon sign moppet with glowing cyan and magenta ring eyes, crimson knit scarf, smiley pin, and one-boot one-caster-wheel legs.",
+      "instrument": "Glowing cyan/magenta neon tube synth",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/neon/portrait.webp",
+      "bodyTurnaroundImage": null,
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/neon/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/neon/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/neon-flow-config.json",
+      "portraitMediaId": "7e658553-be37-4511-aeaa-8b7399673241"
+    },
+    {
+      "id": "tally",
+      "displayName": "Tally",
+      "status": "verified_canon",
+      "du": 112,
+      "mm": 284,
+      "loreSummary": "112 DU (284 mm) stage manager owl & ON AIR tally beacon with dual camera-lens eyes, red dome light, clothespin ear, feathered charcoal cloak, and tripod bird legs.",
+      "instrument": "Paper ticker cue bell & tally beacon",
+      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_Hero_CANON.jpg",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_02_Turnaround_360.jpg",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_Hero_CANON.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_Hero_HOOT_FINAL.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_02_Turnaround_360.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_03_PreRigged_Parts.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_04_Blowout_6Panel.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_05_Comedy_4Pose.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_07_Studio404_Still.jpg",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tally/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/tally-flow-config.json",
+      "portraitMediaId": "aa15e0c2-0afe-40d5-9dcc-ebc64561e666",
+      "bodyTurnaroundMediaId": "671890fa-83ec-4176-a86b-2881e93f0494"
+    },
+    {
+      "id": "clank",
+      "displayName": "Clank",
+      "status": "verified_canon",
+      "du": 108,
+      "mm": 274,
+      "loreSummary": "108 DU (274 mm) old beige PC monitor tenor with green pixel eyes/smile, bandage-taped monitor corner, PC tower torso in frayed charcoal coat, IDE ribbon arms, and 3-prong SCSI claws.",
+      "instrument": "Optical drive tray & SCSI claw percussion",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clank/portrait.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Clank/img/Clank_CharcoalCoat_3View_Turnaround_CANON.png",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Clank/img/Clank_CharcoalCoat_3View_Turnaround_CANON.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Clank/img/Clank_CharcoalCoat_MechanicalCutouts_CANON.png",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clank/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clank/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/clank-flow-config.json",
+      "portraitMediaId": "3a9bd438-18a4-4182-b02b-36536e837194",
+      "bodyTurnaroundMediaId": "0d974717-4bc5-462a-a22f-fd06bdac1aae"
+    },
+    {
+      "id": "ozzi",
+      "displayName": "Ozzi",
+      "status": "verified_canon",
+      "du": 108,
+      "mm": 274,
+      "loreSummary": "108 DU (274 mm) goth-rock bare CRT oscilloscope with glowing green sine-wave mouth, coil-spring antenna, black yarn hair, bat-collar studded vest, and alligator-clip hands.",
+      "instrument": "Sine-wave CRT oscilloscope bass synth",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/ozzi/portrait.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Ozzi/img/Ozzi_GothOscilloscope_3View_Turnaround_CANON.png",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Ozzi/img/Ozzi_GothOscilloscope_3View_Turnaround_CANON.png",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/ozzi/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/ozzi/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/ozzi-flow-config.json",
+      "portraitMediaId": "f2d936fe-132f-41c5-a793-76cf8870399a",
+      "bodyTurnaroundMediaId": "b90937bb-6349-43a7-ae47-2545133948b6"
+    },
+    {
+      "id": "thrum",
+      "displayName": "Thrum",
+      "status": "verified_canon",
+      "du": 106,
+      "mm": 269,
+      "loreSummary": "106 DU (269 mm) reel-to-reel tape echo moppet with dual VU-meter eyes, blue felt scarf, orange patch-cable loop, and 404 tape reel torso.",
+      "instrument": "Reel-to-reel tape echo & VU meter keys",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/thrum/portrait.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Thrum/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Thrum/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/thrum/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/thrum/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/thrum-flow-config.json",
+      "portraitMediaId": "c4176b84-6f2d-4ba3-beae-d71bdae2d473",
+      "bodyTurnaroundMediaId": "b51fec14-1b48-4326-bb63-c59b84491743"
+    },
+    {
+      "id": "leadsinger",
+      "displayName": "LeadSinger",
+      "status": "verified_canon",
+      "du": 102,
+      "mm": 259,
+      "loreSummary": "102 DU (259 mm) beige bare-chassis lead vocalist with amber EQ-bar eyes, studio headphones, cassette-deck chest, and speaker-cabinet legs.",
+      "instrument": "Vintage broadcast microphone & cassette deck",
+      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/archive-promoted/Stage Assets/Cast/staged-front.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/recovered/Robot_vocalist_turnaround_model_c51071ec.jpg",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/recovered/Robot_vocalist_turnaround_model_c51071ec.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/macro_head_eq.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/macro_cassette_chest.png"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/leadsinger-flow-config.json",
+      "portraitMediaId": "f2ab7b20-3c07-4ca5-923f-ab625a6e4a01",
+      "bodyTurnaroundMediaId": "cf7ab8b3-bf1a-485a-a1ad-f2061dd18ebe"
+    },
+    {
+      "id": "tabby",
+      "displayName": "Tabby",
+      "status": "verified_canon",
+      "du": 100,
+      "mm": 254,
+      "loreSummary": "100 DU (254 mm, 1.00H reference anchor) cracked-tablet cat soprano with glowing cyan eyes, stitched felt ears (one curled), patchwork coat, and soft paw boots.",
+      "instrument": "Stylus & cracked-tablet cat soprano",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/portrait.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/turnaround-4x2.webp",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/turnaround-4x2.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/tabby-flow-config.json",
+      "portraitMediaId": "1449a681-15e5-431a-a2b1-516315d3dcde",
+      "bodyTurnaroundMediaId": "ad737332-2560-48c5-9b71-95fc3c53245a"
+    },
+    {
+      "id": "clacker",
+      "displayName": "Clacker",
+      "status": "verified_canon",
+      "du": 98,
+      "mm": 249,
+      "loreSummary": "98 DU (249 mm) spare-parts mechanical keyboard-chassis keys player with keycap-framed face, 404 green LED chest, safety-pinned ribbon bowtie, and 2-octave piano torso.",
+      "instrument": "2-octave mechanical keyboard chassis",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clacker/portrait.webp",
+      "bodyTurnaroundImage": null,
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clacker/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clacker/cardboard-cutout.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clacker/puppet-rig.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/clacker-flow-config.json",
+      "portraitMediaId": "451f4cc5-29a9-4e79-a71f-3556b1b3df7e"
+    },
+    {
+      "id": "deck",
+      "displayName": "Deck",
+      "status": "verified_canon",
+      "du": 98,
+      "mm": 249,
+      "loreSummary": "98 DU (249 mm) TAKE 404 cassette master-tape logger with dual VU-meter eyes, mechanical transport buttons, khaki utility vest, and binder-clip hands.",
+      "instrument": "Cassette master-tape logger & binder-clip hands",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/deck/portrait.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Deck/img/Deck_SportWalkman_3View_Turnaround.png",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Deck/img/Deck_SportWalkman_3View_Turnaround.png",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/deck/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/deck/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/deck-flow-config.json",
+      "portraitMediaId": "43db4e38-cc1e-4782-af26-bdc9cace87d3",
+      "bodyTurnaroundMediaId": "f930cca4-6bff-4356-8357-20f80bbc530e"
+    },
+    {
+      "id": "folio",
+      "displayName": "Folio",
+      "status": "verified_canon",
+      "du": 96,
+      "mm": 244,
+      "loreSummary": "96 DU (244 mm) brass-hood scroll teleprompter with 'dear friend' handwritten word-eyes, green CRT chest monitor, and mismatched chrome-stand and turned-wood legs.",
+      "instrument": "Hand-cranked parchment teleprompter scroll",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/folio/portrait.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Folio/img/folio-turnaround.png",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Folio/img/folio-turnaround.png",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/folio/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/folio/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/folio-flow-config.json",
+      "portraitMediaId": "0d358498-53b4-4b8e-b64a-7bc51de885da",
+      "bodyTurnaroundMediaId": "bf984331-ab9a-4c57-bd5a-a44706c59f5b"
+    },
+    {
+      "id": "zap",
+      "displayName": "Zap",
+      "status": "verified_canon",
+      "du": 92,
+      "mm": 234,
+      "loreSummary": "96 DU (244 mm) universal remote self-appointed director with glowing red IR visor, green pixel-screen face, burnt-orange patched vest, and brass spring-clamp hands.",
+      "instrument": "IR blaster & spring-clamp remote",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/zap/portrait.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Zap/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Zap/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/zap/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/zap/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/zap-flow-config.json",
+      "portraitMediaId": "c6c9c80a-dab2-4e90-8a43-6d0aab1c6e07",
+      "bodyTurnaroundMediaId": "8f7e765c-2e72-4718-8005-56c9ed378a62"
+    },
+    {
+      "id": "fuzz",
+      "displayName": "Fuzz",
+      "status": "verified_canon",
+      "du": 94,
+      "mm": 239,
+      "loreSummary": "94 DU (239 mm) canon-fixed tube-amp lead guitarist with twin glowing amber vacuum tubes and tangled cable halo on top, rusted tweed grille in middle, green waveform LCD at BOTTOM of amp head, plum patched coat, and 3-prong plug boots.",
+      "instrument": "Tube guitar amp head & 1/4-inch TRS plug hands (yardstick guitar)",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/fuzz/cardboard-cutout.webp",
+      "bodyTurnaroundImage": null,
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/reference-pack/papercraft/Paper_13_Fuzz_BottomLCD_CardboardCutout.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Fuzz/img/canon/HeadStates_Fuzz_D18_3Expressions_CANON.png",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/fuzz/idle.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/fuzz-flow-config.json",
+      "portraitMediaId": "4ac77de3-a5f7-403c-88b1-75301df41523"
+    },
+    {
+      "id": "watt",
+      "displayName": "Watt",
+      "status": "verified_canon",
+      "du": 95,
+      "mm": 241,
+      "loreSummary": "95 DU (241 mm) scuffed cream 6-outlet power strip moppet with top 3-prong outlet face, rainbow cable plume tipped with glowing amber bulb, ochre felt vest with orange/olive plugs, brass clamp hands, and mismatched red and navy sneakers.",
+      "instrument": "6-outlet power strip & bare copper ground tail",
+      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/moppets/00-flow-queue/07_Watt/Watt_v2_hardware_portrait.png",
+      "bodyTurnaroundImage": null,
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Watt/crops/watt_v2_crop_face_hair.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Watt/crops/watt_v2_crop_vest_plugs.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Watt/crops/watt_v2_crop_clamps_feet.png"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/watt-flow-config.json",
+      "portraitMediaId": "03763608-d093-454a-adcf-488c95daaa7d"
+    },
+    {
+      "id": "cue",
+      "displayName": "Cue",
+      "status": "verified_canon",
+      "du": 96,
+      "mm": 244,
+      "loreSummary": "96 DU (244 mm) brass-hood teleprompter & stage director with yellow-pencil eyes on kraft paper face, green cue-line chest monitor, wooden clothespin hands, and mismatched boot/table-leg.",
+      "instrument": "Clothespin hands & stage-cue script",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/cue/portrait.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Cue/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Cue/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/cue/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/cue/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/cue-flow-config.json",
+      "portraitMediaId": "77843d3e-5b94-4935-aaac-626b08617f99",
+      "bodyTurnaroundMediaId": "01262e73-cb2e-4259-9cd3-8aac8575ce45"
+    },
+    {
+      "id": "splice",
+      "displayName": "Splice",
+      "status": "verified_canon",
+      "du": 88,
+      "mm": 224,
+      "loreSummary": "88 DU (224 mm) 90s dual-NAB mastering reel editor with 404 tape counter, dual lens eyes, splicing-block smile, denim tool apron, alligator-clip hands, and spring boots.",
+      "instrument": "Dual NAB tape reels & yellow-flagged splicing razor",
+      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Splice/4k_ortho/front_rgba.png",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Splice/4k_ortho/aligned_preview_strip.png",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Splice/4k_ortho/aligned_preview_strip.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Splice/4k_ortho/aligned_front.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Splice/4k_ortho/aligned_left.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Splice/4k_ortho/aligned_back.png"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/splice-flow-config.json",
+      "portraitMediaId": "5731c742-27bb-4a55-a88c-af53c6ab28db",
+      "bodyTurnaroundMediaId": "5a0655c5-1a13-4b20-a8d3-6249296d87ac"
+    },
+    {
+      "id": "chip",
+      "displayName": "Chip",
+      "status": "verified_canon",
+      "du": 84,
+      "mm": 213,
+      "loreSummary": "84 DU (213 mm) floppy-disk circuit bird with pink/blue/yellow felt head, 3 glowing PCB crest boards, yellow felt vest, orange wire legs, and alligator-clip bird feet.",
+      "instrument": "PCB circuit crest & alligator-clip talons",
+      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Chip/img/chip_staged_front.png",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Chip/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Chip/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/chip/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/chip/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/chip-flow-config.json",
+      "portraitMediaId": "5992121f-a07a-416c-9f67-316c8d235572",
+      "bodyTurnaroundMediaId": "7ed36d34-8178-4d11-9fbd-a8e82530e9ba"
+    },
+    {
+      "id": "click",
+      "displayName": "Click",
+      "status": "verified_canon",
+      "du": 82,
+      "mm": 208,
+      "loreSummary": "82 DU (208 mm) quartz metronome drummer with 120 BPM LED display, brass tempo dial, oversized studio headphones, burgundy patched kilt, and brass C-clamp hands.",
+      "instrument": "Quartz metronome dial & studio headphones",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/click/portrait.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Click/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Click/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/click/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/click/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/click-flow-config.json",
+      "portraitMediaId": "50450771-baa3-4709-829f-a2b799f38967",
+      "bodyTurnaroundMediaId": "890ef432-b22e-4bbc-bf18-b400ea8939fd"
+    },
+    {
+      "id": "tracker",
+      "displayName": "Tracker",
+      "status": "verified_canon",
+      "du": 75,
+      "mm": 191,
+      "loreSummary": "75 DU (191 mm) slim 12:00 90s VHS deck moppet with glowing green 12:00/04:04 VFD display, patched denim vest, binder-clip hands, and laced work boots.",
+      "instrument": "90s VHS tape transport & RCA jumper cables",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tracker/portrait.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tracker/img/Tracker_90sVHS_3View_Turnaround_CANON.png",
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tracker/img/Tracker_90sVHS_3View_Turnaround_CANON.png",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tracker/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tracker/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/tracker-flow-config.json",
+      "portraitMediaId": "312d850b-2bff-4db5-891c-8d01f0489bbf",
+      "bodyTurnaroundMediaId": "9c4de553-5d36-4888-9415-f854ff6f5a54"
+    },
+    {
+      "id": "moonbell",
+      "displayName": "Moonbell",
+      "status": "verified_canon",
+      "du": 70,
+      "mm": 178,
+      "loreSummary": "70 DU (178 mm) smallest Studio 404 guest phosphor voice \u2014 translucent seafoam jellyfish dome with gentle dark eyes, soft smile, and four trailing tentacles.",
+      "instrument": "Phosphor jellyfish chime & harmonic hum",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/moonbell/portrait.webp",
+      "bodyTurnaroundImage": null,
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/moonbell/bible-hero.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/moonbell/cardboard-cutout.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/moonbell-flow-config.json",
+      "portraitMediaId": "91d387c7-771b-4375-a59b-316d10599e09"
+    },
+    {
+      "id": "latch",
+      "displayName": "Latch",
+      "status": "verified_canon",
+      "du": 84,
+      "mm": 213,
+      "loreSummary": "84 DU (213 mm) upright anthropomorphic talkback foot-pedal & piano-sustain latch Moppet with hinged chrome pedal brow, glowing amber indicator-lamp eyes, etched TALKBACK brass nameplate, spring-loaded latch clasp mouth, olive-charcoal felt vest, wire-hinge brass clamp hands, work boots, and coiled TRS cable tail.",
+      "instrument": "Talkback sustain-pedal latch & coiled TRS cable",
+      "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/latch/portrait.webp",
+      "bodyTurnaroundImage": null,
+      "referenceSheets": [
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/latch/portrait.webp",
+        "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/latch/idle.webp"
+      ],
+      "flowEntityId": null,
+      "flowConfigPath": "public/cast/flow-packs/latch-flow-config.json",
+      "portraitMediaId": "e3436292-1eeb-4abb-9bc6-8c5705adf825"
+    }
+  ]
+}

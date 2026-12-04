@@ -1,0 +1,67 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "zap",
+  "name": "Zap",
+  "du": 92,
+  "mm": 234,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.5054,
+      "y": 0.8906
+    },
+    "pelvis": {
+      "x": 0.5117,
+      "y": 0.6317
+    },
+    "spine": {
+      "x": 0.5117,
+      "y": 0.4667
+    },
+    "neck": {
+      "x": 0.5098,
+      "y": 0.3467
+    },
+    "head-jaw": {
+      "x": 0.5137,
+      "y": 0.2831
+    },
+    "shoulder-l": {
+      "x": 0.375,
+      "y": 0.3906
+    },
+    "hand-l": {
+      "x": 0.16,
+      "y": 0.68
+    },
+    "shoulder-r": {
+      "x": 0.6484,
+      "y": 0.3906
+    },
+    "hand-r": {
+      "x": 0.84,
+      "y": 0.68
+    }
+  },
+  "instrument": "IR blaster & spring-clamp remote",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/zap/portrait.webp",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Zap/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Zap/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/zap/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/zap/cardboard-cutout.webp"
+  ]
+}

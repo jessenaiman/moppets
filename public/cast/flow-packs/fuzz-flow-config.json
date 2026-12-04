@@ -1,0 +1,71 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "fuzz",
+  "name": "Fuzz",
+  "du": 94,
+  "mm": 239,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.5,
+      "y": 0.8889
+    },
+    "pelvis": {
+      "x": 0.5,
+      "y": 0.7037
+    },
+    "spine": {
+      "x": 0.5,
+      "y": 0.6019
+    },
+    "neck": {
+      "x": 0.5,
+      "y": 0.463
+    },
+    "head-jaw": {
+      "x": 0.5,
+      "y": 0.3333
+    },
+    "shoulder-l": {
+      "x": 0.3834,
+      "y": 0.4765
+    },
+    "hand-l": {
+      "x": 0.4378,
+      "y": 0.6483
+    },
+    "shoulder-r": {
+      "x": 0.6159,
+      "y": 0.4765
+    },
+    "hand-r": {
+      "x": 0.559,
+      "y": 0.6522
+    },
+    "prop": {
+      "x": 0.5047,
+      "y": 0.6094
+    }
+  },
+  "instrument": "Tube guitar amp head & 1/4-inch TRS plug hands (yardstick guitar)",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/fuzz/cardboard-cutout.webp",
+  "bodyTurnaroundImage": null,
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/reference-pack/papercraft/Paper_13_Fuzz_BottomLCD_CardboardCutout.jpg",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Fuzz/img/canon/HeadStates_Fuzz_D18_3Expressions_CANON.png",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/fuzz/idle.webp"
+  ]
+}

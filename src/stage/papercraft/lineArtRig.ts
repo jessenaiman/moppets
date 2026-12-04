@@ -1086,3 +1086,166 @@ export function drawTentacleWave(
 
   return spine;
 }
+
+// ---------------------------------------------------------------------------
+// 5. Two-Bone IK Instrument Playing Pose Solver (`S-50`, `S-51`)
+// ---------------------------------------------------------------------------
+
+export type RigInstrumentPlayStyle =
+  | "guitar"
+  | "bass"
+  | "keys"
+  | "drums"
+  | "mic"
+  | "fiddle"
+  | "sticks"
+  | "handbell";
+
+export interface InstrumentPlayPoseInput {
+  readonly playStyle: RigInstrumentPlayStyle;
+  readonly shoulderLeft: Vec;
+  readonly shoulderRight: Vec;
+  readonly targetLeft: Vec;
+  readonly targetRight: Vec;
+  readonly armLength: number;
+  readonly beat: number;
+  readonly timeSec: number;
+  readonly impulse: number;
+  readonly performing: boolean;
+  readonly singing: boolean;
+  readonly gaitGo: number;
+}
+
+export interface InstrumentPlayPose {
+  readonly leftShoulder: Vec;
+  readonly leftElbow: Vec;
+  readonly leftWrist: Vec;
+  readonly rightShoulder: Vec;
+  readonly rightElbow: Vec;
+  readonly rightWrist: Vec;
+  readonly instrumentTiltOffsetRad: number;
+  readonly instrumentBounceY: number;
+}
+
+/**
+ * Compute 2-bone IK arm joint chains for a performer holding & playing a drawn instrument
+ * in sync with live MIDI/beat impulses (`S-50`, `S-51`).
+ */
+export function solveInstrumentPlayPose(inp: InstrumentPlayPoseInput): InstrumentPlayPose {
+  const seg = Math.max(4, inp.armLength * 0.52);
+  const imp = clamp(inp.impulse, 0, 1.5);
+  const active = inp.performing || inp.singing ? 1 : 0.25;
+  const subBeat = inp.beat * Math.PI * 2;
+  const halfBeat = inp.beat * Math.PI;
+  const idleDrift = wobble(inp.timeSec * 0.9, 1) * (1 - inp.gaitGo * 0.5);
+
+  let lx = inp.targetLeft[0];
+  let ly = inp.targetLeft[1];
+  let rx = inp.targetRight[0];
+  let ry = inp.targetRight[1];
+  let tilt = 0;
+  let bounceY = 0;
+
+  switch (inp.playStyle) {
+    case "guitar":
+    case "bass": {
+      // Fret hand slides smoothly along neck; strum/pluck hand arcs on note-on impulses.
+      const fretShift = Math.sin(halfBeat * 0.5) * 7 * active + idleDrift * 2;
+      lx += fretShift * 0.45;
+      ly -= fretShift * 0.75;
+      const strumArc = Math.sin(subBeat) * (6 + imp * 11) * active;
+      rx += Math.cos(subBeat) * 3 * active;
+      ry += strumArc;
+      tilt = (Math.sin(halfBeat) * 0.035 + imp * 0.06) * active;
+      bounceY = -imp * 0.012 * active;
+      break;
+    }
+    case "drums":
+    case "sticks": {
+      // Alternating left/right downward strike arcs synced to beat subdivisions.
+      const leftHit = Math.max(0, Math.sin(subBeat));
+      const rightHit = Math.max(0, -Math.sin(subBeat));
+      ly -= (leftHit * 14 + imp * 8) * active;
+      ry -= (rightHit * 14 + imp * 8) * active;
+      lx += Math.cos(subBeat) * 3 * active;
+      rx -= Math.cos(subBeat) * 3 * active;
+      tilt = Math.sin(subBeat) * 0.045 * active;
+      bounceY = -imp * 0.016 * active;
+      break;
+    }
+    case "keys": {
+      // Left/right hands walk across keys with downward press dips on beats.
+      const walkL = Math.sin(halfBeat) * 9 * active;
+      const walkR = Math.cos(halfBeat * 1.5) * 10 * active;
+      lx += walkL;
+      rx += walkR;
+      ly += Math.abs(Math.sin(subBeat)) * (5 + imp * 6) * active;
+      ry += Math.abs(Math.cos(subBeat)) * (5 + imp * 6) * active;
+      tilt = Math.sin(halfBeat) * 0.02 * active;
+      bounceY = -imp * 0.008 * active;
+      break;
+    }
+    case "fiddle": {
+      // Left hand holds neck with subtle vibrato; right hand sweeps bow across strings.
+      lx += Math.sin(inp.timeSec * 14) * 1.6 * active;
+      const bow = Math.sin(halfBeat) * (15 + imp * 7) * active;
+      rx += bow;
+      ry += bow * 0.35;
+      tilt = Math.sin(halfBeat) * 0.05 * active;
+      bounceY = -imp * 0.01 * active;
+      break;
+    }
+    case "handbell": {
+      // Crisp figure-8 / pendulum bell shake on beat impulses.
+      const shake = Math.sin(subBeat * 1.5) * (8 + imp * 12) * active;
+      rx += shake;
+      ry -= Math.abs(Math.cos(subBeat * 1.5)) * (6 + imp * 8) * active;
+      tilt = Math.sin(subBeat * 1.5) * (0.14 + imp * 0.18) * active;
+      bounceY = -imp * 0.014 * active;
+      break;
+    }
+    case "mic": {
+      // Right hand grips mic stand/barrel; left hand gestures expressively while singing.
+      rx += idleDrift * 1.5;
+      ry += (inp.singing ? -4 - imp * 4 : 2) + idleDrift * 1.5;
+      lx += Math.sin(halfBeat) * (inp.singing ? 12 : 4);
+      ly -= (inp.singing ? 8 + Math.abs(Math.cos(halfBeat)) * 10 + imp * 6 : 2);
+      tilt = (inp.singing ? -0.05 : 0) + Math.sin(halfBeat) * 0.025 * active;
+      bounceY = -imp * 0.006 * active;
+      break;
+    }
+  }
+
+  const leftWrist: Vec = [lx, ly];
+  const rightWrist: Vec = [rx, ry];
+  const leftElbow = solveTwoBoneIk(inp.shoulderLeft, leftWrist, seg, seg, -1);
+  const rightElbow = solveTwoBoneIk(inp.shoulderRight, rightWrist, seg, seg, 1);
+
+  return {
+    leftShoulder: inp.shoulderLeft,
+    leftElbow,
+    leftWrist,
+    rightShoulder: inp.shoulderRight,
+    rightElbow,
+    rightWrist,
+    instrumentTiltOffsetRad: tilt,
+    instrumentBounceY: bounceY,
+  };
+}
+
+/** Draw both 2-bone IK instrument-playing arms with open double-stroke sepia ink lines. */
+export function drawInstrumentPlayArms(
+  ctx: LineArtCanvas2D,
+  pose: InstrumentPlayPose,
+  options: OpenDoubleStrokeLimbOptions = {},
+): void {
+  const opts: OpenDoubleStrokeLimbOptions = {
+    width: options.width ?? 8.5,
+    penWidth: options.penWidth ?? 2.6,
+    fillColor: options.fillColor ?? PAPER_CREAM_RIM,
+    inkColor: options.inkColor ?? INK_SEPIA,
+    paperRim: options.paperRim ?? true,
+  };
+  drawOpenDoubleStrokeLimb(ctx, [pose.leftShoulder, pose.leftElbow, pose.leftWrist], opts);
+  drawOpenDoubleStrokeLimb(ctx, [pose.rightShoulder, pose.rightElbow, pose.rightWrist], opts);
+}

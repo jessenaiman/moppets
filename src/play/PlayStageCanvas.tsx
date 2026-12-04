@@ -6,8 +6,7 @@
  */
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { PMREMGenerator, WebGPURenderer } from "three/webgpu";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { WebGPURenderer } from "three/webgpu";
 import { getCastCharacter } from "../choir/castManifest.ts";
 import { ensembleStore, pose as sampleEnsemblePose } from "../choir/ensemble.ts";
 import { livePose } from "../choir/live.ts";
@@ -16,7 +15,7 @@ import { moppetStore } from "../choir/store.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";
 import { resolveStageVoiceColor } from "../choir/voiceColors.ts";
 import { StageActorsManager, type PerformerUpdateInput } from "../stage/actors3D.ts";
-import { findTriggeredMapPortal } from "../stage/mapLocations.ts";
+import { findTriggeredMapPortal, getShowWorldForStage } from "../stage/mapLocations.ts";
 import { TiltShiftPost } from "../stage/papercraft/tiltShiftPost.ts";
 import { poseToVocalArtic } from "../stage/stageGrooveAndFormation.ts";
 import { StudioWorldRig, type StudioWorldUpdateParams } from "../stage/studioWorlds3D.ts";
@@ -27,7 +26,8 @@ import {
   type RendererBackendSummary,
 } from "../stage/webgpu/gpuTelemetry.ts";
 import { PlayCameraRig, resolveDisplayYawForRigMode } from "./playCameraRig.ts";
-import { resolveLeaderVoiceId } from "./playFormationPlanner.ts";
+import { computeStageFormationMarks, resolveLeaderVoiceId } from "./playFormationPlanner.ts";
+import { resolveMapWalkPosition } from "../stage/stageSurface.ts";
 import { resolveActorProceduralKinematics } from "./playProceduralMotion.ts";
 import { PlayStagePlacementRig3D } from "./PlayStagePlacementRig3D.ts";
 import { playStudioController } from "./playStudioController.ts";
@@ -58,6 +58,9 @@ interface Studio404FullMapControllerLike {
   setTourEnabled(enabled: boolean): void;
   getTourProgress(): number;
   getTelemetry(): Studio404FullMapTelemetry;
+  isFolded?(): boolean;
+  setFolded?(folded: boolean): void;
+  triggerPopUpFold?(): boolean;
 }
 
 interface Studio404DuMaquetteControllerLike {
@@ -70,11 +73,25 @@ interface Studio404DuMaquetteControllerLike {
 
 interface FilmMaskCompositorControllerLike {
   setDebugMode(mode: FilmMaskDebugMode): void;
+  setChromaMode?(mode: "green" | "blue"): void;
   setSocketGlowIntensity(intensity: number): void;
   setChromaDespill(despill: number): void;
   setAudioRms(rms: number): void;
   getTelemetry(): FilmMaskTelemetry;
 }
+
+const dedupeMovableModules = (
+  modules: readonly MovableModuleSummary[],
+): MovableModuleSummary[] => {
+  const byLabel = new Map<string, MovableModuleSummary>();
+  for (const mod of modules) {
+    const existing = byLabel.get(mod.label);
+    if (!existing || (mod.id.startsWith("fullmap-") && !existing.id.startsWith("fullmap-"))) {
+      byLabel.set(mod.label, mod);
+    }
+  }
+  return [...byLabel.values()];
+};
 
 interface CinemaPostPipelineControllerLike {
   getTelemetry(): CinemaPostTelemetry;
@@ -165,10 +182,10 @@ export function PlayStageCanvas() {
         reversedDepthBuffer: true,
         forceWebGL: true,
       });
-      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.06;
+      renderer.toneMappingExposure = 1.34;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.domElement.style.width = "100%";
@@ -208,10 +225,9 @@ export function PlayStageCanvas() {
 
       const scene = new THREE.Scene();
       scene.name = "PlayStudioScene";
-      const pmrem = new PMREMGenerator(renderer);
-      const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-      scene.environment = envRT.texture;
-      scene.environmentIntensity = 0.74;
+      // Dead-matte papercraft (`look.md` Law 2): zero environment IBL specular sheen!
+      scene.environment = null;
+      scene.environmentIntensity = 0;
 
       let width = Math.max(320, container.clientWidth || 1280);
       let height = Math.max(200, container.clientHeight || 720);
@@ -246,27 +262,39 @@ export function PlayStageCanvas() {
             resetLayout: (worldId) => {
               ms.resetLayout(worldId);
             },
-            syncModules: (worldId) => ms.listModules(worldId),
+            syncModules: (worldId) => dedupeMovableModules(ms.listModules(worldId)),
+            triggerPopUpFold: () => {
+              worldRig.fullMap?.triggerPopUpFold?.();
+            },
           },
         });
         const initState = playStudioController.getState();
         ms.setSnapConfig({ enabled: initState.movableSnapEnabled });
         ms.setColliderDebugVisible(initState.colliderDebugVisible);
-        playStudioController.setMovableModules(ms.listModules(initState.locationId), null);
+        playStudioController.setMovableModules(
+          dedupeMovableModules(ms.listModules(initState.locationId)),
+          null,
+        );
       }
       if (worldRig.fullMap) {
         playStudioController.setFullMapSpaces(worldRig.fullMap.listSpaces());
       }
-      const tiltShift = new TiltShiftPost(renderer, scene, camera);
-      tiltShift.uniforms.uBlurMax.value = 2.0;
-      tiltShift.uniforms.uFocusBand.value = 0.34;
-      tiltShift.resize(width, height, renderer.getPixelRatio());
+      let tiltShift: TiltShiftPost | null = null;
+      const ensureTiltShift = (): TiltShiftPost => {
+        if (!tiltShift) {
+          tiltShift = new TiltShiftPost(renderer, scene, camera);
+          tiltShift.uniforms.uBlurMax.value = 2.0;
+          tiltShift.uniforms.uFocusBand.value = 0.34;
+          tiltShift.resize(width, height, renderer.getPixelRatio());
+        }
+        return tiltShift;
+      };
 
       const ro = new ResizeObserver(() => {
         width = Math.max(320, container.clientWidth || 1280);
         height = Math.max(200, container.clientHeight || 720);
         renderer.setSize(width, height, false);
-        tiltShift.resize(width, height, renderer.getPixelRatio());
+        tiltShift?.resize(width, height, renderer.getPixelRatio());
       });
       ro.observe(container);
 
@@ -385,7 +413,7 @@ export function PlayStageCanvas() {
             }
             dom.setPointerCapture(e.pointerId);
             playStudioController.setMovableModules(
-              worldRig.movableSet.listModules(st.locationId),
+              dedupeMovableModules(worldRig.movableSet.listModules(st.locationId)),
               hitMod.id,
             );
             return;
@@ -411,7 +439,7 @@ export function PlayStageCanvas() {
             if (nowMs - lastModuleSyncMs > 90) {
               lastModuleSyncMs = nowMs;
               playStudioController.setMovableModules(
-                worldRig.movableSet.listModules(st.locationId),
+                dedupeMovableModules(worldRig.movableSet.listModules(st.locationId)),
                 draggingModuleId,
               );
             }
@@ -439,7 +467,7 @@ export function PlayStageCanvas() {
           const finishedId = draggingModuleId;
           draggingModuleId = null;
           playStudioController.setMovableModules(
-            worldRig.movableSet.listModules(st.locationId),
+            dedupeMovableModules(worldRig.movableSet.listModules(st.locationId)),
             finishedId,
           );
           return;
@@ -452,7 +480,10 @@ export function PlayStageCanvas() {
           const st = playStudioController.getState();
           if (st.moveSetMode && worldRig.movableSet) {
             worldRig.movableSet.selectModule(null);
-            playStudioController.setMovableModules(worldRig.movableSet.listModules(st.locationId), null);
+            playStudioController.setMovableModules(
+              dedupeMovableModules(worldRig.movableSet.listModules(st.locationId)),
+              null,
+            );
             return;
           }
           if (st.phase === "PlacePerformanceArea") {
@@ -496,9 +527,9 @@ export function PlayStageCanvas() {
 
       if (typeof window !== "undefined") {
         window.__THREE_GAME_DIAGNOSTICS__ = () =>
-          captureGpuDiagnosticsSnapshot(renderer, backendSummary, tiltShift.getDebugTap());
+          captureGpuDiagnosticsSnapshot(renderer, backendSummary, tiltShift?.getDebugTap() ?? "final");
         (window as unknown as { __SET_PIPELINE_TAP__?: (tap: "albedo" | "pre-tonemap" | "final") => void }).__SET_PIPELINE_TAP__ =
-          (tap) => tiltShift.setDebugTap(tap);
+          (tap) => ensureTiltShift().setDebugTap(tap);
 
         window.__CAPTURE_PLAY_FRAME_STATS__ = async (sampleW = 160, sampleH = 90) => {
           if (!qaCaptureRT || qaCaptureRT.width !== sampleW || qaCaptureRT.height !== sampleH) {
@@ -607,6 +638,7 @@ export function PlayStageCanvas() {
       let prevDuFitDebugVisible: boolean | null = null;
       let duMaquetteTelemetryAccumSec = 0;
       let prevFilmMaskMode: FilmMaskDebugMode | null = null;
+      let prevFilmMaskChromaMode: "green" | "blue" | null = null;
       let prevFilmMaskGlow = -1;
       let prevFilmMaskDespill = -1;
       let filmMaskTelemetryAccumSec = 0;
@@ -617,11 +649,32 @@ export function PlayStageCanvas() {
       const camForward = new THREE.Vector3();
       const camUp = new THREE.Vector3();
       let markedReady = false;
+      const TACTILE_FRAME_BUDGET_SEC = 1 / 30;
+      let renderAccumSec = TACTILE_FRAME_BUDGET_SEC;
+      let simAccumSec = 0;
+      let perfWindowSec = 0;
+      let perfRenderedFrames = 0;
+      let currentFps = 30;
 
       renderer.setAnimationLoop((now: number) => {
         timer.update(now);
-        const dt = Math.min(0.05, Math.max(0.001, timer.getDelta()));
-        playStudioController.step(dt);
+        const rawDt = Math.min(0.1, Math.max(0, timer.getDelta()));
+        renderAccumSec += rawDt;
+        simAccumSec += rawDt;
+        if (renderAccumSec < TACTILE_FRAME_BUDGET_SEC - 0.0055) {
+          return;
+        }
+        const frameElapsedSec = renderAccumSec;
+        renderAccumSec = 0;
+        const stepTotalSec = Math.min(0.1, Math.max(0.001, simAccumSec));
+        simAccumSec = 0;
+        let remStep = stepTotalSec;
+        while (remStep > 0) {
+          const chunk = Math.min(0.05, remStep);
+          playStudioController.step(chunk);
+          remStep -= chunk;
+        }
+        const dt = Math.min(0.05, stepTotalSec);
         const st = playStudioController.getState();
 
         if (st.locationId !== prevLocation) {
@@ -629,7 +682,7 @@ export function PlayStageCanvas() {
           cameraRig.snapNextFrame();
           if (worldRig.movableSet) {
             playStudioController.setMovableModules(
-              worldRig.movableSet.listModules(st.locationId),
+              dedupeMovableModules(worldRig.movableSet.listModules(st.locationId)),
               null,
             );
           }
@@ -649,8 +702,10 @@ export function PlayStageCanvas() {
         const actorTotal = st.actors.length + 1;
         const baseHeight = actorTotal <= 1 ? 1.88 : actorTotal === 2 ? 1.8 : actorTotal === 3 ? 1.78 : 1.72;
         const leaderManifest = getCastCharacter(st.leader.castId);
+        // Farm cast keep their true World Bible heights (Pip 0.14H .. Woolly 0.56H); Studio 404 keeps the 0.65 floor
+        const minCastScale = getShowWorldForStage(st.locationId) === "macdonald-farm" ? 0.14 : 0.65;
         const leaderWorldHeight =
-          baseHeight * Math.max(0.65, Math.min(2.2, leaderManifest?.scaleFactor ?? 1));
+          baseHeight * Math.max(minCastScale, Math.min(2.2, leaderManifest?.scaleFactor ?? 1));
         cameraRig.update(
           camera,
           st,
@@ -827,7 +882,7 @@ export function PlayStageCanvas() {
             cpChanged = true;
           }
           if (cpChanged) {
-            cp.applyToRenderer(renderer, tiltShift);
+            cp.applyToRenderer(renderer, st.postEnabled ? ensureTiltShift() : tiltShift);
           }
           cinemaPostTelemetryAccumSec += dt;
           if (cpChanged || cinemaPostTelemetryAccumSec >= 0.16) {
@@ -884,6 +939,11 @@ export function PlayStageCanvas() {
             prevFilmMaskMode = st.filmMaskDebugMode;
             fmChanged = true;
           }
+          if (st.filmMaskChromaMode !== prevFilmMaskChromaMode) {
+            fm.setChromaMode?.(st.filmMaskChromaMode);
+            prevFilmMaskChromaMode = st.filmMaskChromaMode;
+            fmChanged = true;
+          }
           if (Math.abs(st.filmMaskSocketGlow - prevFilmMaskGlow) > 1e-3) {
             fm.setSocketGlowIntensity(st.filmMaskSocketGlow);
             prevFilmMaskGlow = st.filmMaskSocketGlow;
@@ -925,40 +985,46 @@ export function PlayStageCanvas() {
           phaseIndex: number;
           beatOffset?: number;
           humming?: boolean;
+          staticCutout?: boolean;
         }): PerformerUpdateInput => {
           const manifest = getCastCharacter(params.castId);
-          const ensPose = ensActive && params.voiceId ? sampleEnsemblePose(params.voiceId) : null;
-          const cueActive = !ensActive && params.cueRemainingSec > 0;
+          const isStaticCutout = Boolean(params.staticCutout);
+          const ensPose = !isStaticCutout && ensActive && params.voiceId ? sampleEnsemblePose(params.voiceId) : null;
+          const cueActive = !isStaticCutout && !ensActive && params.cueRemainingSec > 0;
           const cuePose = cueActive ? activeLivePose : null;
           const sampledPose = ensPose?.singing ? ensPose : cuePose?.singing ? cuePose : null;
           const artic = poseToVocalArtic(sampledPose ?? undefined);
           const vocalActive = Boolean(sampledPose?.singing) || (cueActive && params.cueRemainingSec > 0.05);
-          const humActive = !ensActive && !vocalActive && Boolean(params.humming);
-          const proc = resolveActorProceduralKinematics({
-            speed: params.speed,
-            stridePhase: params.stridePhase,
-            bankRad: params.bankRad,
-            singing: vocalActive || humActive,
-            cueRemainingSec: params.cueRemainingSec,
-          });
+          const humActive = !isStaticCutout && !ensActive && !vocalActive && Boolean(params.humming);
+          const proc = isStaticCutout
+            ? { hopY: 0, squashX: 1, stretchY: 1, leanRad: 0, actionClip: null }
+            : resolveActorProceduralKinematics({
+                speed: params.speed,
+                stridePhase: params.stridePhase,
+                bankRad: params.bankRad,
+                singing: vocalActive || humActive,
+                cueRemainingSec: params.cueRemainingSec,
+              });
           const displayYaw = resolveDisplayYawForRigMode(
             params.facingYaw,
             camera.position,
             params.x,
             params.z,
-            simplifiedTier,
+            isStaticCutout ? true : simplifiedTier,
           );
-          const actorBeat = beat + (params.beatOffset ?? 0);
-          const mouthOpen = sampledPose ? sampledPose.open > 0.06 : vocalActive;
-          const level = sampledPose
-            ? Math.min(1, Math.max(0, sampledPose.level))
-            : cueActive
-              ? 0.45
-              : humActive
-                ? 0.22
-                : 0;
+          const actorBeat = isStaticCutout ? 0 : beat + (params.beatOffset ?? 0);
+          const mouthOpen = isStaticCutout ? false : sampledPose ? sampledPose.open > 0.06 : vocalActive;
+          const level = isStaticCutout
+            ? 0
+            : sampledPose
+              ? Math.min(1, Math.max(0, sampledPose.level))
+              : cueActive
+                ? 0.45
+                : humActive
+                  ? 0.22
+                  : 0;
           const actorWorldHeight =
-            baseHeight * Math.max(0.65, Math.min(2.2, manifest?.scaleFactor ?? 1));
+            baseHeight * Math.max(minCastScale, Math.min(2.2, manifest?.scaleFactor ?? 1));
           const cel = resolvePerformerCel(
             params.castId,
             sampledPose
@@ -975,7 +1041,7 @@ export function PlayStageCanvas() {
                   viseme: mouthOpen ? 2 : humActive ? 1 : 0,
                 },
             actorBeat,
-            st.simTimeSec,
+            isStaticCutout ? 0 : st.simTimeSec,
             params.phaseIndex,
             mouthOpen,
           );
@@ -996,25 +1062,94 @@ export function PlayStageCanvas() {
             squashX: proc.squashX,
             stretchY: proc.stretchY,
             leanRad: proc.leanRad,
-            timeSec: st.simTimeSec,
+            timeSec: isStaticCutout ? 0 : st.simTimeSec,
             beat: actorBeat,
-            performing: st.phase === "Performing",
-            singing: vocalActive || humActive,
+            performing: !isStaticCutout && st.phase === "Performing",
+            singing: !isStaticCutout && (vocalActive || humActive),
             level,
             mouthOpen,
             gagActive: false,
             phaseIndex: params.phaseIndex,
             actionClip: proc.actionClip,
-            clipProgress01: (params.stridePhase / (Math.PI * 2)) % 1,
-            headYaw: params.headYaw,
+            clipProgress01: isStaticCutout ? 0 : (params.stridePhase / (Math.PI * 2)) % 1,
+            headYaw: isStaticCutout ? 0 : params.headYaw,
             artic,
-            rigPreference,
+            rigPreference: isStaticCutout ? "papercraft" : rigPreference,
             popupActive: true,
+            foldFlat: Boolean(worldRig.fullMap?.isFolded?.()),
             allowFullYaw: true,
+            staticCutout: isStaticCutout,
           };
         };
 
         const leaderCueRem = Math.max(0, st.leader.cueUntilSec - st.simTimeSec);
+        const stageChosen = st.activeStageId !== null || st.phase === "Performing";
+        const isPlacingStage = st.phase === "PlacePerformanceArea" && Boolean(st.placementDraft);
+
+        let castInputs: PerformerUpdateInput[] = [];
+        if (isPlacingStage && st.placementDraft) {
+          // Preview stage cast as static, non-animated cardboard standee cutouts on the draft marks
+          // until the user confirms the Set Stage position!
+          const draft = st.placementDraft;
+          const draftMarks = computeStageFormationMarks({
+            locationId: st.locationId,
+            actorIds: st.actors.map((a) => a.castId),
+            centerX: draft.centerX,
+            centerZ: draft.centerZ,
+            facingYaw: draft.facingYaw,
+            radius: draft.radius,
+            formationKind: draft.formationKind,
+          });
+          castInputs = st.actors.map((a, idx) => {
+            const mk = draftMarks[idx];
+            const mx = mk?.x ?? a.x;
+            const mz = mk?.z ?? a.z;
+            const my = mk ? resolveMapWalkPosition(st.locationId, mx, mz).y : a.y;
+            return buildInput({
+              key: `play-actor-${a.castId}`,
+              castId: a.castId,
+              voiceId: a.voiceId,
+              x: mx,
+              y: my,
+              z: mz,
+              facingYaw: mk?.facingYaw ?? draft.facingYaw,
+              bankRad: 0,
+              stridePhase: 0,
+              speed: 0,
+              singing: false,
+              cueRemainingSec: 0,
+              headYaw: 0,
+              phaseIndex: idx + 1,
+              staticCutout: true,
+            });
+          });
+        } else if (stageChosen || !st.soloSubject) {
+          // Once Set Stage position is chosen (or during an active Cue rehearsal pulse), animate the cast!
+          castInputs = st.actors.map((a, idx) => {
+            const isCued = st.simTimeSec < a.cueUntilSec;
+            const freezeCast = !stageChosen && !isCued;
+            return buildInput({
+              key: `play-actor-${a.castId}`,
+              castId: a.castId,
+              voiceId: a.voiceId,
+              x: a.x,
+              y: a.y,
+              z: a.z,
+              facingYaw: a.facingYaw,
+              bankRad: 0,
+              stridePhase: freezeCast ? 0 : a.stridePhase,
+              speed: freezeCast ? 0 : a.speed,
+              singing: !freezeCast && isCued,
+              cueRemainingSec: freezeCast ? 0 : Math.max(0, a.cueUntilSec - st.simTimeSec),
+              headYaw: freezeCast ? 0 : a.headLookYaw,
+              phaseIndex: idx + 1,
+              beatOffset: a.traitBias === "beat-lag" ? -0.18 : 0,
+              humming: !freezeCast && a.mood === "humming",
+              staticCutout: freezeCast,
+            });
+          });
+        }
+
         const inputs: PerformerUpdateInput[] = [
           buildInput({
             key: `play-leader-${st.leader.castId}`,
@@ -1031,34 +1166,40 @@ export function PlayStageCanvas() {
             cueRemainingSec: leaderCueRem,
             headYaw: 0,
             phaseIndex: 0,
+            staticCutout: isPlacingStage,
           }),
-          ...st.actors.map((a, idx) =>
-            buildInput({
-              key: `play-actor-${a.castId}`,
-              castId: a.castId,
-              voiceId: a.voiceId,
-              x: a.x,
-              y: a.y,
-              z: a.z,
-              facingYaw: a.facingYaw,
-              bankRad: 0,
-              stridePhase: a.stridePhase,
-              speed: a.speed,
-              singing: st.simTimeSec < a.cueUntilSec,
-              cueRemainingSec: Math.max(0, a.cueUntilSec - st.simTimeSec),
-              headYaw: a.headLookYaw,
-              phaseIndex: idx + 1,
-              beatOffset: a.traitBias === "beat-lag" ? -0.18 : 0,
-              humming: a.mood === "humming",
-            }),
-          ),
+          ...castInputs,
         ];
 
         actorsMgr.syncAll(inputs);
         if (st.postEnabled) {
-          tiltShift.render(st.simTimeSec);
+          ensureTiltShift().render(st.simTimeSec);
         } else {
           renderer.render(scene, camera);
+        }
+
+        perfRenderedFrames++;
+        perfWindowSec += frameElapsedSec;
+        if (perfWindowSec >= 0.5) {
+          currentFps = Number((perfRenderedFrames / perfWindowSec).toFixed(1));
+          perfRenderedFrames = 0;
+          perfWindowSec = 0;
+        }
+        if (typeof window !== "undefined") {
+          const info = renderer.info as unknown as {
+            render?: { calls?: number; triangles?: number };
+            memory?: { textures?: number };
+          };
+          (
+            window as unknown as {
+              __moppetPlayPerf?: { fps: number; drawCalls: number; triangles: number; textures: number };
+            }
+          ).__moppetPlayPerf = {
+            fps: currentFps,
+            drawCalls: info.render?.calls ?? 0,
+            triangles: info.render?.triangles ?? 0,
+            textures: info.memory?.textures ?? 0,
+          };
         }
 
         if (!markedReady && typeof window !== "undefined") {
@@ -1087,17 +1228,16 @@ export function PlayStageCanvas() {
           (window as unknown as { __STUDIO404_DU_MAQUETTE_TELEMETRY__?: unknown }).__STUDIO404_DU_MAQUETTE_TELEMETRY__ = undefined;
           (window as unknown as { __FILM_MASK_TELEMETRY__?: unknown }).__FILM_MASK_TELEMETRY__ = undefined;
           (window as unknown as { __STUDIO404_FULL_MAP_TELEMETRY__?: unknown }).__STUDIO404_FULL_MAP_TELEMETRY__ = undefined;
+          (window as unknown as { __moppetPlayPerf?: unknown }).__moppetPlayPerf = undefined;
           (window as unknown as { __PLAY_STUDIO_READY__?: boolean }).__PLAY_STUDIO_READY__ = false;
         }
         playStudioController.configurePorts({ movableSetPort: null });
         qaCaptureRT?.dispose();
-        tiltShift.dispose();
+        tiltShift?.dispose();
         stagePlacementRig.dispose();
         actorsMgr.dispose();
         worldRig.dispose();
         disposeObject3DHierarchy(scene);
-        envRT.dispose();
-        pmrem.dispose();
         renderer.dispose();
         renderer.domElement.remove();
       };

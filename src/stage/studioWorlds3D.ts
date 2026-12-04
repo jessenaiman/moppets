@@ -189,10 +189,11 @@ export class StudioWorldRig {
   private canopy?: CanopyWorld3D;
   private winterFarm?: WinterFarmWorld3D;
   private readonly bibleWorlds = new Map<BibleWorldId, BibleAtlasWorld3D>();
-  private readonly cosmicWorld: CosmicWorld3D;
-  private readonly playroomWorld: PlayroomWorld3D;
-  private readonly caravanSetpiece = new CaravanSetpiece3D();
-  private readonly storybookSetpiece = new StorybookSetpiece3D();
+  private cosmicWorld?: CosmicWorld3D;
+  private playroomWorld?: PlayroomWorld3D;
+  private caravanSetpiece?: CaravanSetpiece3D;
+  private storybookSetpiece?: StorybookSetpiece3D;
+  private readonly brassMat: THREE.MeshStandardMaterial;
   private readonly particles = new StageParticleField();
   private readonly propsMgr: WorldPropsManager;
   private readonly cameraCtrl = new WorldCameraController();
@@ -206,12 +207,15 @@ export class StudioWorldRig {
     this.cinemaLighting = this.lightRig.cinemaRig;
     this.spotPoolTex = createSoftGlowTexture("rgba(255, 232, 184, 0.44)", "rgba(255, 204, 134, 0.16)");
     this.softGlowTex = createSoftGlowTexture("rgba(255,255,255,0.65)", "rgba(255,255,255,0.22)");
-    const brassMat = new THREE.MeshStandardMaterial({ color: "#c99a56", metalness: 0.82, roughness: 0.26 });
+    this.brassMat = new THREE.MeshStandardMaterial({ color: "#c99a56", metalness: 0.82, roughness: 0.26 });
 
-    this.theaterWorld = new TheaterWorld3D(brassMat, this.spotPoolTex);
+    this.theaterWorld = new TheaterWorld3D(this.brassMat, this.spotPoolTex);
+    this.winterFarm = new WinterFarmWorld3D();
+    this.winterFarm.setVisible(false);
     this.movableSetRig = new MovableStudioSet3D(this.root);
     this.movableSet = this.movableSetRig;
     this.movableSetRig.bindTheaterWorld(this.theaterWorld);
+    this.movableSetRig.bindWinterFarmWorld(this.winterFarm);
     this.materialsAtmosphereRig = new StudioMaterialsAtmosphere3D(this.root);
     this.materialsAtmosphere = this.materialsAtmosphereRig;
     this.duMaquetteRig = new Studio404CardboardMaquette3D(this.root);
@@ -220,23 +224,37 @@ export class StudioWorldRig {
     this.filmMaskRig = new FilmMaskCompositor3D(this.root);
     this.filmMask = this.filmMaskRig;
     this.fullMapRig = new Studio404FullMap3D(this.root);
+    this.fullMapRig.setFoldSyncTarget(this.theaterWorld);
+    this.fullMapRig.addFoldSyncTarget(this.filmMaskRig);
     this.fullMap = this.fullMapRig;
-    this.cosmicWorld = new CosmicWorld3D(brassMat, this.spotPoolTex);
-    this.playroomWorld = new PlayroomWorld3D(brassMat);
-    this.caravanSetpiece.group.visible = false;
-    this.storybookSetpiece.group.visible = false;
+    this.movableSetRig.bindDuWagonModules(this.fullMapRig.getMovableWagonMounts());
     this.propsMgr = new WorldPropsManager(this.softGlowTex);
 
     this.root.add(
       this.theaterWorld.group,
-      this.cosmicWorld.group,
-      this.playroomWorld.group,
-      this.caravanSetpiece.group,
-      this.storybookSetpiece.group,
+      this.winterFarm.group,
       this.mapKit.group,
       this.particles.points,
       this.propsMgr.group,
     );
+  }
+
+  private ensureCaravan(): CaravanSetpiece3D {
+    if (!this.caravanSetpiece) {
+      this.caravanSetpiece = new CaravanSetpiece3D();
+      this.caravanSetpiece.group.visible = false;
+      this.root.add(this.caravanSetpiece.group);
+    }
+    return this.caravanSetpiece;
+  }
+
+  private ensureStorybook(): StorybookSetpiece3D {
+    if (!this.storybookSetpiece) {
+      this.storybookSetpiece = new StorybookSetpiece3D();
+      this.storybookSetpiece.group.visible = false;
+      this.root.add(this.storybookSetpiece.group);
+    }
+    return this.storybookSetpiece;
   }
 
   /** Expose custom 3D heightfield surface sampler for `caravan`, `storybook`, `canopy`, `winter-farm`, and Bible Atlas stages. */
@@ -244,8 +262,8 @@ export class StudioWorldRig {
     if (worldId === "canopy") return canopySurface;
     if (worldId === "winter-farm") return winterFarmSurface;
     if (isBibleWorldId(worldId)) return (x, z) => bibleAtlasSurface(worldId, x, z);
-    if (worldId === "caravan") return (x, z) => this.caravanSetpiece.getSurfaceAt(x, z);
-    if (worldId === "storybook") return (x, z) => this.storybookSetpiece.getSurfaceAt(x, z);
+    if (worldId === "caravan") return (x, z) => this.ensureCaravan().getSurfaceAt(x, z);
+    if (worldId === "storybook") return (x, z) => this.ensureStorybook().getSurfaceAt(x, z);
     return undefined;
   }
 
@@ -262,8 +280,8 @@ export class StudioWorldRig {
     readonly lightingEnabled: boolean;
     readonly lightingMood: Exclude<StageLightingMood, "auto">;
   }): void {
-    if (params.worldId === "caravan") this.caravanSetpiece.update(params);
-    else if (params.worldId === "storybook") this.storybookSetpiece.update(params);
+    if (params.worldId === "caravan") this.ensureCaravan().update(params);
+    else if (params.worldId === "storybook") this.ensureStorybook().update(params);
   }
 
   update(camera: THREE.PerspectiveCamera, params: StudioWorldUpdateParams): void {
@@ -351,6 +369,9 @@ export class StudioWorldRig {
       actorX,
       actorY,
       actorZ,
+      cameraX: camera.position.x,
+      cameraY: camera.position.y,
+      cameraZ: camera.position.z,
     });
     this.materialsAtmosphereRig.update({
       worldId,
@@ -371,11 +392,22 @@ export class StudioWorldRig {
       world.setVisible(active);
       if (active) world.update(timeSec, voiceEnergy, beat);
     }
+    if (worldId === "cosmic" && !this.cosmicWorld) {
+      this.cosmicWorld = new CosmicWorld3D(this.brassMat, this.spotPoolTex);
+      this.root.add(this.cosmicWorld.group);
+    }
+    if (worldId === "playroom" && !this.playroomWorld) {
+      this.playroomWorld = new PlayroomWorld3D(this.brassMat);
+      this.root.add(this.playroomWorld.group);
+    }
+    if (worldId === "caravan") this.ensureCaravan();
+    if (worldId === "storybook") this.ensureStorybook();
+
     this.theaterWorld.group.visible = worldId === "theater";
-    this.caravanSetpiece.group.visible = worldId === "caravan";
-    this.storybookSetpiece.group.visible = worldId === "storybook";
-    this.cosmicWorld.group.visible = worldId === "cosmic";
-    this.playroomWorld.group.visible = worldId === "playroom";
+    if (this.caravanSetpiece) this.caravanSetpiece.group.visible = worldId === "caravan";
+    if (this.storybookSetpiece) this.storybookSetpiece.group.visible = worldId === "storybook";
+    if (this.cosmicWorld) this.cosmicWorld.group.visible = worldId === "cosmic";
+    if (this.playroomWorld) this.playroomWorld.group.visible = worldId === "playroom";
 
     const beatPulse = 1 + 0.035 * Math.sin(beat * Math.PI * 2) * (0.4 + voiceEnergy * 0.6);
 
@@ -385,18 +417,19 @@ export class StudioWorldRig {
         broadcastMic: params.broadcastMicOverride ?? getSongCastSpec(songTitle)?.broadcastMic,
         showRiser, riserWidth, riserTopY, downstageCount, leftmostActorX,
         timeSec, voiceEnergy, lightingMood, lightingEnabled, beatPulse, actorX: pullTabX, actorZ, mood,
-        foldFlat: params.foldFlat,
+        foldFlat: Boolean(params.foldFlat) || this.fullMapRig.isFolded(),
+        cinemaPreset: params.cinemaPreset ?? this.lightRig.cinemaRig.getPreset(),
       });
     } else if (worldId === "caravan" && !setpiecesPreSynced) {
-      this.caravanSetpiece.update({ timeSec, beat, voiceEnergy, sectionName, lightingEnabled, lightingMood });
+      this.caravanSetpiece?.update({ timeSec, beat, voiceEnergy, sectionName, lightingEnabled, lightingMood });
     } else if (worldId === "storybook" && !setpiecesPreSynced) {
-      this.storybookSetpiece.update({
+      this.storybookSetpiece?.update({
         timeSec, dt, beat, voiceEnergy, songTitle, sceneIndex, sectionName, lightingEnabled, lightingMood,
       });
     } else if (worldId === "cosmic") {
-      this.cosmicWorld.update({ timeSec, voiceEnergy, lightingEnabled, lightingMood, beatPulse, actorX, actorZ, mood });
+      this.cosmicWorld?.update({ timeSec, voiceEnergy, lightingEnabled, lightingMood, beatPulse, actorX, actorZ, mood });
     } else if (worldId === "playroom") {
-      this.playroomWorld.update({ showRiser, riserWidth, timeSec, actorY, lightingEnabled, lightingMood, mood });
+      this.playroomWorld?.update({ showRiser, riserWidth, timeSec, actorY, lightingEnabled, lightingMood, mood });
     }
 
     this.particles.update(worldId, timeSec, lightingEnabled);
@@ -416,10 +449,11 @@ export class StudioWorldRig {
     }
     this.bibleWorlds.clear();
     this.theaterWorld.dispose();
-    this.cosmicWorld.dispose();
-    this.playroomWorld.dispose();
-    this.caravanSetpiece.dispose();
-    this.storybookSetpiece.dispose();
+    this.cosmicWorld?.dispose();
+    this.playroomWorld?.dispose();
+    this.caravanSetpiece?.dispose();
+    this.storybookSetpiece?.dispose();
+    this.brassMat.dispose();
     this.mapKit.dispose();
     this.movableSetRig.dispose();
     this.materialsAtmosphereRig.dispose();

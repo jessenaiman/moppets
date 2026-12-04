@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { playStudioController } from "../play/playStudioController.ts";
 import type { PlayHudSnapshot, Studio404FloorLevel } from "../play/playStudioTypes.ts";
 import type { MapLocationSpec } from "../stage/mapLocations.ts";
+import { FARM_16_ZONES, resolveFarmZoneAt } from "../stage/worlds/winterFarmWalkField.ts";
 
 export function PlayZoneRadarSvg({
   loc,
@@ -67,6 +68,46 @@ export function PlayZoneRadarSvg({
                 })
               }
             />
+          );
+        })}
+
+      {/* 16-Zone Canonical Old MacDonald Farm Footprints (when in winter-farm) */}
+      {hud.locationId === "winter-farm" &&
+        FARM_16_ZONES.map((z) => {
+          const activeFarm = resolveFarmZoneAt(hud.leaderX, hud.leaderZ);
+          const isActive = z.id === activeFarm.id;
+          return (
+            <g
+              key={z.id}
+              className="cursor-pointer"
+              onClick={() =>
+                playStudioController.dispatch({
+                  type: "jumpToMapSpace",
+                  x: z.spawnM[0],
+                  y: z.spawnM[1],
+                  z: z.spawnM[2],
+                })
+              }
+            >
+              <circle
+                cx={z.centerM[0]}
+                cy={z.centerM[2]}
+                r={Math.max(1.1, z.radiusM * 0.52)}
+                fill={isActive ? "rgba(126, 240, 177, 0.22)" : "rgba(155, 193, 228, 0.10)"}
+                stroke={isActive ? "#7EF0B1" : "#9BC1E4"}
+                strokeWidth={isActive ? 0.24 : 0.12}
+              />
+              <text
+                x={z.centerM[0]}
+                y={z.centerM[2] + 0.35}
+                textAnchor="middle"
+                fontSize={1.0}
+                fontWeight="bold"
+                fill={isActive ? "#7EF0B1" : "#E6DDD0"}
+              >
+                {String(z.zoneNumber).padStart(2, "0")}
+              </text>
+            </g>
           );
         })}
 
@@ -208,6 +249,50 @@ export function Studio404MasterSpacesPanel({ hud }: { readonly hud: PlayHudSnaps
           </div>
         );
       })}
+    </div>
+  );
+}
+
+export function Farm16ZonesPanel({ hud }: { readonly hud: PlayHudSnapshot }) {
+  if (hud.locationId !== "winter-farm") return null;
+  const activeZone = resolveFarmZoneAt(hud.leaderX, hud.leaderZ);
+  return (
+    <div data-testid="farm-16-zones-panel" className="mb-2.5">
+      <div className="mb-1 text-[10px] font-bold tracking-wider text-[#9E9587] uppercase">
+        16 Canonical Valley Zones
+      </div>
+      <div className="grid grid-cols-2 gap-1">
+        {FARM_16_ZONES.map((z) => {
+          const active = z.id === activeZone.id;
+          return (
+            <button
+              key={z.id}
+              type="button"
+              data-testid={`map-farm-zone-${z.id}`}
+              onClick={() =>
+                playStudioController.dispatch({
+                  type: "jumpToMapSpace",
+                  x: z.spawnM[0],
+                  y: z.spawnM[1],
+                  z: z.spawnM[2],
+                })
+              }
+              className={`flex items-center justify-between gap-1 rounded border px-2 py-1 text-left text-[10px] transition-colors cursor-pointer ${
+                active
+                  ? "border-[#7EF0B1] bg-[#133020] text-[#7EF0B1]"
+                  : "border-[#2B2722] bg-[#1A1714] text-[#F4EFE6] hover:border-[#D9A75C]"
+              }`}
+            >
+              <span className="truncate">
+                <span className="mr-1 font-bold text-[#D9A75C]">
+                  {String(z.zoneNumber).padStart(2, "0")}
+                </span>
+                {z.name}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -1,17 +1,20 @@
 /**
  * World 1: Canonical Single-Room Studio 404 2.5D Comic-Cardstock Pop-Up Soundstage (`TheaterWorld3D`).
  *
- * Combines `Studio404PapercraftSet3D` (Zones 01–05: bare gaffer-spiked deck + `PullTabRailRig`,
- * Stage-Left `GateFoldRig` Control Booth + `ON AIR` + `D-140` 12-ch TRS/XLR patch bay, Upstage
- * Centered Bare Oak Drum Riser + 1990s CRT racks + Broadcast Mic, Stage-Right Caretaker Repair
- * Workbench + Rolling AV Cart, and `F` Fold-Flat Blueprint Map) with overhead steel Fresnel truss
+ * Combines `Studio404PapercraftSet3D` (Zones 01–05: bare gaffer-spiked deck, Law 9 walk-in boxFold
+ * Stage-Left Control Booth + `ON AIR` + `D-140` 12-ch TRS/XLR patch bay, Upstage Centered Bare Oak
+ * Drum Riser + 1990s CRT racks + Broadcast Mic, Stage-Right Caretaker Repair Workbench + Rolling AV
+ * Cart, and synchronized `setFolded` / `F` Fold-Flat Blueprint Map) with overhead steel Fresnel truss
  * and volumetric beams.
  */
 import * as THREE from "three";
-import { Studio404PapercraftSet3D } from "../papercraft/studio404PapercraftSet3D.ts";
+import {
+  Studio404PapercraftSet3D,
+  type Studio404Occupancy,
+  type Studio404RoomFoldMap,
+} from "../papercraft/studio404PapercraftSet3D.ts";
 import type { StageLightingMood } from "../stageDirectorStore.ts";
 import {
-  UNIT_BOX_GEO,
   UNIT_CIRCLE_GEO,
   UNIT_CONE_BEAM_GEO,
   UNIT_CYLINDER_GEO,
@@ -19,6 +22,7 @@ import {
 } from "../stageGeometries.ts";
 import { resolveStudioMicPosition, STUDIO_RISER_CENTER_Z, STUDIO_RISER_TOP_Y } from "../stageSurface.ts";
 import { createVolumetricBeamMaterial, type VolumetricBeamMaterial } from "../stageTextures.ts";
+import type { CinemaLightingPresetId } from "./cinemaLightingRig3D.ts";
 import { clamp, type WorldMoodLightingCurve } from "./worldLightingAndMaterials.ts";
 
 function buildOverheadTruss(
@@ -27,43 +31,59 @@ function buildOverheadTruss(
   lensMat: THREE.MeshBasicMaterial,
 ): THREE.Group {
   const truss = new THREE.Group();
-  for (const tz of [4.85, 5.15]) {
-    const bar = new THREE.Mesh(UNIT_CYLINDER_GEO, steelMat);
-    bar.rotation.z = Math.PI / 2;
-    bar.position.set(0, tz, -0.75);
-    bar.scale.set(0.036, 12.6, 0.036);
-    truss.add(bar);
-  }
-  for (const fx of [-3.4, -1.75, 0, 1.75, 3.4]) {
-    const fixture = new THREE.Group();
-    fixture.position.set(fx, 4.62, -0.75);
-    fixture.rotation.x = 0.62;
-    fixture.rotation.z = -fx * 0.07;
+  const dummy = new THREE.Object3D();
 
-    const can = new THREE.Mesh(UNIT_CYLINDER_GEO, lampMat);
-    can.rotation.x = Math.PI / 2;
-    can.scale.set(0.145, 0.34, 0.145);
-    fixture.add(can);
+  // Instanced overhead steel bars (1 draw call instead of 2)
+  const barsInst = new THREE.InstancedMesh(UNIT_CYLINDER_GEO, steelMat, 2);
+  barsInst.name = "TheaterTrussBarsInstanced";
+  [4.85, 5.15].forEach((ty, i) => {
+    dummy.position.set(0, ty, -0.75);
+    dummy.rotation.set(0, 0, Math.PI / 2);
+    dummy.scale.set(0.036, 12.6, 0.036);
+    dummy.updateMatrix();
+    barsInst.setMatrixAt(i, dummy.matrix);
+  });
+  barsInst.instanceMatrix.needsUpdate = true;
+  truss.add(barsInst);
 
-    const lens = new THREE.Mesh(UNIT_CIRCLE_GEO, lensMat);
-    lens.position.set(0, 0, 0.175);
-    lens.scale.set(0.135, 0.135, 1);
-    fixture.add(lens);
+  // Instanced Fresnel lamp cans + glowing lenses (2 draw calls instead of 30!)
+  const fixtureXs = [-3.4, -1.75, 0, 1.75, 3.4];
+  const cansInst = new THREE.InstancedMesh(UNIT_CYLINDER_GEO, lampMat, fixtureXs.length);
+  const lensesInst = new THREE.InstancedMesh(UNIT_CIRCLE_GEO, lensMat, fixtureXs.length);
+  cansInst.name = "TheaterTrussCansInstanced";
+  lensesInst.name = "TheaterTrussLensesInstanced";
+  const parentMat = new THREE.Matrix4();
+  const localMat = new THREE.Matrix4();
+  const finalMat = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const scl = new THREE.Vector3();
 
-    for (const [bx, by, bz, brot] of [
-      [0, 0.15, 0.22, 0],
-      [0, -0.15, 0.22, 0],
-      [-0.15, 0, 0.22, Math.PI / 2],
-      [0.15, 0, 0.22, Math.PI / 2],
-    ] as const) {
-      const flap = new THREE.Mesh(UNIT_BOX_GEO, lampMat);
-      flap.position.set(bx, by, bz);
-      flap.rotation.z = brot;
-      flap.scale.set(0.24, 0.09, 0.014);
-      fixture.add(flap);
-    }
-    truss.add(fixture);
-  }
+  fixtureXs.forEach((fx, i) => {
+    pos.set(fx, 4.62, -0.75);
+    quat.setFromEuler(new THREE.Euler(0.62, 0, -fx * 0.07));
+    scl.set(1, 1, 1);
+    parentMat.compose(pos, quat, scl);
+
+    localMat.compose(
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)),
+      new THREE.Vector3(0.145, 0.34, 0.145),
+    );
+    finalMat.multiplyMatrices(parentMat, localMat);
+    cansInst.setMatrixAt(i, finalMat);
+
+    localMat.compose(
+      new THREE.Vector3(0, 0, 0.175),
+      new THREE.Quaternion(),
+      new THREE.Vector3(0.135, 0.135, 1),
+    );
+    finalMat.multiplyMatrices(parentMat, localMat);
+    lensesInst.setMatrixAt(i, finalMat);
+  });
+  cansInst.instanceMatrix.needsUpdate = true;
+  lensesInst.instanceMatrix.needsUpdate = true;
+  truss.add(cansInst, lensesInst);
   return truss;
 }
 
@@ -79,13 +99,17 @@ export class TheaterWorld3D {
   private readonly steelMat: THREE.MeshStandardMaterial;
   private readonly lampMat: THREE.MeshStandardMaterial;
   private readonly lensMat: THREE.MeshBasicMaterial;
+  private folded = false;
+  private occupancy: Studio404Occupancy = { x: 0, y: 0, z: 1.4 };
 
   constructor(_brassMat: THREE.MeshStandardMaterial, spotPoolTex: THREE.CanvasTexture | null) {
     this.papercraftSet = new Studio404PapercraftSet3D(STUDIO_RISER_CENTER_Z);
+    // Keep the foreground auditorium aisle 100% clean (never mount PullTabRailRig)
+    this.papercraftSet.pullTabRail.group.visible = false;
     this.group.add(this.papercraftSet.group);
 
-    this.steelMat = new THREE.MeshStandardMaterial({ color: "#2d323b", metalness: 0.78, roughness: 0.34 });
-    this.lampMat = new THREE.MeshStandardMaterial({ color: "#16181e", metalness: 0.65, roughness: 0.38 });
+    this.steelMat = new THREE.MeshStandardMaterial({ color: "#2d323b", metalness: 0.0, roughness: 1.0 });
+    this.lampMat = new THREE.MeshStandardMaterial({ color: "#1c1f26", metalness: 0.0, roughness: 1.0 });
     this.lensMat = new THREE.MeshBasicMaterial({ color: "#ffe7b5", toneMapped: false });
     this.trussGroup = buildOverheadTruss(this.steelMat, this.lampMat, this.lensMat);
     this.group.add(this.trussGroup);
@@ -127,6 +151,38 @@ export class TheaterWorld3D {
     }
   }
 
+  /** Synchronized Pop-Up Fold coordination with `Studio404FullMap3D`. */
+  isFolded(): boolean {
+    return this.folded || this.papercraftSet.isFolded();
+  }
+
+  setFolded(folded: boolean, immediate = false): void {
+    this.folded = Boolean(folded);
+    this.papercraftSet.setFolded(this.folded, immediate);
+    this.trussGroup.visible = !this.folded;
+    if (this.folded) {
+      this.fresnelLeft.visible = false;
+      this.fresnelRight.visible = false;
+      if (this.spotPool) this.spotPool.visible = false;
+    }
+  }
+
+  /** Hybrid indoor rooms (`true` = folded flat), driven by `Studio404FullMap3D` every frame. */
+  setRoomsFolded(rooms: Studio404RoomFoldMap, immediate = false): void {
+    this.papercraftSet.setRoomsFolded(rooms, immediate);
+  }
+
+  /** Leader position: hides the overhead truss on 2F and opens the B1 dollhouse cutaway. */
+  setOccupancy(o: Studio404Occupancy): void {
+    this.occupancy = o;
+    this.papercraftSet.setOccupancy(o);
+  }
+
+  triggerPopUpFold(): boolean {
+    this.setFolded(!this.isFolded());
+    return this.isFolded();
+  }
+
   update(params: {
     broadcastMic?: { x: number; z: number; scale: number };
     showRiser: boolean;
@@ -143,6 +199,7 @@ export class TheaterWorld3D {
     actorZ: number;
     mood: WorldMoodLightingCurve;
     foldFlat?: boolean;
+    cinemaPreset?: CinemaLightingPresetId;
   }): void {
     const {
       showRiser,
@@ -158,6 +215,8 @@ export class TheaterWorld3D {
       mood,
       foldFlat = false,
     } = params;
+
+    const effectiveFold = Boolean(foldFlat) || this.folded;
 
     const wideEnsemble = (downstageCount ?? 1) >= 4 || (showRiser && riserWidth >= 4.4);
     const micPos =
@@ -177,30 +236,36 @@ export class TheaterWorld3D {
       micZ: micPos.z,
       micScale: params.broadcastMic?.scale ?? 1,
       leadActorX: actorX,
-      foldFlat,
+      foldFlat: effectiveFold,
       timeSec: params.timeSec,
       voiceEnergy,
       beatPulse,
     });
 
-    this.trussGroup.visible = !foldFlat;
-    this.fresnelLeft.visible = lightingEnabled && !foldFlat;
+    const isBlackoutHold = params.cinemaPreset === "blackout-hold";
+    const isNightStage = params.cinemaPreset === "night-stage";
+    const beamScale = isBlackoutHold ? 0 : isNightStage ? 0.35 : 1;
+
+    // Overhead truss bars (`y ~ 4.85 / 5.15`) never slice across the actor's face on the 2F Club 404 / Catwalk
+    const on2F = this.occupancy.y > 1.4;
+    this.trussGroup.visible = !effectiveFold && !on2F;
+    this.fresnelLeft.visible = lightingEnabled && !effectiveFold && !isBlackoutHold;
     this.fresnelLeft.scale.set(1.65 * beatPulse, 5.4, 1.65 * beatPulse);
     (this.fresnelLeftMat.uniforms.uColor.value as THREE.Color).set(mood.spotHex);
-    this.fresnelLeftMat.uniforms.uOpacity.value = mood.beam;
+    this.fresnelLeftMat.uniforms.uOpacity.value = mood.beam * beamScale;
 
-    this.fresnelRight.visible = lightingEnabled && !foldFlat;
+    this.fresnelRight.visible = lightingEnabled && !effectiveFold && !isBlackoutHold;
     this.fresnelRight.scale.set(1.55 * beatPulse, 5.2, 1.55 * beatPulse);
     (this.fresnelRightMat.uniforms.uColor.value as THREE.Color).set(mood.spotHex);
-    this.fresnelRightMat.uniforms.uOpacity.value = mood.beam * 0.85;
+    this.fresnelRightMat.uniforms.uOpacity.value = mood.beam * 0.85 * beamScale;
 
     if (this.spotPool) {
-      this.spotPool.visible = lightingEnabled && !foldFlat;
+      this.spotPool.visible = lightingEnabled && !effectiveFold && !isBlackoutHold;
       this.spotPool.position.set(actorX * 0.92, 0.014, actorZ);
       this.spotPool.scale.set(3.4 * beatPulse * mood.spotScale, 2.0 * beatPulse * mood.spotScale, 1);
       const sm = this.spotPool.material as THREE.MeshBasicMaterial;
       sm.color.set(mood.spotHex);
-      sm.opacity = (0.38 + voiceEnergy * 0.14) * clamp(mood.spot, 0.6, 1.35);
+      sm.opacity = (0.38 + voiceEnergy * 0.14) * clamp(mood.spot, 0.6, 1.35) * beamScale;
     }
   }
 

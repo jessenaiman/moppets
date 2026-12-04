@@ -1,0 +1,67 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "gruff",
+  "name": "Gruff",
+  "du": 200,
+  "mm": 508,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.491,
+      "y": 0.9375
+    },
+    "pelvis": {
+      "x": 0.5059,
+      "y": 0.6414
+    },
+    "spine": {
+      "x": 0.4922,
+      "y": 0.4523
+    },
+    "neck": {
+      "x": 0.4883,
+      "y": 0.3148
+    },
+    "head-jaw": {
+      "x": 0.4883,
+      "y": 0.2414
+    },
+    "shoulder-l": {
+      "x": 0.2227,
+      "y": 0.3633
+    },
+    "hand-l": {
+      "x": 0.1406,
+      "y": 0.5273
+    },
+    "shoulder-r": {
+      "x": 0.7539,
+      "y": 0.3633
+    },
+    "hand-r": {
+      "x": 0.8555,
+      "y": 0.5195
+    }
+  },
+  "instrument": "Washtub upright bass & XLR cable patch",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/gruff/portrait.webp",
+  "bodyTurnaroundImage": null,
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/gruff/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/gruff/cardboard-cutout.webp",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Gruff/img/gruff_staged_front_v3.png"
+  ]
+}

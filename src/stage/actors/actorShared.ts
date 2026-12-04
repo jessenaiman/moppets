@@ -68,6 +68,8 @@ export interface PerformerUpdateInput {
   readonly cutoutRev?: number;
   /** True when caller (`?play` 360° camera) already clamped `rotY` relative to the live camera ray. */
   readonly allowFullYaw?: boolean;
+  /** True when rendered as a static, non-animated cardboard standee cutout (e.g., before Set Stage position is chosen). */
+  readonly staticCutout?: boolean;
 }
 
 export interface StageActor3D {

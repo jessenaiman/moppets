@@ -1,0 +1,67 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "deck",
+  "name": "Deck",
+  "du": 98,
+  "mm": 249,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.471,
+      "y": 0.9531
+    },
+    "pelvis": {
+      "x": 0.4668,
+      "y": 0.653
+    },
+    "spine": {
+      "x": 0.4609,
+      "y": 0.4614
+    },
+    "neck": {
+      "x": 0.4824,
+      "y": 0.322
+    },
+    "head-jaw": {
+      "x": 0.4883,
+      "y": 0.2475
+    },
+    "shoulder-l": {
+      "x": 0.2344,
+      "y": 0.3711
+    },
+    "hand-l": {
+      "x": 0.1367,
+      "y": 0.6523
+    },
+    "shoulder-r": {
+      "x": 0.6992,
+      "y": 0.3711
+    },
+    "hand-r": {
+      "x": 0.7969,
+      "y": 0.6523
+    }
+  },
+  "instrument": "Cassette master-tape logger & binder-clip hands",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/deck/portrait.webp",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Deck/img/Deck_SportWalkman_3View_Turnaround.png",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Deck/img/Deck_SportWalkman_3View_Turnaround.png",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/deck/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/deck/cardboard-cutout.webp"
+  ]
+}

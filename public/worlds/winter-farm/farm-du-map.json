@@ -1,0 +1,225 @@
+{
+  "schema": "farm-du-map/v1",
+  "title": "Old MacDonald's Winter Farm Valley - canonical DU map",
+  "scale": {
+    "duPerH": 100,
+    "mmPer100DU": 254,
+    "stageMetersPer100DU": 1.8,
+    "metersPerH": 1.8,
+    "measuredFrom": "src/play/PlayStageCanvas.tsx baseHeight 1.72-1.88 m for a 1.00H Old MacDonald (heightDu 100, scaleFactor 1.0) -> 1.8 m used as 1.00H",
+    "originNote": "Origin (0,0) sits at the valley centre; -Z is north (Log Farmhouse / woods / hill), +Z is south (Duck Pond / Pig Pen / Stable), -X is west (Farm School), +X is east (Baking Cottage)."
+  },
+  "heightsDU": {
+    "signboardMount": 145,
+    "doorLintel": 135,
+    "cabinDoor": 115,
+    "fence": 55,
+    "gate": 55,
+    "mailbox": 52,
+    "picnicTable": 48,
+    "bridgeArch": 45,
+    "hillElevation": 280
+  },
+  "footprint": {
+    "walkBounds": { "minX": -33, "maxX": 33, "minZ": -22, "maxZ": 24 },
+    "groundSizeM": [78, 62],
+    "groundCenterM": [0, 1]
+  },
+  "defaultSpawnM": [-14, 7],
+  "zones": [
+    { "id": "FARM-01", "zoneNumber": 1, "name": "Log Farmhouse", "centerM": [-24.5, -14.5], "spawnM": [-22.9, -8.6], "radiusM": 7.5 },
+    { "id": "FARM-02", "zoneNumber": 2, "name": "Pine & Birch Woods", "centerM": [-13, -18.5], "spawnM": [-12.5, -15.2], "radiusM": 8.5 },
+    { "id": "FARM-03", "zoneNumber": 3, "name": "Picnic & Art Glade", "centerM": [-11.5, -10.5], "spawnM": [-11.5, -8.3], "radiusM": 4.2 },
+    { "id": "FARM-04", "zoneNumber": 4, "name": "Main Red Barn & Stone Silo", "centerM": [-1.0, -12.5], "spawnM": [0.2, -8.2], "radiusM": 9.5 },
+    { "id": "FARM-05", "zoneNumber": 5, "name": "Oak Cow Pasture", "centerM": [15.8, -8.5], "spawnM": [15.8, -4.6], "radiusM": 6.8 },
+    { "id": "FARM-06", "zoneNumber": 6, "name": "Bell Pavilion", "centerM": [27.5, -19.0], "spawnM": [27.5, -16.8], "radiusM": 5.0 },
+    { "id": "FARM-07", "zoneNumber": 7, "name": "Hayfield & Furrows", "centerM": [26.1, -7.0], "spawnM": [22.6, -6.5], "radiusM": 6.0 },
+    { "id": "FARM-08", "zoneNumber": 8, "name": "Baking Cottage", "centerM": [30.9, -6.5], "spawnM": [30.0, -1.6], "radiusM": 4.2 },
+    { "id": "FARM-09", "zoneNumber": 9, "name": "Old MacDonald's Farm School", "centerM": [-17.5, 0.8], "spawnM": [-14.0, 7.0], "radiusM": 8.0 },
+    { "id": "FARM-10", "zoneNumber": 10, "name": "Playground", "centerM": [-5.3, -2.9], "spawnM": [-5.3, 1.9], "radiusM": 4.8 },
+    { "id": "FARM-11", "zoneNumber": 11, "name": "Diamond & Court", "centerM": [-0.5, 5.5], "spawnM": [-1.8, 1.4], "radiusM": 6.0 },
+    { "id": "FARM-12", "zoneNumber": 12, "name": "Veggie Garden", "centerM": [11.5, 5.5], "spawnM": [11.4, 5.5], "radiusM": 6.0 },
+    { "id": "FARM-13", "zoneNumber": 13, "name": "Chicken Coop", "centerM": [24.5, 6.75], "spawnM": [21.0, 7.0], "radiusM": 5.5 },
+    { "id": "FARM-14", "zoneNumber": 14, "name": "Duck Pond & Arched Bridge", "centerM": [-18.0, 15.0], "spawnM": [-15.5, 10.4], "radiusM": 7.5 },
+    { "id": "FARM-15", "zoneNumber": 15, "name": "Pig Pen & Mud Yard", "centerM": [2.5, 16.0], "spawnM": [5.0, 10.8], "radiusM": 6.0 },
+    { "id": "FARM-16", "zoneNumber": 16, "name": "Horse Stable & Sandy Corral", "centerM": [21.5, 17.0], "spawnM": [17.5, 19.0], "radiusM": 8.0 }
+  ],
+  "buildings": [
+    { "id": "farm01-cabin", "zone": 1, "label": "Log Farmhouse", "minX": -27.7, "maxX": -21.3, "minZ": -17.1, "maxZ": -11.9 },
+    { "id": "farm03-picnic", "zone": 3, "label": "Picnic Table", "minX": -12.95, "maxX": -11.45, "minZ": -11.2, "maxZ": -10.4 },
+    { "id": "farm04-barn", "zone": 4, "label": "Main Red Barn", "minX": -5.7, "maxX": 2.7, "minZ": -16.3, "maxZ": -9.7 },
+    { "id": "farm04-bales", "zone": 4, "label": "Straw Bales", "minX": 3.4, "maxX": 5.4, "minZ": -11.6, "maxZ": -9.8 },
+    { "id": "farm08-cottage", "zone": 8, "label": "Baking Cottage", "minX": 28.7, "maxX": 32.9, "minZ": -8.5, "maxZ": -4.5 },
+    { "id": "farm09-school", "zone": 9, "label": "Farm School Barn", "minX": -22.3, "maxX": -12.7, "minZ": -2.4, "maxZ": 4.0 },
+    { "id": "farm10-swings", "zone": 10, "label": "Swing Set", "minX": -10.3, "maxX": -7.3, "minZ": -4.6, "maxZ": -3.0 },
+    { "id": "farm10-playhouse", "zone": 10, "label": "Slide Playhouse", "minX": -4.6, "maxX": -2.4, "minZ": -5.3, "maxZ": -3.1 },
+    { "id": "farm10-sandbox", "zone": 10, "label": "Sandbox", "minX": -4.4, "maxX": -2.4, "minZ": -1.7, "maxZ": 0.0 },
+    { "id": "farm12-bed-nw", "zone": 12, "label": "Veggie Bed", "minX": 7.2, "maxX": 10.0, "minZ": 3.25, "maxZ": 4.75 },
+    { "id": "farm12-bed-ne", "zone": 12, "label": "Veggie Bed", "minX": 11.7, "maxX": 14.5, "minZ": 3.25, "maxZ": 4.75 },
+    { "id": "farm12-bed-sw", "zone": 12, "label": "Veggie Bed", "minX": 7.2, "maxX": 10.0, "minZ": 6.25, "maxZ": 7.75 },
+    { "id": "farm12-bed-se", "zone": 12, "label": "Veggie Bed", "minX": 11.7, "maxX": 14.5, "minZ": 6.25, "maxZ": 7.75 },
+    { "id": "farm12-shed", "zone": 12, "label": "Garden Shed", "minX": 14.9, "maxX": 16.5, "minZ": 2.0, "maxZ": 3.8 },
+    { "id": "farm12-trellis", "zone": 12, "label": "Bean Trellis", "minX": 9.0, "maxX": 14.0, "minZ": 2.1, "maxZ": 2.7 },
+    { "id": "farm13-coop", "zone": 13, "label": "Chicken Coop", "minX": 26.4, "maxX": 29.0, "minZ": 4.3, "maxZ": 6.3 },
+    { "id": "farm15-shelter", "zone": 15, "label": "Pig Shelter", "minX": 0.3, "maxX": 3.7, "minZ": 12.6, "maxZ": 15.0 },
+    { "id": "farm16-stable", "zone": 16, "label": "Horse Stable", "minX": 18.0, "maxX": 27.0, "minZ": 11.4, "maxZ": 14.8 }
+  ],
+  "circles": [
+    { "id": "farm01-firewood", "zone": 1, "label": "Eave Firewood Stack", "x": -20.2, "z": -13.2, "r": 0.7 },
+    { "id": "farm01-mailbox", "zone": 1, "label": "Red Mailbox", "x": -15.4, "z": -7.8, "r": 0.3 },
+    { "id": "farm01-lantern", "zone": 1, "label": "Brass Post Lantern", "x": -17.0, "z": -5.6, "r": 0.26 },
+    { "id": "farm01-snowman", "zone": 1, "label": "Chubby Snowman", "x": -20.0, "z": -8.4, "r": 0.62 },
+    { "id": "farm03-easel", "zone": 3, "label": "Painter Easel", "x": -9.6, "z": -9.9, "r": 0.4 },
+    { "id": "farm04-silo", "zone": 4, "label": "River-Stone Silo", "x": 4.6, "z": -14.6, "r": 1.5 },
+    { "id": "farm05-oak", "zone": 5, "label": "Pasture Oak Trunk", "x": 17.6, "z": -10.4, "r": 0.9 },
+    { "id": "farm06-post-nw", "zone": 6, "label": "Bell Pavilion Post", "x": 26.15, "z": -20.35, "r": 0.22 },
+    { "id": "farm06-post-ne", "zone": 6, "label": "Bell Pavilion Post", "x": 28.85, "z": -20.35, "r": 0.22 },
+    { "id": "farm06-post-sw", "zone": 6, "label": "Bell Pavilion Post", "x": 26.15, "z": -17.65, "r": 0.22 },
+    { "id": "farm06-post-se", "zone": 6, "label": "Bell Pavilion Post", "x": 28.85, "z": -17.65, "r": 0.22 },
+    { "id": "farm09-trikes", "zone": 9, "label": "School Trikes", "x": -8.2, "z": 5.2, "r": 0.8 },
+    { "id": "farm09-chalkboard", "zone": 9, "label": "Chalkboard Easel", "x": -21.2, "z": 5.0, "r": 0.5 },
+    { "id": "farm10-tractor", "zone": 10, "label": "Toy Tractor", "x": -6.9, "z": -1.0, "r": 0.7 },
+    { "id": "farm11-hoop", "zone": 11, "label": "Basketball Hoop", "x": -0.8, "z": 3.0, "r": 0.3 },
+    { "id": "farm15-trough", "zone": 15, "label": "Water Trough", "x": 5.0, "z": 17.6, "r": 0.6 }
+  ],
+  "yards": [
+    { "id": "yard01", "zone": 1, "label": "Farmhouse Snow Play Yard", "shape": "rect", "center": [-23.0, -9.0], "w": 13.0, "d": 6.2, "minAreaM2": 70 },
+    { "id": "yard04", "zone": 4, "label": "Red Barn Paddock", "shape": "ellipse", "center": [0.2, -12.3], "rx": 9.3, "rz": 6.2, "minAreaM2": 150 },
+    { "id": "yard05", "zone": 5, "label": "Oak Cow Pasture", "shape": "ellipse", "center": [15.8, -8.5], "rx": 5.6, "rz": 5.8, "minAreaM2": 100 },
+    { "id": "yard09", "zone": 9, "label": "Schoolyard Snow Apron", "shape": "rect", "center": [-13.25, 7.0], "w": 11.5, "d": 5.2, "minAreaM2": 55 },
+    { "id": "yard12", "zone": 12, "label": "Veggie Garden", "shape": "rect", "center": [11.5, 5.5], "w": 11.0, "d": 8.0, "minAreaM2": 80 },
+    { "id": "yard13", "zone": 13, "label": "Chicken Scratch Yard", "shape": "rect", "center": [24.5, 6.75], "w": 10.0, "d": 6.5, "minAreaM2": 60 },
+    { "id": "yard14", "zone": 14, "label": "Frozen Duck Pond (fenced)", "shape": "ellipse", "center": [-17.0, 17.6], "rx": 6.5, "rz": 4.1, "minAreaM2": 80 },
+    { "id": "yard15", "zone": 15, "label": "Pig Pen Corral", "shape": "ellipse", "center": [2.5, 16.0], "rx": 5.0, "rz": 4.4, "minAreaM2": 65 },
+    { "id": "yard16", "zone": 16, "label": "Horse Sandy Corral", "shape": "ellipse", "center": [21.5, 19.0], "rx": 5.8, "rz": 4.4, "minAreaM2": 78 }
+  ],
+  "fences": [
+    {
+      "id": "fence01", "zone": 1, "kind": "path",
+      "runs": [
+        [[-24.1, -6.0], [-29.5, -6.0], [-29.5, -12.2], [-28.4, -12.2]],
+        [[-21.7, -6.0], [-16.5, -6.0], [-16.5, -12.2], [-20.6, -12.2]]
+      ],
+      "gates": [{ "x": -24.1, "z": -6.0, "yaw": 0, "width": 2.4, "open": -0.9 }]
+    },
+    {
+      "id": "fence04", "zone": 4, "kind": "ellipse", "center": [0.2, -12.3], "rx": 9.3, "rz": 6.2, "segments": 28,
+      "gateArcs": [[1.38, 1.76]]
+    },
+    {
+      "id": "fence05", "zone": 5, "kind": "ellipse", "center": [15.8, -8.5], "rx": 5.6, "rz": 5.8, "segments": 22,
+      "gateArcs": [[1.32, 1.82]]
+    },
+    {
+      "id": "fence12", "zone": 12, "kind": "path",
+      "runs": [
+        [[6.0, 1.5], [17.0, 1.5], [17.0, 4.3]],
+        [[17.0, 6.7], [17.0, 9.5], [12.7, 9.5]],
+        [[10.3, 9.5], [6.0, 9.5], [6.0, 1.5]]
+      ],
+      "gates": [
+        { "x": 12.7, "z": 9.5, "yaw": 3.14159, "width": 2.4, "open": 0.9 },
+        { "x": 17.0, "z": 4.3, "yaw": -1.5708, "width": 2.4, "open": 0.9 }
+      ]
+    },
+    {
+      "id": "fence13", "zone": 13, "kind": "path",
+      "runs": [
+        [[19.5, 5.5], [19.5, 3.5], [29.5, 3.5], [29.5, 10.0], [19.5, 10.0], [19.5, 7.5]]
+      ],
+      "gates": [{ "x": 19.5, "z": 5.5, "yaw": -1.5708, "width": 2.0, "open": 0.9 }]
+    },
+    {
+      "id": "fence14", "zone": 14, "kind": "ellipse", "center": [-17.0, 17.6], "rx": 6.5, "rz": 4.1, "segments": 30,
+      "gateArcs": []
+    },
+    {
+      "id": "fence15", "zone": 15, "kind": "ellipse", "center": [2.5, 16.0], "rx": 5.0, "rz": 4.4, "segments": 22,
+      "gateArcs": [[5.22, 5.78]]
+    },
+    {
+      "id": "fence16", "zone": 16, "kind": "ellipse", "center": [21.5, 19.0], "rx": 5.8, "rz": 4.4, "segments": 26,
+      "gateArcs": [[2.84, 3.44], [4.0, 5.4]],
+      "gateVisualArcs": [[2.84, 3.44]]
+    }
+  ],
+  "roads": [
+    {
+      "id": "main-loop", "widthM": 2.5,
+      "points": [
+        [-14.0, 7.0], [-10.5, 3.0], [-7.0, 2.0], [-3.0, 1.6], [0.0, -2.0], [5.5, -1.0], [10.5, -0.2], [16.0, 0.0],
+        [18.3, 1.5], [18.3, 6.5], [15.8, 9.8], [15.0, 11.4], [10.0, 11.3], [4.0, 10.0], [0.0, 10.8], [-3.5, 14.0], [-9.0, 11.5],
+        [-13.5, 9.5], [-14.0, 7.0]
+      ]
+    },
+    { "id": "spur-cabin", "widthM": 2.4, "points": [[-11.8, 3.5], [-11.6, -3.0], [-13.5, -6.8], [-18.5, -7.4], [-23.0, -6.8], [-23.0, -4.8]] },
+    { "id": "spur-glade", "widthM": 2.2, "points": [[-13.5, -6.8], [-12.0, -9.2], [-11.5, -10.6]] },
+    { "id": "spur-barn", "widthM": 2.4, "points": [[0.0, -2.0], [0.2, -6.0], [0.3, -8.8]] },
+    { "id": "spur-pasture", "widthM": 2.4, "points": [[15.8, 0.0], [15.8, -2.0], [15.8, -3.4]] },
+    { "id": "spur-hill", "widthM": 2.2, "points": [[18.3, 1.5], [22.4, 0.8], [22.6, -5.0], [22.8, -10.0], [23.8, -13.5], [27.0, -14.6], [24.6, -16.3], [27.5, -17.4]] },
+    { "id": "spur-east", "widthM": 2.4, "points": [[22.4, 0.8], [24.5, 0.8], [28.5, 0.0], [30.6, -3.2]] },
+    { "id": "spur-bridge", "widthM": 2.4, "points": [[-13.5, 9.5], [-16.8, 11.6], [-20.8, 11.6], [-24.6, 11.6], [-27.5, 9.2], [-31.0, 8.0]] },
+    { "id": "spur-corral", "widthM": 2.4, "points": [[15.0, 11.4], [14.2, 15.5], [15.6, 19.0]] },
+    { "id": "spur-pig", "widthM": 2.4, "points": [[4.0, 10.0], [5.8, 12.6]] },
+    { "id": "spur-veg-south", "widthM": 2.2, "points": [[11.5, 11.3], [11.5, 9.0]] }
+  ],
+  "patches": [
+    { "id": "schoolyard-apron", "zone": 9, "kind": "rect", "center": [-13.25, 7.0], "w": 11.5, "d": 5.2, "fill": "#d6b184" },
+    { "id": "playground-pad", "zone": 10, "kind": "rect", "center": [-5.4, -2.9], "w": 8.5, "d": 6.2, "fill": "#c89b67" },
+    { "id": "basketball-court", "zone": 11, "kind": "court", "center": [2.5, 3.0], "w": 6.6, "d": 4.8, "rot": 0.0, "fill": "#c89f72" },
+    { "id": "baseball-diamond", "zone": 11, "kind": "diamond", "center": [-4.2, 6.8], "half": 3.3, "rot": 0.0, "fill": "#d5b489" },
+    { "id": "hayfield", "zone": 7, "kind": "rect", "center": [26.1, -8.6], "w": 4.2, "d": 6.2, "rot": -0.08, "fill": "#e3be68" },
+    { "id": "furrows", "zone": 7, "kind": "rect", "center": [26.1, -3.6], "w": 4.2, "d": 3.8, "rot": -0.08, "fill": "#593c2b" },
+    { "id": "pig-mud", "zone": 15, "kind": "ellipse", "center": [2.5, 16.0], "rx": 4.7, "rz": 4.1, "fill": "#5c3b24" },
+    { "id": "pig-puddle", "zone": 15, "kind": "ellipse", "center": [3.0, 17.4], "rx": 1.9, "rz": 1.2, "fill": "#4c2b17" },
+    { "id": "horse-sand", "zone": 16, "kind": "ellipse", "center": [21.5, 19.0], "rx": 5.5, "rz": 4.1, "fill": "#ebe6dd" },
+    { "id": "cottage-court", "zone": 8, "kind": "rect", "center": [30.2, -1.2], "w": 6.4, "d": 6.4, "fill": "#d5af7d" }
+  ],
+  "hill": {
+    "centerM": [27.5, -19.0],
+    "summitDU": 280,
+    "plateauNorm": 0.22,
+    "skirtX": 9.5,
+    "skirtZ": 7.0,
+    "linearBlend": 0.6,
+    "pathPointsM": [[22.8, -10.0], [23.8, -13.5], [27.0, -14.6], [24.6, -16.3], [27.5, -17.4]]
+  },
+  "rises": [
+    { "id": "cabin-rise", "center": [-24.5, -14.5], "rx": 6.5, "rz": 5.0, "h": 0.3 },
+    { "id": "woods-rise", "center": [-13.0, -18.5], "rx": 9.0, "rz": 3.5, "h": 0.25 },
+    { "id": "glade-rise", "center": [-11.5, -10.5], "rx": 4.0, "rz": 3.5, "h": 0.12 },
+    { "id": "cottage-rise", "center": [30.9, -6.5], "rx": 5.0, "rz": 4.0, "h": 0.2 }
+  ],
+  "pond": {
+    "centerM": [-17.0, 17.6],
+    "iceRx": 6.0,
+    "iceRz": 3.6,
+    "fenceRx": 6.5,
+    "fenceRz": 4.1,
+    "safetyRx": 6.55,
+    "safetyRz": 4.15
+  },
+  "stream": {
+    "halfWidthM": 1.15,
+    "points": [[-34.0, 0.3], [-31.0, 1.5], [-27.5, 3.2], [-24.5, 5.6], [-22.2, 8.2], [-20.9, 10.6], [-20.6, 12.6], [-20.4, 14.2], [-20.2, 15.2]]
+  },
+  "bridge": {
+    "centerM": [-20.75, 11.6],
+    "halfSpanX": 3.5,
+    "halfWidthZ": 1.3,
+    "crownDU": 45
+  },
+  "forestBands": [
+    { "id": "zone02-woods", "zone": 2, "rect": [-22.0, -21.5, -3.5, -16.0], "pines": 24, "birches": 14, "minSpacing": 1.9 },
+    { "id": "west-grove", "zone": 0, "rect": [-33.0, -21.5, -29.6, 12.0], "pines": 10, "birches": 6, "minSpacing": 2.4 },
+    { "id": "ne-slope", "zone": 6, "rect": [17.0, -23.5, 33.0, -11.5], "pines": 18, "birches": 8, "minSpacing": 2.3 },
+    { "id": "north-ridge", "zone": 0, "rect": [-33.0, -26.0, 17.0, -21.6], "pines": 18, "birches": 6, "minSpacing": 2.6 },
+    { "id": "east-edge", "zone": 0, "rect": [33.2, -22.0, 38.0, 25.0], "pines": 14, "birches": 6, "minSpacing": 2.6 },
+    { "id": "west-edge", "zone": 0, "rect": [-38.0, -22.0, -33.2, 25.0], "pines": 14, "birches": 6, "minSpacing": 2.6 },
+    { "id": "south-edge", "zone": 0, "rect": [-33.0, 25.0, 33.0, 29.0], "pines": 14, "birches": 6, "minSpacing": 2.8 }
+  ],
+  "validation": {
+    "minZone01To09GapM": 8.0,
+    "minBuildingGapM": 1.2
+  }
+}

@@ -27,6 +27,49 @@ const wrapAngle = (rad: number): number => {
 const lerpAngle = (from: number, to: number, alpha: number): number =>
   wrapAngle(from + wrapAngle(to - from) * clamp(alpha, 0, 1));
 
+/** Lateral spacing of the follower fan behind the Director (`Overdrive 404` / Cast band reads as a clean arc). */
+export const FOLLOW_LATERAL_FAN_M = 1.45;
+/** Minimum separation enforced between followers (and between followers and the Director). */
+export const FOLLOW_MIN_SEPARATION_M = 1.08;
+
+/** Deterministic pairwise push so followers never bunch closer than `minSep` (leader pushes too). */
+export const spreadFollowerPositions = (
+  pts: { x: number; z: number }[],
+  leader: { readonly x: number; readonly z: number },
+  minSep = FOLLOW_MIN_SEPARATION_M,
+): void => {
+  for (let pass = 0; pass < 32; pass++) {
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i]!;
+      const ldx = p.x - leader.x;
+      const ldz = p.z - leader.z;
+      const ld = Math.hypot(ldx, ldz);
+      if (ld < minSep * 0.8 && ld > 1e-4) {
+        const push = minSep * 0.8 - ld;
+        p.x += (ldx / ld) * push;
+        p.z += (ldz / ld) * push;
+      }
+      for (let j = i + 1; j < pts.length; j++) {
+        const q = pts[j]!;
+        const dx = q.x - p.x;
+        const dz = q.z - p.z;
+        const d = Math.hypot(dx, dz);
+        if (d >= minSep) continue;
+        const push = (minSep - d) * 0.5;
+        if (d < 1e-4) {
+          p.x -= push;
+          q.x += push;
+        } else {
+          p.x -= (dx / d) * push;
+          p.z -= (dz / d) * push;
+          q.x += (dx / d) * push;
+          q.z += (dz / d) * push;
+        }
+      }
+    }
+  }
+};
+
 const resolveActorTargetXZ = (
   state: PlayStudioState,
   actor: PlayActorRuntimeState,
@@ -63,10 +106,11 @@ const resolveActorTargetXZ = (
     }
   }
 
+  // Wide readable arc behind the Director: 3 per row, ~1.45m lateral fan, odd rows interleaved half a slot
   const row = Math.floor(index / 3);
   const col = (index % 3) - 1;
-  const trailDist = 1.35 + row * 0.92 + (actor.castId === "clank" ? 0.36 : 0);
-  const lateral = col * 0.96;
+  const trailDist = 1.45 + row * 1.12 + (actor.castId === "clank" ? 0.36 : 0);
+  const lateral = col * FOLLOW_LATERAL_FAN_M + (row % 2 === 1 ? FOLLOW_LATERAL_FAN_M * 0.5 : 0);
   const sinY = Math.sin(state.leader.facingYaw);
   const cosY = Math.cos(state.leader.facingYaw);
   let tx = state.leader.x - sinY * trailDist + cosY * lateral;
@@ -145,6 +189,16 @@ export const stepPlayActorsAI = (state: PlayStudioState, dt: number): void => {
     };
   });
 
+  const spread = desiredPositions.map((p) => ({ x: p.x, z: p.z }));
+  spreadFollowerPositions(spread, state.leader);
+  // Only spread idle followers (marks/hold keep their authored positions)
+  desiredPositions.forEach((p, i) => {
+    if (state.followMode === "follow" && !state.actors[i]!.assignedMark) {
+      p.x = spread[i]!.x;
+      p.z = spread[i]!.z;
+    }
+  });
+
   const separated = resolveStageCollisions(
     desiredPositions.map((p) => ({ x: p.x, z: p.z, onRiser: p.onRiser })),
     {
@@ -159,7 +213,9 @@ export const stepPlayActorsAI = (state: PlayStudioState, dt: number): void => {
     const actor = state.actors[i]!;
     const sep = separated[i]!;
     const meta = desiredPositions[i]!;
-    const grounded = resolveMapWalkPosition(state.locationId, sep.x, sep.z);
+    const grounded = resolveMapWalkPosition(state.locationId, sep.x, sep.z, {
+      currentY: actor.y,
+    });
 
     const stepDx = grounded.x - actor.x;
     const stepDz = grounded.z - actor.z;

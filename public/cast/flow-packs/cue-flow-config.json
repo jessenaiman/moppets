@@ -1,0 +1,67 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "cue",
+  "name": "Cue",
+  "du": 96,
+  "mm": 244,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.4839,
+      "y": 0.8984
+    },
+    "pelvis": {
+      "x": 0.5254,
+      "y": 0.6634
+    },
+    "spine": {
+      "x": 0.418,
+      "y": 0.5139
+    },
+    "neck": {
+      "x": 0.4922,
+      "y": 0.4052
+    },
+    "head-jaw": {
+      "x": 0.4941,
+      "y": 0.3479
+    },
+    "shoulder-l": {
+      "x": 0.375,
+      "y": 0.4414
+    },
+    "hand-l": {
+      "x": 0.1836,
+      "y": 0.4961
+    },
+    "shoulder-r": {
+      "x": 0.6055,
+      "y": 0.4414
+    },
+    "hand-r": {
+      "x": 0.6523,
+      "y": 0.5234
+    }
+  },
+  "instrument": "Clothespin hands & stage-cue script",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/cue/portrait.webp",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Cue/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Cue/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/cue/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/cue/cardboard-cutout.webp"
+  ]
+}

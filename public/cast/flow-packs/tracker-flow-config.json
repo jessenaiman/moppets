@@ -1,0 +1,67 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "tracker",
+  "name": "Tracker",
+  "du": 75,
+  "mm": 191,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.5118,
+      "y": 0.9648
+    },
+    "pelvis": {
+      "x": 0.498,
+      "y": 0.694
+    },
+    "spine": {
+      "x": 0.498,
+      "y": 0.5212
+    },
+    "neck": {
+      "x": 0.5332,
+      "y": 0.3956
+    },
+    "head-jaw": {
+      "x": 0.5215,
+      "y": 0.3289
+    },
+    "shoulder-l": {
+      "x": 0.1094,
+      "y": 0.4414
+    },
+    "hand-l": {
+      "x": 0.1055,
+      "y": 0.4766
+    },
+    "shoulder-r": {
+      "x": 0.9453,
+      "y": 0.4414
+    },
+    "hand-r": {
+      "x": 0.957,
+      "y": 0.3945
+    }
+  },
+  "instrument": "90s VHS tape transport & RCA jumper cables",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tracker/portrait.webp",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tracker/img/Tracker_90sVHS_3View_Turnaround_CANON.png",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tracker/img/Tracker_90sVHS_3View_Turnaround_CANON.png",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tracker/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tracker/cardboard-cutout.webp"
+  ]
+}

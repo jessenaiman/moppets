@@ -1,0 +1,65 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "latch",
+  "name": "Latch",
+  "du": 84,
+  "mm": 213,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.50,
+      "y": 0.94
+    },
+    "pelvis": {
+      "x": 0.50,
+      "y": 0.69
+    },
+    "spine": {
+      "x": 0.50,
+      "y": 0.55
+    },
+    "neck": {
+      "x": 0.50,
+      "y": 0.46
+    },
+    "head-jaw": {
+      "x": 0.50,
+      "y": 0.39
+    },
+    "shoulder-l": {
+      "x": 0.36,
+      "y": 0.49
+    },
+    "hand-l": {
+      "x": 0.27,
+      "y": 0.77
+    },
+    "shoulder-r": {
+      "x": 0.64,
+      "y": 0.49
+    },
+    "hand-r": {
+      "x": 0.70,
+      "y": 0.77
+    }
+  },
+  "instrument": "Talkback sustain-pedal latch & coiled TRS cable",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/latch/portrait.webp",
+  "bodyTurnaroundImage": null,
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/latch/portrait.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/latch/idle.webp"
+  ]
+}

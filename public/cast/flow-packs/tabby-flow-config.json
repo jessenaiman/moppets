@@ -1,0 +1,67 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "tabby",
+  "name": "Tabby",
+  "du": 100,
+  "mm": 254,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.4919,
+      "y": 0.9023
+    },
+    "pelvis": {
+      "x": 0.4766,
+      "y": 0.6355
+    },
+    "spine": {
+      "x": 0.4746,
+      "y": 0.4653
+    },
+    "neck": {
+      "x": 0.4727,
+      "y": 0.3416
+    },
+    "head-jaw": {
+      "x": 0.4766,
+      "y": 0.2759
+    },
+    "shoulder-l": {
+      "x": 0.3398,
+      "y": 0.3867
+    },
+    "hand-l": {
+      "x": 0.2813,
+      "y": 0.6328
+    },
+    "shoulder-r": {
+      "x": 0.6133,
+      "y": 0.3867
+    },
+    "hand-r": {
+      "x": 0.6719,
+      "y": 0.6328
+    }
+  },
+  "instrument": "Stylus & cracked-tablet cat soprano",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/portrait.webp",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/turnaround-4x2.webp",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/turnaround-4x2.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/cardboard-cutout.webp"
+  ]
+}

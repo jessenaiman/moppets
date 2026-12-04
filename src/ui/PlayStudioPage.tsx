@@ -19,7 +19,9 @@ import {
 import type { PlayHudSnapshot, StageFormationKind, StageShotPreset } from "../play/playStudioTypes.ts";
 import { getMapLocation } from "../stage/mapLocations.ts";
 import { isStageWorldId, type StageWorldId } from "../stage/stageWorlds.ts";
+import { resolveFarmZoneAt } from "../stage/worlds/winterFarmWalkField.ts";
 import {
+  Farm16ZonesPanel,
   MobileVirtualThumbstick,
   PlayZoneRadarSvg,
   Studio404MasterSpacesPanel,
@@ -31,6 +33,45 @@ import {
   CINEMA_PRESET_OPTIONS,
   StudioLearningDrawer,
 } from "./studio/StudioLearningDrawer.tsx";
+
+const LEADER_FALLBACK = "tabby";
+
+function playPaperFoldRustle(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const durationSec = 0.19;
+    const bufferSize = Math.floor(ctx.sampleRate * durationSec);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      const env = Math.sin((i / bufferSize) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env * 0.25;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1600, ctx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(2600, ctx.currentTime + durationSec);
+    filter.Q.value = 1.4;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.22, ctx.currentTime + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationSec);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+    src.onended = () => {
+      void ctx.close().catch(() => {});
+    };
+  } catch {
+    // ignore Web Audio autoplay restrictions
+  }
+}
 
 export function PlayStudioPage() {
   const [hud, setHud] = useState<PlayHudSnapshot>(() => playStudioController.getHudSnapshot());
@@ -69,6 +110,8 @@ export function PlayStudioPage() {
   const gpu = hud.gpuStatus;
   const isFarmFamily = hud.showId === "macdonald-farm";
   const isStudio404Family = !isFarmFamily;
+  const activeFarmZone =
+    hud.locationId === "winter-farm" ? resolveFarmZoneAt(hud.leaderX, hud.leaderZ) : null;
   const selectedModule = hud.movableModules.find((m) => m.id === hud.selectedModuleId) ?? null;
 
   return (
@@ -103,10 +146,18 @@ export function PlayStudioPage() {
             data-testid="active-space-badge"
             className="text-[11px] font-bold tracking-wider text-[#D9A75C]"
           >
-            {isStudio404Family && hud.activeSpaceId ? hud.activeSpaceId : loc.zoneCode}
+            {isStudio404Family && hud.activeSpaceId
+              ? hud.activeSpaceId
+              : activeFarmZone
+                ? activeFarmZone.id
+                : loc.zoneCode}
           </span>
           <span className="max-w-[30vw] truncate text-xs font-semibold text-[#F4EFE6] sm:max-w-none">
-            {isStudio404Family && hud.activeSpaceName ? hud.activeSpaceName : loc.world.shortLabel}
+            {isStudio404Family && hud.activeSpaceName
+              ? hud.activeSpaceName
+              : activeFarmZone
+                ? activeFarmZone.name
+                : loc.world.shortLabel}
           </span>
           <div
             data-testid="quick-map-switcher"
@@ -156,6 +207,42 @@ export function PlayStudioPage() {
               {directorChoices.map((cid) => (
                 <option key={cid} value={cid}>
                   {cid}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            data-testid="toggle-solo-subject"
+            aria-pressed={hud.soloSubject}
+            onClick={() => playStudioController.dispatch({ type: "toggleSoloSubject" })}
+            title="Toggle Single Hero Subject vs Full Cast"
+            className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+              hud.soloSubject
+                ? "border-[#54D3D9] bg-[#142D30] text-[#9CF2F5]"
+                : "border-[#3B362E] bg-[#1C1916] text-[#B8AFA0] hover:text-[#F4EFE6]"
+            }`}
+          >
+            {hud.soloSubject ? "Solo" : "Cast"}
+          </button>
+          <label className="flex items-center gap-1 text-[11px] text-[#B8AFA0]">
+            <span className="hidden sm:inline">Song:</span>
+            <select
+              data-testid="top-song-selector"
+              aria-label="Select Active Show Song"
+              value={hud.activeSongId}
+              onChange={(e) => {
+                playStudioController.dispatch({ type: "setActiveSong", songId: e.target.value });
+                e.currentTarget.blur();
+              }}
+              className="max-w-[9.5rem] truncate rounded border border-[#3B362E] bg-[#1C1916] px-1.5 py-0.5 text-[11px] font-semibold text-[#F4EFE6] cursor-pointer"
+            >
+              {showSongs.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.song.title}
+                  {isEnsembleSong({ id: s.id, title: s.song.title, tab: s.tab, stage: s.song.stage })
+                    ? " · Ensemble"
+                    : ""}
                 </option>
               ))}
             </select>
@@ -234,19 +321,33 @@ export function PlayStudioPage() {
             );
           })}
           {isStudio404Family && (
-            <button
-              type="button"
-              data-testid="btn-full-map-tour"
-              aria-pressed={hud.fullMapTourEnabled}
-              onClick={() => playStudioController.dispatch({ type: "toggleFullMapTour" })}
-              className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                hud.fullMapTourEnabled
-                  ? "border-[#6BFF9C] bg-[#133020] text-[#6BFF9C]"
-                  : "border-[#3B362E] bg-[#1A1714]/80 text-[#FFE099] hover:border-[#6BFF9C]/60"
-              }`}
-            >
-              Tour
-            </button>
+            <>
+              <button
+                type="button"
+                data-testid="btn-full-map-tour"
+                aria-pressed={hud.fullMapTourEnabled}
+                onClick={() => playStudioController.dispatch({ type: "toggleFullMapTour" })}
+                className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                  hud.fullMapTourEnabled
+                    ? "border-[#6BFF9C] bg-[#133020] text-[#6BFF9C]"
+                    : "border-[#3B362E] bg-[#1A1714]/80 text-[#FFE099] hover:border-[#6BFF9C]/60"
+                }`}
+              >
+                Tour
+              </button>
+              <button
+                type="button"
+                data-testid="btn-popup-fold"
+                onClick={() => {
+                  playPaperFoldRustle();
+                  playStudioController.dispatch({ type: "triggerPopUpFold" });
+                }}
+                title="Trigger xikhar/papercraft hinged pop-up unfold"
+                className="rounded-md border border-[#D9A75C]/60 bg-[#241D14]/90 px-2 py-0.5 text-[11px] font-semibold text-[#FFE099] hover:border-[#FFE099] cursor-pointer"
+              >
+                Pop-Up Fold
+              </button>
+            </>
           )}
         </div>
 
@@ -385,11 +486,15 @@ export function PlayStudioPage() {
           playStudioController.dispatch({ type: "setDuFitDebugVisible", visible })
         }
         filmMaskDebugMode={hud.filmMaskDebugMode}
+        filmMaskChromaMode={hud.filmMaskChromaMode}
         filmMaskSocketGlow={hud.filmMaskSocketGlow}
         filmMaskChromaDespill={hud.filmMaskChromaDespill}
         filmMaskTelemetry={hud.filmMaskTelemetry}
         onSetFilmMaskDebugMode={(mode) =>
           playStudioController.dispatch({ type: "setFilmMaskDebugMode", mode })
+        }
+        onSetFilmMaskChromaMode={(mode) =>
+          playStudioController.dispatch({ type: "setFilmMaskChromaMode", mode })
         }
         onSetFilmMaskSocketGlow={(glow) =>
           playStudioController.dispatch({ type: "setFilmMaskSocketGlow", glow })
@@ -397,6 +502,10 @@ export function PlayStudioPage() {
         onSetFilmMaskChromaDespill={(despill) =>
           playStudioController.dispatch({ type: "setFilmMaskChromaDespill", despill })
         }
+        onTriggerPopUpFold={() => {
+          playPaperFoldRustle();
+          playStudioController.dispatch({ type: "triggerPopUpFold" });
+        }}
       />
 
       {/* Collapsible Live Sheet Music Stand (`Q-15` / `S-30` Req 4) */}
@@ -840,7 +949,7 @@ export function PlayStudioPage() {
         </button>
 
         <span className="hidden pl-1 text-[10px] text-[#9E9587] lg:inline">
-          WASD Move · Drag Orbit · Click Ground/Beacon
+          WASD Walk · Drag Orbit · Click Ground/Beacon
         </span>
       </div>
 
@@ -848,7 +957,7 @@ export function PlayStudioPage() {
       {hud.phase === "MapOverview" && (
         <div
           data-testid="interactive-map-overlay"
-          className="pointer-events-auto absolute top-14 right-2.5 z-40 max-h-[68vh] w-[min(88vw,19.5rem)] overflow-y-auto rounded-xl border border-[#3B362E] bg-[#151310]/92 p-3 shadow-2xl backdrop-blur-md"
+          className="pointer-events-auto absolute top-24 right-2.5 z-40 max-h-[calc(100vh-11rem)] w-[min(88vw,19.5rem)] overflow-y-auto rounded-xl border border-[#3B362E] bg-[#151310]/92 p-3 shadow-2xl backdrop-blur-md"
         >
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-bold tracking-wider text-[#D9A75C] uppercase">
@@ -866,6 +975,7 @@ export function PlayStudioPage() {
           <PlayZoneRadarSvg loc={loc} hud={hud} />
 
           <Studio404MasterSpacesPanel hud={hud} />
+          <Farm16ZonesPanel hud={hud} />
 
           <div className="flex flex-col gap-1">
             {showLocations.map((item) => {

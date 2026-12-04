@@ -17,6 +17,7 @@ import { resolveMapWalkPosition } from "../stage/stageSurface.ts";
 import type { StageWorldId } from "../stage/stageWorlds.ts";
 import { stepPlayActorsAI } from "./playActorAI.ts";
 import {
+  computeBandRehearsalMarks,
   computeStageFormationMarks,
   createDefaultPlayActors,
   DEFAULT_DIRECTOR_CAST_ID,
@@ -173,24 +174,25 @@ export const createInitialPlayStudioState = (
     colliderDebugVisible: false,
     selectedModuleId: null,
     movableModules: [],
-    roughOverlayEnabled: true,
-    pomEnabled: true,
+    roughOverlayEnabled: false,
+    pomEnabled: false,
     pomDepth: 0.055,
-    hazeIntensity: 0.48,
-    godRayIntensity: 0.55,
-    smokeIntensity: 0.45,
+    hazeIntensity: 0,
+    godRayIntensity: 0,
+    smokeIntensity: 0,
     materialDebugMode: "normal",
     materialsTelemetry: null,
     cameraRigMode: "director-follow",
-    postEnabled: true,
+    postEnabled: false,
     bloomIntensity: 0.35,
-    dofEnabled: true,
+    dofEnabled: false,
     dofStrength: 0.45,
     cinemaPostTelemetry: null,
-    duMaquetteVisible: true,
+    duMaquetteVisible: false,
     duFitDebugVisible: false,
     duMaquetteTelemetry: null,
     filmMaskDebugMode: "composite",
+    filmMaskChromaMode: "green",
     filmMaskSocketGlow: 1.25,
     filmMaskChromaDespill: 0.85,
     filmMaskTelemetry: null,
@@ -199,6 +201,7 @@ export const createInitialPlayStudioState = (
     activeSpaceName: null,
     fullMapTourEnabled: false,
     fullMapTelemetry: null,
+    soloSubject: true,
   };
 };
 
@@ -319,7 +322,9 @@ export const applyPlayStudioCommand = (state: PlayStudioState, cmd: PlayStudioCo
       return;
     }
     case "setWaypoint": {
-      const target = resolveMapWalkPosition(state.locationId, cmd.x, cmd.z);
+      const target = resolveMapWalkPosition(state.locationId, cmd.x, cmd.z, {
+        currentY: state.leader.y,
+      });
       state.leader.waypoint = { x: target.x, z: target.z };
       return;
     }
@@ -599,9 +604,30 @@ export const applyPlayStudioCommand = (state: PlayStudioState, cmd: PlayStudioCo
       return;
     }
     case "triggerActorCue": {
-      state.leader.cueUntilSec = state.simTimeSec + 1.6;
-      for (const a of state.actors) {
-        a.cueUntilSec = state.simTimeSec + 1.8;
+      state.leader.cueUntilSec = state.simTimeSec + 3.2;
+      if (
+        !state.soloSubject &&
+        !state.activeStageId &&
+        state.locationId === "theater" &&
+        state.actors.length > 0
+      ) {
+        const marks = computeBandRehearsalMarks(
+          state.leader.castId,
+          state.actors.map((a) => a.castId),
+        );
+        state.followMode = "marks";
+        state.actors.forEach((a, idx) => {
+          const mk = marks[idx];
+          if (mk) {
+            a.assignedMark = mk;
+            a.actorState = Math.hypot(mk.x - a.x, mk.z - a.z) <= 0.16 ? "HoldMark" : "WalkToMark";
+          }
+          a.cueUntilSec = state.simTimeSec + 3.2;
+        });
+      } else {
+        for (const a of state.actors) {
+          a.cueUntilSec = state.simTimeSec + 3.2;
+        }
       }
       return;
     }
@@ -716,6 +742,10 @@ export const applyPlayStudioCommand = (state: PlayStudioState, cmd: PlayStudioCo
       state.filmMaskDebugMode = cmd.mode;
       return;
     }
+    case "setFilmMaskChromaMode": {
+      state.filmMaskChromaMode = cmd.mode;
+      return;
+    }
     case "setFilmMaskSocketGlow": {
       state.filmMaskSocketGlow = clamp(cmd.glow, 0, 2);
       return;
@@ -733,7 +763,9 @@ export const applyPlayStudioCommand = (state: PlayStudioState, cmd: PlayStudioCo
       return;
     }
     case "jumpToMapSpace": {
-      const target = resolveMapWalkPosition(state.locationId, cmd.x, cmd.z);
+      const target = resolveMapWalkPosition(state.locationId, cmd.x, cmd.z, {
+        currentY: cmd.y !== undefined ? cmd.y : state.leader.y,
+      });
       state.leader.x = target.x;
       state.leader.y = cmd.y !== undefined ? cmd.y : target.y;
       state.leader.z = target.z;
@@ -749,6 +781,10 @@ export const applyPlayStudioCommand = (state: PlayStudioState, cmd: PlayStudioCo
             ? "FollowLeader"
             : "Explore";
       }
+      return;
+    }
+    case "toggleSoloSubject": {
+      state.soloSubject = cmd.enabled !== undefined ? Boolean(cmd.enabled) : !state.soloSubject;
       return;
     }
   }
@@ -803,7 +839,9 @@ export const stepPlayStudioSimulation = (state: PlayStudioState, rawDt: number):
   const prevZ = state.leader.z;
   const nextX = prevX + state.leader.vx * dt;
   const nextZ = prevZ + state.leader.vz * dt;
-  const grounded = resolveMapWalkPosition(state.locationId, nextX, nextZ);
+  const grounded = resolveMapWalkPosition(state.locationId, nextX, nextZ, {
+    currentY: state.leader.y,
+  });
 
   const actualDx = grounded.x - prevX;
   const actualDz = grounded.z - prevZ;
@@ -851,8 +889,13 @@ export const stepPlayStudioSimulation = (state: PlayStudioState, rawDt: number):
     state.placementDraft.invalidReason = check.reason;
   }
 
-  // Check walkable corridor doorways (`D-14` Studio 404 Zones 01-05) when actively walking
-  if (state.portalCooldownSec <= 0 && planarDist > 0.0005 && state.phase !== "PlacePerformanceArea") {
+  // Check walkable corridor doorways for legacy standalone wings — NEVER teleport off the unified 15-space `"theater"` map!
+  if (
+    state.locationId !== "theater" &&
+    state.portalCooldownSec <= 0 &&
+    planarDist > 0.0005 &&
+    state.phase !== "PlacePerformanceArea"
+  ) {
     const hitPortal = findTriggeredMapPortal(state.locationId, state.leader.x, state.leader.z);
     if (hitPortal && hitPortal.kind === "corridor") {
       applyPlayStudioCommand(state, {
@@ -927,6 +970,7 @@ export const buildPlayHudSnapshot = (state: PlayStudioState): PlayHudSnapshot =>
     duFitDebugVisible: state.duFitDebugVisible,
     duMaquetteTelemetry: state.duMaquetteTelemetry,
     filmMaskDebugMode: state.filmMaskDebugMode,
+    filmMaskChromaMode: state.filmMaskChromaMode,
     filmMaskSocketGlow: state.filmMaskSocketGlow,
     filmMaskChromaDespill: state.filmMaskChromaDespill,
     filmMaskTelemetry: state.filmMaskTelemetry,
@@ -935,5 +979,6 @@ export const buildPlayHudSnapshot = (state: PlayStudioState): PlayHudSnapshot =>
     activeSpaceName: state.activeSpaceName,
     fullMapTourEnabled: state.fullMapTourEnabled,
     fullMapTelemetry: state.fullMapTelemetry,
+    soloSubject: state.soloSubject,
   };
 };

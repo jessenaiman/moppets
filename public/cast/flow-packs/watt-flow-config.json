@@ -1,0 +1,67 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "watt",
+  "name": "Watt",
+  "du": 95,
+  "mm": 241,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.5108,
+      "y": 0.9219
+    },
+    "pelvis": {
+      "x": 0.5,
+      "y": 0.7015
+    },
+    "spine": {
+      "x": 0.5,
+      "y": 0.5614
+    },
+    "neck": {
+      "x": 0.5254,
+      "y": 0.4595
+    },
+    "head-jaw": {
+      "x": 0.5215,
+      "y": 0.4061
+    },
+    "shoulder-l": {
+      "x": 0.3906,
+      "y": 0.4961
+    },
+    "hand-l": {
+      "x": 0.3242,
+      "y": 0.7031
+    },
+    "shoulder-r": {
+      "x": 0.6563,
+      "y": 0.4961
+    },
+    "hand-r": {
+      "x": 0.6758,
+      "y": 0.7031
+    }
+  },
+  "instrument": "6-outlet power strip & bare copper ground tail",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/moppets/00-flow-queue/07_Watt/Watt_v2_hardware_portrait.png",
+  "bodyTurnaroundImage": null,
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Watt/crops/watt_v2_crop_face_hair.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Watt/crops/watt_v2_crop_vest_plugs.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Watt/crops/watt_v2_crop_clamps_feet.png"
+  ]
+}

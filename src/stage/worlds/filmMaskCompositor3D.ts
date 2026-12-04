@@ -2,11 +2,10 @@
  * S-49: Film Compositing Masks (`#00FF00`/`#0000FF` Chroma Key + `#FF00FF` Pink Socket Animation).
  *
  * 100% hardware WebGL2 + NodeBuilder (`three@0.187.0` / `three/tsl`) safe — zero `THREE.ShaderMaterial`.
- * Implements:
+ * Reads `public/worlds/studio-404/sockets.json` (`STUDIO_404_SOCKETS_MANIFEST`) and mounts 6
+ * coordinate-aligned reactive `#FF00FF` socket displays onto the real Studio 404 stage sprites:
+ *  - `crt_screen`, `eq_visor`, `on_air_box`, `vu_meter`, `led_7seg`, `footlight_filament`
  *  - Mode G (`#00FF00`) & Mode B (`#0000FF`) soft chroma-key + spill suppression (`uDespill`).
- *  - Secondary `#FF00FF` pink/magenta socket detection (`magentaMask`) replacing pure magenta
- *    apertures with live CHIMERA audio/RMS/time-animated emissive patterns (`crt-scope`, `on-air`,
- *    `vu-404`, `standby-go`) that remain 100% self-emissive in `Blackout Hold`.
  *  - 4 live debug views (`composite`, `chroma-key`, `pink-sockets`, `blackout-sockets`) + telemetry.
  */
 import * as THREE from "three";
@@ -28,7 +27,9 @@ import {
   vec3,
 } from "three/tsl";
 import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
+import socketsManifestJson from "../../../public/worlds/studio-404/sockets.json" with { type: "json" };
 import { getShowWorldForStage } from "../mapLocations.ts";
+import { PaperFoldRig } from "../papercraft/studio404PapercraftSet3D.ts";
 import type { StageWorldId } from "../stageWorlds.ts";
 
 export type FilmMaskDebugMode =
@@ -45,14 +46,41 @@ export const FILM_MASK_DEBUG_MODES: readonly FilmMaskDebugMode[] = [
 ] as const;
 
 export type FilmChromaKeyMode = "green" | "blue";
-export type FilmSocketPattern = "crt-scope" | "on-air" | "vu-404" | "standby-go";
+export type FilmSocketPattern =
+  | "crt_screen"
+  | "eq_visor"
+  | "on_air_box"
+  | "vu_meter"
+  | "led_7seg"
+  | "footlight_filament";
 
 export interface FilmMaskSocketSpec {
   readonly id: string;
-  readonly label: string;
+  readonly kind: FilmSocketPattern;
   readonly pattern: FilmSocketPattern;
+  readonly label: string;
   readonly colorHex: string;
+  readonly pos: readonly [number, number, number];
+  readonly rot: readonly [number, number, number];
+  readonly size: readonly [number, number];
 }
+
+export interface Studio404SocketsManifest {
+  readonly schema: string;
+  readonly worldId: string;
+  readonly chromaModes: { readonly green: string; readonly blue: string };
+  readonly socketKeyColor: string;
+  readonly sockets: readonly Omit<FilmMaskSocketSpec, "pattern">[];
+}
+
+export const STUDIO_404_SOCKETS_MANIFEST =
+  socketsManifestJson as unknown as Studio404SocketsManifest;
+
+export const STUDIO_404_FILM_SOCKETS: readonly FilmMaskSocketSpec[] =
+  STUDIO_404_SOCKETS_MANIFEST.sockets.map((s) => ({
+    ...s,
+    pattern: s.kind,
+  }));
 
 export interface FilmMaskTelemetry {
   readonly worldId: StageWorldId;
@@ -77,15 +105,15 @@ export interface FilmMaskCompositorController {
   setAudioRms(rms: number): void;
   listSockets(): readonly FilmMaskSocketSpec[];
   getTelemetry(): FilmMaskTelemetry;
+  /** Global Pop-Up Fold: sockets fold flat with the set they are mounted on (never hidden). */
+  setFolded(folded: boolean): void;
+  isFolded(): boolean;
 }
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
 const clampGlow = (v: number): number => Math.max(0, Math.min(2, Number.isFinite(v) ? v : 1.25));
 
-function makeSocketPlateTexture(
-  pattern: FilmSocketPattern,
-  chromaMode: FilmChromaKeyMode,
-): THREE.CanvasTexture | null {
+function makeSocketPlateTexture(kind: FilmSocketPattern): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const c = document.createElement("canvas");
   c.width = 256;
@@ -93,28 +121,50 @@ function makeSocketPlateTexture(
   const ctx = c.getContext("2d");
   if (!ctx) return null;
 
-  // Outer chroma-key border (#00FF00 Mode G or #0000FF Mode B)
-  ctx.fillStyle = chromaMode === "blue" ? "#0000FF" : "#00FF00";
+  // Outer Mode G #00FF00 chroma-key border (live shader swaps to #0000FF in Mode B)
+  ctx.fillStyle = "#00FF00";
   ctx.fillRect(0, 0, 256, 192);
 
-  // Dark slate / cardstock housing bezel
-  ctx.fillStyle = "#2A2420";
-  ctx.fillRect(14, 14, 228, 164);
-  ctx.strokeStyle = "#C89F70";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(16, 16, 224, 160);
+  // Thin dark slate bezel
+  ctx.fillStyle = "#181412";
+  ctx.fillRect(8, 8, 240, 176);
 
   // Pure #FF00FF magenta socket aperture(s)
   ctx.fillStyle = "#FF00FF";
-  if (pattern === "vu-404") {
+  if (kind === "vu_meter") {
     for (let i = 0; i < 4; i++) {
-      ctx.fillRect(34 + i * 50, 34, 38, 124);
+      ctx.fillRect(20 + i * 56, 20, 44, 152);
     }
-  } else if (pattern === "standby-go") {
-    ctx.fillRect(28, 34, 94, 124);
-    ctx.fillRect(134, 34, 94, 124);
+  } else if (kind === "on_air_box") {
+    ctx.fillRect(16, 18, 224, 156);
+    // Stencil crisp dark broadcast "ON AIR" lettering so the magenta lens glows cleanly behind it
+    ctx.fillStyle = "#1E0909";
+    ctx.font = "900 58px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("ON AIR", 128, 100);
+  } else if (kind === "led_7seg") {
+    // Two circular indicator lamps matching `act01-standby-go.webp` + stenciled labels
+    ctx.beginPath();
+    ctx.arc(44, 96, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(174, 96, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#C8A682";
+    ctx.font = "bold 24px monospace";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("STBY", 78, 98);
+    ctx.fillText("GO", 208, 98);
+  } else if (kind === "footlight_filament") {
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(28 + i * 50, 96, 20, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else {
-    ctx.fillRect(30, 30, 196, 132);
+    ctx.fillRect(16, 16, 224, 160);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -125,49 +175,6 @@ function makeSocketPlateTexture(
   return tex;
 }
 
-export const STUDIO_404_FILM_SOCKETS: readonly (FilmMaskSocketSpec & {
-  readonly pos: readonly [number, number, number];
-  readonly size: readonly [number, number];
-  readonly rotY: number;
-})[] = [
-  {
-    id: "socket-crt-scope",
-    label: "CRT Oscilloscope Socket",
-    pattern: "crt-scope",
-    colorHex: "#34D399",
-    pos: [-0.85, 1.48, -3.22],
-    size: [1.05, 0.78],
-    rotY: 0,
-  },
-  {
-    id: "socket-vu-404",
-    label: "404 VU Meter Socket",
-    pattern: "vu-404",
-    colorHex: "#F59E0B",
-    pos: [0.85, 1.48, -3.22],
-    size: [1.05, 0.78],
-    rotY: 0,
-  },
-  {
-    id: "socket-on-air",
-    label: "Control Booth ON AIR Socket",
-    pattern: "on-air",
-    colorHex: "#EF4444",
-    pos: [-4.1, 2.25, -1.72],
-    size: [0.85, 0.42],
-    rotY: 0.42,
-  },
-  {
-    id: "socket-standby-go",
-    label: "Launchpad STANDBY/GO Socket",
-    pattern: "standby-go",
-    colorHex: "#34D399",
-    pos: [-3.15, 0.72, 1.15],
-    size: [0.68, 0.36],
-    rotY: 0.34,
-  },
-];
-
 export class FilmMaskCompositor3D implements FilmMaskCompositorController {
   readonly group = new THREE.Group();
   private activeWorldId: StageWorldId = "theater";
@@ -176,6 +183,10 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
   private socketGlowIntensity = 1.25;
   private chromaDespill = 0.85;
   private audioRms = 0.25;
+  private folded = false;
+  private lastTimeSec = Number.NaN;
+  private foldSnapPending = true;
+  private readonly foldRig = new PaperFoldRig();
 
   private readonly uDebugMode = uniform(0);
   private readonly uChromaMode = uniform(0);
@@ -200,24 +211,29 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
       const geo = new THREE.PlaneGeometry(spec.size[0], spec.size[1]);
       this.geometries.push(geo);
 
-      const plateTex = makeSocketPlateTexture(spec.pattern, "green");
+      const plateTex = makeSocketPlateTexture(spec.kind);
       if (plateTex) this.textures.push(plateTex);
 
       const accent = new THREE.Color(spec.colorHex);
-      const patternId =
-        spec.pattern === "crt-scope"
+      const kindId =
+        spec.kind === "crt_screen"
           ? 0
-          : spec.pattern === "vu-404"
+          : spec.kind === "eq_visor"
             ? 1
-            : spec.pattern === "on-air"
+            : spec.kind === "on_air_box"
               ? 2
-              : 3;
+              : spec.kind === "vu_meter"
+                ? 3
+                : spec.kind === "led_7seg"
+                  ? 4
+                  : 5;
 
       const mat = new MeshBasicNodeMaterial({
         transparent: true,
         alphaTest: 0.02,
-        side: THREE.DoubleSide,
+        side: THREE.FrontSide,
         toneMapped: false,
+        depthWrite: false,
       });
 
       mat.colorNode = Fn(() => {
@@ -228,19 +244,11 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
         const b = baseRgb.b;
 
         // 1. Chroma key & despill (#00FF00 Mode G or #0000FF Mode B)
-        const excessG = g.sub(max(r, b));
-        const excessB = b.sub(max(r, g));
         const isBlue = smoothstep(0.4, 0.6, this.uChromaMode);
-        const keySignal = mix(excessG, excessB, isBlue);
-        const chromaMask = smoothstep(0.18, 0.44, keySignal);
-
+        const rawPlateColor = mix(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0), isBlue);
+        const rawChromaMask = smoothstep(0.18, 0.44, g.sub(max(r, b)));
         const despilledG = mix(g, min(g, max(r, b).mul(1.04)), this.uDespill);
-        const despilledB = mix(b, min(b, max(r, g).mul(1.04)), this.uDespill);
-        const cleanHousing = vec3(
-          r,
-          mix(despilledG, g, isBlue),
-          mix(b, despilledB, isBlue),
-        );
+        const cleanHousing = vec3(r, despilledG, b);
 
         // 2. Secondary #FF00FF Pink/Magenta Socket Detection
         const excessM = min(r, b).sub(g);
@@ -248,46 +256,60 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
 
         // 3. Live CHIMERA audio/RMS/time-animated emissive socket pattern
         const baseAccent = vec3(accent.r, accent.g, accent.b);
-        const scan = float(0.78).add(float(0.22).mul(sin(v.y.mul(84.0).add(this.uTime.mul(6.0)))));
-        const drive = float(0.45).add(this.uAudioRms.mul(1.15));
+        const scan = float(0.8).add(float(0.2).mul(sin(v.y.mul(84.0).add(this.uTime.mul(6.0)))));
+        const drive = float(0.55).add(this.uAudioRms.mul(1.15));
 
         let patternVal: Node<"float"> = float(1.0);
-        if (patternId === 0) {
-          // crt-scope: pulsing oscilloscope waveform
+        if (kindId === 0) {
+          // crt_screen: emerald Lissajous / oscilloscope waveform
           const waveY = float(0.5).add(
-            sin(v.x.mul(18.0).sub(this.uTime.mul(7.5))).mul(float(0.12).add(this.uAudioRms.mul(0.24))),
+            sin(v.x.mul(18.0).sub(this.uTime.mul(7.5))).mul(float(0.14).add(this.uAudioRms.mul(0.24))),
           );
-          const line = float(1.0).sub(smoothstep(0.02, 0.085, abs(v.y.sub(waveY))));
-          patternVal = float(0.22).add(line.mul(0.95));
-        } else if (patternId === 1) {
-          // vu-404: 4-band VU meter bars
+          const line = float(1.0).sub(smoothstep(0.02, 0.09, abs(v.y.sub(waveY))));
+          patternVal = float(0.28).add(line.mul(0.95));
+        } else if (kindId === 1) {
+          // eq_visor: 8-bar spectrum analyzer
+          const colIdx = floor(v.x.mul(8.0));
+          const barH = float(0.25).add(
+            abs(sin(this.uTime.mul(5.4).add(colIdx.mul(0.9)))).mul(float(0.4).add(this.uAudioRms.mul(0.45))),
+          );
+          patternVal = float(0.22).add(step(v.y, barH).mul(0.95));
+        } else if (kindId === 2) {
+          // on_air_box: crimson broadcast pulse
+          patternVal = float(0.72).add(float(0.28).mul(sin(this.uTime.mul(5.2))).mul(drive));
+        } else if (kindId === 3) {
+          // vu_meter: 4-channel VU meter bars
           const colIdx = floor(v.x.mul(4.0));
-          const barHeight = float(0.28).add(
+          const barH = float(0.28).add(
             abs(sin(this.uTime.mul(4.5).add(colIdx.mul(1.3)))).mul(float(0.35).add(this.uAudioRms.mul(0.45))),
           );
-          patternVal = float(0.18).add(step(v.y, barHeight).mul(0.95));
-        } else if (patternId === 2) {
-          // on-air: pulsing crimson broadcast sign
-          patternVal = float(0.65).add(float(0.35).mul(sin(this.uTime.mul(5.2))).mul(drive));
-        } else {
-          // standby-go: alternating cue strip
+          patternVal = float(0.2).add(step(v.y, barH).mul(0.95));
+        } else if (kindId === 4) {
+          // led_7seg: alternating crimson STANDBY (left) / emerald GO (right) strip
           const half = step(0.5, v.x);
           const pulse = float(0.5).add(float(0.5).mul(sin(this.uTime.mul(3.6).add(half.mul(3.14159)))));
-          patternVal = float(0.3).add(pulse.mul(0.85));
+          patternVal = float(0.45).add(pulse.mul(0.85));
+        } else {
+          // footlight_filament: warm 2700K tungsten filament embers
+          const ember = float(0.65).add(float(0.35).mul(sin(this.uTime.mul(3.2).add(v.x.mul(12.0)))));
+          patternVal = ember;
         }
 
-        const socketCol = baseAccent.mul(patternVal).mul(scan).mul(drive).mul(this.uSocketGlow);
+        const effectiveAccent =
+          kindId === 4 ? mix(vec3(0.95, 0.24, 0.24), baseAccent, step(0.5, v.x)) : baseAccent;
+        const socketCol = effectiveAccent.mul(patternVal).mul(scan).mul(drive).mul(this.uSocketGlow);
 
-        // Composite normal: housing + animated sockets
+        // Debug 0 (composite): clean housing + animated emissive sockets
         const compositeCol = mix(cleanHousing, socketCol, magentaMask);
-
-        // Debug views:
-        // 1 = chroma-key matte (white = foreground, black = keyed)
-        const fgMask = float(1.0).sub(chromaMask);
-        const chromaMatteCol = vec3(fgMask, fgMask, fgMask);
-        // 2 = pink-sockets matte (bright magenta where #FF00FF detected)
-        const pinkMatteCol = mix(vec3(0.05, 0.05, 0.07), vec3(1.0, 0.12, 0.95), magentaMask);
-        // 3 = blackout-sockets (darkened housing, solo glowing sockets)
+        // Debug 1 (chroma-key): ACTUAL vivid #00FF00 / #0000FF + #FF00FF raw plate!
+        const rawPlateComposite = mix(
+          mix(vec3(0.12, 0.10, 0.10), rawPlateColor, rawChromaMask),
+          vec3(1.0, 0.0, 1.0),
+          magentaMask,
+        );
+        // Debug 2 (pink-sockets): vivid #FF00FF magenta sockets over #141018 housing
+        const pinkMatteCol = mix(vec3(0.08, 0.06, 0.09), vec3(1.0, 0.0, 1.0), magentaMask);
+        // Debug 3 (blackout-sockets): darkened housing, solo glowing sockets
         const blackoutCol = mix(cleanHousing.mul(0.04), socketCol, magentaMask);
 
         const isChroma = smoothstep(0.5, 1.0, this.uDebugMode).mul(
@@ -299,7 +321,7 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
         const isBlackout = smoothstep(2.5, 3.0, this.uDebugMode);
 
         return mix(
-          mix(mix(compositeCol, chromaMatteCol, isChroma), pinkMatteCol, isPink),
+          mix(mix(compositeCol, rawPlateComposite, isChroma), pinkMatteCol, isPink),
           blackoutCol,
           isBlackout,
         );
@@ -308,28 +330,39 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
       mat.opacityNode = Fn(() => {
         const v = uv();
         const baseRgb = plateTex ? texture(plateTex, v).rgb : vec3(0.18, 0.16, 0.15);
-        const excessG = baseRgb.g.sub(max(baseRgb.r, baseRgb.b));
-        const excessB = baseRgb.b.sub(max(baseRgb.r, baseRgb.g));
-        const isBlue = smoothstep(0.4, 0.6, this.uChromaMode);
-        const chromaMask = smoothstep(0.18, 0.44, mix(excessG, excessB, isBlue));
-        // In chroma-key or pink-sockets matte debug views, show full opaque quad so the matte is readable
+        const rawChromaMask = smoothstep(0.18, 0.44, baseRgb.g.sub(max(baseRgb.r, baseRgb.b)));
+        const excessM = min(baseRgb.r, baseRgb.b).sub(baseRgb.g);
+        const magentaMask = smoothstep(0.22, 0.48, excessM);
+
+        // In composite mode, key out the chroma border AND keep only the crisp socket glow + thin bezel
+        const fgOpacity = float(1.0).sub(rawChromaMask);
         const isMatteView = smoothstep(0.5, 1.0, this.uDebugMode).mul(
           float(1.0).sub(smoothstep(2.5, 3.0, this.uDebugMode)),
         );
-        return clamp(mix(float(1.0).sub(chromaMask), float(1.0), isMatteView), 0.0, 1.0);
+        const compositeOrBlackout = max(fgOpacity.mul(0.88), magentaMask);
+        return clamp(mix(compositeOrBlackout, float(1.0), isMatteView), 0.0, 1.0);
       })();
 
       this.materials.push(mat);
+      // Each socket rides a base-crease hinge at floor level beneath its authored `sockets.json` position,
+      // so it folds flat WITH its host card on the global Pop-Up Fold (coordinates stay exact when standing).
+      const pivot = new THREE.Group();
+      pivot.name = `${spec.id}-hinge`;
+      pivot.position.set(spec.pos[0], 0, spec.pos[2]);
       const mesh = new THREE.Mesh(geo, mat);
       mesh.name = spec.id;
-      mesh.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
-      mesh.rotation.y = spec.rotY;
-      this.group.add(mesh);
+      mesh.position.set(0, spec.pos[1], 0);
+      mesh.rotation.set(spec.rot[0], spec.rot[1], spec.rot[2]);
+      mesh.renderOrder = 38;
+      pivot.add(mesh);
+      this.group.add(pivot);
+      this.foldRig.addHinge("home", pivot);
     }
   }
 
   private syncVisibilityAndUniforms(): void {
     const isStudio404 = getShowWorldForStage(this.activeWorldId) === "studio-404";
+    // Visible in composite mode AND all debug views on Studio 404; hidden on Farm
     this.group.visible = isStudio404;
 
     this.uDebugMode.value =
@@ -356,10 +389,26 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
       this.syncVisibilityAndUniforms();
     }
     this.uTime.value = params.timeSec;
+    const dt = Number.isFinite(this.lastTimeSec) ? Math.min(0.05, Math.max(0, params.timeSec - this.lastTimeSec)) : 0;
+    this.lastTimeSec = params.timeSec;
+    if (this.foldSnapPending) {
+      this.foldRig.snap(() => this.folded);
+      this.foldSnapPending = false;
+    } else {
+      this.foldRig.update(dt, () => this.folded);
+    }
     if (params.audioRms !== undefined) {
       this.audioRms = clamp01(params.audioRms);
       this.uAudioRms.value = this.audioRms;
     }
+  }
+
+  setFolded(folded: boolean): void {
+    this.folded = Boolean(folded);
+  }
+
+  isFolded(): boolean {
+    return this.folded;
   }
 
   getDebugMode(): FilmMaskDebugMode {
@@ -408,12 +457,7 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
   }
 
   listSockets(): readonly FilmMaskSocketSpec[] {
-    return STUDIO_404_FILM_SOCKETS.map(({ id, label, pattern, colorHex }) => ({
-      id,
-      label,
-      pattern,
-      colorHex,
-    }));
+    return STUDIO_404_FILM_SOCKETS;
   }
 
   getTelemetry(): FilmMaskTelemetry {

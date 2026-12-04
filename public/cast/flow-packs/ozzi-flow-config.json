@@ -1,0 +1,71 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "ozzi",
+  "name": "Ozzi",
+  "du": 108,
+  "mm": 274,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.5,
+      "y": 0.9167
+    },
+    "pelvis": {
+      "x": 0.5,
+      "y": 0.6833
+    },
+    "spine": {
+      "x": 0.5,
+      "y": 0.6833
+    },
+    "neck": {
+      "x": 0.5,
+      "y": 0.4833
+    },
+    "head-jaw": {
+      "x": 0.5,
+      "y": 0.4833
+    },
+    "shoulder-l": {
+      "x": 0.6333,
+      "y": 0.5074
+    },
+    "hand-l": {
+      "x": 0.7963,
+      "y": 0.5648
+    },
+    "shoulder-r": {
+      "x": 0.3667,
+      "y": 0.5074
+    },
+    "hand-r": {
+      "x": 0.2,
+      "y": 0.5648
+    },
+    "prop": {
+      "x": 0.5,
+      "y": 0.2407
+    }
+  },
+  "instrument": "Sine-wave CRT oscilloscope bass synth",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/ozzi/portrait.webp",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Ozzi/img/Ozzi_GothOscilloscope_3View_Turnaround_CANON.png",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Ozzi/img/Ozzi_GothOscilloscope_3View_Turnaround_CANON.png",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/ozzi/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/ozzi/cardboard-cutout.webp"
+  ]
+}

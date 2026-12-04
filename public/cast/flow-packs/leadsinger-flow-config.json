@@ -1,0 +1,67 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "leadsinger",
+  "name": "LeadSinger",
+  "du": 102,
+  "mm": 259,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.498,
+      "y": 0.918
+    },
+    "pelvis": {
+      "x": 0.502,
+      "y": 0.6472
+    },
+    "spine": {
+      "x": 0.498,
+      "y": 0.477
+    },
+    "neck": {
+      "x": 0.4961,
+      "y": 0.3533
+    },
+    "head-jaw": {
+      "x": 0.502,
+      "y": 0.2876
+    },
+    "shoulder-l": {
+      "x": 0.3594,
+      "y": 0.3984
+    },
+    "hand-l": {
+      "x": 0.2813,
+      "y": 0.6289
+    },
+    "shoulder-r": {
+      "x": 0.6445,
+      "y": 0.3984
+    },
+    "hand-r": {
+      "x": 0.7188,
+      "y": 0.6094
+    }
+  },
+  "instrument": "Vintage broadcast microphone & cassette deck",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/archive-promoted/Stage Assets/Cast/staged-front.webp",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/recovered/Robot_vocalist_turnaround_model_c51071ec.jpg",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/recovered/Robot_vocalist_turnaround_model_c51071ec.jpg",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/macro_head_eq.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/macro_cassette_chest.png"
+  ]
+}

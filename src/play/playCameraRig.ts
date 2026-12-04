@@ -1,11 +1,12 @@
 /**
- * Scale-Aware Follow Camera, Map Overview & Stage Shot Framing Rig (`S-26` / `S-28`).
+ * Scale-Aware Multi-Floor Follow Camera, Map Overview & Stage Shot Framing Rig (`S-26` / `S-28` / `S-54`).
  *
  * Follows `threejs-camera-direction`:
  *  - Smooth position damping + `Quaternion.slerp` orientation handoffs (never raw Euler lerp)
- *  - Ground & walkable-bound collision clamping so the follow camera never clips into walls/floors
- *  - Seamless transitions across Follow Camera, Map Overview (`M`), and Wide/Medium/Close Stage shots (`D-17`)
- *  - Smooth camera-facing yaw clamping (`±0.44 rad`) for simplified default cardstock tier (`D-11`)
+ *  - Continuous multi-floor tracking across Studio 404 `B1` (`-0.86m`), `1F` (`0m`), Riser (`0.28m`),
+ *    and `2F` (`3.48m`) without clipping into 2F catwalk beams, Control Booth roof, or rear kraft walls
+ *  - Seamless transitions across Follow Camera, Map Overview (`M`), Full-Map Tour, and Wide/Medium/Close Stage shots
+ *  - Tight camera-facing yaw clamping (`±0.36 rad`) for simplified default cardstock tier (`D-11`)
  */
 import * as THREE from "three";
 import { getMapLocation, getShowWorldForStage } from "../stage/mapLocations.ts";
@@ -13,6 +14,7 @@ import { resolveMapWalkPosition } from "../stage/stageSurface.ts";
 import type { CinemaCameraRigMode } from "../stage/worlds/cinemaPostPipeline3D.ts";
 import { duToMeters } from "../stage/worlds/studio404DuMap.ts";
 import { getStudio404TourPose } from "../stage/worlds/studio404FullMap3D.ts";
+import { STUDIO_404_GEOM, studio404HeightAt } from "../stage/worlds/studio404WalkField.ts";
 import { resolveStageShotEnvelope } from "./playStagePresets.ts";
 import type { PlayStudioState } from "./playStudioTypes.ts";
 
@@ -39,8 +41,18 @@ export const resolveDisplayYawForRigMode = (
   if (!simplifiedDefaultTier) return worldFacingYaw;
   const toCamYaw = Math.atan2(cameraPos.x - entityX, cameraPos.z - entityZ);
   const rel = wrapAngle(worldFacingYaw - toCamYaw);
-  return wrapAngle(toCamYaw + clamp(rel, -0.44, 0.44));
+  return wrapAngle(toCamYaw + clamp(rel, -0.36, 0.36));
 };
+
+function isUnderStudio404CatwalkOrBoothRoof(x: number, z: number): boolean {
+  const c = STUDIO_404_GEOM.catwalk2F;
+  const b = STUDIO_404_GEOM.booth1F;
+  const inRearCatwalk = x >= c.rear.minX - 0.35 && x <= c.rear.maxX + 0.35 && z >= c.rear.minZ - 0.35 && z <= c.rear.maxZ + 0.45;
+  const inWestWing = x >= c.west.minX - 0.35 && x <= c.west.maxX + 0.35 && z >= c.west.minZ - 0.35 && z <= c.west.maxZ + 0.35;
+  const inEastWing = x >= c.east.minX - 0.35 && x <= c.east.maxX + 0.35 && z >= c.east.minZ - 0.35 && z <= c.east.maxZ + 0.35;
+  const inBoothRoof = x >= b.minX - 0.25 && x <= b.maxX + 0.25 && z >= b.minZ - 0.25 && z <= b.maxZ + 0.25;
+  return inRearCatwalk || inWestWing || inEastWing || inBoothRoof;
+}
 
 export class PlayCameraRig {
   private readonly curPos = new THREE.Vector3(0, 2.8, 6.8);
@@ -68,6 +80,7 @@ export class PlayCameraRig {
     fullMapTourEnabled = false,
   ): void {
     const loc = getMapLocation(state.locationId);
+    const isStudio404 = getShowWorldForStage(state.locationId) === "studio-404" && state.locationId === "theater";
     const subjH = clamp(subjectWorldHeight, 0.55, 2.4);
     let targetFov = 38;
 
@@ -83,17 +96,19 @@ export class PlayCameraRig {
     } else if (state.phase === "PlacePerformanceArea" && state.placementDraft) {
       const d = state.placementDraft;
       const env = resolveStageShotEnvelope(d.shotPreset, d.radius);
-      const ground = resolveMapWalkPosition(state.locationId, d.centerX, d.centerZ);
+      const groundY = isStudio404
+        ? studio404HeightAt(d.centerX, d.centerZ, state.leader.y)
+        : resolveMapWalkPosition(state.locationId, d.centerX, d.centerZ).y;
       const sinF = Math.sin(d.facingYaw);
       const cosF = Math.cos(d.facingYaw);
-      this.lookTarget.set(d.centerX, ground.y + env.lookOffsetY, d.centerZ);
+      this.lookTarget.set(d.centerX, groundY + env.lookOffsetY, d.centerZ);
       this.desiredPos.set(
         d.centerX + sinF * env.dist,
-        ground.y + env.eyeOffsetY,
+        groundY + env.eyeOffsetY,
         d.centerZ + cosF * env.dist,
       );
       targetFov = env.fovDeg;
-    } else if (state.phase === "Performing" && state.activeStageId) {
+    } else if (state.phase === "Performing" && state.activeStageId && state.rehearsingSong) {
       const activeStage = state.savedStages.find((s) => s.id === state.activeStageId);
       if (activeStage) {
         const env = resolveStageShotEnvelope(activeStage.shotPreset, activeStage.radius);
@@ -106,8 +121,22 @@ export class PlayCameraRig {
         );
         targetFov = env.fovDeg;
       }
+    } else if (rigMode === "tabletop-overview" && state.locationId === "winter-farm") {
+      // Old MacDonald's Winter Farm (`farm-du-map.json`, ~66m x 46m valley): frame the whole architectural valley
+      const spanX = loc.walkBounds.maxX - loc.walkBounds.minX;
+      const spanZ = loc.walkBounds.maxZ - loc.walkBounds.minZ;
+      const span = Math.max(spanX / Math.max(0.6, aspect), spanZ);
+      const cx = (loc.walkBounds.minX + loc.walkBounds.maxX) * 0.5;
+      const cz = (loc.walkBounds.minZ + loc.walkBounds.maxZ) * 0.5;
+      const orbitYaw = state.cameraOrbitYaw * 0.45;
+      this.lookTarget.set(cx, 0.8, cz - 1.5);
+      this.desiredPos.set(
+        cx + Math.sin(orbitYaw) * span * 0.28 * state.cameraZoom,
+        clamp(span * 0.66 * state.cameraZoom, 18, 56),
+        cz + Math.cos(orbitYaw) * span * 0.58 * state.cameraZoom,
+      );
+      targetFov = 40;
     } else if (rigMode === "tabletop-overview") {
-      // Elevated pop-up studio desk overview for arranging movable locations across the soundstage
       const cx = (loc.walkBounds.minX + loc.walkBounds.maxX) * 0.5;
       const cz = (loc.walkBounds.minZ + loc.walkBounds.maxZ) * 0.5;
       const orbitYaw = state.cameraOrbitYaw * 0.45;
@@ -120,13 +149,12 @@ export class PlayCameraRig {
       targetFov = 38;
     } else if (rigMode === "cinema-dolly") {
       if (fullMapTourEnabled && getShowWorldForStage(state.locationId) === "studio-404") {
-        // S-52 Full-Map Travelling Tour across LOC-06 -> LOC-05 -> ACT-02 -> LOC-01 -> LOC-02 -> ACT-03 -> LOC-10
+        // S-52 / S-54 Full-Map 15-Space Travelling Tour across B1 / 1F / 2F (zero pillar clipping!)
         const tourPose = getStudio404TourPose((timeSec * 0.045) % 1);
         this.lookTarget.set(tourPose.lookAt[0], tourPose.lookAt[1], tourPose.lookAt[2]);
         this.desiredPos.set(tourPose.pos[0], tourPose.pos[1], tourPose.pos[2]);
         targetFov = 40;
       } else {
-        // Low eye-level slow travelling dolly/crane shot through 2D cardboard backdrops & 3D models
         const dollyT = timeSec * 0.24;
         const dollyX = Math.sin(dollyT) * 3.1;
         const dollyZ = 2.65 + Math.cos(dollyT * 0.7) * 0.65;
@@ -136,36 +164,75 @@ export class PlayCameraRig {
         targetFov = 36;
       }
     } else if (rigMode === "moppet-eye") {
-      // Proof_05_MoppetEye: 60 DU (6.0 inches) off timber planks, 50mm lens (~27 deg vertical FOV),
-      // offset clear of the Director cutout so footlights, floor-pocket lids, and stage read cleanly.
+      // Proof_05_MoppetEye: 60 DU (6.0 inches) off active floor deck (`B1` / `1F` / Riser / `2F`), 50mm lens (~27 deg FOV)
       const camX = state.leader.x - 1.15 + Math.sin(state.cameraOrbitYaw * 0.35) * 0.25;
       const camZ = Math.max(duToMeters(520), state.leader.z + 1.25);
-      this.lookTarget.set(0.05, duToMeters(110), duToMeters(-240));
-      this.desiredPos.set(camX, duToMeters(60), camZ);
+      const eyeBaseY = state.leader.y;
+      this.lookTarget.set(0.05, eyeBaseY + duToMeters(110), duToMeters(-240));
+      this.desiredPos.set(camX, eyeBaseY + duToMeters(60), camZ);
       targetFov = 27;
     } else {
-      // Scale-aware third-person Follow Camera derived from subject height (`threejs-camera-direction`)
-      // Pulled back slightly with wider cinema framing so CH 04, mic stand, and upper CRT monitors stay unclipped.
-      const baseDist = Math.max(4.65, subjH * 5.45) * state.cameraZoom;
-      const pitch = state.cameraOrbitPitch;
+      // Multi-floor scale-aware Director follow camera (`B1 -0.86m`, `1F 0m`, Riser `0.28m`, `2F 3.48m`)
+      const leaderY = Number.isFinite(state.leader.y) ? state.leader.y : 0;
+      const inB1 = isStudio404 && leaderY < -0.35 && state.leader.z < 2.45;
+      const on2F = isStudio404 && leaderY >= 1.85;
+
+      const baseDistRaw = Math.max(4.65, subjH * 5.45) * state.cameraZoom;
+      const baseDist = inB1 ? baseDistRaw * 0.64 : on2F ? baseDistRaw * 0.88 : baseDistRaw;
+      const pitch = inB1
+        ? clamp(state.cameraOrbitPitch, 0.16, 0.34)
+        : on2F
+          ? clamp(state.cameraOrbitPitch, 0.18, 0.44)
+          : state.cameraOrbitPitch;
+
       const horizDist = Math.cos(pitch) * baseDist;
-      const vertHeight = Math.sin(pitch) * baseDist + subjH * 0.96;
+      const vertHeight = Math.sin(pitch) * baseDist + subjH * (inB1 ? 0.62 : 0.96);
       const yaw = state.cameraOrbitYaw;
 
       const lagX = -state.leader.vx * 0.08;
       const lagZ = -state.leader.vz * 0.08;
-      this.lookTarget.set(state.leader.x, state.leader.y + subjH * 0.92, state.leader.z);
+      this.lookTarget.set(state.leader.x, leaderY + subjH * (inB1 ? 0.68 : 0.92), state.leader.z);
 
       const rawCamX = state.leader.x + Math.sin(yaw) * horizDist + lagX;
       const rawCamZ = state.leader.z + Math.cos(yaw) * horizDist + lagZ;
-      // Clamp camera inside padded room envelope & above ground so it never clips walls/floors
-      const clampedCamX = clamp(rawCamX, loc.walkBounds.minX - 1.75, loc.walkBounds.maxX + 1.75);
-      const clampedCamZ = clamp(rawCamZ, loc.walkBounds.minZ - 1.75, loc.walkBounds.maxZ + 3.4);
-      const groundAtCam = resolveMapWalkPosition(state.locationId, clampedCamX, clampedCamZ);
-      const minCamY = groundAtCam.y + 0.55;
 
-      this.desiredPos.set(clampedCamX, Math.max(minCamY, state.leader.y + vertHeight), clampedCamZ);
-      targetFov = 42;
+      // Keep camera cleanly inside Studio 404 outer corrugated shell (`X: -6.5..+6.5, Z >= -4.05`)
+      const minXBound = isStudio404 ? -6.55 : loc.walkBounds.minX - 1.75;
+      const maxXBound = isStudio404 ? 6.55 : loc.walkBounds.maxX + 1.75;
+      const minZBound = isStudio404 ? -4.05 : loc.walkBounds.minZ - 1.75;
+      const maxZBound = isStudio404 ? 13.4 : loc.walkBounds.maxZ + 3.4;
+      const clampedCamX = clamp(rawCamX, minXBound, maxXBound);
+      let clampedCamZ = clamp(rawCamZ, minZBound, maxZBound);
+
+      const groundYAtCam = isStudio404
+        ? studio404HeightAt(clampedCamX, clampedCamZ, leaderY)
+        : resolveMapWalkPosition(state.locationId, clampedCamX, clampedCamZ).y;
+      const minCamY = Math.min(groundYAtCam, leaderY) + 0.55;
+      let camY = Math.max(minCamY, leaderY + vertHeight);
+
+      if (isStudio404) {
+        if (inB1) {
+          // Cutaway B1 camera: frame Spark Pit / Deep Stacks cleanly without poking up through 1F beams
+          camY = clamp(leaderY + vertHeight, leaderY + 0.58, 1.38);
+          clampedCamZ = clamp(clampedCamZ, -3.95, 3.2);
+        } else if (on2F) {
+          // Elevated 2F Catwalk / Club 404 camera: keep clear below overhead ceiling rig (`<= 6.1m`) & above deck (`>= leaderY + 0.9m`)
+          camY = clamp(camY, leaderY + 0.95, 6.15);
+          // Pull slightly downstage from rear shell wall so camera never clips behind rear corrugated wall
+          if (clampedCamZ < -3.6) clampedCamZ = -3.6;
+        } else {
+          // 1F / Riser camera: frame downstage +Z -> upstage -Z cleanly & duck below 2F catwalk girders / Booth roof
+          if (Math.abs(yaw) < 0.75) {
+            clampedCamZ = Math.max(clampedCamZ, 2.65);
+          }
+          if (isUnderStudio404CatwalkOrBoothRoof(clampedCamX, clampedCamZ) && camY > 2.72 && camY < 4.05) {
+            camY = 2.68;
+          }
+        }
+      }
+
+      this.desiredPos.set(clampedCamX, camY, clampedCamZ);
+      targetFov = inB1 ? 44 : 42;
     }
 
     this.lookMatrix.lookAt(this.desiredPos, this.lookTarget, THREE.Object3D.DEFAULT_UP);
@@ -177,8 +244,9 @@ export class PlayCameraRig {
       camera.fov = targetFov;
       this.initialized = true;
     } else {
-      const posBlend = 1 - Math.exp(-8.5 * dt);
-      const rotBlend = 1 - Math.exp(-10.5 * dt);
+      const safeDt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.05);
+      const posBlend = 1 - Math.exp(-8.5 * safeDt);
+      const rotBlend = 1 - Math.exp(-10.5 * safeDt);
       this.curPos.lerp(this.desiredPos, posBlend);
       this.curQuat.slerp(this.desiredQuat, rotBlend);
       camera.fov += (targetFov - camera.fov) * posBlend;

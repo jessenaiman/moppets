@@ -1,0 +1,67 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "thrum",
+  "name": "Thrum",
+  "du": 106,
+  "mm": 269,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.5,
+      "y": 0.9141
+    },
+    "pelvis": {
+      "x": 0.5059,
+      "y": 0.6698
+    },
+    "spine": {
+      "x": 0.5039,
+      "y": 0.5142
+    },
+    "neck": {
+      "x": 0.502,
+      "y": 0.4011
+    },
+    "head-jaw": {
+      "x": 0.4961,
+      "y": 0.3414
+    },
+    "shoulder-l": {
+      "x": 0.3633,
+      "y": 0.4414
+    },
+    "hand-l": {
+      "x": 0.2344,
+      "y": 0.668
+    },
+    "shoulder-r": {
+      "x": 0.6484,
+      "y": 0.4414
+    },
+    "hand-r": {
+      "x": 0.7773,
+      "y": 0.668
+    }
+  },
+  "instrument": "Reel-to-reel tape echo & VU meter keys",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/thrum/portrait.webp",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Thrum/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Thrum/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/thrum/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/thrum/cardboard-cutout.webp"
+  ]
+}

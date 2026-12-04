@@ -11,6 +11,12 @@
  *    exterior sky flags, and `scene3dReady` flags (`D-11`, `D-15`).
  */
 import { STAGE_WORLDS, type StageWorldId, type StageWorldSpec } from "./stageWorlds.ts";
+import { STUDIO_404_WALK_BOUNDS } from "./worlds/studio404WalkField.ts";
+import {
+  FARM_DEFAULT_SPAWN,
+  FARM_OBSTACLES,
+  FARM_WALK_BOUNDS,
+} from "./worlds/winterFarmWalkField.ts";
 
 export type ShowWorldId = "studio-404" | "macdonald-farm";
 
@@ -343,72 +349,23 @@ function makeWingSpec(params: {
 }
 
 const BASE_LOCATIONS: Readonly<Record<StageWorldId, MapLocationSpec>> = {
-  // === Canonical Studio 404 Zones 01–05 Connected Continuously On Foot (`D-14`) ===
+  // === Canonical Full Walkable 15-Space Studio 404 Master Map (`LOC-01..11` + `ACT-01..04`) ===
   theater: makeWingSpec({
     id: "theater",
     zoneCode: "LOC-01",
     family: "studio404-lot",
     scene3dReady: true,
     exteriorSky: false,
-    walkBounds: { minX: -6.4, maxX: 6.4, minZ: -4.8, maxZ: 6.0 },
+    walkBounds: STUDIO_404_WALK_BOUNDS,
     spawnPoint: { x: 0, z: 1.45, facingYaw: 0 },
     defaultStageAnchor: { x: 0, z: 0.25, facingYaw: 0, radius: 2.35 },
-    obstacles: [
-      { id: "s404-rack-left", kind: "circle", x: -3.35, z: -2.75, radius: 0.68, label: "Left Broadcast CRT Rack" },
-      { id: "s404-rack-right", kind: "circle", x: 3.35, z: -2.75, radius: 0.68, label: "Right Broadcast CRT Rack" },
-    ],
+    obstacles: [],
     stageZones: [
       { id: "loc01-downstage", label: "LOC-01 Main Soundstage Floor", centerX: 0, centerZ: 0.55, maxRadius: 2.5, defaultFacingYaw: 0 },
       { id: "loc01-west-apron", label: "West Soundstage Wing", centerX: -3.2, centerZ: 1.15, maxRadius: 1.75, defaultFacingYaw: 0.32 },
       { id: "loc01-east-apron", label: "East Soundstage Wing", centerX: 3.2, centerZ: 1.15, maxRadius: 1.75, defaultFacingYaw: -0.32 },
     ],
-    portals: [
-      {
-        id: "loc01-to-loc02-west",
-        label: "West Corridor -> LOC-02 Control Booth",
-        kind: "corridor",
-        x: -5.65,
-        z: -0.25,
-        triggerRadius: 0.78,
-        colorHex: "#ff7e66",
-        targetWorldId: "s404-control-booth",
-        targetSpawn: { x: 4.15, z: -0.25, facingYaw: -Math.PI * 0.5 },
-      },
-      {
-        id: "loc01-to-loc03-north",
-        label: "Upstage Arch -> LOC-03 Rear CRT Riser",
-        kind: "corridor",
-        x: 0,
-        z: -3.9,
-        triggerRadius: 0.78,
-        colorHex: "#68f0e4",
-        targetWorldId: "s404-crt-riser",
-        targetSpawn: { x: 0, z: 2.55, facingYaw: Math.PI },
-      },
-      {
-        id: "loc01-to-loc04-east",
-        label: "East Corridor -> LOC-04 Caretaker Workbench",
-        kind: "corridor",
-        x: 5.65,
-        z: -0.25,
-        triggerRadius: 0.78,
-        colorHex: "#ffbe6b",
-        targetWorldId: "s404-workbench",
-        targetSpawn: { x: -4.15, z: -0.25, facingYaw: Math.PI * 0.5 },
-      },
-      {
-        id: "loc01-to-loc05-south",
-        label: "South Doors -> LOC-05 Auditorium Threshold",
-        kind: "corridor",
-        x: 0,
-        z: 3.95,
-        triggerRadius: 0.78,
-        colorHex: "#ffd87a",
-        targetWorldId: "s404-auditorium",
-        targetSpawn: { x: 0, z: -2.6, facingYaw: 0 },
-      },
-      S404_HUB_PORTAL(-4.8, 3.45),
-    ],
+    portals: [S404_HUB_PORTAL(-5.6, 10.4)],
   }),
   "s404-control-booth": makeWingSpec({
     id: "s404-control-booth",
@@ -662,11 +619,21 @@ const BASE_LOCATIONS: Readonly<Record<StageWorldId, MapLocationSpec>> = {
   // === Farm Valley Locations ===
   "winter-farm": makeWingSpec({
     id: "winter-farm",
-    zoneCode: "FARM-02",
+    zoneCode: "FARM-09",
     family: "farm",
     scene3dReady: true,
     exteriorSky: true,
-    portals: [FARM_HUB_PORTAL(4.3, 2.85)],
+    walkBounds: FARM_WALK_BOUNDS,
+    spawnPoint: { x: FARM_DEFAULT_SPAWN[0], z: FARM_DEFAULT_SPAWN[2], facingYaw: 0 },
+    defaultStageAnchor: { x: -13.25, z: 7.0, facingYaw: 0, radius: 3.4 },
+    obstacles: FARM_OBSTACLES,
+    stageZones: [
+      { id: "farm09-school-yard", label: "Zone 09 Farm School Yard", centerX: -13.25, centerZ: 7.0, maxRadius: 3.4, defaultFacingYaw: 0 },
+      { id: "farm04-red-barn-hub", label: "Zone 04 Red Barn Paddock", centerX: 0.3, centerZ: -8.6, maxRadius: 3.0, defaultFacingYaw: 0 },
+      { id: "farm06-bell-overlook", label: "Zone 06 Hilltop Bell Pavilion", centerX: 27.5, centerZ: -16.9, maxRadius: 2.2, defaultFacingYaw: -0.35 },
+      { id: "farm14-pond-bank", label: "Zone 14 Safe Pond Bank", centerX: -15.5, centerZ: 10.4, maxRadius: 2.4, defaultFacingYaw: 0 },
+    ],
+    portals: [FARM_HUB_PORTAL(-7.5, 16.5)],
   }),
   "farmhouse-porch": makeWingSpec({
     id: "farmhouse-porch",

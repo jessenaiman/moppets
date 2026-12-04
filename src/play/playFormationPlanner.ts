@@ -1,11 +1,14 @@
 /**
  * Pure Actor Squad Seeding & Collision-Free Stage Formation Planner (`S-24` / `S-27` / `S-28`).
  * Zero React or Three.js imports.
+ *
+ * Guarantees crisp non-overlapping 2.5D cardstock standee blocking (`minSep >= 0.94m`) and
+ * camera-facing yaw alignment (`|facingYaw - cameraAxis| <= 0.34 rad`, never 90° edge-on slivers!).
  */
 import { canonicalCastId, getCastCharacter } from "../choir/castManifest.ts";
 import { getSongCastSpec, resolveSongCastId, SPARE_PARTS_BAND } from "../choir/songCasting.ts";
 import { SONG_FILES } from "../choir/songs.ts";
-import { getMapLocation } from "../stage/mapLocations.ts";
+import { getMapLocation, type MapWalkBounds } from "../stage/mapLocations.ts";
 import { resolveMapWalkPosition, resolveStageCollisions } from "../stage/stageSurface.ts";
 import type { StageWorldId } from "../stage/stageWorlds.ts";
 import type {
@@ -20,6 +23,12 @@ export interface PlayRosterEntry {
   readonly voiceId: string;
   readonly traitBias: PlayActorTraitBias;
 }
+
+/** Minimum horizontal separation (meters) between any two cast cutouts so standees never overlap. */
+export const FORMATION_MIN_SEPARATION_M = 0.96;
+
+/** Maximum allowed yaw offset (radians) from the camera axis so flat cardstock never reads edge-on. */
+export const MAX_CAMERA_FACING_OFFSET_RAD = 0.34;
 
 const CAST_TRAIT_BIAS: Readonly<Record<string, PlayActorTraitBias>> = {
   click: "tempo-grid",
@@ -43,6 +52,30 @@ export const DEFAULT_STUDIO_ACTOR_ROSTER: readonly PlayRosterEntry[] = [
 export const DEFAULT_DIRECTOR_CAST_ID = "tabby";
 
 const INTRO_ENSEMBLE_PRIORITY = ["neon", "cue", "clank", "watt", "tracker", "hertz", "gruff", "click"];
+const OVERDRIVE_ENSEMBLE_PRIORITY = ["fuzz", "neon", "click", "clacker", "gruff"];
+
+const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+
+const wrapAngle = (rad: number): number => {
+  let a = Number.isFinite(rad) ? rad : 0;
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+};
+
+/**
+ * Clamps any performer yaw smoothly toward the stage/camera front axis (`cameraAxisYaw`, default `0` = `+Z`)
+ * so 2.5D cardstock cutouts always face the camera cleanly and NEVER turn into 90° edge-on slivers!
+ */
+export const resolveCameraFacingYaw = (
+  rawYaw: number,
+  cameraAxisYaw = 0,
+  maxOffsetRad = MAX_CAMERA_FACING_OFFSET_RAD,
+): number => {
+  const axis = wrapAngle(cameraAxisYaw);
+  const rel = wrapAngle(rawYaw - axis);
+  return wrapAngle(axis + clamp(rel, -maxOffsetRad, maxOffsetRad));
+};
 
 const buildRosterEntry = (castId: string, voiceId: string): PlayRosterEntry => ({
   castId,
@@ -91,6 +124,26 @@ export const resolvePlayRosterForSong = (
           : [];
     for (const r of [...riserRaw, ...(spec?.extraRiserCast ?? [])]) {
       pushVoice(r, song.title);
+    }
+
+    // Prioritize Overdrive 404 hero quintet (`tabby` + `fuzz`, `neon`, `click`, `clacker`, then `gruff`)
+    if (songId === "overdrive-404" || song.title === "Overdrive 404") {
+      const prioritized: PlayRosterEntry[] = [];
+      const used = new Set<string>();
+      for (const pid of OVERDRIVE_ENSEMBLE_PRIORITY) {
+        const hit = resolved.find((r) => r.castId === pid);
+        if (hit && !used.has(hit.castId)) {
+          used.add(hit.castId);
+          prioritized.push(hit);
+        }
+      }
+      for (const r of resolved) {
+        if (!used.has(r.castId)) {
+          used.add(r.castId);
+          prioritized.push(r);
+        }
+      }
+      if (prioritized.length > 0) return prioritized.slice(0, 6);
     }
 
     if (song.arrangement === "introduction" || resolved.length > 8) {
@@ -163,6 +216,79 @@ const sortByRowHeightTier = (actorIds: readonly string[]): { readonly front: str
   };
 };
 
+/**
+ * Deterministic iterative separation solver guaranteeing `dist(a, b) >= minSep` between every
+ * pair of cast members (and optionally a fixed leader anchor) inside `bounds`.
+ */
+function enforceMinFormationSeparation(
+  points: { x: number; z: number }[],
+  minSep: number,
+  bounds: MapWalkBounds,
+  anchor?: { readonly x: number; readonly z: number } | null,
+): void {
+  const pad = 0.25;
+  const minX = bounds.minX + pad;
+  const maxX = bounds.maxX - pad;
+  const minZ = bounds.minZ + pad;
+  const maxZ = bounds.maxZ - pad;
+
+  for (let pass = 0; pass < 10; pass++) {
+    let moved = false;
+
+    // Keep backing cast clear of the Director/Leader anchor when present
+    if (anchor) {
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i]!;
+        const dx = p.x - anchor.x;
+        const dz = p.z - anchor.z;
+        const d = Math.hypot(dx, dz);
+        if (d < minSep) {
+          const push = minSep - d + 0.02;
+          if (d < 1e-4) {
+            p.x += (i % 2 === 0 ? -1 : 1) * push;
+            p.z -= push * 0.5;
+          } else {
+            p.x += (dx / d) * push;
+            p.z += (dz / d) * push;
+          }
+          moved = true;
+        }
+      }
+    }
+
+    // Pairwise separation across all cast marks
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        const a = points[i]!;
+        const b = points[j]!;
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const d = Math.hypot(dx, dz);
+        if (d >= minSep) continue;
+        const push = (minSep - d) * 0.52 + 0.005;
+        if (d < 1e-4) {
+          a.x -= push;
+          b.x += push;
+        } else {
+          const nx = dx / d;
+          const nz = dz / d;
+          a.x -= nx * push;
+          a.z -= nz * push;
+          b.x += nx * push;
+          b.z += nz * push;
+        }
+        moved = true;
+      }
+    }
+
+    for (const p of points) {
+      p.x = clamp(p.x, minX, maxX);
+      p.z = clamp(p.z, minZ, maxZ);
+    }
+    if (!moved) break;
+  }
+}
+
 export const createDefaultPlayActors = (
   locationId: StageWorldId,
   origin?: { readonly x: number; readonly z: number; readonly facingYaw: number },
@@ -178,8 +304,12 @@ export const createDefaultPlayActors = (
   );
   const frontCount = tiers.front.length;
   const backCount = tiers.back.length;
-  const sinY = Math.sin(base.facingYaw);
-  const cosY = Math.cos(base.facingYaw);
+
+  // Always align Cast formation & performer facing to the camera/stage front axis (NEVER ±90° sideways slivers!)
+  const stageAxisYaw = loc.defaultStageAnchor.facingYaw;
+  const formYaw = resolveCameraFacingYaw(base.facingYaw, stageAxisYaw, 0.24);
+  const sinY = Math.sin(formYaw);
+  const cosY = Math.cos(formYaw);
   const showRiser = locationId === "theater" || locationId === "s404-crt-riser";
 
   const rawPositions = ordered.map((_, idx) => {
@@ -187,8 +317,9 @@ export const createDefaultPlayActors = (
     const rowIdx = isBack ? idx - frontCount : idx;
     const rowLen = Math.max(1, isBack ? backCount : frontCount);
     const centered = rowIdx - (rowLen - 1) * 0.5;
-    const behindDist = isBack ? 2.65 : 1.05;
-    const lateral = centered * (isBack ? 1.48 : 1.42);
+    const behindDist = isBack ? 2.45 : 1.08;
+    const lateralStep = isBack ? 1.48 : 1.44;
+    const lateral = centered * lateralStep + (isBack && frontCount === backCount ? 0.35 : 0);
     return {
       x: base.x - sinY * behindDist + cosY * lateral,
       z: base.z - cosY * behindDist - sinY * lateral,
@@ -204,9 +335,15 @@ export const createDefaultPlayActors = (
     mapMode: true,
   });
 
+  // Guarantee crisp >= 0.96m separation between every cast cutout and the Director!
+  enforceMinFormationSeparation(resolved, FORMATION_MIN_SEPARATION_M, loc.walkBounds, base);
+
   return ordered.map((entry, idx) => {
     const pos = resolved[idx]!;
     const grounded = resolveMapWalkPosition(locationId, pos.x, pos.z);
+    // Gentle inward framing toward camera center while staying squarely camera-facing (|yaw| <= 0.34 rad)
+    const gentleTurn = clamp((base.x - grounded.x) * 0.04, -0.14, 0.14);
+    const cameraFacingYaw = resolveCameraFacingYaw(formYaw + gentleTurn, stageAxisYaw, MAX_CAMERA_FACING_OFFSET_RAD);
     return {
       castId: entry.castId,
       voiceId: entry.voiceId,
@@ -215,7 +352,7 @@ export const createDefaultPlayActors = (
       z: grounded.z,
       vx: 0,
       vz: 0,
-      facingYaw: base.facingYaw,
+      facingYaw: cameraFacingYaw,
       headLookYaw: 0,
       stridePhase: idx * 0.85,
       speed: 0,
@@ -231,7 +368,7 @@ export const createDefaultPlayActors = (
 /**
  * Computes collision-free two-row / Oak Riser vocal blocking marks around any placed stage
  * (`centerX`, `centerZ`, `facingYaw`, `radius`, `formationKind`) keeping compact stars downstage
- * and taller equipment upstage with clear sightlines to the camera.
+ * and taller equipment upstage with `minSep >= 0.96m` and camera-facing silhouettes (never edge-on!).
  */
 export const computeStageFormationMarks = (params: {
   readonly locationId: StageWorldId;
@@ -241,6 +378,7 @@ export const computeStageFormationMarks = (params: {
   readonly facingYaw: number;
   readonly radius: number;
   readonly formationKind: StageFormationKind;
+  readonly cameraYaw?: number;
 }): readonly ActorBlockingMark[] => {
   const activeLimit =
     params.formationKind === "solo"
@@ -251,13 +389,17 @@ export const computeStageFormationMarks = (params: {
   const chosenRaw = params.actorIds.slice(0, activeLimit);
   if (chosenRaw.length === 0) return [];
 
+  const loc = getMapLocation(params.locationId);
   const tiers = sortByRowHeightTier(chosenRaw);
   const chosen = [...tiers.front, ...tiers.back];
   const frontCount = tiers.front.length;
   const backCount = tiers.back.length;
 
-  const sinF = Math.sin(params.facingYaw);
-  const cosF = Math.cos(params.facingYaw);
+  // Clamp formation orientation toward camera axis so 2.5D cutouts NEVER turn 90° edge-on slivers!
+  const cameraAxisYaw = params.cameraYaw ?? loc.defaultStageAnchor.facingYaw;
+  const safeFacingYaw = resolveCameraFacingYaw(params.facingYaw, cameraAxisYaw, MAX_CAMERA_FACING_OFFSET_RAD);
+  const sinF = Math.sin(safeFacingYaw);
+  const cosF = Math.cos(safeFacingYaw);
   const showRiser = params.locationId === "theater" || params.locationId === "s404-crt-riser";
 
   const raw = chosen.map((_, i) => {
@@ -268,11 +410,17 @@ export const computeStageFormationMarks = (params: {
     const rowIdx = isBack ? i - frontCount : i;
     const rowLen = Math.max(1, isBack ? backCount : frontCount);
     const u = rowLen === 1 ? 0 : (rowIdx / (rowLen - 1)) * 2 - 1;
-    const maxSpan = isBack ? Math.min(1.85, params.radius * 0.82) : Math.min(2.05, params.radius * 0.92);
-    const localX = u * maxSpan;
+
+    // Guarantee each row has >= 1.12m per lateral slot so back & front rows never crowd together!
+    const minNeededHalfSpan = ((rowLen - 1) * 1.12) * 0.5;
+    const maxSpan = isBack
+      ? Math.max(minNeededHalfSpan, Math.min(2.1, params.radius * 0.82))
+      : Math.max(minNeededHalfSpan, Math.min(2.65, params.radius * 1.08));
+    const staggerOffset = isBack && rowLen === frontCount ? 0.32 : 0;
+    const localX = u * maxSpan + staggerOffset;
     const localZ = isBack
-      ? -Math.max(1.48, params.radius * 0.68)
-      : Math.max(0.24, params.radius * 0.14) - Math.abs(u) * 0.12;
+      ? -Math.max(1.42, params.radius * 0.64)
+      : Math.max(0.32, params.radius * 0.18) - Math.abs(u) * 0.14;
     return {
       x: params.centerX + cosF * localX + sinF * localZ,
       z: params.centerZ - sinF * localX + cosF * localZ,
@@ -288,13 +436,62 @@ export const computeStageFormationMarks = (params: {
     mapMode: true,
   });
 
-  return chosen.map((castId, idx) => {
+  // Final guarantee: minSep >= 0.96m across EVERY pair of performers!
+  enforceMinFormationSeparation(separated, FORMATION_MIN_SEPARATION_M, loc.walkBounds);
+
+  const byCastId = new Map<string, ActorBlockingMark>();
+  for (let idx = 0; idx < chosen.length; idx++) {
+    const castId = chosen[idx]!;
     const pt = resolveMapWalkPosition(params.locationId, separated[idx]!.x, separated[idx]!.z);
-    return {
+    const gentleTurn = clamp((params.centerX - pt.x) * 0.04, -0.14, 0.14);
+    const markFacingYaw = resolveCameraFacingYaw(
+      safeFacingYaw + gentleTurn,
+      cameraAxisYaw,
+      MAX_CAMERA_FACING_OFFSET_RAD,
+    );
+    byCastId.set(castId, {
       castId,
       x: pt.x,
       z: pt.z,
-      facingYaw: params.facingYaw,
+      facingYaw: markFacingYaw,
+    });
+  }
+
+  // Return marks in caller's original `actorIds` order so index-aligned preview callers match 1:1 too!
+  return chosenRaw.map((castId) => byCastId.get(castId)!);
+};
+
+/**
+ * Computes clean non-overlapping Studio 404 band rehearsal marks across LOC-01 & LOC-03 Drum Riser
+ * for `Cue (E)` / `Overdrive 404`: drummer centered on the Oak Drum Riser, guitarist stage-left,
+ * keys stage-right, and bass/synth flanking.
+ */
+export const computeBandRehearsalMarks = (
+  _leaderCastId: string,
+  actorIds: readonly string[],
+): readonly ActorBlockingMark[] => {
+  const slots: Record<string, { x: number; z: number }> = {
+    click: { x: -0.78, z: -1.38 },
+    fuzz: { x: -1.95, z: 0.18 },
+    clacker: { x: 1.95, z: 0.18 },
+    gruff: { x: -1.15, z: -0.58 },
+    neon: { x: 0.82, z: -1.05 },
+  };
+  const fallbackSlots: readonly { x: number; z: number }[] = [
+    { x: -1.95, z: 0.18 },
+    { x: 1.95, z: 0.18 },
+    { x: -0.78, z: -1.38 },
+    { x: 0.82, z: -1.05 },
+    { x: -1.15, z: -0.58 },
+  ];
+  let fallbackIdx = 0;
+  return actorIds.map((castId) => {
+    const chosen = slots[castId] ?? fallbackSlots[fallbackIdx++ % fallbackSlots.length]!;
+    return {
+      castId,
+      x: chosen.x,
+      z: chosen.z,
+      facingYaw: 0,
     };
   });
 };

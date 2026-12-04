@@ -334,6 +334,7 @@ export interface PlayStudioState {
   duFitDebugVisible: boolean;
   duMaquetteTelemetry: Studio404DuMaquetteTelemetry | null;
   filmMaskDebugMode: FilmMaskDebugMode;
+  filmMaskChromaMode: "green" | "blue";
   filmMaskSocketGlow: number;
   filmMaskChromaDespill: number;
   filmMaskTelemetry: FilmMaskTelemetry | null;
@@ -342,6 +343,7 @@ export interface PlayStudioState {
   activeSpaceName: string | null;
   fullMapTourEnabled: boolean;
   fullMapTelemetry: Studio404FullMapTelemetry | null;
+  soloSubject: boolean;
 }
 
 export interface PlayHudActorMarker {
@@ -397,6 +399,7 @@ export interface PlayHudSnapshot {
   readonly duFitDebugVisible: boolean;
   readonly duMaquetteTelemetry: Studio404DuMaquetteTelemetry | null;
   readonly filmMaskDebugMode: FilmMaskDebugMode;
+  readonly filmMaskChromaMode: "green" | "blue";
   readonly filmMaskSocketGlow: number;
   readonly filmMaskChromaDespill: number;
   readonly filmMaskTelemetry: FilmMaskTelemetry | null;
@@ -405,6 +408,7 @@ export interface PlayHudSnapshot {
   readonly activeSpaceName: string | null;
   readonly fullMapTourEnabled: boolean;
   readonly fullMapTelemetry: Studio404FullMapTelemetry | null;
+  readonly soloSubject: boolean;
 }
 
 export type PlayStudioCommand =
@@ -469,7 +473,10 @@ export type PlayStudioCommand =
   | { readonly type: "setDuMaquetteVisible"; readonly visible: boolean }
   | { readonly type: "setDuFitDebugVisible"; readonly visible: boolean }
   | { readonly type: "setFilmMaskDebugMode"; readonly mode: FilmMaskDebugMode }
+  | { readonly type: "setFilmMaskChromaMode"; readonly mode: "green" | "blue" }
   | { readonly type: "setFilmMaskSocketGlow"; readonly glow: number }
   | { readonly type: "setFilmMaskChromaDespill"; readonly despill: number }
   | { readonly type: "toggleFullMapTour"; readonly enabled?: boolean }
-  | { readonly type: "jumpToMapSpace"; readonly x: number; readonly z: number; readonly y?: number };
+  | { readonly type: "jumpToMapSpace"; readonly x: number; readonly z: number; readonly y?: number }
+  | { readonly type: "triggerPopUpFold" }
+  | { readonly type: "toggleSoloSubject"; readonly enabled?: boolean };

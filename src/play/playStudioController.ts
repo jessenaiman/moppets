@@ -42,6 +42,7 @@ export interface MovableSetActionPort {
   saveLayout(worldId: StageWorldId): void;
   resetLayout(worldId: StageWorldId): void;
   syncModules(worldId: StageWorldId): readonly MovableModuleSummary[];
+  triggerPopUpFold?(): void;
 }
 
 export interface StageEditorHandoffPort {
@@ -289,6 +290,7 @@ export class PlayStudioController {
     const prevDuMaq = this.state.duMaquetteVisible;
     const prevDuFit = this.state.duFitDebugVisible;
     const prevFmMode = this.state.filmMaskDebugMode;
+    const prevFmChroma = this.state.filmMaskChromaMode;
     const prevFmGlow = this.state.filmMaskSocketGlow;
     const prevFmDespill = this.state.filmMaskChromaDespill;
     const prevSpaces = this.state.fullMapSpaces;
@@ -312,6 +314,7 @@ export class PlayStudioController {
     this.state.duMaquetteVisible = prevDuMaq;
     this.state.duFitDebugVisible = prevDuFit;
     this.state.filmMaskDebugMode = prevFmMode;
+    this.state.filmMaskChromaMode = prevFmChroma;
     this.state.filmMaskSocketGlow = prevFmGlow;
     this.state.filmMaskChromaDespill = prevFmDespill;
     this.state.fullMapSpaces = prevSpaces;
@@ -390,6 +393,8 @@ export class PlayStudioController {
       this.movableSetPort.resetLayout(this.state.locationId);
       this.state.selectedModuleId = null;
       this.state.movableModules = this.movableSetPort.syncModules(this.state.locationId);
+    } else if (cmd.type === "triggerPopUpFold" && this.movableSetPort) {
+      this.movableSetPort.triggerPopUpFold?.();
     }
 
     if (cmd.type === "triggerActorCue" && this.vocalCuePort) {

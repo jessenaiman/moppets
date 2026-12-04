@@ -1,0 +1,68 @@
+{
+  "schema": "studio404.flow-filmstrip/v1",
+  "id": "clank",
+  "name": "Clank",
+  "du": 108,
+  "mm": 274,
+  "fps": 12,
+  "limbPivots": {
+    "root-foot": {
+      "x": 0.5,
+      "y": 0.8889
+    },
+    "pelvis": {
+      "x": 0.5,
+      "y": 0.6713
+    },
+    "spine": {
+      "x": 0.5,
+      "y": 0.6713
+    },
+    "neck": {
+      "x": 0.5,
+      "y": 0.3995
+    },
+    "head-jaw": {
+      "x": 0.5625,
+      "y": 0.2663
+    },
+    "shoulder-l": {
+      "x": 0.3606,
+      "y": 0.511
+    },
+    "hand-l": {
+      "x": 0.2132,
+      "y": 0.7294
+    },
+    "shoulder-r": {
+      "x": 0.6394,
+      "y": 0.511
+    },
+    "hand-r": {
+      "x": 0.7868,
+      "y": 0.7294
+    }
+  },
+  "instrument": "Optical drive tray & SCSI claw percussion",
+  "animations": [
+    "idle_breathe",
+    "walk",
+    "run",
+    "turn",
+    "wave",
+    "sing_visemes",
+    "jump",
+    "react_happy",
+    "play_instrument_idle",
+    "play_instrument_groove"
+  ],
+  "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clank/portrait.webp",
+  "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Clank/img/Clank_CharcoalCoat_3View_Turnaround_CANON.png",
+  "referenceSheets": [
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Clank/img/Clank_CharcoalCoat_3View_Turnaround_CANON.png",
+    "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Clank/img/Clank_CharcoalCoat_MechanicalCutouts_CANON.png",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clank/bible-hero.webp",
+    "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clank/cardboard-cutout.webp"
+  ]
+}

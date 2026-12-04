@@ -1,0 +1,272 @@
+{
+  "loc03-crt-wall": {
+    "src": "/worlds/studio-404/loc03-crt-wall.webp",
+    "width": 773,
+    "height": 674,
+    "aspect": 1.1469
+  },
+  "loc03-crt-scope": {
+    "src": "/worlds/studio-404/loc03-crt-scope.webp",
+    "width": 127,
+    "height": 113,
+    "aspect": 1.1239
+  },
+  "loc03-drum-riser": {
+    "src": "/worlds/studio-404/loc03-drum-riser.webp",
+    "width": 352,
+    "height": 351,
+    "aspect": 1.0028
+  },
+  "loc03-steel-pillar": {
+    "src": "/worlds/studio-404/loc03-steel-pillar.webp",
+    "width": 142,
+    "height": 679,
+    "aspect": 0.2091
+  },
+  "loc02-control-booth": {
+    "src": "/worlds/studio-404/loc02-control-booth.webp",
+    "width": 440,
+    "height": 412,
+    "aspect": 1.068
+  },
+  "loc02-on-air": {
+    "src": "/worlds/studio-404/loc02-on-air.webp",
+    "width": 176,
+    "height": 71,
+    "aspect": 2.4789
+  },
+  "loc02-patchbay": {
+    "src": "/worlds/studio-404/loc02-patchbay.webp",
+    "width": 304,
+    "height": 141,
+    "aspect": 2.156
+  },
+  "loc02-reel-to-reel": {
+    "src": "/worlds/studio-404/loc02-reel-to-reel.webp",
+    "width": 219,
+    "height": 217,
+    "aspect": 1.0092
+  },
+  "act01-standby-go": {
+    "src": "/worlds/studio-404/act01-standby-go.webp",
+    "width": 282,
+    "height": 85,
+    "aspect": 3.3176
+  },
+  "act01-curtain-pair": {
+    "src": "/worlds/studio-404/act01-curtain-pair.webp",
+    "width": 465,
+    "height": 423,
+    "aspect": 1.0993
+  },
+  "act01-rolling-rack": {
+    "src": "/worlds/studio-404/act01-rolling-rack.webp",
+    "width": 293,
+    "height": 271,
+    "aspect": 1.0812
+  },
+  "loc04-workbench": {
+    "src": "/worlds/studio-404/loc04-workbench.webp",
+    "width": 513,
+    "height": 515,
+    "aspect": 0.9961
+  },
+  "loc04-av-cart": {
+    "src": "/worlds/studio-404/loc04-av-cart.webp",
+    "width": 354,
+    "height": 339,
+    "aspect": 1.0442
+  },
+  "loc08-spark-pit-hatch": {
+    "src": "/worlds/studio-404/loc08-spark-pit-hatch.webp",
+    "width": 418,
+    "height": 404,
+    "aspect": 1.0347
+  },
+  "loc08-spark-pit-lab": {
+    "src": "/worlds/studio-404/loc08-spark-pit-lab.webp",
+    "width": 436,
+    "height": 327,
+    "aspect": 1.3333
+  },
+  "act02-footlight-strip": {
+    "src": "/worlds/studio-404/act02-footlight-strip.webp",
+    "width": 1285,
+    "height": 174,
+    "aspect": 7.3851
+  },
+  "act02-wedge-left": {
+    "src": "/worlds/studio-404/act02-wedge-left.webp",
+    "width": 208,
+    "height": 166,
+    "aspect": 1.253
+  },
+  "act02-wedge-right": {
+    "src": "/worlds/studio-404/act02-wedge-right.webp",
+    "width": 208,
+    "height": 163,
+    "aspect": 1.2761
+  },
+  "act02-dolly-track": {
+    "src": "/worlds/studio-404/act02-dolly-track.webp",
+    "width": 398,
+    "height": 217,
+    "aspect": 1.8341
+  },
+  "act04-pocket-closed": {
+    "src": "/worlds/studio-404/act04-pocket-closed.webp",
+    "width": 185,
+    "height": 254,
+    "aspect": 0.7283
+  },
+  "act04-pocket-open": {
+    "src": "/worlds/studio-404/act04-pocket-open.webp",
+    "width": 241,
+    "height": 298,
+    "aspect": 0.8087
+  },
+  "loc10-cage-ladder": {
+    "src": "/worlds/studio-404/loc10-cage-ladder.webp",
+    "width": 180,
+    "height": 679,
+    "aspect": 0.2651
+  },
+  "loc10-catwalk-truss": {
+    "src": "/worlds/studio-404/loc10-catwalk-truss.webp",
+    "width": 861,
+    "height": 157,
+    "aspect": 5.4841
+  },
+  "loc10-fresnel-left": {
+    "src": "/worlds/studio-404/loc10-fresnel-left.webp",
+    "width": 233,
+    "height": 500,
+    "aspect": 0.466
+  },
+  "loc10-fresnel-right": {
+    "src": "/worlds/studio-404/loc10-fresnel-right.webp",
+    "width": 216,
+    "height": 504,
+    "aspect": 0.4286
+  },
+  "loc10-cable-spool": {
+    "src": "/worlds/studio-404/loc10-cable-spool.webp",
+    "width": 242,
+    "height": 243,
+    "aspect": 0.9959
+  },
+  "loc10-lift-tower": {
+    "src": "/worlds/studio-404/loc10-lift-tower.webp",
+    "width": 208,
+    "height": 688,
+    "aspect": 0.3023
+  },
+  "act03-scene-dock-rack": {
+    "src": "/worlds/studio-404/act03-scene-dock-rack.webp",
+    "width": 460,
+    "height": 452,
+    "aspect": 1.0177
+  },
+  "act03-wagon-angled": {
+    "src": "/worlds/studio-404/act03-wagon-angled.webp",
+    "width": 296,
+    "height": 343,
+    "aspect": 0.863
+  },
+  "act03-flat-velvet": {
+    "src": "/worlds/studio-404/act03-flat-velvet.webp",
+    "width": 156,
+    "height": 345,
+    "aspect": 0.4522
+  },
+  "loc07-road-cases": {
+    "src": "/worlds/studio-404/loc07-road-cases.webp",
+    "width": 821,
+    "height": 420,
+    "aspect": 1.9548
+  },
+  "loc07-crt-peep": {
+    "src": "/worlds/studio-404/loc07-crt-peep.webp",
+    "width": 375,
+    "height": 361,
+    "aspect": 1.0388
+  },
+  "loc07-fairy-garland": {
+    "src": "/worlds/studio-404/loc07-fairy-garland.webp",
+    "width": 909,
+    "height": 174,
+    "aspect": 5.2241
+  },
+  "loc07-spool-stool": {
+    "src": "/worlds/studio-404/loc07-spool-stool.webp",
+    "width": 275,
+    "height": 274,
+    "aspect": 1.0036
+  },
+  "loc09-gobo-panel": {
+    "src": "/worlds/studio-404/loc09-gobo-panel.webp",
+    "width": 533,
+    "height": 151,
+    "aspect": 3.5298
+  },
+  "loc09-quiet-door": {
+    "src": "/worlds/studio-404/loc09-quiet-door.webp",
+    "width": 319,
+    "height": 625,
+    "aspect": 0.5104
+  },
+  "loc09-music-stand": {
+    "src": "/worlds/studio-404/loc09-music-stand.webp",
+    "width": 231,
+    "height": 573,
+    "aspect": 0.4031
+  },
+  "loc11-archive-rack": {
+    "src": "/worlds/studio-404/loc11-archive-rack.webp",
+    "width": 592,
+    "height": 632,
+    "aspect": 0.9367
+  },
+  "loc11-reel-boxes": {
+    "src": "/worlds/studio-404/loc11-reel-boxes.webp",
+    "width": 312,
+    "height": 221,
+    "aspect": 1.4118
+  },
+  "loc11-pneumatic-tubes": {
+    "src": "/worlds/studio-404/loc11-pneumatic-tubes.webp",
+    "width": 200,
+    "height": 371,
+    "aspect": 0.5391
+  },
+  "loc05-oak-stairs": {
+    "src": "/worlds/studio-404/loc05-oak-stairs.webp",
+    "width": 484,
+    "height": 576,
+    "aspect": 0.8403
+  },
+  "loc06-artdeco-doors": {
+    "src": "/worlds/studio-404/loc06-artdeco-doors.webp",
+    "width": 335,
+    "height": 362,
+    "aspect": 0.9254
+  },
+  "loc06-box-office": {
+    "src": "/worlds/studio-404/loc06-box-office.webp",
+    "width": 359,
+    "height": 415,
+    "aspect": 0.8651
+  },
+  "loc06-chandelier": {
+    "src": "/worlds/studio-404/loc06-chandelier.webp",
+    "width": 247,
+    "height": 232,
+    "aspect": 1.0647
+  },
+  "loc06-stanchion": {
+    "src": "/worlds/studio-404/loc06-stanchion.webp",
+    "width": 350,
+    "height": 218,
+    "aspect": 1.6055
+  }
+}
