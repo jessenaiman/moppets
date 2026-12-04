@@ -792,6 +792,7 @@ export function PlayStageCanvas() {
           cinemaPreset: st.cinemaLightingPreset,
           cinemaDebugMode: st.cinemaDebugMode,
           cinemaStageAnchor,
+          songTitle: st.activeSongId,
         };
         worldRig.update(camera, worldUpdateParams);
 
@@ -1188,7 +1189,7 @@ export function PlayStageCanvas() {
         }
         if (typeof window !== "undefined") {
           const info = renderer.info as unknown as {
-            render?: { calls?: number; triangles?: number };
+            render?: { drawCalls?: number; calls?: number; triangles?: number };
             memory?: { textures?: number };
           };
           (
@@ -1197,7 +1198,7 @@ export function PlayStageCanvas() {
             }
           ).__moppetPlayPerf = {
             fps: currentFps,
-            drawCalls: info.render?.calls ?? 0,
+            drawCalls: info.render?.drawCalls ?? info.render?.calls ?? 0,
             triangles: info.render?.triangles ?? 0,
             textures: info.memory?.textures ?? 0,
           };
