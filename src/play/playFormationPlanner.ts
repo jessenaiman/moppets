@@ -471,7 +471,7 @@ export const computeBandRehearsalMarks = (
   actorIds: readonly string[],
 ): readonly ActorBlockingMark[] => {
   const slots: Record<string, { x: number; z: number }> = {
-    click: { x: -0.78, z: -1.38 },
+    click: { x: 0, z: -1.38 },
     fuzz: { x: -1.95, z: 0.18 },
     clacker: { x: 1.95, z: 0.18 },
     gruff: { x: -1.15, z: -0.58 },
@@ -480,7 +480,7 @@ export const computeBandRehearsalMarks = (
   const fallbackSlots: readonly { x: number; z: number }[] = [
     { x: -1.95, z: 0.18 },
     { x: 1.95, z: 0.18 },
-    { x: -0.78, z: -1.38 },
+    { x: 0, z: -1.38 },
     { x: 0.82, z: -1.05 },
     { x: -1.15, z: -0.58 },
   ];
