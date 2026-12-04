@@ -39,6 +39,7 @@ import {
 } from "three/tsl";
 import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
 import { getShowWorldForStage, type ShowWorldId } from "../mapLocations.ts";
+import { PopupHinge } from "../papercraft/popupMechanisms.ts";
 import type { StageWorldId } from "../stageWorlds.ts";
 import { createSoftGlowTexture } from "../stageTextures.ts";
 
@@ -341,6 +342,7 @@ export class StudioMaterialsAtmosphere3D implements StudioMaterialsAtmosphereCon
 
   private readonly roughShowGroups = new Map<ShowWorldId, THREE.Group>();
   private readonly pomShowGroups = new Map<ShowWorldId, THREE.Group>();
+  private readonly pomPanelHinges: PopupHinge[] = [];
   private readonly pomUniforms: TslPomUniforms[] = [];
   private readonly hazeMaterials: THREE.MeshBasicMaterial[] = [];
   private readonly godRayUniforms: TslGodRayUniforms[] = [];
@@ -520,10 +522,16 @@ export class StudioMaterialsAtmosphere3D implements StudioMaterialsAtmosphereCon
       this.materials.push(mat);
 
       for (const side of [-1, 1] as const) {
+        const yawPivot = new THREE.Group();
+        yawPivot.position.set(side * 2.55, 0.005, -3.85);
+        yawPivot.rotation.y = side * -0.14;
+        const hingePivot = new THREE.Group();
         const panel = new THREE.Mesh(panelGeo, mat);
-        panel.position.set(side * 2.55, 0.98, -3.85);
-        panel.rotation.y = side * -0.14;
-        showGrp.add(panel);
+        panel.position.set(0, 0.975, 0);
+        hingePivot.add(panel);
+        yawPivot.add(hingePivot);
+        showGrp.add(yawPivot);
+        this.pomPanelHinges.push(new PopupHinge(hingePivot, { foldLayer: 2, initiallyUp: true }));
       }
 
       this.pomShowGroups.set(showId, showGrp);
@@ -660,10 +668,15 @@ export class StudioMaterialsAtmosphere3D implements StudioMaterialsAtmosphereCon
     readonly worldId: StageWorldId;
     readonly timeSec: number;
     readonly sunDir?: THREE.Vector3;
+    readonly foldFlat?: boolean;
   }): void {
     if (this.activeWorldId !== params.worldId) {
       this.activeWorldId = params.worldId;
       this.syncVisibilityAndUniforms();
+    }
+    const foldFlat = Boolean(params.foldFlat);
+    for (const hinge of this.pomPanelHinges) {
+      hinge.setState(true, foldFlat);
     }
 
     if (params.sunDir) {
@@ -769,6 +782,7 @@ export class StudioMaterialsAtmosphere3D implements StudioMaterialsAtmosphereCon
   }
 
   dispose(): void {
+    for (const hinge of this.pomPanelHinges) hinge.dispose();
     this.group.removeFromParent();
     for (const g of this.geometries) g.dispose();
     for (const m of this.materials) m.dispose();

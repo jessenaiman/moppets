@@ -165,11 +165,22 @@ export class PlayCameraRig {
       }
     } else if (rigMode === "moppet-eye") {
       // Proof_05_MoppetEye: 60 DU (6.0 inches) off active floor deck (`B1` / `1F` / Riser / `2F`), 50mm lens (~27 deg FOV)
-      const camX = state.leader.x - 1.15 + Math.sin(state.cameraOrbitYaw * 0.35) * 0.25;
-      const camZ = Math.max(duToMeters(520), state.leader.z + 1.25);
-      const eyeBaseY = state.leader.y;
-      this.lookTarget.set(0.05, eyeBaseY + duToMeters(110), duToMeters(-240));
-      this.desiredPos.set(camX, eyeBaseY + duToMeters(60), camZ);
+      const eyeBaseY = Number.isFinite(state.leader.y) ? state.leader.y : 0;
+      const inB1Moppet = isStudio404 && eyeBaseY < -0.35 && state.leader.z < 2.45;
+      if (inB1Moppet) {
+        // Sub-stage B1 cutaway clearance: keep camera above the y=0 stage deck looking into the open pit
+        const camX = clamp(state.leader.x - 0.65 + Math.sin(state.cameraOrbitYaw * 0.35) * 0.25, -3.5, 4.8);
+        const camZ = clamp(state.leader.z + 1.45, -2.5, 2.2);
+        this.lookTarget.set(state.leader.x, eyeBaseY + 0.38, state.leader.z - 0.25);
+        this.desiredPos.set(camX, Math.max(eyeBaseY + duToMeters(60), 0.45), camZ);
+      } else {
+        const rawCamX = state.leader.x - 1.15 + Math.sin(state.cameraOrbitYaw * 0.35) * 0.25;
+        const rawCamZ = Math.max(duToMeters(520), state.leader.z + 1.25);
+        const camX = isStudio404 ? clamp(rawCamX, -5.95, 5.95) : rawCamX;
+        const camZ = isStudio404 ? clamp(rawCamZ, -3.95, 13.0) : rawCamZ;
+        this.lookTarget.set(0.05, eyeBaseY + duToMeters(110), duToMeters(-240));
+        this.desiredPos.set(camX, eyeBaseY + duToMeters(60), camZ);
+      }
       targetFov = 27;
     } else {
       // Multi-floor scale-aware Director follow camera (`B1 -0.86m`, `1F 0m`, Riser `0.28m`, `2F 3.48m`)
@@ -207,14 +218,15 @@ export class PlayCameraRig {
       const groundYAtCam = isStudio404
         ? studio404HeightAt(clampedCamX, clampedCamZ, leaderY)
         : resolveMapWalkPosition(state.locationId, clampedCamX, clampedCamZ).y;
-      const minCamY = Math.min(groundYAtCam, leaderY) + 0.55;
+      const minCamY =
+        isStudio404 && !inB1 ? Math.max(groundYAtCam, leaderY) + 0.45 : Math.min(groundYAtCam, leaderY) + 0.55;
       let camY = Math.max(minCamY, leaderY + vertHeight);
 
       if (isStudio404) {
         if (inB1) {
-          // Cutaway B1 camera: frame Spark Pit / Deep Stacks cleanly without poking up through 1F beams
-          camY = clamp(leaderY + vertHeight, leaderY + 0.58, 1.38);
-          clampedCamZ = clamp(clampedCamZ, -3.95, 3.2);
+          // Cutaway B1 camera: stay above y=0 stage deck looking into open Spark Pit / Deep Stacks (never under opaque planks)
+          camY = clamp(leaderY + vertHeight, 0.55, 1.65);
+          clampedCamZ = clamp(clampedCamZ, -3.5, 2.8);
         } else if (on2F) {
           // Elevated 2F Catwalk / Club 404 camera: keep clear below overhead ceiling rig (`<= 6.1m`) & above deck (`>= leaderY + 0.9m`)
           camY = clamp(camY, leaderY + 0.95, 6.15);
