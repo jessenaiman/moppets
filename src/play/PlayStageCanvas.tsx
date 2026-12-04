@@ -1172,6 +1172,7 @@ export function PlayStageCanvas() {
         ];
 
         actorsMgr.syncAll(inputs);
+        renderer.info.reset();
         if (st.postEnabled) {
           ensureTiltShift().render(st.simTimeSec);
         } else {
