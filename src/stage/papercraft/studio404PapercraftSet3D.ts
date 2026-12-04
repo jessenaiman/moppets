@@ -345,6 +345,9 @@ export class Studio404PapercraftSet3D {
   private readonly backRackHinge: PopupHinge;
   private readonly curtainLeftHinge: PopupHinge;
   private readonly curtainRightHinge: PopupHinge;
+  private readonly curtainLeftCard: ExtrudedCardGroup;
+  private readonly curtainRightCard: ExtrudedCardGroup;
+  private readonly flyLoftGroup = new THREE.Group();
   private readonly micHinge: PopupHinge;
   readonly pullTabRail: PullTabRailRig;
   private readonly hootCinemaFlat = new HootCinemaFlat3D(-1.95);
@@ -355,6 +358,11 @@ export class Studio404PapercraftSet3D {
   private roomsSnapPending = true;
   private lastTimeSec = Number.NaN;
   private occupancy: Studio404Occupancy = { x: 0, y: 0, z: 1.4 };
+  private leftCurtainOpen = false;
+  private rightCurtainOpen = false;
+  private leftCurtainOpenProgress = 0;
+  private rightCurtainOpenProgress = 0;
+  private deckCutawayProgress = 0;
   private onAirFrontMat: THREE.MeshStandardMaterial | null = null;
   private crtScopeFrontMat: THREE.MeshStandardMaterial | null = null;
 
@@ -375,8 +383,11 @@ export class Studio404PapercraftSet3D {
 
     // 0. Studio desk (tabletop base = house/orchestra level `Y = -0.86m`) + corrugated kraft outer shell
     const deskMat = flatMat("#B88C62");
-    const shellRearMat = craftMat("corrugated-kraft", { repeatX: 6, repeatY: 2 });
-    const shellSideMat = craftMat("corrugated-kraft", { repeatX: 4, repeatY: 2, tintHex: "#e0c9a6" });
+    const shellRearMat = craftMat("corrugated-kraft", { repeatX: 6, repeatY: 3 });
+    const shellSideMat = craftMat("corrugated-kraft", { repeatX: 4, repeatY: 3, tintHex: "#e0c9a6" });
+    const acousticWoodMat = craftMat("honey-cedar-wood", { repeatX: 5, repeatY: 2, tintHex: "#9b7252" });
+    const flySteelMat = flatMat("#252930");
+    const flyRiggingMat = flatMat("#1a1d22");
     const plinthMat = flatMat("#3F3C3A");
     const boothWoodMat = craftMat("honey-cedar-wood", { repeatX: 2, repeatY: 3, tintHex: "#a88468" });
     const boothRoofMat = craftMat("scarred-stage-timber", { repeatX: 3, repeatY: 2 });
@@ -394,10 +405,11 @@ export class Studio404PapercraftSet3D {
     deskPlane.receiveShadow = true;
     this.group.add(deskPlane);
 
-    // Perimeter shell: rear + side walls fold flat OUTWARD on their base creases with the global Pop-Up Fold
+    // Perimeter shell: rear + side walls extend above 2F catwalk (`Y = 7.8m`) and fold flat OUTWARD on base creases
     this.shellPivot.name = "studio404-outer-shell";
-    const shellRearGeo = new THREE.BoxGeometry(14.6, 5.2, 0.08);
-    const shellSideGeo = new THREE.BoxGeometry(0.08, 5.2, 8.6);
+    const shellHeight = 7.8;
+    const shellRearGeo = new THREE.BoxGeometry(14.6, shellHeight, 0.08);
+    const shellSideGeo = new THREE.BoxGeometry(0.08, shellHeight, 8.6);
     this.extraGeos.push(shellRearGeo, shellSideGeo);
     const addShellWall = (
       geo: THREE.BufferGeometry,
@@ -407,22 +419,88 @@ export class Studio404PapercraftSet3D {
       axis: "x" | "z",
       sign: 1 | -1,
       name: string,
-    ): void => {
+    ): THREE.Group => {
       const pivot = new THREE.Group();
       pivot.name = `${name}-pivot`;
       pivot.position.set(x, 0, z);
       const wall = new THREE.Mesh(geo, mat);
       wall.name = name;
-      wall.position.set(0, 2.6, 0);
+      wall.position.set(0, shellHeight * 0.5, 0);
       wall.receiveShadow = true;
       pivot.add(wall);
       this.shellPivot.add(pivot);
       this.foldRig.addHinge("home", pivot, { axis, sign });
+      return pivot;
     };
-    addShellWall(shellRearGeo, shellRearMat, 0, -4.48, "x", -1, "studio404-shell-rear");
+    const rearShellPivot = addShellWall(shellRearGeo, shellRearMat, 0, -4.48, "x", -1, "studio404-shell-rear");
     addShellWall(shellSideGeo, shellSideMat, -6.95, -0.25, "z", 1, "studio404-shell-left");
     addShellWall(shellSideGeo, shellSideMat, 6.95, -0.25, "z", -1, "studio404-shell-right");
+
+    // Warm acoustic-wood ribbed upper back wall above 2F catwalk (`Y = 3.55..7.55m`), parented to rear pivot so it folds flat
+    const acousticPanelGeo = new THREE.BoxGeometry(13.6, 3.8, 0.04);
+    const acousticBattenGeo = new THREE.BoxGeometry(13.4, 0.075, 0.055);
+    this.extraGeos.push(acousticPanelGeo, acousticBattenGeo);
+    const acousticPanel = new THREE.Mesh(acousticPanelGeo, acousticWoodMat);
+    acousticPanel.name = "studio404-upper-acoustic-panel";
+    acousticPanel.position.set(0, 5.65, 0.055);
+    acousticPanel.receiveShadow = true;
+    rearShellPivot.add(acousticPanel);
+    const battenYs = [4.05, 4.55, 5.05, 5.55, 6.05, 6.55, 7.05];
+    const battenInst = new THREE.InstancedMesh(acousticBattenGeo, plinthMat, battenYs.length);
+    battenInst.name = "studio404-upper-acoustic-battens";
+    const battenDummy = new THREE.Object3D();
+    battenYs.forEach((by, i) => {
+      battenDummy.position.set(0, by, 0.085);
+      battenDummy.updateMatrix();
+      battenInst.setMatrixAt(i, battenDummy.matrix);
+    });
+    battenInst.instanceMatrix.needsUpdate = true;
+    rearShellPivot.add(battenInst);
     this.group.add(this.shellPivot);
+
+    // 1979 theatre fly-loft steel girder grid + hanging stage rigging bars (`Y = 5.95..7.45m`, hidden on Pop-Up Fold)
+    this.flyLoftGroup.name = "studio404-fly-loft";
+    const crossGirderGeo = new THREE.BoxGeometry(13.7, 0.16, 0.12);
+    const depthGirderGeo = new THREE.BoxGeometry(0.12, 0.14, 4.1);
+    const battenBarGeo = new THREE.CylinderGeometry(0.028, 0.028, 12.4, 8);
+    const dropCableGeo = new THREE.CylinderGeometry(0.01, 0.01, 1.15, 6);
+    const soffitGeo = new THREE.PlaneGeometry(14.0, 4.2);
+    this.extraGeos.push(crossGirderGeo, depthGirderGeo, battenBarGeo, dropCableGeo, soffitGeo);
+
+    const soffit = new THREE.Mesh(soffitGeo, flyRiggingMat);
+    soffit.name = "studio404-fly-loft-soffit";
+    soffit.rotation.x = Math.PI / 2;
+    soffit.position.set(0, 7.52, -2.4);
+    this.flyLoftGroup.add(soffit);
+
+    for (const gz of [-4.05, -2.75, -1.45] as const) {
+      const girder = new THREE.Mesh(crossGirderGeo, flySteelMat);
+      girder.position.set(0, 7.08, gz);
+      this.flyLoftGroup.add(girder);
+    }
+    for (const gx of [-4.6, -1.55, 1.55, 4.6] as const) {
+      const depthGirder = new THREE.Mesh(depthGirderGeo, flySteelMat);
+      depthGirder.position.set(gx, 7.16, -2.45);
+      this.flyLoftGroup.add(depthGirder);
+    }
+    const riggingSpecs: readonly (readonly [number, number])[] = [
+      [6.35, -3.75],
+      [6.02, -2.55],
+      [6.28, -1.55],
+    ];
+    for (const [ry, rz] of riggingSpecs) {
+      const bar = new THREE.Mesh(battenBarGeo, flyRiggingMat);
+      bar.rotation.z = Math.PI / 2;
+      bar.position.set(0, ry, rz);
+      this.flyLoftGroup.add(bar);
+      for (const cx of [-4.8, 0, 4.8] as const) {
+        const drop = new THREE.Mesh(dropCableGeo, flySteelMat);
+        drop.position.set(cx, (ry + 7.08) * 0.5, rz);
+        drop.scale.y = (7.08 - ry) / 1.15;
+        this.flyLoftGroup.add(drop);
+      }
+    }
+    this.group.add(this.flyLoftGroup);
 
     // 0b. Raised proscenium stage plinth (`Y = -0.86 .. 0.00m`): side walls + front fascia with two recessed bays
     const plinthGroup = new THREE.Group();
@@ -730,6 +808,8 @@ export class Studio404PapercraftSet3D {
       thickness: 0.052,
       castShadow: true,
     });
+    this.curtainLeftCard = cLeftCard;
+    this.curtainRightCard = cRightCard;
     this.cards.push(cLeftCard, cRightCard);
     curtainLeftPivot.add(cLeftCard);
     curtainRightPivot.add(cRightCard);
@@ -810,13 +890,14 @@ export class Studio404PapercraftSet3D {
     readonly micZ: number;
     readonly micScale: number;
     readonly leadActorX: number;
+    readonly actorY?: number;
     readonly foldFlat: boolean;
     readonly timeSec?: number;
     readonly voiceEnergy?: number;
     readonly beatPulse?: number;
     readonly showHootCinemaBackdrop?: boolean;
   }): void {
-    const { showRiser, riserWidth, riserTopY, micX, micZ, micScale, foldFlat, timeSec = 0, voiceEnergy = 0 } = params;
+    const { showRiser, riserWidth, riserTopY, micX, micZ, micScale, leadActorX, foldFlat, timeSec = 0, voiceEnergy = 0 } = params;
 
     const globalFold = Boolean(foldFlat) || this.folded;
     const dt = Number.isFinite(this.lastTimeSec) ? Math.min(0.05, Math.max(0, timeSec - this.lastTimeSec)) : 0;
@@ -829,8 +910,41 @@ export class Studio404PapercraftSet3D {
       this.crtScopeFrontMat.emissiveIntensity = 0.36 + voiceEnergy * 0.45;
     }
 
+    const liveActorX = this.roomsDriven ? this.occupancy.x : leadActorX;
+    const liveActorY = this.roomsDriven ? this.occupancy.y : (params.actorY ?? 0);
+    const inB1 = liveActorY < -0.35 && !globalFold;
+
+    // SET-BUG-5: Smoothly part stage-left/stage-right red wing curtains when the player walks into the wings
+    if (liveActorX < -3.0) this.leftCurtainOpen = true;
+    else if (liveActorX >= -2.8) this.leftCurtainOpen = false;
+    if (liveActorX > 3.0) this.rightCurtainOpen = true;
+    else if (liveActorX <= 2.8) this.rightCurtainOpen = false;
+
+    const curtainAlpha = dt > 0 ? 1 - Math.exp(-7.5 * dt) : 1;
+    this.leftCurtainOpenProgress += ((this.leftCurtainOpen ? 1 : 0) - this.leftCurtainOpenProgress) * curtainAlpha;
+    this.rightCurtainOpenProgress += ((this.rightCurtainOpen ? 1 : 0) - this.rightCurtainOpenProgress) * curtainAlpha;
+    this.curtainLeftCard.scale.x = 1 - 0.82 * this.leftCurtainOpenProgress;
+    this.curtainLeftCard.position.x = -0.95 * this.leftCurtainOpenProgress;
+    this.curtainRightCard.scale.x = 1 - 0.82 * this.rightCurtainOpenProgress;
+    this.curtainRightCard.position.x = 0.95 * this.rightCurtainOpenProgress;
+
+    // SET-BUG-6: Theatrical 1F stage deck cutaway when descending into B1 (`LOC-08` / `LOC-11`)
+    const cutawayAlpha = dt > 0 ? 1 - Math.exp(-9.0 * dt) : 1;
+    this.deckCutawayProgress += ((inB1 ? 1 : 0) - this.deckCutawayProgress) * cutawayAlpha;
+    const deckOpacity = 1 - 0.84 * this.deckCutawayProgress;
+    const isCutaway = deckOpacity < 0.995;
+    this.deckMat.opacity = deckOpacity;
+    this.deckMat.depthWrite = !isCutaway;
+    if (this.deckMat.transparent !== isCutaway) {
+      this.deckMat.transparent = isCutaway;
+      this.deckMat.needsUpdate = true;
+    }
+
+    // SET-BUG-7: Keep overhead 1979 fly-loft grid hidden when Pop-Up Fold is active
+    this.flyLoftGroup.visible = !globalFold;
+
     const b1Open = this.isB1Open() && !globalFold;
-    this.riserGroup.visible = showRiser && !globalFold && !b1Open;
+    this.riserGroup.visible = showRiser && !globalFold && !b1Open && !inB1;
     this.deckCover.visible = !b1Open;
     if (showRiser) {
       this.riserGroup.scale.set(riserWidth, riserTopY / 0.28, 1);

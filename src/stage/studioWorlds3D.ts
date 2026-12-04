@@ -417,7 +417,7 @@ export class StudioWorldRig {
       this.theaterWorld.update({
         broadcastMic: params.broadcastMicOverride ?? getSongCastSpec(songTitle)?.broadcastMic,
         showRiser, riserWidth, riserTopY, downstageCount, leftmostActorX,
-        timeSec, voiceEnergy, lightingMood, lightingEnabled, beatPulse, actorX: pullTabX, actorZ, mood,
+        timeSec, voiceEnergy, lightingMood, lightingEnabled, beatPulse, actorX: pullTabX, actorY, actorZ, mood,
         foldFlat: Boolean(params.foldFlat) || this.fullMapRig.isFolded(),
         cinemaPreset: params.cinemaPreset ?? this.lightRig.cinemaRig.getPreset(),
         showHootCinemaBackdrop:

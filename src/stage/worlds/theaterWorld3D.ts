@@ -196,6 +196,7 @@ export class TheaterWorld3D {
     lightingEnabled: boolean;
     beatPulse: number;
     actorX: number;
+    actorY?: number;
     actorZ: number;
     mood: WorldMoodLightingCurve;
     foldFlat?: boolean;
@@ -237,6 +238,7 @@ export class TheaterWorld3D {
       micZ: micPos.z,
       micScale: params.broadcastMic?.scale ?? 1,
       leadActorX: actorX,
+      actorY: params.actorY,
       foldFlat: effectiveFold,
       timeSec: params.timeSec,
       voiceEnergy,
