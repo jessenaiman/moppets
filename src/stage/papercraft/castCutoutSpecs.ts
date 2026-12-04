@@ -561,7 +561,7 @@ export const CAST_RIG_CONTRACTS: Record<string, CastRigContract> = {
     rigJsonUrl: "/cast/tally/rig.json",
     armsBaked: false,
     duHeight: 112,
-    heroFrontUrl: "/cast/tally/cardboard-cutout.webp",
+    heroFrontUrl: "/cast/tally/layers/tcard_front.png",
     tCardFrontUrl: "/cast/tally/layers/tcard_front.png",
     tCardProfileUrl: "/cast/tally/layers/tcard_profile.png",
     tCardBackUrl: "/cast/tally/layers/tcard_back.png",

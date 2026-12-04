@@ -100,11 +100,16 @@ interface ModularRigPart {
 }
 
 interface ModularRigAssembly {
+  readonly schemaId: string;
   readonly root: THREE.Group;
   readonly parts: Map<string, ModularRigPart>;
   readonly visemeTex: Partial<Record<SevenVisemeKey, THREE.Texture>>;
   readonly headStateTex: Partial<Record<FuzzHeadStateKey, THREE.Texture>>;
   readonly handTex: Partial<Record<FuzzHandPoseKey, THREE.Texture>>;
+  readonly visemeOverlay?: {
+    readonly mesh: THREE.Mesh;
+    readonly mat: THREE.MeshStandardMaterial;
+  };
   readonly setGlow: (v: number) => void;
 }
 
@@ -401,14 +406,14 @@ export class PapercraftPerformer3D implements StageActor3D {
       string,
       { w: number; h: number; x: number; y: number; z: number; rotZ?: number }
     > = {
-      cloak: { w: 0.4, h: 0.5, x: 0, y: 0.42, z: 0.008 },
-      ribcage: { w: 0.28, h: 0.36, x: 0, y: 0.38, z: 0.02 },
+      cloak_closed: { w: 0.4, h: 0.5, x: 0, y: 0.42, z: 0.012 },
+      torso_ribcage: { w: 0.28, h: 0.36, x: 0, y: 0.38, z: 0.02 },
       head: { w: 0.34, h: 0.28, x: 0, y: 0.72, z: 0.032 },
-      dome: { w: 0.12, h: 0.11, x: 0, y: 0.91, z: 0.036 },
+      dome_red: { w: 0.12, h: 0.11, x: 0, y: 0.91, z: 0.036 },
       antenna_long: { w: 0.07, h: 0.24, x: -0.1, y: 0.88, z: 0.024 },
       antenna_stub: { w: 0.07, h: 0.12, x: 0.1, y: 0.86, z: 0.024 },
-      clothespin_ear: { w: 0.08, h: 0.1, x: 0.11, y: 0.89, z: 0.034 },
-      ticker: { w: 0.14, h: 0.16, x: 0.17, y: 0.56, z: 0.028 },
+      clothespin_c47: { w: 0.08, h: 0.1, x: 0.11, y: 0.89, z: 0.034 },
+      ticker_strip: { w: 0.14, h: 0.16, x: 0.17, y: 0.56, z: 0.028 },
       wing_l: { w: 0.16, h: 0.28, x: -0.2, y: 0.6, z: 0.038 },
       wing_r: { w: 0.16, h: 0.28, x: 0.2, y: 0.6, z: 0.038 },
       leg_l: { w: 0.1, h: 0.32, x: -0.07, y: 0.32, z: -0.006 },
@@ -429,14 +434,15 @@ export class PapercraftPerformer3D implements StageActor3D {
       pivot.name = `${schema.id}:${name}:pivot`;
       pivot.position.set(layout.x, layout.y, layout.z);
       const isHead = name === "head";
+      const isDome = name === "dome_red";
       const { mesh, mat } = createZeroHaloRigPlane(
         `${schema.id}:${name}`,
         layout.w,
         layout.h,
         layer.pivot,
         {
-          emissiveColor: isHead ? 0xf59e0b : 0x000000,
-          emissiveIntensity: isHead ? 0.35 : 0,
+          emissiveColor: isDome ? 0xdc2626 : isHead ? 0xf59e0b : 0x000000,
+          emissiveIntensity: isDome ? 0.55 : isHead ? 0.35 : 0,
         },
       );
       mesh.userData.pickActorCastId = this.castId;
@@ -458,7 +464,7 @@ export class PapercraftPerformer3D implements StageActor3D {
 
       loadTex(layer.src, (tex) => {
         mat.map = tex;
-        if (isHead) mat.emissiveMap = tex;
+        if (isHead || isDome) mat.emissiveMap = tex;
         mat.needsUpdate = true;
       });
 
@@ -557,16 +563,60 @@ export class PapercraftPerformer3D implements StageActor3D {
     }
 
     const headPart = parts.get("head");
+    const domePart = parts.get("dome_red");
+
+    let visemeOverlay: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial } | undefined;
+    if (headPart && (schema.id === "tally" || schema.id === "tabby")) {
+      const headLayer = schema.layers.head;
+      const headCenterX = headLayer ? (0.5 - headLayer.pivot[0]) * headPart.width : 0;
+      const headCenterY = headLayer ? (headLayer.pivot[1] - 0.5) * headPart.height : 0;
+      const patch =
+        schema.id === "tally"
+          ? { w: 0.095, h: 0.098, x: -0.07, y: -0.045 }
+          : { w: 0.14, h: 0.062, x: 0.0, y: -0.085 };
+      const { mesh: vMesh, mat: vMat } = createZeroHaloRigPlane(
+        `${schema.id}:viseme-overlay`,
+        patch.w,
+        patch.h,
+        [0.5, 0.5],
+      );
+      vMesh.position.set(headCenterX + patch.x, headCenterY + patch.y, 0.004);
+      vMesh.castShadow = false;
+      vMesh.receiveShadow = false;
+      headPart.pivot.add(vMesh);
+      visemeOverlay = { mesh: vMesh, mat: vMat };
+      const closedSrc = headLayer?.visemes?.closed;
+      if (closedSrc) {
+        loadTex(closedSrc, (tex) => {
+          vMat.map = tex;
+          vMat.needsUpdate = true;
+        });
+      }
+    }
+
     const setGlow = (v: number): void => {
+      const clamped = Math.max(0, v);
       if (headPart) {
-        headPart.mat.emissiveIntensity = Math.max(0, v);
+        headPart.mat.emissiveIntensity = clamped;
+      }
+      if (domePart) {
+        domePart.mat.emissiveIntensity = 0.4 + clamped * 0.95;
       }
     };
     if (headPart) {
       headPart.mesh.userData.setGlow = setGlow;
     }
 
-    this.modularRig = { root, parts, visemeTex, headStateTex, handTex, setGlow };
+    this.modularRig = {
+      schemaId: schema.id,
+      root,
+      parts,
+      visemeTex,
+      headStateTex,
+      handTex,
+      visemeOverlay,
+      setGlow,
+    };
     this.bodyScaleGroup.add(root);
 
     // Hide fallback single-card & legacy prop/IK overlay so there are zero double-arms or double-guitars
@@ -705,38 +755,73 @@ export class PapercraftPerformer3D implements StageActor3D {
       if (viseme !== this.lastVisemeKey || headState !== this.lastHeadStateKey) {
         this.lastVisemeKey = viseme;
         this.lastHeadStateKey = headState;
-        const nextTex =
-          (viseme !== "closed" ? rig.visemeTex[viseme] : undefined) ??
-          rig.headStateTex[headState] ??
-          rig.visemeTex.closed;
-        if (nextTex && head.mat.map !== nextTex) {
-          head.mat.map = nextTex;
-          head.mat.emissiveMap = nextTex;
-          head.mat.needsUpdate = true;
+        if (rig.visemeOverlay) {
+          // Tally & Tabby use compact mouth/grille patch sprites on a child plane over head.
+          const patchTex = rig.visemeTex[viseme] ?? rig.visemeTex.closed;
+          if (patchTex && rig.visemeOverlay.mat.map !== patchTex) {
+            rig.visemeOverlay.mat.map = patchTex;
+            rig.visemeOverlay.mat.needsUpdate = true;
+          }
+        } else {
+          const nextTex =
+            (viseme !== "closed" ? rig.visemeTex[viseme] : undefined) ??
+            rig.headStateTex[headState] ??
+            rig.visemeTex.closed;
+          if (nextTex && head.mat.map !== nextTex) {
+            head.mat.map = nextTex;
+            head.mat.emissiveMap = nextTex;
+            head.mat.needsUpdate = true;
+          }
         }
-        const dome = rig.parts.get("dome");
-        const domeTex = rig.headStateTex[headState];
-        if (dome && domeTex && dome.mat.map !== domeTex) {
-          dome.mat.map = domeTex;
-          dome.mat.emissiveMap = domeTex;
-          dome.mat.needsUpdate = true;
-        }
+      }
+      const dome = rig.parts.get("dome_red");
+      if (dome) {
+        dome.mat.emissiveIntensity = inp.singing
+          ? 0.85 + 0.75 * clamp(inp.level, 0, 1)
+          : 0.35 + 0.2 * Math.sin(inp.timeSec * 3.2);
       }
       const glowTarget = headState === "no_net_overdrive" ? 1.85 : inp.singing ? 1.15 : 0.35;
       rig.setGlow(glowTarget);
     }
 
-    const cloak = rig.parts.get("cloak");
-    if (cloak) {
-      cloak.pivot.rotation.z = gaitPose.torsoLagRad * 0.85;
+    const cloakClosed = rig.parts.get("cloak_closed");
+    const torsoRibcage = rig.parts.get("torso_ribcage");
+    const wingL = rig.parts.get("wing_l");
+    const wingR = rig.parts.get("wing_r");
+    const wingsSpread = inp.singing || inp.performing || inp.level > 0.14;
+    if (cloakClosed) {
+      // Prevent double-cloak / double-wing: hide closed cloak whenever open wings + ribcage are active.
+      cloakClosed.pivot.visible = !wingsSpread;
+      cloakClosed.pivot.rotation.z = gaitPose.torsoLagRad * 0.85;
     }
-    const ribcage = rig.parts.get("ribcage");
-    if (ribcage) {
-      ribcage.pivot.rotation.z = gaitPose.torsoLagRad;
+    if (torsoRibcage) {
+      torsoRibcage.pivot.visible = wingsSpread || !cloakClosed;
+      torsoRibcage.pivot.rotation.z = gaitPose.torsoLagRad;
     }
-    const ticker = rig.parts.get("ticker");
-    if (ticker) {
-      ticker.pivot.rotation.z = -gaitPose.torsoLagRad * 1.4 + (inp.singing ? Math.sin(inp.beat * Math.PI * 2) * 0.14 : 0);
+    const flapAngle = wingsSpread ? 0.24 + Math.sin(inp.beat * Math.PI * 2) * 0.18 : 0;
+    if (wingL) {
+      wingL.pivot.visible = wingsSpread;
+      wingL.pivot.rotation.z = -flapAngle;
+    }
+    if (wingR) {
+      wingR.pivot.visible = wingsSpread;
+      wingR.pivot.rotation.z = flapAngle;
+    }
+
+    const antennaLong = rig.parts.get("antenna_long");
+    if (antennaLong) {
+      antennaLong.pivot.rotation.z =
+        -gaitPose.headNodRad * 1.4 + wobble(inp.timeSec * 2.1, 0.7) * 0.08;
+    }
+    const clothespin = rig.parts.get("clothespin_c47");
+    if (clothespin) {
+      clothespin.pivot.rotation.z = gaitPose.headNodRad * 0.9;
+    }
+    const tickerStrip = rig.parts.get("ticker_strip");
+    if (tickerStrip) {
+      tickerStrip.pivot.rotation.z =
+        -gaitPose.torsoLagRad * 1.4 +
+        (inp.singing ? Math.sin(inp.beat * Math.PI * 2) * 0.14 : 0);
     }
 
     // 3-frame follow-through lag on Fuzz's head cords (`followThroughLagFrames: 3`)
