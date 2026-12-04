@@ -1,0 +1,219 @@
+{
+  "phase": "recipe-mapping-proposal-not-production-release",
+  "approved": [
+    "Story brief and friendship spine",
+    "Warm practical-hardware visual direction",
+    "A room-first wide → B terminal insert"
+  ],
+  "fps": 30,
+  "currentDurationSeconds": 156,
+  "proposedMinimumSeconds": 162,
+  "durationNote": "Add 2s for the hero card and 4s for reaction/lockup. 2:42 is a provisional minimum; actual dialogue, source-song phrases and the new sung ending may move it. Existing 156s timeline remains unchanged.",
+  "openingBeats": [
+    {
+      "time": "0:00–0:02",
+      "action": "Wide: let the terminal, friends and yellow lead read together. No title covering them.",
+      "lesson": "A wide establishes the relationship, not just the building."
+    },
+    {
+      "time": "0:02–0:05",
+      "action": "Fuzz offers the loose end as if making an introduction. Gruff steadies the terminal. Tiny plug contact.",
+      "lesson": "One readable action; camera attention follows the gesture."
+    },
+    {
+      "time": "0:05–0:06",
+      "action": "Hold the friends' expectation before the cut.",
+      "lesson": "Anticipation makes the ordinary screen insert consequential."
+    },
+    {
+      "time": "0:06–0:10",
+      "action": "B insert: 404 → 200 OK long enough to read → 404. Cut the musical flourish; keep the puzzled gap.",
+      "lesson": "The screen change is visible, but a successful internet connection is never established."
+    }
+  ],
+  "pairs": [
+    {
+      "id": "certainty",
+      "title": "Confidence gets its own spotlight",
+      "range": "After the 404 → 200 insert",
+      "shots": [
+        "done"
+      ],
+      "story": "Hype has not checked anything. His tiny completion receipt receives the reverence of a priceless artifact. His certainty is sincere; the camera is absurdly impressed.",
+      "camera": "Keep the approved wide → terminal opening. Then isolate the receipt as the single hero on the desk: searching practical light, a left-side push, one complete lift/hover/reseat arc. Do not levitate Hype or orbit a flat character portrait.",
+      "cards": [
+        {
+          "name": "spotlight-hero-card",
+          "styleKey": "spotlight-hero-card",
+          "card": "references/shots/opening/spotlight-hero-card.md",
+          "demo": "demos/opening/spotlight-hero-card/SpotlightHeroCard.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/spotlight-hero-card.mp4",
+          "referenceLocal": "reference/shotcraft/spotlight-hero-card.mp4"
+        },
+        {
+          "name": "voice-waveform-live",
+          "styleKey": "voice-waveform-live",
+          "card": "references/shots/interaction/voice-waveform-live.md",
+          "demo": "demos/interaction/voice-waveform-live/VoiceWaveformLive.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/voice-waveform-live.mp4",
+          "referenceLocal": "reference/shotcraft/voice-waveform-live.mp4"
+        }
+      ],
+      "keep": [
+        "Spotlight lock f34; push f40–58; rise f56–66; two contour passes f68–82 / f88–108; reseat f124–142; 30f settled hold.",
+        "64 voice-history bars with a quiet dotted baseline. Their envelope follows only the dry local voice—not music, imagined network traffic or a magical computer reply."
+      ],
+      "change": "The waveform belongs to a local recording indicator beside the receipt. It is not evidence that a message reached the internet. Preserve its visible say/pause/submit sequence; position the recorded phrase from the actual auditioned voice.",
+      "timing": "Current done shot: 150f. The hero card alone needs 172f. Propose 210f / 7s rather than crush the arc; voice and reaction timing remain audition-dependent.",
+      "alternate": "Straight reaction close-up plus a quiet receipt insert. Clearer and cheaper, but drops this recipe pairing.",
+      "assets": "New Hype/receipt desk coverage, receipt face and clean desk patch; local voice envelope; separate receipt shadow and spotlight masks. No new dependent motion ordered."
+    },
+    {
+      "id": "plan",
+      "title": "The plan becomes the landscape",
+      "range": "The middle planning escalation",
+      "shots": [
+        "graze",
+        "moving-exit"
+      ],
+      "story": "Patch points to the beginning; Remi moves it. The audience travels through a plan that keeps making itself longer. A line tries to frame an exit, and the tiny drawn performer discovers it has become another room.",
+      "camera": "First skim the paper at a steep grazing angle while raised instructions drop onto their own shadows. Settle into one shared plan plane. Then let an existing route line extend and pull the camera sideways into its new frame—one continuous line-carry, not a cut disguised with an unrelated scribble.",
+      "cards": [
+        {
+          "name": "graze-face-tour",
+          "styleKey": "graze-face-tour",
+          "card": "references/shots/camera/graze-face-tour.md",
+          "demo": "demos/camera/graze-face-tour/GrazeFaceTour.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/graze-face-tour.mp4",
+          "referenceLocal": "reference/shotcraft/graze-face-tour.mp4"
+        },
+        {
+          "name": "line-carry-transition",
+          "styleKey": "line-carry-transition",
+          "card": "references/shots/transition/line-carry-transition.md",
+          "demo": "demos/transition/line-carry-transition/LineCarryTransition.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/line-carry-transition.mp4",
+          "referenceLocal": "reference/shotcraft/line-carry-transition.mp4"
+        }
+      ],
+      "keep": [
+        "Raised instructions 120–180px off the plan; height-dependent same-shape shadows; overlapping, directionally ordered falls—not serial pop-ups.",
+        "Carry a real existing line only once. Shared camera coordinates, 1920px pan over 56f; sharp visible tip; frame closes before its contents appear; at least 24f still rest."
+      ],
+      "change": "Use the studio's ink, aged paper and pencil red. The geometry is deliberately constructed paper space, not a claimed camera orbit around a single generated still. Flatten/settle the grazing pass before the line handoff.",
+      "timing": "Existing two-shot budget: 450f / 15s. Reserve about 150f for the graze, 190f for the carry and 110f for the eyeline/sitting joke and handoff. Confirm source performance before locking frames.",
+      "alternate": "An overhead track along the paper, followed by a physical reverse wide. Keeps the joke; less graphic invention.",
+      "assets": "New clean paper plates; instruction, shadow, ink-line, pen-tip and drawn-actor layers. Existing paper-feed footage remains a reviewed candidate, not automatically accepted."
+    },
+    {
+      "id": "collision",
+      "title": "Four fixes; one magnificent non-connection",
+      "range": "The industrial-song eruption and wrong-end reveal",
+      "shots": [
+        "four-fixes",
+        "wrong-end"
+      ],
+      "story": "Four friends each do something that looks helpful. The montage gives them absolute professional authority. Then we stop on a rectangular Ethernet plug being offered to a round audio socket.",
+      "camera": "Hard-cut into four genuinely independent micro-scenes. Stagger the heavy events so attention crosses the frame. Cut to one readable connector detail, freeze decisively, circle the mismatch, thaw with compensation, brake, and leave the room silent.",
+      "cards": [
+        {
+          "name": "quad-split-parallel-scenes",
+          "styleKey": "quad-split-parallel-scenes",
+          "card": "references/shots/rhythm/quad-split-parallel-scenes.md",
+          "demo": "demos/rhythm/quad-split-parallel-scenes/QuadSplitParallelScenes.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/quad-split-parallel-scenes.mp4",
+          "referenceLocal": "reference/shotcraft/quad-split-parallel-scenes.mp4"
+        },
+        {
+          "name": "speed-ramp-freeze",
+          "styleKey": "freeze-annotate",
+          "card": "references/shots/rhythm/speed-ramp-freeze.md",
+          "demo": "demos/rhythm/speed-ramp-freeze/FreezeAnnotateReal.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/freeze-annotate.mp4",
+          "referenceLocal": "reference/shotcraft/freeze-annotate.mp4"
+        }
+      ],
+      "keep": [
+        "Four independent chains; adjacent heavy events 3–6f apart. Density ends by local f62, then 28f readable terminal-state hold.",
+        "Freeze source time exactly: reference f45–112 (67f). Circle 10f, arrow shaft 6f/head 3f; 22f accelerating thaw, then a true final rest. Sound pins to output frames."
+      ],
+      "change": "Receipt / dial / cable tunnel / prepared sentence replace the product-demo panels. Proposed major events: TL6, BL14, TR25, BR33, TL37, BL44, TR49, BR56. Small response events can overlap; focal hits cannot. The annotation names hardware, not the hidden real-world targets.",
+      "timing": "Existing 90f split + 180f insert accommodates the 90f / 158f references, with 22f extra rest. Place the heavy music accent using measured source transients, not these provisional planning timestamps.",
+      "alternate": "One escalating wide with a clean wrong-plug insert. Less visual overload, but loses the four-way simultaneity.",
+      "assets": "Four new performances, not four crops of one clip; new booth-side plug/socket detail; rough circle, shaft/head and freeze mask. No arbitrary crop can invent the connector geometry."
+    },
+    {
+      "id": "room",
+      "title": "The title makes room for the friends",
+      "range": "After Patch says “Make room”",
+      "shots": [
+        "everybody"
+      ],
+      "story": "The words MAKE ROOM begin as the important thing. Then they actually get smaller and give the friends somewhere to be. A real pile of cast cards deals into places around a studio floor plan.",
+      "camera": "Title stands long enough to read, then shrinks and travels to a small label in one continuous move. Only after that focal move does the camera find the waiting card pile, see its reverse-pull anticipation, and follow the accelerating deal into a held overhead arrangement.",
+      "cards": [
+        {
+          "name": "title-demote-to-label",
+          "styleKey": "title-demote-to-label",
+          "card": "references/shots/typography/title-demote-to-label.md",
+          "demo": "demos/typography/title-demote-to-label/TitleDemoteToLabel.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/title-demote-to-label.mp4",
+          "referenceLocal": "reference/shotcraft/title-demote-to-label.mp4"
+        },
+        {
+          "name": "deck-deal-flyin",
+          "styleKey": "deck-deal-flyin",
+          "card": "references/shots/ui-entrance/deck-deal-flyin.md",
+          "demo": "demos/ui-entrance/deck-deal-flyin/DeckDealFlyin.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/deck-deal-flyin.mp4",
+          "referenceLocal": "reference/shotcraft/deck-deal-flyin.mp4"
+        }
+      ],
+      "keep": [
+        "Plain A title variant: f16–36 standing beat; continuous f36–62 demotion, bezier(0.6,0,0.18,1), scale 0.22, readable label. No fake text-selection highlight.",
+        "Visible pile, 48px press / 30px reverse pull before the first deal; accelerating 26-card cue curve, 8f flight + 4f settle + 2f press; lagging shadows and a held full board."
+      ],
+      "change": "Keep 26 distinct editorial cards, not a claim of 26 approved character designs. Use the supplied 21-cast lineup plus five prop cards: terminal, paper plan, yardstick, washtub and little chair. The script's additional speaking aliases do not become a fabricated new canonical cast census.",
+      "timing": "Existing budget 240f / 8s. Proposed overlap: title demotion completes f62; pile scene begins f90; first deal f126; full-board finish by f240. The pile's camera move must not steal the title's flight.",
+      "alternate": "Hand-place a few paper portraits around the shared table. Warmer, quieter, but removes the accelerated cast-deal showcase.",
+      "assets": "Newly staged portrait cards from the approved cast/reference direction, five original prop cards, real card edges/contact shadows and a clean desk/board. Historical inaccurate atlases are not silently reused."
+    },
+    {
+      "id": "together",
+      "title": "A shared stage, then a small signature",
+      "range": "The new sung ending, extra Fuzz note and final lockup",
+      "shots": [
+        "leave-room",
+        "extra-note"
+      ],
+      "story": "The friends stop finishing each other's sentences and start holding a place. The final visual expansion belongs to everyone. Fuzz sneaks in one extra note; Gruff was expecting it.",
+      "camera": "Gather paper portraits and representative objects around the shared stage composition with a restrained 4° crane settle. Keep the actual performers grounded in their new coverage. After the extra-note reaction, contract a drawn cable-loop emblem into a clean Studio 404 signature.",
+      "cards": [
+        {
+          "name": "outro-group-photo-launch",
+          "styleKey": "outro-group-photo-launch",
+          "card": "references/shots/outro/outro-group-photo-launch.md",
+          "demo": "demos/outro/outro-group-photo-launch/OutroGroupPhotoLaunch.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/outro-group-photo-launch.mp4",
+          "referenceLocal": "reference/shotcraft/outro-group-photo-launch.mp4"
+        },
+        {
+          "name": "logo-shrink-wordmark-lockup",
+          "styleKey": "logo-shrink-wordmark-lockup",
+          "card": "references/shots/outro/logo-shrink-wordmark-lockup.md",
+          "demo": "demos/outro/logo-shrink-wordmark-lockup/LogoShrinkWordmarkLockup.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/logo-shrink-wordmark-lockup.mp4",
+          "referenceLocal": "reference/shotcraft/logo-shrink-wordmark-lockup.mp4"
+        }
+      ],
+      "keep": [
+        "Representative returns from across the episode, genuine overshoot, contact/shadow settle, arrivals yield to the title; 4°→0 crane. No per-character glint spam.",
+        "Performance-state loop → clean emblem; 5.4× contraction, 6% brake, icon makes space for measured wordmark, staggered letters; at least 30f clean final hold."
+      ],
+      "change": "The visual assembly is the ending's peak, but the vocal stays small enough to understand. Flying paper portraits are editorial graphics, not flying bodies. Use warm practical stage light, not a generic neon launch skin. The emblem treatment is an acknowledged narrative adaptation, not literal source-demo branding.",
+      "timing": "The existing extra-note tail is only 90f / 3s: too short for reaction + 132f lockup + 30f final hold. Propose a 7s tail with ~1.5s reaction and 5.5s signature, and let the sung section expand if the new score needs it.",
+      "alternate": "Hold the friends together and fade to a simple stationary title. Emotionally clean, but omits the fifth paired recipe set piece.",
+      "assets": "New ensemble first frame and performance, isolated editorial portraits/props, cable-loop emblem; a newly rendered and auditioned restrained CHIMERA ending. Old chorus remains rejected."
+    }
+  ]
+}

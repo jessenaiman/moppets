@@ -17,6 +17,8 @@ import {
   createCosmicNebulaMaterial,
   createVolumetricBeamMaterial,
   createZodiacDeckTexture,
+  type CosmicNebulaMaterial,
+  type VolumetricBeamMaterial,
 } from "../stageTextures.ts";
 import type { WorldMoodLightingCurve } from "./worldLightingAndMaterials.ts";
 
@@ -25,8 +27,8 @@ export class CosmicWorld3D {
   private readonly astrolabeOuter: THREE.Mesh;
   private readonly astrolabeInner: THREE.Mesh;
   private readonly orrerySpinner: THREE.Group;
-  private readonly nebulaMat: THREE.ShaderMaterial;
-  private readonly starBeamMat: THREE.ShaderMaterial;
+  private readonly nebulaMat: CosmicNebulaMaterial;
+  private readonly starBeamMat: VolumetricBeamMaterial;
   private readonly zodiacTex: THREE.CanvasTexture | null;
   private readonly spotPool: THREE.Mesh | null = null;
   private readonly ownedGeometries: THREE.BufferGeometry[] = [];

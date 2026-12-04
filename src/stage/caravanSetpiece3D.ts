@@ -10,7 +10,12 @@
 import * as THREE from "three";
 import type { StageLightingMood } from "./stageDirectorStore.ts";
 import type { SurfaceSample } from "./stageSurface.ts";
-import { createKraftCardboardTexture, createRiserOakTexture, createSunsetDomeMaterial } from "./stageTextures.ts";
+import {
+  createKraftCardboardTexture,
+  createRiserOakTexture,
+  createSunsetDomeMaterial,
+  type SunsetDomeMaterial,
+} from "./stageTextures.ts";
 
 export const CARAVAN_DECK_BASE_Y = 0.72;
 export const CARAVAN_SADDLE_BASE_Y = 1.18;
@@ -265,7 +270,7 @@ function buildArticulatedHorse(kraftTex: THREE.Texture | null): HorseRig {
 export class CaravanSetpiece3D {
   readonly group = new THREE.Group();
 
-  private readonly domeMat: THREE.ShaderMaterial;
+  private readonly domeMat: SunsetDomeMaterial;
   private readonly sunDisc: THREE.Mesh;
   private readonly sunMat: THREE.MeshStandardMaterial;
   private readonly hillFar: THREE.Group;

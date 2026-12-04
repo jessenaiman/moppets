@@ -1,11 +1,8 @@
 import * as THREE from "three";
+import { PMREMGenerator, type WebGPURenderer } from "three/webgpu";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createClickAnimationSuite } from "./clickAnimations.ts";
 
@@ -2020,8 +2017,8 @@ export function createClickLookDevLights(
   return lights;
 }
 
-export function createClickEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
-  const pmrem = new THREE.PMREMGenerator(renderer);
+export function createClickEnvironment(renderer: WebGPURenderer): THREE.Texture {
+  const pmrem = new PMREMGenerator(renderer);
   const texture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
   return texture;
@@ -2054,32 +2051,7 @@ export function frameClickCamera(
   camera.updateProjectionMatrix();
 }
 
-export function createClickPresentationComposer(
-  renderer: THREE.WebGLRenderer,
-  scene: THREE.Scene,
-  camera: THREE.Camera,
-  options: { dof?: boolean; bloom?: boolean; bloomStrength?: number; dofFocus?: number; dofAperture?: number } = {},
-): EffectComposer {
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  if (options.dof) {
-    composer.addPass(
-      new BokehPass(scene, camera, {
-        focus: options.dofFocus ?? 10.0,
-        aperture: options.dofAperture ?? 0.0002,
-        maxblur: 0.01,
-      }),
-    );
-  }
-  if (options.bloom) {
-    const size = new THREE.Vector2();
-    renderer.getSize(size);
-    composer.addPass(new UnrealBloomPass(size, options.bloomStrength ?? 0.35, 0.4, 0.85));
-  }
-  return composer;
-}
-
-export function configureClickRenderer(renderer: THREE.WebGLRenderer): void {
+export function configureClickRenderer(renderer: WebGPURenderer): void {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 }

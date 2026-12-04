@@ -4,9 +4,8 @@
  * inherit ensemble, bass, backing, beat, and breath defaults instead of repeating boilerplate.
  */
 import type { GestureName } from "./gestures.ts";
-import type { CinemaShotPreset, KeyName, RoundLyrics, ScaleMode, StageActionKind, StageMoveTarget } from "./music.ts";
-import type { Line, Rest, Section, Song, Sung } from "./songbook.ts";
-import type { Skit, SkitLine } from "./skits.ts";
+import type { CinemaShotPreset, KeyName, RoundLyrics, ScaleMode, StageActionKind, StageMoveTarget } from "./musicTypes.ts";
+import type { Line, Rest, Section, Skit, SkitLine, Song, Sung } from "./songTypes.ts";
 
 export type SongFile =
   | { kind: "song"; id: string; tab: string; style?: SongStyleName; song: Song }
@@ -232,7 +231,23 @@ export function parseSongFile(text: string, file = "song"): SongFile {
   const fallbackId = file.replace(/^.*\//, "").replace(/\.song$/, "");
   const id = meta.get("id") ?? fallbackId;
   const kind = meta.get("kind") ?? "song";
-  if (kind === "skit") return { kind, id, skit: { id, title: need("title"), description: meta.get("about") ?? "", scenes } };
+  const rawLang = meta.get("lang")?.trim().toLowerCase();
+  if (kind === "skit") {
+    if (rawLang && !["en", "tr", "fi", "ipa"].includes(rawLang)) {
+      throw new SongFileError(file, 1, `unknown skit lang "${rawLang}" (use en, tr, fi, or ipa)`);
+    }
+    return {
+      kind,
+      id,
+      skit: {
+        id,
+        title: need("title"),
+        description: meta.get("about") ?? "",
+        ...(rawLang ? { lang: rawLang as "en" | "tr" | "fi" | "ipa" } : {}),
+        scenes,
+      },
+    };
+  }
   if (kind === "round") return { kind, id, sets };
 
   const styleName = meta.get("style") as SongStyleName | undefined;
@@ -275,8 +290,12 @@ export function parseSongFile(text: string, file = "song"): SongFile {
         : undefined;
   const breath = meta.has("breath") ? num(need("breath")) : preset?.breath;
 
+  if (rawLang && !["en", "tr", "fi"].includes(rawLang)) {
+    throw new SongFileError(file, 1, `unknown song lang "${rawLang}" (use en, tr, or fi)`);
+  }
   const song: Song = {
     ...(meter ? { meter } : {}),
+    ...(rawLang ? { lang: rawLang as "en" | "tr" | "fi" } : {}),
     lead,
     title: need("title"),
     description: meta.get("about") ?? "",
@@ -308,7 +327,7 @@ const fmtGestures = (s: Pick<Sung, "take" | "do" | "react" | "moves" | "cam" | "
 
 export function printSongFile(f: SongFile): string {
   if (f.kind === "skit")
-    return [`kind: skit`, `id: ${f.id}`, `title: ${f.skit.title}`, `about: ${f.skit.description}`, ...f.skit.scenes.flatMap((sc, i) => ["", `[scene ${i + 1}]`, ...sc.map((l) => `${l.who}: "${l.say}"${fmtGestures(l)}`)])].join("\n") + "\n";
+    return [`kind: skit`, `id: ${f.id}`, `title: ${f.skit.title}`, `about: ${f.skit.description}`, ...(f.skit.lang ? [`lang: ${f.skit.lang}`] : []), ...f.skit.scenes.flatMap((sc, i) => ["", `[scene ${i + 1}]`, ...sc.map((l) => `${l.who}: "${l.say}"${fmtGestures(l)}`)])].join("\n") + "\n";
   if (f.kind === "round")
     return [`kind: round`, `id: ${f.id}`, ...f.sets.flatMap((s) => ["", `[words ${s.id}]`, `title: "${s.title}"`, ...s.lines.map((l) => `"${l}"`), `last: "${s.last}"`])].join("\n") + "\n";
 
@@ -328,6 +347,7 @@ export function printSongFile(f: SongFile): string {
     `lead: ${s.lead}`,
     `key: ${s.key}${s.mode ? ` ${s.mode}` : ""}`,
     `bpm: ${fmt(s.bpm)}`,
+    ...(s.lang ? [`lang: ${s.lang}`] : []),
     ...(s.meter ? [`meter: ${s.meter}`] : []),
     ...(s.beat && !sameBeat ? [`beat: ${s.beat.text} (swing ${fmt(s.beat.swing)})`] : []),
     ...(!sameSeats ? [`backing: ${s.seats.map(([w, o]) => `${w} +${fmt(o)}`).join(", ")}`] : []),

@@ -1,0 +1,144 @@
+{
+  "success": true,
+  "data": {
+    "lifecycle": {
+      "effectiveLaunch": {
+        "browserLaunched": true,
+        "engine": "chrome",
+        "launchHash": 4142221988940108663
+      },
+      "launched": false,
+      "relaunchedBrowser": false,
+      "restartedBackground": false,
+      "restoreStatus": "not_configured",
+      "reused": true,
+      "saveStatus": "not_attempted"
+    },
+    "origin": "https://flow.google.com/project/1e98821d-1381-4056-8b92-7d41f8b132ad",
+    "refs": {
+      "e1005": {
+        "name": "Skip to main content",
+        "role": "link"
+      },
+      "e1006": {
+        "name": "More options for the project",
+        "role": "button"
+      },
+      "e1007": {
+        "name": "Search",
+        "role": "button"
+      },
+      "e1008": {
+        "name": "Search",
+        "role": "textbox"
+      },
+      "e1009": {
+        "name": "Filtering and sorting options",
+        "role": "button"
+      },
+      "e1010": {
+        "name": "Add media menu",
+        "role": "button"
+      },
+      "e1011": {
+        "name": "Product help",
+        "role": "button"
+      },
+      "e1012": {
+        "name": "Settings",
+        "role": "button"
+      },
+      "e1013": {
+        "name": "Account details",
+        "role": "button"
+      },
+      "e1014": {
+        "name": "Project navigation",
+        "role": "navigation"
+      },
+      "e1015": {
+        "name": "Home",
+        "role": "button"
+      },
+      "e1016": {
+        "name": "wide-shot-of-the-lit-soundstage-from-ima",
+        "role": "heading"
+      },
+      "e1017": {
+        "name": "Editable text",
+        "role": "textbox"
+      },
+      "e1018": {
+        "name": "More options",
+        "role": "button"
+      },
+      "e1019": {
+        "name": "",
+        "role": "button"
+      },
+      "e1020": {
+        "name": "",
+        "role": "button"
+      },
+      "e1021": {
+        "name": "",
+        "role": "button"
+      },
+      "e1022": {
+        "name": "",
+        "role": "button"
+      },
+      "e1023": {
+        "name": "",
+        "role": "button"
+      },
+      "e1024": {
+        "name": "",
+        "role": "link"
+      },
+      "e1025": {
+        "name": "",
+        "role": "link"
+      },
+      "e1026": {
+        "name": "",
+        "role": "link"
+      },
+      "e1027": {
+        "name": "",
+        "role": "link"
+      },
+      "e1028": {
+        "name": "",
+        "role": "button"
+      },
+      "e1029": {
+        "name": "",
+        "role": "generic"
+      },
+      "e1030": {
+        "name": "What do you want to create?",
+        "role": "textbox"
+      },
+      "e1031": {
+        "name": "Add ingredients to the prompt box",
+        "role": "button"
+      },
+      "e1032": {
+        "name": "Settings trigger",
+        "role": "button"
+      },
+      "e1033": {
+        "name": "Flow agent",
+        "role": "button"
+      },
+      "e1034": {
+        "name": "Start generation",
+        "role": "button"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- link \"Skip to main content\" [ref=e1005]\n- button \"Home\" [ref=e1015]\n- heading \"wide-shot-of-the-lit-soundstage-from-ima\" [level=1, ref=e1016]\n- textbox \"Editable text\" [ref=e1017]: wide-shot-of-the-lit-soundstage-from-ima\n- button \"More options for the project\" [expanded=false, ref=e1006]\n- button \"Search\" [ref=e1007]\n- textbox \"Search\" [ref=e1008]\n- button \"Filtering and sorting options\" [expanded=false, ref=e1009]\n- button \"Add media menu\" [expanded=false, ref=e1010]\n- button \"Product help\" [ref=e1011]\n- button \"Settings\" [expanded=false, ref=e1012]\n- button \"More options\" [expanded=false, ref=e1018]\n- button \"Account details\" [ref=e1013]\n- navigation \"Project navigation\" [ref=e1014]\n  - button [ref=e1019]\n  - button [ref=e1020]\n  - button [ref=e1021]\n  - button [ref=e1022]\n  - button [ref=e1023]\n  - link [ref=e1024]\n  - link [ref=e1025]\n  - link [ref=e1026]\n  - link [ref=e1027]\n  - button [ref=e1028]\n- generic \"favoriteredomore_vertimagePuppets performing on lit sounds\u2026favoriteredomore_vertimagePuppets perform\" [ref=e1029] focusable [tabindex]\n- textbox \"What do you want to create?\" [ref=e1030]: \n\n- button \"Add ingredients to the prompt box\" [expanded=false, ref=e1031]\n- button \"Settings trigger\" [ref=e1032]\n- button \"Flow agent\" [ref=e1033]\n- button \"Start generation\" [disabled, ref=e1034]"
+  },
+  "error": null
+}

@@ -11,75 +11,28 @@ import {beatsPerBar} from "./meter";
  */
 import type { Lang } from "@chimera/wasm/types.ts";
 import type { GestureName } from "./gestures.ts";
-import { candidates, chordInfo, scalePitch, type Chord, type CinemaCameraCue, type CinemaShotPreset, type KeyName, type Piece, type ScaleMode, type ScoreEvent, type StageActionKind, type StageBlockingCue, type StageMoveTarget, type Track } from "./music.ts";
+import {
+  candidates,
+  chordInfo,
+  scalePitch,
+  type Chord,
+  type CinemaCameraCue,
+  type CinemaShotPreset,
+  type KeyName,
+  type Piece,
+  type ScaleMode,
+  type ScoreEvent,
+  type StageActionKind,
+  type StageBlockingCue,
+  type StageMoveTarget,
+  type Track,
+} from "./musicTypes.ts";
+import type { Line, Rest, Section, Song, Sung } from "./songTypes.ts";
+
+export type { Line, Rest, Section, Song, Sung };
 import { CAST, introIds } from "./voices.ts";
 import { FINALE_SEATS, padOf } from "./cast/index.ts";
 import { SONG_FILES } from "./songs.ts";
-
-/** One sung phrase: who sings it (default the song's lead), its words, and a note per syllable. */
-export interface Sung {
-  who?: string;
-  words: string;
-  degrees: number[];
-  rhythm: number[];
-  /** beats into the line before this phrase starts (for a phrase sung `with` a line: an answer) */
-  offset?: number;
-  /** a gesture the singer makes as the phrase starts (see gestures.ts) */
-  do?: GestureName;
-  /** a gesture the previous phrase's singer makes as this one ends: a reaction to a punchline */
-  react?: GestureName;
-  /** a directed character acting clip triggered at this phrase (`; take <name>`) */
-  take?: string;
-  /** full-body locomotion or stage action (`; move <target> ; jump ; dance ; celebrate`) */
-  moves?: { action: StageActionKind; target?: StageMoveTarget; beats?: number }[];
-  /** optional shot-directed cinema camera cut (`; cam <preset>`) */
-  cam?: CinemaShotPreset;
-  camFocus?: string[];
-}
-/** A line: a phrase, the chords under it (beats summing to its length), and phrases sung at the same time. */
-export interface Line extends Sung {
-  chords: [number, number][];
-  with?: Sung[];
-}
-/** A silence of this many beats: the band stops too (a stop-time before a punchline). */
-export interface Rest {
-  rest: number;
-  chords?: [number, number][];
-}
-export interface Section {
-  name?: string;
-  lines: (Line | Rest)[];
-  /** the choir pads the chords (otherwise only the bass plays) */
-  choir?: boolean;
-}
-export interface Song {
-  meter?: string;
-  lang?: Lang;
-  lead: string;
-  title: string;
-  description: string;
-  key: KeyName;
-  mode?: ScaleMode;
-  bpm: number;
-  sections: Section[];
-  /** the choir's seats: [singer, scale steps above the chord root] */
-  seats: [string, number][];
-  /** who sings the bass line (default Clank; "none": the band's bass alone) */
-  bass?: string;
-  /** who is on stage ("band" for the band members); none: the whole cast */
-  stage?: string[];
-  beat?: { text: string; swing: number };
-  /** the last word, held by the lead over the home chord while everyone lands */
-  arrangement?: "introduction";
-  /** omit the automatic 1-bar instrumental Intro so the lead starts singing at beat 0 */
-  noIntro?: boolean;
-  breath?: number;
-  registers?: Record<string, number>;
-  trackOrder?: string[];
-  double?: {id: string; steps: number; shift: number};
-  figures?: Record<string, Pick<Sung, "degrees" | "rhythm">>;
-  finale?: { word: string; degree: number; notes?: Pick<Sung, "degrees" | "rhythm"> };
-}
 
 const REGISTER: Record<string, [number, number]> = Object.fromEntries(CAST.map((v) => [v.id, v.register]));
 
@@ -232,8 +185,20 @@ export function buildSong(s: Song, options: IntroductionOptions = {}): Piece {
   }
 
   // each singer's sung part moves by whole octaves into its register, keeping its contour
+  // Route pure `"bom"` bass-pad tracks (zero sung lyric lines) to `band bass` instead of spawning an extra singer.
   const tracks: Track[] = [];
+  const bomBassNotes: { beat: number; beats: number; midi: number; vel: number }[] = [];
   for (const [id, p] of parts) {
+    const isBomOnlyPad =
+      !p.events.length &&
+      p.pads.length > 0 &&
+      p.pads.every((e) => e.text.trim().toLowerCase() === "bom");
+    if (isBomOnlyPad && id !== s.lead) {
+      for (const e of p.pads) {
+        bomBassNotes.push({ beat: e.beat, beats: e.beats, midi: e.midi, vel: 84 });
+      }
+      continue;
+    }
     const r = REGISTER[id];
     if (p.events.length) {
       const mean = sum(p.events.map((e) => e.midi)) / p.events.length, mid = (r[0] + r[1]) / 2;
@@ -250,7 +215,10 @@ export function buildSong(s: Song, options: IntroductionOptions = {}): Piece {
     tracks.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   } else if (!intro) tracks.sort((a, b) => (a.id === s.lead ? -1 : b.id === s.lead ? 1 : 0));
   const pluck = intro ? chords.flatMap(c => Array(c.beats).fill(scalePitch(c.degree, key, mode) - 24)) : undefined;
-  return { kind: intro ? "intro" : "motesong", lead: s.lead, ...(s.lang ? { lang: s.lang } : {}), ...(pluck ? {pluck} : {}), sections, title: s.title, key, mode, bpm: s.bpm, ...(s.meter?{meter:s.meter}:{}), beats: at, chords, tracks, description: s.description, beat: s.beat, cues, ...(takes.length ? { takes } : {}), ...(blocking.length ? { blocking } : {}), ...(cameraCues.length ? { cameraCues } : {}), ...(s.stage ? { stage: s.stage } : {}) };
+  const band = bomBassNotes.length
+    ? [{ id: "bass" as const, channel: 10, program: 33, notes: bomBassNotes }]
+    : undefined;
+  return { kind: intro ? "intro" : "motesong", lead: s.lead, ...(s.lang ? { lang: s.lang } : {}), ...(pluck ? {pluck} : {}), ...(band ? { band } : {}), sections, title: s.title, key, mode, bpm: s.bpm, ...(s.meter?{meter:s.meter}:{}), beats: at, chords, tracks, description: s.description, beat: s.beat, cues, ...(takes.length ? { takes } : {}), ...(blocking.length ? { blocking } : {}), ...(cameraCues.length ? { cameraCues } : {}), ...(s.stage ? { stage: s.stage } : {}) };
 }
 
 // ---------------------------------------------------------------------------------- the songs

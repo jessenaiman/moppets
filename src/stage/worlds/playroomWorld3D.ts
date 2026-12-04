@@ -21,13 +21,14 @@ import {
   createPegboardTexture,
   createVolumetricBeamMaterial,
   type StudioFloorTextures,
+  type VolumetricBeamMaterial,
 } from "../stageTextures.ts";
 import type { WorldMoodLightingCurve } from "./worldLightingAndMaterials.ts";
 
 export class PlayroomWorld3D {
   readonly group = new THREE.Group();
   private readonly riserGroup = new THREE.Group();
-  private readonly sunbeamMat: THREE.ShaderMaterial;
+  private readonly sunbeamMat: VolumetricBeamMaterial;
   private readonly buntingFlags: THREE.Mesh[] = [];
   private readonly birchFloorTextures: StudioFloorTextures | null;
   private readonly pegboardTex: THREE.CanvasTexture | null;
@@ -37,7 +38,7 @@ export class PlayroomWorld3D {
     this.pegboardTex = createPegboardTexture();
 
     const pegWallMat = new THREE.MeshStandardMaterial({
-      map: this.pegboardTex ?? undefined,
+      ...(this.pegboardTex ? { map: this.pegboardTex } : {}),
       color: "#fff7eb",
       roughness: 0.85,
     });
@@ -107,9 +108,9 @@ export class PlayroomWorld3D {
     const birchFloor = new THREE.Mesh(
       UNIT_PLANE_GEO,
       new THREE.MeshStandardMaterial({
-        map: this.birchFloorTextures?.map ?? undefined,
-        roughnessMap: this.birchFloorTextures?.roughnessMap ?? undefined,
-        bumpMap: this.birchFloorTextures?.bumpMap ?? undefined,
+        ...(this.birchFloorTextures?.map ? { map: this.birchFloorTextures.map } : {}),
+        ...(this.birchFloorTextures?.roughnessMap ? { roughnessMap: this.birchFloorTextures.roughnessMap } : {}),
+        ...(this.birchFloorTextures?.bumpMap ? { bumpMap: this.birchFloorTextures.bumpMap } : {}),
         bumpScale: 0.012,
         color: "#f5e2c4",
         roughness: 0.56,
@@ -136,7 +137,7 @@ export class PlayroomWorld3D {
       UNIT_BOX_GEO,
       new THREE.MeshStandardMaterial({
         color: "#f2d6ad",
-        map: this.birchFloorTextures?.map ?? undefined,
+        ...(this.birchFloorTextures?.map ? { map: this.birchFloorTextures.map } : {}),
         roughness: 0.52,
       }),
     );

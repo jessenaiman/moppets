@@ -3,7 +3,7 @@
  * Every MIDI channel is rendered by CHIMERA's own WASM airway (`SingerCore` or `CueCore`),
  * shared identically by live playback (`ensemble.ts`) and offline WAV renders (`choir-render.ts`).
  */
-import { beatReady } from "@chimera/wasm/engine.ts";
+import { beatReady } from "./chimera.ts";
 import { accompanimentChannels } from "./band.ts";
 import type { Piece, ScoreEvent, Track } from "./music.ts";
 import { LEAD_IN, planTrack } from "./plan.ts";
@@ -51,42 +51,48 @@ export function planMidiChannelStems(
       : isSynth
         ? {
             ...baseVoice,
-            // 90s Polysynth / Lead arpeggiator: ultra-crisp step glide + bright resonant upper harmonics
-            vibrato: 6,
-            artic: { ...baseVoice.artic, epilarynx: 0.38, larynx: 0.12 },
+            // 80s/90s Polysynth Lead: crisp step glide + bright resonant upper harmonics
+            vibrato: 10,
+            artic: { ...baseVoice.artic, epilarynx: 0.44, larynx: 0.14 },
             source: {
               ...baseVoice.source,
-              glide: 0.005,
-              drift: 0.15,
-              tension: 0.64,
-              roughness: 0.10,
+              glide: 0.004,
+              drift: 0.14,
+              tension: 0.68,
+              roughness: 0.12,
               breathiness: 0.02,
-              brightness: 0.82,
+              brightness: 0.88,
             },
           }
         : isBass
           ? {
               ...baseVoice,
+              // Punchy 80s analog synth bass: tight attack + resonant mid-low growl
               vibrato: 0,
+              artic: { ...baseVoice.artic, epilarynx: 0.34, larynx: 0.12 },
               source: {
                 ...baseVoice.source,
-                glide: 0.009,
-                drift: 0.2,
-                tension: 0.52,
-                roughness: 0.06,
-                breathiness: 0.04,
-                brightness: 0.26,
+                glide: 0.004,
+                drift: 0.12,
+                tension: 0.64,
+                roughness: 0.08,
+                breathiness: 0.02,
+                brightness: 0.42,
               },
             }
           : {
               ...baseVoice,
+              // Snappy 90s retro clav / electric piano
               vibrato: 0,
+              artic: { ...baseVoice.artic, epilarynx: 0.28, larynx: 0.1 },
               source: {
                 ...baseVoice.source,
-                glide: 0.012,
-                drift: 0.3,
-                roughness: Math.min(0.06, baseVoice.source.roughness ?? 0.03),
-                breathiness: Math.min(0.08, baseVoice.source.breathiness ?? 0.04),
+                glide: 0.004,
+                drift: 0.18,
+                tension: 0.60,
+                roughness: Math.min(0.08, baseVoice.source.roughness ?? 0.04),
+                breathiness: Math.min(0.04, baseVoice.source.breathiness ?? 0.02),
+                brightness: 0.68,
               },
             };
     const events: ScoreEvent[] = lane.notes.map((n) => ({
@@ -125,6 +131,8 @@ export function planMidiChannelStems(
         speech: false,
         firstF0: midiToHz(plan.firstMidi),
         brightnessEvents: plan.brightnessEvents,
+        recordTelemetry: false,
+        compactRests: true,
       },
     });
   }

@@ -1,0 +1,21 @@
+{
+  "status": "completed",
+  "output": "out/qa/wrong-end-360-trial-v1-sheet.png",
+  "dry_run": false,
+  "verified": true,
+  "summary": {
+    "width": 1930,
+    "height": 818,
+    "fps": 25.0,
+    "vcodec": "png"
+  },
+  "commands": 1,
+  "output_identity": {
+    "size": 1884289,
+    "mtime_ns": 1796316796741179753
+  },
+  "lossless": false,
+  "outputs": [
+    "out/qa/wrong-end-360-trial-v1-sheet.png"
+  ]
+}

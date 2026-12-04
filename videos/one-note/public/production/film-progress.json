@@ -1,0 +1,50 @@
+{
+  "version": "Production R4 \u00b7 actual source takes and selected voices; full cut in progress",
+  "stage": "Building the actual cut \u2014 not yet a completed film",
+  "note": "Cue and Splice use these same actual files/URLs. Old silent workbench is historical. Sources require temporal and mask/grade gates before final use. New chorus is being opened up for intelligibility; no rejected voice or clip is silently promoted.",
+  "cut": null,
+  "sources": [
+    {
+      "label": "Opening v2 \u00b7 stable connector staging",
+      "src": "art/production/video/r4/opening-v2-360.mp4",
+      "status": "New constrained staging after rejected hand morph. Chronological sheet personally viewed; Cue temporal review pending. Actual motion still needs comparison to staged head-only intention.",
+      "sha256": "30cea87dab91edcbfef0f91c2b787a594c16063a02fbefbb30d7bbdf814fe818",
+      "detail": "6.000s picture \u00b7 640\u00d7360 \u00b7 24fps \u00b7 exact source hash recorded"
+    },
+    {
+      "label": "Matched terminal close view",
+      "src": "art/production/video/r4/status-360.mp4",
+      "status": "New stringless frame. Chronological sheet personally viewed; head turn and blank screen hold. Screen graphics/masks remain to be composited.",
+      "sha256": "a305a87767aede5dd200bdd7723f05fd66f411be186e571edaaeb8ae5d95d748",
+      "detail": "4.000s picture \u00b7 640\u00d7360 \u00b7 24fps \u00b7 exact source hash recorded"
+    },
+    {
+      "label": "Moderate paper \u00b7 continuous connected folds",
+      "src": "art/production/video/r4/moderate-paper-360.mp4",
+      "status": "Chronological sheet personally viewed. Same set/left tub; connected strip feeds. Generated CRT blue must be replaced with controlled screen matte, not accepted as connectivity.",
+      "sha256": "4c4fb535168769069c6a56754d1593e7c17b5dc2ba940e3e120fa5cf55a67a73",
+      "detail": "8.000s picture \u00b7 640\u00d7360 \u00b7 24fps \u00b7 exact source hash recorded"
+    },
+    {
+      "label": "Fuzz \u00b7 chooses one note",
+      "src": "art/production/video/r4/listening-360.mp4",
+      "status": "New stringless two-shot performance. Chronological sheet personally viewed; small hand lift/return and listening. Cue full-motion review and LCD/tube mask pass pending.",
+      "sha256": "eb30c06e3c87ac4daf2b9909284313fed49f67d2cd998950bc793d3dd351b5b2",
+      "detail": "6.000s picture \u00b7 640\u00d7360 \u00b7 24fps \u00b7 exact source hash recorded"
+    },
+    {
+      "label": "REJECTED opening v1 \u00b7 diagnostic only",
+      "src": "art/production/video/r4/opening-360.mp4",
+      "status": "Cue P1 reject: connector/hand morph at 1\u20133s and staged-action mismatch. Do not promote or use in final film.",
+      "sha256": "034182eedbca5b540d62c328e5f531ef7f03bdf31eac89659e2de27e3c617188",
+      "detail": "6.000s picture \u00b7 640\u00d7360 \u00b7 24fps \u00b7 exact source hash recorded"
+    },
+    {
+      "label": "Wrong connector \u00b7 macro",
+      "src": "art/production/wrong-end-360-trial-v1.mp4",
+      "status": "Root sampled chronologically and checked closest approach; Cue viewed end-to-end and keeps source geometry/air gap. Final freeze/ink, color and resolution selection remain separate.",
+      "sha256": "241cebd12dbeaafedf9634decb0ba554effc94cb6bd5d8efd964d2c2d651a419",
+      "detail": "8.000s picture \u00b7 640\u00d7360 \u00b7 24fps \u00b7 exact source hash recorded"
+    }
+  ]
+}

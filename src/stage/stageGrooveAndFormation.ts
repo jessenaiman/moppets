@@ -266,17 +266,17 @@ export function resolveDownstageFormationSlot(
   const frontCount = Math.ceil(total / 2);
   const backCount = total - frontCount;
   if (i < frontCount) {
-    // Center-open semicircular V-arc: Lead & Co-Lead frame the center sightline (`x = ±0.76`)
-    // so the STUDIO 404 booth and riser band stay unobstructed behind the front row.
-    const orderedFrontX = [-0.76, 0.76, -2.02, 2.02, -3.14, 3.14];
+    // Center-open semicircular V-arc: Lead & Co-Lead frame a wide `1.92m` center window (`x = ±0.96`)
+    // so the STUDIO 404 booth and center riser players stay unobstructed behind the front row.
+    const orderedFrontX = [-0.96, 0.96, -2.22, 2.22, -3.36, 3.36];
     const baseX =
       i < orderedFrontX.length
         ? orderedFrontX[i]
-        : -3.2 + (i / Math.max(1, frontCount - 1)) * 6.4;
+        : -3.4 + (i / Math.max(1, frontCount - 1)) * 6.8;
     const edgePullBack = Math.min(0.24, Math.abs(baseX) * 0.065);
     return {
       baseX,
-      baseZ: 0.84 - edgePullBack,
+      baseZ: 0.86 - edgePullBack,
       onRiser: false,
     };
   }
@@ -284,11 +284,11 @@ export function resolveDownstageFormationSlot(
   const backOnRiser = riserCount === 0;
   const orderedBackX =
     backCount === 2
-      ? [-1.55, 1.55]
+      ? [-1.62, 1.62]
       : backCount === 3
-        ? [-2.45, 1.38, 2.78]
+        ? [-1.62, 0.0, 1.62]
         : backCount === 4
-          ? [-2.68, -1.38, 1.38, 2.88]
+          ? [-2.88, -1.58, 1.58, 2.88]
           : null;
   const backSpan = Math.min(5.7, Math.max(1, backCount - 1) * 1.65);
   return {

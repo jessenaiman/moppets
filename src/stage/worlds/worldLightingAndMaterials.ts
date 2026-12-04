@@ -8,8 +8,15 @@ import type { CinemaCameraState } from "../cinemaDirector.ts";
 import type { StagePropState } from "../stageAutopilot.ts";
 import type { StageLightingMood } from "../stageDirectorStore.ts";
 import { resolveStageWorld, type StageWorldId } from "../stageWorlds.ts";
+import type { PlacedPerformanceStage } from "../../play/playStudioTypes.ts";
+import {
+  CinemaLightingRig3D,
+  type CinemaDebugMode,
+  type CinemaLightingPresetId,
+  type CinemaStageAnchor,
+} from "./cinemaLightingRig3D.ts";
 
-export type CameraMode = "authored" | "wide" | "closeup" | "low-angle";
+export type CameraMode = "authored" | "wide" | "medium" | "closeup" | "low-angle";
 
 export interface OrbitOffset {
   azimuth: number;
@@ -50,6 +57,21 @@ export interface StudioWorldUpdateParams {
   readonly pressElapsedSec?: number;
   readonly sectionName?: string;
   readonly setpiecesPreSynced?: boolean;
+  readonly foldFlat?: boolean;
+  readonly broadcastMicOverride?: { readonly x: number; readonly z: number; readonly scale: number };
+  readonly pullTabStopOverride?: number;
+  /** When true (`?play` navigable map scouting), enables `StudioMapKit3D` & texel-snapped map shadows (`S-25`). */
+  readonly mapScouting?: boolean;
+  /** Hide scouting portal rings/stage-pad floor guides while placing or performing (`D-22`). */
+  readonly hideMapFloorGuides?: boolean;
+  /** Custom map-placed static stage preset captured in `?play` and opened in Stage Editor (`S-28` / `D-19`). */
+  readonly capturedStage?: PlacedPerformanceStage | null;
+  /** Optional Pillar 3 Cinema Lighting preset override (`S-45`). */
+  readonly cinemaPreset?: CinemaLightingPresetId;
+  /** Optional Pillar 3 Cinema Lighting debug mode override (`S-45`). */
+  readonly cinemaDebugMode?: CinemaDebugMode;
+  /** Optional moving/placed stage anchor for Pillar 3 shadows & stage practicals (`S-45`). */
+  readonly cinemaStageAnchor?: CinemaStageAnchor | null;
 }
 
 export interface WorldMoodLightingCurve {
@@ -340,26 +362,32 @@ export class WorldLightRig {
   readonly rimLeftLight: THREE.DirectionalLight;
   readonly rimRightLight: THREE.DirectionalLight;
   readonly actorSpot: THREE.PointLight;
+  readonly cinemaRig: CinemaLightingRig3D;
+  private readonly keyOffset = new THREE.Vector3(-3.2, 6.8, 4.8);
+  private readonly shadowRight = new THREE.Vector3();
+  private readonly shadowUp = new THREE.Vector3();
+  private readonly shadowForward = new THREE.Vector3();
+  private lastMapScouting = false;
 
   constructor(private readonly scene: THREE.Scene, root: THREE.Group) {
     this.hemiLight = new THREE.HemisphereLight("#fff3df", "#2a1914", 0.72);
     root.add(this.hemiLight);
 
     this.keyLight = new THREE.DirectionalLight("#ffe6be", 2.15);
-    this.keyLight.position.set(-3.2, 6.8, 4.8);
+    this.keyLight.position.copy(this.keyOffset);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(2048, 2048);
     this.keyLight.shadow.camera.near = 1;
-    this.keyLight.shadow.camera.far = 26;
+    this.keyLight.shadow.camera.far = 28;
     this.keyLight.shadow.camera.left = -6.2;
     this.keyLight.shadow.camera.right = 6.2;
     this.keyLight.shadow.camera.top = 5.2;
     this.keyLight.shadow.camera.bottom = -3.8;
     this.keyLight.shadow.camera.updateProjectionMatrix();
-    this.keyLight.shadow.bias = -0.0005;
+    this.keyLight.shadow.bias = -0.00012;
     this.keyLight.shadow.normalBias = 0.02;
     this.keyLight.shadow.radius = 2.0;
-    root.add(this.keyLight);
+    root.add(this.keyLight, this.keyLight.target);
 
     this.rimLeftLight = new THREE.DirectionalLight("#ffbf78", 1.35);
     this.rimLeftLight.position.set(-5.0, 4.8, -2.2);
@@ -372,6 +400,8 @@ export class WorldLightRig {
     this.actorSpot = new THREE.PointLight("#ffd28a", 2.2, 9.0, 1.4);
     this.actorSpot.position.set(0, 2.8, 1.5);
     root.add(this.actorSpot);
+
+    this.cinemaRig = new CinemaLightingRig3D(scene, root);
   }
 
   apply(params: {
@@ -380,18 +410,39 @@ export class WorldLightRig {
     lightingEnabled: boolean;
     actorX: number;
     actorY: number;
+    actorZ?: number;
     voiceEnergy: number;
+    mapScouting?: boolean;
+    timeSec?: number;
+    cinemaPreset?: CinemaLightingPresetId;
+    cinemaDebugMode?: CinemaDebugMode;
+    cinemaStageAnchor?: CinemaStageAnchor | null;
   }): void {
-    const { worldId, mood, lightingEnabled, actorX, actorY, voiceEnergy } = params;
+    const {
+      worldId,
+      mood,
+      lightingEnabled,
+      actorX,
+      actorY,
+      actorZ = 0,
+      voiceEnergy,
+      mapScouting = false,
+      timeSec = 0,
+      cinemaPreset,
+      cinemaDebugMode,
+      cinemaStageAnchor,
+    } = params;
     this.bgColor.set(mood.bgHex);
     if (this.scene.background !== this.bgColor) this.scene.background = this.bgColor;
     this.fog.color.copy(this.bgColor);
     this.fog.density = mood.fogDensity;
     this.scene.fog = this.fog;
 
+    // Calibrate fill intensity (`r188` ambient/hemisphere specular awareness)
+    const hemiScale = mapScouting ? 0.88 : 1.0;
     this.hemiLight.color.set(mood.hemiSkyHex);
     this.hemiLight.groundColor.set(mood.hemiGroundHex);
-    this.hemiLight.intensity = (lightingEnabled ? (worldId === "playroom" ? 1.05 : 0.82) : 0.95) * mood.hemi;
+    this.hemiLight.intensity = (lightingEnabled ? (worldId === "playroom" ? 1.05 : 0.82) : 0.95) * mood.hemi * hemiScale;
     this.keyLight.color.set(mood.keyHex);
     this.keyLight.intensity = (lightingEnabled ? (worldId === "playroom" ? 2.35 : 2.18) : 1.0) * mood.key;
     this.rimLeftLight.color.set(mood.rimLeftHex);
@@ -399,8 +450,78 @@ export class WorldLightRig {
     this.rimRightLight.color.set(mood.rimRightHex);
     this.rimRightLight.intensity = (lightingEnabled ? 1.15 : 0.5) * mood.rimR;
     this.actorSpot.color.set(mood.spotHex);
-    this.actorSpot.position.set(actorX, 2.6 + actorY * 0.4, 1.55);
+    this.actorSpot.position.set(actorX, 2.6 + actorY * 0.4, actorZ + 1.55);
     this.actorSpot.intensity = (lightingEnabled ? 2.1 + voiceEnergy * 0.75 : 0.4) * mood.spot;
+
+    if (this.cinemaRig.isEnabled()) {
+      this.cinemaRig.apply({
+        worldId,
+        timeSec,
+        lightingEnabled,
+        focusX: actorX,
+        focusY: actorY,
+        focusZ: actorZ,
+        mapScouting,
+        keyLight: this.keyLight,
+        hemiLight: this.hemiLight,
+        rimLeftLight: this.rimLeftLight,
+        rimRightLight: this.rimRightLight,
+        actorSpot: this.actorSpot,
+        bgColor: this.bgColor,
+        fog: this.fog,
+        presetOverride: cinemaPreset,
+        debugModeOverride: cinemaDebugMode,
+        stageAnchorOverride: cinemaStageAnchor,
+      });
+      return;
+    }
+
+    // Legacy fallback path if cinemaRig is explicitly disabled
+    if (mapScouting !== this.lastMapScouting) {
+      this.lastMapScouting = mapScouting;
+      const shCam = this.keyLight.shadow.camera;
+      if (mapScouting) {
+        const halfExtent = 8.4;
+        shCam.left = -halfExtent;
+        shCam.right = halfExtent;
+        shCam.top = halfExtent;
+        shCam.bottom = -halfExtent;
+        const texelWidth = (halfExtent * 2) / this.keyLight.shadow.mapSize.x;
+        this.keyLight.shadow.normalBias = Math.max(0.02, texelWidth * 2.4);
+      } else {
+        shCam.left = -6.2;
+        shCam.right = 6.2;
+        shCam.top = 5.2;
+        shCam.bottom = -3.8;
+        this.keyLight.shadow.normalBias = 0.02;
+        this.keyLight.target.position.set(0, 0, 0);
+        this.keyLight.position.copy(this.keyOffset);
+      }
+      shCam.updateProjectionMatrix();
+    }
+
+    if (mapScouting) {
+      const halfExtent = 8.4;
+      const texelSize = (halfExtent * 2) / this.keyLight.shadow.mapSize.x;
+      this.shadowForward.copy(this.keyOffset).negate().normalize();
+      this.shadowRight.crossVectors(this.shadowForward, THREE.Object3D.DEFAULT_UP).normalize();
+      this.shadowUp.crossVectors(this.shadowRight, this.shadowForward).normalize();
+
+      const focusVec = new THREE.Vector3(actorX, 0, actorZ);
+      const u = Math.round(focusVec.dot(this.shadowRight) / texelSize) * texelSize;
+      const v = Math.round(focusVec.dot(this.shadowUp) / texelSize) * texelSize;
+      const w = focusVec.dot(this.shadowForward);
+      this.keyLight.target.position
+        .set(0, 0, 0)
+        .addScaledVector(this.shadowRight, u)
+        .addScaledVector(this.shadowUp, v)
+        .addScaledVector(this.shadowForward, w);
+      this.keyLight.position.copy(this.keyLight.target.position).add(this.keyOffset);
+    }
+  }
+
+  dispose(): void {
+    this.cinemaRig.dispose();
   }
 }
 
@@ -448,7 +569,31 @@ export class WorldCameraController {
     let lookY = 1.34 + worldLookYBias;
     let lookZ = 0.1;
 
-    if (effectiveShot === "closeup" || effectiveShot === "reaction") {
+    if (params.foldFlat) {
+      camX = 0;
+      camY = 15.2 * portraitPull;
+      camZ = 5.4 * portraitPull;
+      lookX = 0;
+      lookY = 0;
+      lookZ = -0.55;
+    } else if (params.capturedStage && params.capturedStage.locationId === worldId) {
+      const stg = params.capturedStage;
+      const shotKey =
+        cameraMode === "closeup" || effectiveShot === "closeup" || effectiveShot === "reaction"
+          ? "closeup"
+          : cameraMode === "medium" || effectiveShot === "two-shot"
+            ? "medium"
+            : cameraMode === "wide"
+              ? "wide"
+              : stg.shotPreset;
+      const shot = stg.cameraShots[shotKey];
+      camX = shot.eyeX;
+      camY = shot.eyeY;
+      camZ = shot.eyeZ;
+      lookX = shot.lookX;
+      lookY = shot.lookY;
+      lookZ = shot.lookZ;
+    } else if (effectiveShot === "closeup" || effectiveShot === "reaction") {
       const h = clamp(params.targetHeight ?? 1.75, 1.15, 3.2);
       const fz = clamp(params.targetZ ?? 0.45, -1.6, 1.4);
       const eyeY = params.targetY ?? (1.16 + worldLookYBias);
@@ -459,7 +604,7 @@ export class WorldCameraController {
       lookX = clamp(focusX * 0.98, -3.1, 3.1);
       lookY = clamp(eyeY - h * 0.04 + worldLookYBias * 0.35, 0.84, 2.2);
       lookZ = fz;
-    } else if (effectiveShot === "two-shot") {
+    } else if (effectiveShot === "two-shot" || effectiveShot === "medium") {
       const fz = clamp(params.targetZ ?? 0.35, -1.4, 1.2);
       const eyeY = params.targetY ?? (1.2 + worldLookYBias);
       const dist = clamp(4.85 + spanX * 0.72, 4.95, 7.35);
@@ -547,7 +692,19 @@ export class WorldCameraController {
       dLookZ + Math.cos(baseAz) * cosE * baseDist,
     );
 
-    const targetFov = aspectRatio < 1 ? 42 : 34;
+    const capturedShotFov =
+      !params.foldFlat && params.capturedStage && params.capturedStage.locationId === worldId
+        ? params.capturedStage.cameraShots[
+            cameraMode === "closeup"
+              ? "closeup"
+              : cameraMode === "medium"
+                ? "medium"
+                : cameraMode === "wide"
+                  ? "wide"
+                  : params.capturedStage.shotPreset
+          ].fovDeg
+        : null;
+    const targetFov = params.foldFlat ? 36 : capturedShotFov ?? (aspectRatio < 1 ? 42 : 34);
     let dirty = false;
     if (Math.abs(camera.fov - targetFov) > 0.01) {
       camera.fov = targetFov;

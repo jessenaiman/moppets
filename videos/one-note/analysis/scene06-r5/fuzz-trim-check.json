@@ -1,0 +1,11 @@
+{
+  "sourceSHA256": "7a3a935adb77b30ad0993caadc47ae6ad7eb1ce27233bd51f1c1abbaa469ade0",
+  "trimSHA256": "c1d80554d3b0d766707d27b01790e1ffd388a2cc8e1018112f3160f5febdf448",
+  "durationSeconds": 0.881,
+  "detectedTrailingQuietStartSeconds": 0.681,
+  "naturalTailKeptSeconds": 0.2,
+  "preservedPCMIsExactOriginalPrefix": true,
+  "removedTailSeconds": 1.839,
+  "removedTailPeakDbFS": -78.26779887263511,
+  "sourceUnchanged": true
+}

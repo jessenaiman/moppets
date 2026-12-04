@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "reviews": {
+    "neon-duet": {
+      "songId": "neon-duet",
+      "songTitle": "Neon Playbook I: Two Tubes Agree",
+      "status": "needs-work",
+      "tasks": [
+        {
+          "id": "neon-duet-limiter-headroom",
+          "text": "Lower BUS_GAIN / accompaniment level before VocalBus so duet chords stop hitting the 0.94 limiter (1,056,974 limited samples in 49.9s WAV)",
+          "done": false,
+          "author": "agent",
+          "createdAt": "2026-12-02T12:44:00Z"
+        },
+        {
+          "id": "neon-duet-consonant-clarity",
+          "text": "Duck or carve mid-band accompaniment during overlapping Neon + Tabby harmonies so consonants stay intelligible",
+          "done": false,
+          "author": "agent",
+          "createdAt": "2026-12-02T12:44:00Z"
+        },
+        {
+          "id": "neon-duet-pluck-workers",
+          "text": "Investigate CPU cost of 4 simultaneous pluck accompaniment workers (rtf 0.22-0.32 vs Neon 0.17)",
+          "done": false,
+          "author": "agent",
+          "createdAt": "2026-12-02T12:44:00Z"
+        }
+      ],
+      "feedbackMarkdown": "## Listening Notes (Live + 48 kHz WAV)\n- **Vocals & Pitch**: Neon, Cue, Tabby, Watt, and Gruff track pitch accurately with distinct airway-size timbres (Gruff's deeper tract vs Tabby's brighter top).\n- **Mix & Dynamics**: `43-neon-duet.wav` hit `VocalBus` limiting on **1,056,974 samples** (~44% of the render, `peak: 0.940`; `37,596` limited samples in the first 4s live), squashing plosive/fricative transients during polyphonic chords.\n- **Score**: Single `Voc.` staff reads cleanly without clef-splitting.",
+      "updatedAt": "2026-12-02T17:47:26.398Z"
+    },
+    "intro": {
+      "songId": "intro",
+      "songTitle": "The First Hello",
+      "status": "needs-work",
+      "tasks": [
+        {
+          "id": "intro-clef-split",
+          "text": "Keep each singer phrase on one staff in Conductor mode instead of splitting notes across Treble and Low Voc. at midi >= 55 (vextabScore.ts)",
+          "done": false,
+          "author": "agent",
+          "createdAt": "2026-12-02T12:44:00Z"
+        },
+        {
+          "id": "intro-em-dash-lyrics",
+          "text": "Preserve em-dash spacing in VexTab lyric tokenization so \"Cue—I\" does not split awkwardly in measure 6",
+          "done": false,
+          "author": "agent",
+          "createdAt": "2026-12-02T12:44:00Z"
+        },
+        {
+          "id": "intro-19-cast",
+          "text": "Decide whether introIds in voices.ts should include all 19 Studio 404 cast members authored in songs/intro.song (currently capped at 8)",
+          "done": false,
+          "author": "agent",
+          "createdAt": "2026-12-02T12:44:00Z"
+        }
+      ],
+      "feedbackMarkdown": "## Score & Arrangement Notes\n- **VexTab Conductor Split**: In measures 1–4, Neon's melody crosses `midi 55`, causing individual notes (`notes`, `a`) to jump up to `Treble` while the rest of his phrase stays on `Low Voc.`.\n- **Cast Coverage**: `songs/intro.song` has verses for all 19 characters (`neon` through `thrum`), but `introIds` in `src/choir/voices.ts` filters the performance down to 8 voices.",
+      "updatedAt": "2026-12-02T12:44:00Z"
+    },
+    "tabby-solo": {
+      "songId": "tabby-solo",
+      "songTitle": "Ribbon and Felt",
+      "status": "ready",
+      "tasks": [
+        {
+          "id": "tabby-solo-mark-padding",
+          "text": "Check VexTab rehearsal mark box padding on \"[call and echo]\" in measure 4 (slightly tight at right edge)",
+          "done": false,
+          "author": "agent",
+          "createdAt": "2026-12-02T12:44:00Z"
+        }
+      ],
+      "feedbackMarkdown": "## Live Stage & Sheet Sync\n- **D dorian · 112 BPM**: Clean key signature resolution, tight playhead cursor tracking, and crisp word highlighting in Tabby's speech bubble.\n- **Minor Engraving Note**: Rehearsal mark `[call and echo]` sits slightly tight against its border box at 100% zoom.",
+      "updatedAt": "2026-12-02T12:44:00Z"
+    },
+    "found": {
+      "songId": "found",
+      "songTitle": "Found Things",
+      "status": "ready",
+      "tasks": [
+        {
+          "id": "found-audition-chorus",
+          "text": "Audition full chorus mix peak once all 7 singers + 4 band stems enter together",
+          "done": false,
+          "author": "agent",
+          "createdAt": "2026-12-02T12:44:00Z"
+        }
+      ],
+      "feedbackMarkdown": "## Opening Verse Check\n- Tracker's opening verse runs cleanly in Conductor view (`peak: 0.261`, `limited: 0` at 3.8s), properly omitting the silent opening Drums staff while keeping the `Drums` part pill accessible.",
+      "updatedAt": "2026-12-02T12:44:00Z"
+    },
+    "mainframe": {
+      "songId": "mainframe",
+      "songTitle": "Mainframe Blues",
+      "status": "unreviewed",
+      "tasks": [
+        {
+          "id": "mainframe-mx754aud-1",
+          "text": "vexflow staff note editing not possible when there is a chord",
+          "done": false,
+          "author": "user",
+          "createdAt": "2026-12-03T05:54:49.189Z"
+        }
+      ],
+      "feedbackMarkdown": "",
+      "updatedAt": "2026-12-03T05:54:49.189Z"
+    }
+  }
+}

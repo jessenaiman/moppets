@@ -1,0 +1,19 @@
+{
+  "id": "9b859e97-5911-45d7-be5a-4ac6f9f57367",
+  "profile_id": "0010ebe9-7137-4380-b3bf-d2c4b64dc16e",
+  "profile_name": "Studio 404 \u00b7 Little Room \u00b7 Patch Bright Cork R3",
+  "text": "First, a short plan!",
+  "language": "en",
+  "audio_path": "generations/9b859e97-5911-45d7-be5a-4ac6f9f57367.wav",
+  "duration": 1.44,
+  "seed": 404913,
+  "instruct": "Very high-pitched nasal male head-voice. Tiny wooden intercom, bright dry corky buzz. Quick cheerful staccato: FIRST a SHORT PLAN! Four clean springy syllables, crisp beginnings and endings, eager upward finish. Speak the supplied words only.",
+  "engine": "qwen_voice_design",
+  "model_size": null,
+  "status": "completed",
+  "error": null,
+  "is_favorited": false,
+  "created_at": "2026-12-03T17:51:53.382429",
+  "versions": null,
+  "active_version_id": null
+}

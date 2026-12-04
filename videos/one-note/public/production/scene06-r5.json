@@ -1,0 +1,98 @@
+{
+  "revision": "scene06-r5",
+  "status": "assembled-preview-pending-contextual-listening",
+  "durationSeconds": 19,
+  "sampleRate": 48000,
+  "sampleFrames": 912000,
+  "fromEpisodeSeconds": 98,
+  "dialogue": [
+    {
+      "id": "fuzz-opener",
+      "actor": "Fuzz",
+      "text": "I've got one.",
+      "src": "audio/scene06-r5/fuzz-opener-trimmed.wav",
+      "sourceSHA256": "c1d80554d3b0d766707d27b01790e1ffd388a2cc8e1018112f3160f5febdf448",
+      "at": 0.25,
+      "duration": 0.881,
+      "end": 1.131,
+      "wordOnsetTarget": 0.25,
+      "sourceWordOnsetEstimate": 0,
+      "clipGainDb": 2,
+      "onsetBasis": "Cue audition and measured Shelf pause boundaries; not phoneme alignment or lip sync"
+    },
+    {
+      "id": "shelf-again",
+      "actor": "Shelf",
+      "text": "Again?",
+      "src": "audio/scene06-r5/shelf-again.wav",
+      "sourceSHA256": "34910d6d10a72842bf38c0a957c65c62524ac57de7d73601473e1e2048c0edd3",
+      "at": 5.767,
+      "duration": 1.18,
+      "end": 6.947,
+      "wordOnsetTarget": 6.25,
+      "sourceWordOnsetEstimate": 0.483,
+      "clipGainDb": 0,
+      "onsetBasis": "Cue audition and measured Shelf pause boundaries; not phoneme alignment or lip sync"
+    },
+    {
+      "id": "fuzz-reply",
+      "actor": "Fuzz",
+      "text": "That's the one. Plug another in.",
+      "src": "audio/voice-r4/fuzz-hardware-matched.wav",
+      "sourceSHA256": "0e274375d0ef314697168b0750a3c1b015987c4b05f33dd429c5334609fad175",
+      "at": 8.0,
+      "duration": 2.0,
+      "end": 10.0,
+      "wordOnsetTarget": 8.0,
+      "sourceWordOnsetEstimate": 0,
+      "clipGainDb": 0,
+      "onsetBasis": "Cue audition and measured Shelf pause boundaries; not phoneme alignment or lip sync"
+    },
+    {
+      "id": "shelf-liked",
+      "actor": "Shelf",
+      "text": "I liked that one.",
+      "src": "audio/scene06-r5/shelf-liked.wav",
+      "sourceSHA256": "82cad34ea69672125116419aceb80119ceee1e46ae0787d57b19dc8c7d36ae7c",
+      "at": 10.45,
+      "duration": 1.22,
+      "end": 11.67,
+      "wordOnsetTarget": 10.7,
+      "sourceWordOnsetEstimate": 0.25,
+      "clipGainDb": 0,
+      "onsetBasis": "Cue audition and measured Shelf pause boundaries; not phoneme alignment or lip sync"
+    },
+    {
+      "id": "gruff-one",
+      "actor": "Gruff",
+      "text": "Then that's the one.",
+      "src": "audio/voice-r5/gruff-hardware-matched.wav",
+      "sourceSHA256": "8f9154123f7b23ea686475ba4893c6871b8a13450553b9e568888ef9f6bb7c3b",
+      "at": 14.0,
+      "duration": 1.44,
+      "end": 15.44,
+      "wordOnsetTarget": 14.0,
+      "sourceWordOnsetEstimate": 0,
+      "clipGainDb": 0,
+      "onsetBasis": "Cue audition and measured Shelf pause boundaries; not phoneme alignment or lip sync"
+    }
+  ],
+  "sounds": [
+    {
+      "at": 2.9,
+      "duration": 2.1,
+      "frequencyHz": 82.4069,
+      "source": "Original amplifier-like oscillator note; body produces the sound, no real guitar strings"
+    },
+    {
+      "at": 16.3,
+      "duration": 0.7,
+      "frequencyHz": 329.6276,
+      "source": "Original single quiet keyboard answer for Thrum; not a song or CHIMERA voice"
+    }
+  ],
+  "previewSrc": "audio/scene06-r5/mix-balanced.wav",
+  "previousPreviewSrc": "audio/scene06-r5/mix.wav",
+  "peak": 0.51263427734375,
+  "review": "Cue keeps isolated performances and reports the first contextual mix cohesive, well-paced, clean and no laughter. This version applies his requested +2dB opener-only clip gain. Picture-sync windows, room tone and amp-color polish remain for later; no final-master, animation or lip-sync approval."
+}

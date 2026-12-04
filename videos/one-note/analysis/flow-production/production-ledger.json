@@ -1,0 +1,117 @@
+{
+  "project": "e94dbc86-55f3-4677-8741-ab14a3c9723b",
+  "profile": "mops-codex",
+  "availableVideoCreditsBeforeProduction": 21997,
+  "userAuthorization": "20k+ Flow credits available; use purposeful reviewed takes, Omni 1.2 Flash, 360p trial then selected 720p and final upscale.",
+  "notATargetToExhaust": true,
+  "observedBalanceAfterFirstFourVideoTrials": 21949,
+  "observedBalanceDelta": 48,
+  "generationSafety": "gg01 refused05:16:21Z as unusual activity, charged:no. Stop Flow requests for30–60min; see FLOW-COOLDOWN.md. Do not switch profiles or blindly retry.",
+  "takes": [
+    {
+      "id": "room-anchor-v1",
+      "kind": "image",
+      "path": "public/art/production/room-anchor-v1.jpg",
+      "result": "analysis/flow-production/room-anchor-v1-result.json",
+      "verdict": "Director viewed: usable new geography anchor for trials. Booth left, shelves/riser center, curtains, upper catwalk, warm practical pair, bare floor retained. Native1376x768 is not a4K master."
+    },
+    {
+      "id": "fuzz-listening-frame-v1",
+      "kind": "image",
+      "path": "public/art/production/fuzz-listening-frame-v1.jpg",
+      "result": "analysis/flow-production/fuzz-listening-frame-v1-result.json",
+      "identityReference": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Fuzz/img/canon/HeadStates_Fuzz_D18_3Expressions_CANON.png",
+      "verdict": "Director viewed: accept provisionally as a360p motion-test first frame, not final canon approval. Correct central green panel/circular speaker/tube crown and plum coat; ruler-like yellow neck, blue body and cable loop present. Hand/boot mechanics and precise cable endpoints remain close-up review items."
+    },
+    {
+      "id": "ff01",
+      "kind": "video",
+      "model": "omni-1.2-flash",
+      "requestedResolution": "360p",
+      "requestedDuration": 8,
+      "maximumQuotedCreditsAllowed": 300,
+      "result": "analysis/flow-production/ff01-result.json",
+      "path": "public/art/production/video/trials/ff01.mp4",
+      "quotedCredits": 8,
+      "mediaId": "3fdee82d-0e33-4981-8d38-8dd7d81a79a9",
+      "observedResolution": "640x360",
+      "observedFPS": 24,
+      "observedContainerDuration": 8.043,
+      "reviewReport": "analysis/flow-production/ff01-review.md",
+      "verdict": "Revise, not720p promotion. Personal chronological+detail review found camera push continues and crops boots5–8s, defeating the listening hold. Next take changes to locked tripod only."
+    },
+    {
+      "id": "ff02",
+      "kind": "video",
+      "model": "omni-1.2-flash",
+      "requestedResolution": "360p",
+      "requestedDuration": 8,
+      "quotedCredits": 8,
+      "mediaId": "f76d5b45-f63e-4970-a381-226f572ea312",
+      "result": "analysis/flow-production/ff02-result.json",
+      "path": "public/art/production/video/trials/ff02.mp4",
+      "reviewReport": "analysis/flow-production/ff02-review.md",
+      "verdict": "Director selected locked-camera approach for720p test after chronological+detail review. LCD brightness requires separate mask/insertion. Not final canon or sound approval."
+    },
+    {
+      "id": "ff03",
+      "kind": "video",
+      "model": "omni-1.2-flash",
+      "requestedResolution": "720p",
+      "requestedDuration": 8,
+      "maximumQuotedCreditsAllowed": 300,
+      "result": "analysis/flow-production/ff03-result.json",
+      "path": "public/art/production/video/selected/ff03.mp4",
+      "quotedCredits": 24,
+      "mediaId": "46c466fe-cdbf-4281-917a-d4524be1cf98",
+      "observedResolution": "1280x720",
+      "observedFPS": 24,
+      "observedContainerDuration": 8.043,
+      "reviewReport": "analysis/flow-production/ff03-review.md",
+      "verdict": "Provisionally selected quiet body-performance plate after its own chronological+detail review. Camera holds/boots visible; profile turn from ff02 is not reproduced. LCD mask gap at frame108 remains to fix; no final audio/design approval."
+    },
+    {
+      "id": "pp01",
+      "kind": "video",
+      "model": "omni-1.2-flash",
+      "requestedResolution": "360p",
+      "requestedDuration": 8,
+      "quotedCredits": 8,
+      "mediaId": "59f8964c-6154-4042-b80a-d4d0d0dbc7f6",
+      "result": "analysis/flow-production/pp01-result.json",
+      "path": "public/art/production/video/trials/pp01.mp4",
+      "reviewReport": "analysis/flow-production/pp01-review.md",
+      "verdict": "Early0–5.5s trim candidate only. Later paper disconnects/collapses; do not promote whole take or claim requested terminal-cover wall succeeded."
+    },
+    {
+      "id": "gg01",
+      "kind": "video",
+      "model": "omni-1.2-flash",
+      "requestedResolution": "360p",
+      "requestedDuration": 6,
+      "result": "analysis/flow-production/gg01-result.json",
+      "charged": "no",
+      "verdict": "No clip returned: unusual-activity refusal. Respect30–60min cooldown; no retry or profile switching. Gruff still remains usable for local layered animation studies."
+    }
+  ],
+  "localLayers": [
+    {
+      "id": "paper-plan-alpha",
+      "composition": "PaperPlanLayer",
+      "path": "out/layers/paper-plan-alpha-preview.mov",
+      "duration": 16,
+      "previewResolution": "960x540",
+      "previewFPS": 10,
+      "probedVideoCodec": "prores",
+      "probedPixelFormat": "yuva444p12le",
+      "stillAlphaVerification": {
+        "path": "out/qa/paper-layer-alpha.png",
+        "mode": "RGBA",
+        "transparentPixels": 1394553,
+        "opaquePixels": 521006,
+        "edgePixels": 158041
+      },
+      "review": "Rendered alpha still personally viewed. The vector-derived layer is new editable compositing material, not a substitute for character acting. Full moving-edge/background composite review still required."
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "a9942379-8be3-4da6-842e-04c917daa4ff",
+  "generation_id": "a3d9359b-1dc5-440f-b478-02cb527fae31",
+  "label": "R3 hardware-body audition \u2014 clean source retained",
+  "audio_path": "generations/a3d9359b-1dc5-440f-b478-02cb527fae31_cf963da4.wav",
+  "effects_chain": [
+    {
+      "type": "highpass",
+      "enabled": true,
+      "params": {
+        "cutoff_frequency_hz": 180
+      }
+    },
+    {
+      "type": "pitch_shift",
+      "enabled": true,
+      "params": {
+        "semitones": 2.5
+      }
+    },
+    {
+      "type": "chorus",
+      "enabled": true,
+      "params": {
+        "rate_hz": 6.3,
+        "depth": 0.2,
+        "feedback": 0.08,
+        "centre_delay_ms": 4,
+        "mix": 0.22
+      }
+    },
+    {
+      "type": "lowpass",
+      "enabled": true,
+      "params": {
+        "cutoff_frequency_hz": 6500
+      }
+    },
+    {
+      "type": "gain",
+      "enabled": true,
+      "params": {
+        "gain_db": -2
+      }
+    }
+  ],
+  "source_version_id": "65ddd89d-bac8-44bc-b6fd-d2f3d6b8bcb9",
+  "is_default": false,
+  "created_at": "2026-12-03T16:57:24.514186"
+}

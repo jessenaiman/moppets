@@ -1,0 +1,18 @@
+{
+  "id": "64c36908-4913-4625-a7df-a91cb7118b0f",
+  "name": "Studio 404 \u00b7 Little Room \u00b7 Gruff R3",
+  "description": "Original Studio 404 voice audition; not approved final casting.",
+  "language": "en",
+  "avatar_path": null,
+  "effects_chain": null,
+  "voice_type": "designed",
+  "preset_engine": null,
+  "preset_voice_id": null,
+  "design_prompt": "An original friendly male character made from a bundle of old audio cables. A round resonant bass with an elastic rubbery vowel tone and soft gravel around its edges, unusually buoyant melodic phrasing, warm chuckle in the breath, broad sincere consonants. Large, gentle, alert and delighted by his small friend's discovery. Fantastical cable-creature speaking voice, not an ordinary elderly human narrator or slow sleepy radio host. Clean intelligible English, no imitation of a real person or existing fictional character.",
+  "default_engine": "qwen_voice_design",
+  "personality": null,
+  "generation_count": 1,
+  "sample_count": 0,
+  "created_at": "2026-12-03T16:57:24.524048",
+  "updated_at": "2026-12-03T16:57:24.524051"
+}

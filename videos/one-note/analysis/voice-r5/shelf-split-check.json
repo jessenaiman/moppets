@@ -1,0 +1,14 @@
+{
+  "splitAtSeconds": 1.18,
+  "measuredQuietWindowSeconds": [
+    0.943,
+    1.43
+  ],
+  "sourceSHA256": "a95437a1481929460965e83328c704a36c8da79d49478fbf5986d242bb6454ad",
+  "sourceAudioFrames": 57600,
+  "firstAudioFrames": 28320,
+  "secondAudioFrames": 29280,
+  "concatenatedPCMEqualsOriginal": true,
+  "sourceUntouched": true,
+  "notes": "No fades, renormalization, resynthesis, dropped or duplicated samples. Scene assembly may insert Fuzz and room tone between the derivative clips."
+}

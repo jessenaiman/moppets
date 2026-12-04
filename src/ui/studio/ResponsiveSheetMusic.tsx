@@ -10,16 +10,16 @@ import { Code2, Download, Drum, Expand, Layers, LocateFixed, Minimize, Moon, Pri
 import { Player, renderConductor, renderEdition, renderScore, ScoreV2Error, type PlaybackOverlay, type ScoreLayoutMap } from "vextab/browser";
 import type { ScoreHitRegion } from "vexflow";
 import "vextab/vextab.css";
-import { livePlaybackClock, loadPiece, seek, useEnsemble } from "../../choir/ensemble.ts";
+import { livePlaybackClock, loadPiece, seek } from "../../choir/ensemble.ts";
 import { hasAccompaniment } from "../../choir/mix.ts";
 import type { Piece } from "../../choir/music.ts";
 import { resolvePerformerIdentity } from "../../choir/performer.ts";
-import { useMoppet } from "../../choir/store.ts";
 import { beatSeconds, LEAD_IN } from "../../choir/timeline.ts";
-import { createChimeraPlaybackPlugin, scoreMeasures, timeToScoreLocation } from "../../choir/vextabPlayback.ts";
 import { applyVexTabToPiece, compilePieceToVexTab, listVexTabParts, midiToVexPitch, parseScore, vexKeySignature, type ScoreNoteRef } from "../../choir/vextabScore.ts";
 import { resolveVoiceColorPair } from "../../choir/voiceColors.ts";
 import { useStageView } from "../../stage/stageViewStore.ts";
+import { useEnsemble, useMoppet } from "../choirStores.ts";
+import { createChimeraPlaybackPlugin, scoreMeasures, timeToScoreLocation } from "../vextabPlayback.ts";
 
 interface RenderedApi {
   layoutMap: ScoreLayoutMap;
@@ -140,10 +140,15 @@ export function ResponsiveSheetMusic() {
   useEffect(() => {
     const el = scrollWrapRef.current;
     if (!el) return;
-    const measure = () => { const w = Math.floor(el.clientWidth - 20); if (w > 240) setContainerWidth(w); };
+    const measure = () => {
+      const hostW = scoreHostRef.current?.clientWidth ?? 0;
+      const w = Math.floor(hostW > 180 ? hostW : el.clientWidth - 24);
+      if (w > 220) setContainerWidth(w);
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
+    if (scoreHostRef.current) ro.observe(scoreHostRef.current);
     return () => ro.disconnect();
   }, [sheetOnly, piece.kind]);
 
@@ -203,14 +208,33 @@ export function ResponsiveSheetMusic() {
 
   useEffect(() => {
     if (piece.kind === "skit" || !scoreHostRef.current) return;
-    const host = scoreHostRef.current, unscaledWidth = Math.max(360, Math.round(containerWidth / effectiveScale));
+    const host = scoreHostRef.current;
+    const unscaledWidth = Math.max(940, Math.round(containerWidth / effectiveScale));
     overlayRef.current?.dispose(); playerRef.current?.dispose();
     try {
-      const doc = parseScore(activeSource);
-      const isConductor = viewTarget === "conductor" || !doc.parts.some((p) => p.id === viewTarget);
-      const rendered = isConductor
-        ? renderConductor(host, doc, { width: unscaledWidth, renderer: "svg" })
-        : renderScore(host, doc, { partId: viewTarget, width: unscaledWidth, renderer: "svg" });
+      const renderDocAtWidth = (srcText: string, w: number) => {
+        const parsed = parseScore(srcText);
+        const cond = viewTarget === "conductor" || !parsed.parts.some((p) => p.id === viewTarget);
+        const res = cond
+          ? renderConductor(host, parsed, { width: w, renderer: "svg" })
+          : renderScore(host, parsed, { partId: viewTarget, width: w, renderer: "svg" });
+        return { doc: parsed, isConductor: cond, rendered: res };
+      };
+
+      let attempt: ReturnType<typeof renderDocAtWidth>;
+      try {
+        attempt = renderDocAtWidth(activeSource, unscaledWidth);
+      } catch (firstErr) {
+        const msg = String(firstErr);
+        if (msg.includes("InsufficientOpticalSpace")) {
+          const relaxedSource = activeSource.replace(/^\s*spacing\s+optical\s*\r?\n?/m, "");
+          attempt = renderDocAtWidth(relaxedSource, Math.max(1180, Math.round(unscaledWidth * 1.28)));
+        } else {
+          throw firstErr;
+        }
+      }
+
+      const { doc, isConductor, rendered } = attempt;
       setDiagCount(rendered.diagnostics.length + (rendered.composition.sheet.getContinuousLayout()?.diagnostics.length ?? 0));
       setErrorMsg(null);
       apiRef.current = {
@@ -225,6 +249,21 @@ export function ResponsiveSheetMusic() {
       const svg = host.querySelector("svg");
       if (svg) {
         svg.style.display = "block";
+        if (!sheetOnly) {
+          const rawW = svg.viewBox?.baseVal?.width || svg.width?.baseVal?.value || parseFloat(svg.getAttribute("width") || svg.style.width || "0");
+          const rawH = svg.viewBox?.baseVal?.height || svg.height?.baseVal?.value || parseFloat(svg.getAttribute("height") || svg.style.height || "0");
+          if (rawW > 0 && rawH > 0 && !svg.getAttribute("viewBox")) {
+            svg.setAttribute("viewBox", `0 0 ${rawW} ${rawH}`);
+          }
+          svg.style.zoom = "";
+          svg.style.width = "100%";
+          svg.style.height = "auto";
+          svg.style.maxWidth = "100%";
+          const wrapper = host.firstElementChild as HTMLElement | null;
+          if (wrapper && wrapper !== (svg as unknown as HTMLElement)) {
+            wrapper.style.width = "100%";
+          }
+        }
         if (selectedNote && !sourceOverride) {
           const span = notesRef.current.find((n) => n.trackId === selectedNote.trackId && n.eventIndex === selectedNote.eventIndex);
           const reg = span ? rendered.navigation.regions.find((r) => { const rng = rendered.rangeFor(r.id, rendered.score.source); return r.kind === "event" && rng && rng.start < span.end && rng.end > span.start; }) : undefined;

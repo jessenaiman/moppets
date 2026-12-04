@@ -5,41 +5,26 @@
  * imports it through `mix.ts`): no WASM, no DOM, no audio context.
  */
 import { beatsPerBar } from "./meter.ts";
-import type { BeatNote, Chord, Piece } from "./music.ts";
+import type { BandChannelSpec, BandId, BandNote, BandPart, BeatNote, Chord, Piece } from "./musicTypes.ts";
 
-export type BandId = "bass" | "keys" | "drums" | "xylophone" | "guitar" | "arp";
-export interface BandNote {
-  beat: number;
-  beats: number;
-  midi: number;
-  /** 1..127 */
-  vel: number;
-}
-export interface BandPart {
-  id: BandId;
-  /** General MIDI program (0-based); the kit is channel 10 (index 9) and ignores it */
-  program: number;
-  channel: number;
-  notes: BandNote[];
-}
-export interface BandChannelSpec {
-  program: number;
-  channel: number;
-  name: string;
-  voiceId: string;
-  syllable: string;
-  maxVoices: number;
-  gain: number;
-}
+export type { BandChannelSpec, BandId, BandNote, BandPart };
 /** GM channels & Studio 404 CHIMERA cast mapping: each MIDI channel maps to a physical voice or beatbox. */
 export const BAND_SETUP: Record<BandId, BandChannelSpec> = {
   bass: { program: 33, channel: 10, name: "Bass", voiceId: "gruff", syllable: "dum", maxVoices: 1, gain: 0.38 },
-  keys: { program: 4, channel: 11, name: "Electric piano", voiceId: "clacker", syllable: "da", maxVoices: 2, gain: 0.18 },
+  keys: { program: 4, channel: 11, name: "Electric piano", voiceId: "clacker", syllable: "da", maxVoices: 1, gain: 0.2 },
   drums: { program: 0, channel: 9, name: "Drum kit", voiceId: "click", syllable: "B", maxVoices: 1, gain: 0.12 },
   guitar: { program: 29, channel: 12, name: "Guitar", voiceId: "fuzz", syllable: "wah", maxVoices: 1, gain: 0.24 },
   arp: { program: 80, channel: 13, name: "Synth", voiceId: "zap", syllable: "zee", maxVoices: 1, gain: 0.19 },
   xylophone: { program: 13, channel: 14, name: "Xylophone", voiceId: "moonbell", syllable: "ting", maxVoices: 1, gain: 0.18 },
 };
+
+/** Classic 1980s/1990s retro MIDI synth instrument bank metadata (`S-51`). */
+export const RETRO_SYNTH_BANK = {
+  "synth-bass": { bandId: "bass" as const, program: 38, label: "80s Analog Synth Bass", cutoffBrightness: 0.42 },
+  "retro-clav": { bandId: "keys" as const, program: 7, label: "90s Retro Clav / EP", cutoffBrightness: 0.68 },
+  "synth-lead": { bandId: "arp" as const, program: 81, label: "80s Sawtooth Polysynth Lead", cutoffBrightness: 0.88 },
+  "overdrive-synth": { bandId: "guitar" as const, program: 30, label: "90s Overdrive Synth Guitar", cutoffBrightness: 0.78 },
+} as const;
 /** GM drum notes */
 export const KICK = 36, SIDE_STICK = 37, SNARE = 38, HAT = 42, BRUSH = 44, OPEN_HAT = 46, CRASH = 49;
 
@@ -49,6 +34,15 @@ export function setBandEnabled(on: boolean): void {
   enabled = on;
 }
 export const bandEnabled = () => enabled;
+
+/** Returns true when a track only contains instrumental `"bom"` bass pad notes (no sung lyric lines). */
+export function isBomBassTrack(track: {
+  readonly phrases?: readonly string[];
+  readonly events: readonly { readonly text: string }[];
+}): boolean {
+  if (track.phrases?.length || track.events.length === 0) return false;
+  return track.events.every((e) => e.text.trim().toLowerCase() === "bom");
+}
 
 const memo = new WeakMap<Piece, BandPart[]>();
 /** The band for a piece: its own parts, or an arrangement of its chords (none for a skit, or when off). */
@@ -60,7 +54,20 @@ export function bandFor(piece: Piece): BandPart[] {
     memo.set(piece, piece.band);
     return piece.band;
   }
-  memo.set(piece, (parts = arrange(piece)));
+  const arranged = arrange(piece);
+  const bomTracks = piece.tracks.filter(isBomBassTrack);
+  if (bomTracks.length > 0 && !arranged.some((p) => p.id === "bass" && p.notes.length > 0)) {
+    const bomNotes: BandNote[] = bomTracks.flatMap((t) =>
+      t.events.map((e) => ({ beat: e.beat, beats: e.beats, midi: e.midi, vel: 84 })),
+    );
+    arranged.unshift({
+      id: "bass",
+      channel: BAND_SETUP.bass.channel,
+      program: BAND_SETUP.bass.program,
+      notes: bomNotes,
+    });
+  }
+  memo.set(piece, (parts = arranged));
   return parts;
 }
 
@@ -240,6 +247,35 @@ export function drumNotesFromMidi(notes: readonly BandNote[]): BeatNote[] {
   return out;
 }
 
+/** Roll simultaneous block-chord notes into a single consolidated electric-piano pass so keys never spawn redundant WASM workers. */
+function rollChordDyads(rawNotes: readonly BandNote[]): BandNote[] {
+  if (rawNotes.length <= 1) return [...rawNotes];
+  const sorted = [...rawNotes].sort((a, b) => a.beat - b.beat || a.midi - b.midi);
+  const out: BandNote[] = [];
+  let i = 0;
+  while (i < sorted.length) {
+    let j = i + 1;
+    while (j < sorted.length && Math.abs(sorted[j]!.beat - sorted[i]!.beat) < 0.025) j++;
+    const cluster = sorted.slice(i, j);
+    if (cluster.length === 1) {
+      out.push(cluster[0]!);
+    } else {
+      const low = cluster[0]!;
+      const high = cluster[cluster.length - 1]!;
+      const dur = Math.max(low.beats, high.beats);
+      if (dur >= 0.36) {
+        const grace = Math.min(0.14, dur * 0.28);
+        out.push({ ...low, beats: grace, vel: Math.round((low.vel ?? 64) * 0.9) });
+        out.push({ ...high, beat: +(low.beat + grace).toFixed(4), beats: +(dur - grace).toFixed(4) });
+      } else {
+        out.push(high);
+      }
+    }
+    i = j;
+  }
+  return out;
+}
+
 const channelCache = new WeakMap<Piece, { enabled: boolean; vocalLanes: AccompanimentVocalLane[]; drumNotes: BeatNote[] }>();
 
 /** Resolve all MIDI accompaniment channels for a piece into pure CHIMERA vocal lanes and beatbox notes. */
@@ -258,7 +294,8 @@ export function accompanimentChannels(piece: Piece): { vocalLanes: Accompaniment
       continue;
     }
     const spec = BAND_SETUP[part.id] ?? BAND_SETUP.keys;
-    const lanes = splitChannelLanes(part.notes, spec.maxVoices);
+    const sourceNotes = spec.maxVoices === 1 && part.id === "keys" ? rollChordDyads(part.notes) : part.notes;
+    const lanes = splitChannelLanes(sourceNotes, spec.maxVoices);
     const laneGain = lanes.length > 1 ? spec.gain / Math.sqrt(lanes.length) : spec.gain;
     for (const lane of lanes) {
       vocalLanes.push({

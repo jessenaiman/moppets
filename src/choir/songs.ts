@@ -5,37 +5,12 @@ import { buildBibleSoloSheets } from "./bibleSolos.ts";
 import { parseSongFile, type SongFile } from "./songFile.ts";
 
 const SONG_ORDER: readonly string[] = [
-  "scout-winter-skiffle.song",
-  "broadcast-404-mayhem.song",
-  "hopper-winter-ska.song",
-  "whiskers-winter-tango.song",
-  "woolly-winter-lullaby.song",
-  "rusty-winter-funk.song",
-  "puddles-winter-pond.song",
-  "macdonald-winter-bell.song",
-  "hayley-winter-fiddle.song",
-  "maisy-barn-hoedown.song",
-  "sam-winter-porch.song",
-  "cow-pasture-two-step.song",
-  "mr-pig-pocket-watch.song",
-  "puddles-minnow-barcarolle.song",
-  "patchwork-storybook-jubilee.song",
-  "jenny-penny-recess-bell.song",
-  "rafter-three-midnight-rag.song",
-  "toby-toasty-feathers-chrome.song",
-  "rock-royalty-404.song",
-  "riff-clank-fuzz.song",
-  "two-taps-for-a-stamp.song",
-  "deck-audition.song",
-  "tally-audition.song",
-  "ozzi-audition.song",
-  "tracker-hertz-cart.song",
-  "cardboard-horse.song",
+  "intro.song",
   "tabby-solo.song",
+  "found.song",
   "chip.song",
   "tabby.song",
   "gruff.song",
-  "intro.song",
   "loading.song",
   "autocomplete.song",
   "rewind.song",
@@ -43,7 +18,6 @@ const SONG_ORDER: readonly string[] = [
   "lullaby.song",
   "askme.song",
   "pip.song",
-  "found.song",
   "band-night.song",
   "quiet-bar.song",
   "neon-duet.song",
@@ -64,6 +38,33 @@ const SONG_ORDER: readonly string[] = [
   "cue-blank.song",
   "cue-playbook.song",
   "hush-codebase.song",
+  "rock-royalty-404.song",
+  "overdrive-404.song",
+  "riff-clank-fuzz.song",
+  "two-taps-for-a-stamp.song",
+  "deck-audition.song",
+  "tally-audition.song",
+  "ozzi-audition.song",
+  "tracker-hertz-cart.song",
+  "cardboard-horse.song",
+  "scout-winter-skiffle.song",
+  "broadcast-404-mayhem.song",
+  "hopper-winter-ska.song",
+  "whiskers-winter-tango.song",
+  "woolly-winter-lullaby.song",
+  "rusty-winter-funk.song",
+  "puddles-winter-pond.song",
+  "macdonald-winter-bell.song",
+  "hayley-winter-fiddle.song",
+  "maisy-barn-hoedown.song",
+  "sam-winter-porch.song",
+  "cow-pasture-two-step.song",
+  "mr-pig-pocket-watch.song",
+  "puddles-minnow-barcarolle.song",
+  "patchwork-storybook-jubilee.song",
+  "jenny-penny-recess-bell.song",
+  "rafter-three-midnight-rag.song",
+  "toby-toasty-feathers-chrome.song",
   "skit-rerun.song",
   "skit-toaster.song",
   "skit-pocket-watch-court.song",
@@ -100,32 +101,32 @@ function loadDiskSheets(): [string, string][] {
 
 const FILES: [string, string][] = [...loadDiskSheets(), ...buildBibleSoloSheets()];
 
-const draftKey = "studio404-rehearsal-drafts-v1";
-export function draftSheets(): Record<string, string> {
-  try {
-    return JSON.parse(localStorage.getItem(draftKey) ?? "{}") ?? {};
-  } catch {
-    return {};
-  }
-}
-for (const [name, text] of Object.entries(draftSheets())) {
-  if (!/^(skit-)?draft-[a-z0-9-]+\.song$/.test(name) || typeof text !== "string") continue;
-  try {
-    parseSongFile(text, name);
-    FILES.push([name, text]);
-  } catch {
-    /* Ignore a damaged browser draft. */
-  }
-}
-export function persistDraft(file: string, text: string) {
-  localStorage.setItem(draftKey, JSON.stringify({ ...draftSheets(), [file]: text }));
-  SONG_SOURCES.set(file, text);
-}
-
 /** Each lead sheet's file name and text as loaded (updated in place when the app saves one). */
 export const SONG_SOURCES = new Map<string, string>(FILES);
 
 export const SONG_FILES: SongFile[] = FILES.map(([name, text]) => parseSongFile(text, `songs/${name}`));
+
+/** Hydrate browser-persisted draft `.song` sheets into memory at startup (`src/app/wire.ts`). */
+export function hydrateDraftSheets(drafts: Readonly<Record<string, string>>): SongFile[] {
+  const added: SongFile[] = [];
+  for (const [name, text] of Object.entries(drafts)) {
+    if (!/^(skit-)?draft-[a-z0-9-]+\.song$/.test(name) || typeof text !== "string") continue;
+    if (SONG_SOURCES.has(name)) continue;
+    try {
+      const parsed = parseSongFile(text, name);
+      SONG_SOURCES.set(name, text);
+      SONG_FILES.push(parsed);
+      added.push(parsed);
+    } catch {
+      /* Ignore a damaged browser draft. */
+    }
+  }
+  return added;
+}
+
+export function registerDraftInMemory(file: string, text: string): void {
+  SONG_SOURCES.set(file, text);
+}
 
 /** The file a song, skit or the round's words came from. */
 export function fileOf(id: string, kind: SongFile["kind"]): string {

@@ -1,52 +1,28 @@
 /**
- * OO `LiveMoppetSinger` — Direct TypeScript/AudioWorklet port of CHIMERA's official
- * `Singer` (`crates/chimera/src/control/singer.rs`, `@chimera/ui/singing.ts`) and MPE contract
- * (`chimera/docs/plugin.md`, `crates/chimera-plugin/src/core.rs`):
- *
- *  - Preserves `-` melismas (`parentOf`) and phrase breaths.
- *  - True legato (`legatoFrom` passed into `planNoteOn` when overlapping keys).
- *  - True melisma & held-key stack glide (`planMelisma` + `release(tag + 1)`).
- *  - True word-final codas & breath-out cancellation (`planNoteOff` + `EXHALE_LABEL` + `tails`).
- *  - Official CHIMERA `breathFor(velocity)` scaling (`0.62 + 0.4 * clamp(v/96) + 0.12 * max(0, (v-96)/31)`).
- *  - Official MPE Lower Zone (`mpe: true` default): Ch 1 master bend `±2 st`; Ch 2–16 note bend `±48 st`
- *    + `CC 74` brightness slide relative to 50 ms finger-landing window; poly pressure on sounding pitch
- *    raising breath up to `+75%` (`PRESSURE_DEPTH = 0.75`).
- *  - Puppeteer (`Play`) mode: held keys set `f0` and open `gate: 1` on the user's live mouth posture.
+ * Live Moppet singing, puppeteer mouth control, and Beatbox pads (`S-18`):
+ * Delegates real-time note legato, melisma, held-key stack glides, velocity breath scaling,
+ * word-final codas, and MPE Lower Zone expression directly to CHIMERA's zero-allocation Rust
+ * `Singer` inside `MoppetHandle` (`crates/moppet-wasm/src/lib.rs` + `src/worklet/live.ts`).
  */
-import { create } from "zustand";
-import {
-  ARTIC_SPECS,
-  beatReady,
-  EXHALE_LABEL,
-  NEUTRAL,
-  planMelisma,
-  planNoteOff,
-  planNoteOn,
-  VOWEL_TARGETS,
-} from "@chimera/wasm/engine.ts";
-import type { Gesture, Syllable } from "@chimera/wasm/types.ts";
+import type { Syllable } from "@chimera/wasm/types.ts";
 import type { TelemetryMessage } from "@chimera/worklet/protocol.ts";
-import { chimeraModule } from "@chimera/wasm/chimera.ts";
-import liveUrl from "../worklet/live.ts?worker&url";
-import type { FromLive, ToLive } from "../worklet/live.ts";
-import { audio, useAudio } from "../audio/audio.ts";
-import { ensureLyricsLexicons, hasHan, mandarin } from "../audio/g2p.ts";
-import { beatAccent, drumPad, HUM_DOWN, HUM_FROM } from "./band.ts";
 import {
-  BEND_RANGE,
-  BREATH_MAX,
-  breathFor,
-  MPE_BEND_RANGE,
-  PRESSURE_DEPTH,
-  shapeGesture,
-  singingSource,
-  SLIDE_LANDING_MS,
-} from "./character.ts";
+  articSpecs,
+  beatReady,
+  getG2pLoader,
+  hasHan,
+  neutralArtic,
+  vowelTargets,
+} from "./chimera.ts";
+import type { FromLive, LiveAudioPort, LiveWorkletHandle, ToLive } from "./audioPorts.ts";
+import { beatAccent, drumPad, HUM_DOWN, HUM_FROM } from "./band.ts";
+import { singingSource } from "./character.ts";
 import type { Piece } from "./music.ts";
 import { sungSyllables } from "./plan.ts";
 import { poseFromArtic, SILENT_POSE, type Pose } from "./pose.ts";
 import { midiToHz } from "./singerCore.ts";
-import { useVoiceLevels, voiceLevel } from "./voiceLevels.ts";
+import { createStateBox } from "./stateBox.ts";
+import { voiceLevel } from "./voiceLevels.ts";
 import { MIX_LEVEL, type MoppetVoice } from "./voices.ts";
 
 export type LiveMode = "off" | "puppet" | "words" | "edit";
@@ -63,8 +39,8 @@ const KNOBS = [
 ] as const;
 
 export type MouthKey = (typeof KNOBS)[number][0];
-export const MOUTH: readonly (readonly [MouthKey, number, number, string])[] = KNOBS.map(
-  ([k, label]) => [k, ARTIC_SPECS[k].min, ARTIC_SPECS[k].max, label] as const,
+export const MOUTH: [MouthKey, number, number, string][] = KNOBS.map(
+  ([k, label]) => [k, -1, 1, label],
 );
 
 export const PAD_VOWELS = [
@@ -126,226 +102,175 @@ export function offerStaffMidi(midi: number, velocity: number): boolean {
   return staffMidiHook ? staffMidiHook(midi, velocity) : false;
 }
 
-interface SoundingNote {
-  midi: number;
-  channel: number;
-  syl: Syllable;
-  tag: number;
-  startedMs: number;
-  slideOrigin: number;
+let liveAudioPort: LiveAudioPort | null = null;
+export function configureLive(port: LiveAudioPort): void {
+  liveAudioPort = port;
 }
 
-/** OO CHIMERA Live Singer managing one Moppet's real-time AudioWorklet + MPE expression state. */
-class LiveMoppetSinger {
+/** Thin main-thread coordinator driving the AudioWorklet's Rust `MoppetHandle` (`Singer` + MPE). */
+class LiveMoppetCoordinator {
   voice: MoppetVoice | null = null;
   wordsOf: { piece: Piece; id: string } | null = null;
-  private volumeNode: GainNode | null = null;
-  private node: AudioWorkletNode | null = null;
+  latestPose: FromLive | null = null;
+  private handle: LiveWorkletHandle | null = null;
+  private openingPromise: Promise<LiveWorkletHandle> | null = null;
   private activeVoiceKey = "";
-  private workletModulePromise?: Promise<void>;
-
-  private keys: { midi: number; channel: number; velocity: number }[] = [];
-  private sounding: SoundingNote | null = null;
-  private nextTag = 2;
-  private tails: number[] = [];
-  private exhalesLive = false;
-
-  /** Per-channel bend (-1..1), channel pressure (0..1), and CC 74 slide (0..1) */
-  private readonly channelBend = new Float32Array(16);
-  private readonly channelPressure = new Float32Array(16);
-  private readonly channelSlide = new Float32Array(16).fill(0.5);
-  private keyPressure = 0;
+  private keys: number[] = [];
   private beatboxReadyActive = false;
   private beatHums: { midi: number; pitch: number; accent: number }[] = [];
+  private auditionMidi: number | null = null;
   private auditionTimer?: ReturnType<typeof setTimeout>;
   private auditionAbortCleanup?: () => void;
-  latestPose: FromLive | null = null;
 
   updateVolume(): void {
-    if (this.volumeNode && this.voice) {
-      const calibrated = (MIX_LEVEL[this.voice.id] ?? 1) * voiceLevel(this.voice.id);
-      this.volumeNode.gain.setTargetAtTime(
-        calibrated,
-        this.volumeNode.context.currentTime,
-        0.01,
-      );
+    if (this.voice && liveAudioPort) {
+      liveAudioPort.setGain((MIX_LEVEL[this.voice.id] ?? 1) * voiceLevel(this.voice.id));
     }
   }
 
   async ensureOutput(): Promise<void> {
-    await useAudio.getState().start();
-    if (this.volumeNode) return;
-    const ctx = audio.ctx!;
-    this.volumeNode = ctx.createGain();
-    audio.connect(this.volumeNode);
+    if (!liveAudioPort) return;
+    await liveAudioPort.ensureOutput();
     this.updateVolume();
   }
 
-  async ensureWorklet(v: MoppetVoice): Promise<AudioWorkletNode> {
-    await this.ensureOutput();
-    const ctx = audio.ctx!;
-    this.workletModulePromise ??= ctx.audioWorklet.addModule(liveUrl).catch((err) => {
-      this.workletModulePromise = undefined;
-      throw err;
-    });
-    await this.workletModulePromise;
+  syncSyllablesToWorklet(): void {
+    if (!this.handle || this.auditionMidi !== null) return;
+    const st = liveStore.getState();
+    const syls = st.syllables.length ? st.syllables : [AH];
+    this.handle.postMessage({ type: "syllables", syllables: syls });
+    this.handle.postMessage({ type: "cursor", index: st.next });
+  }
 
-    const key = `${v.id}:${v.body.female.toFixed(3)}:${v.body.child.toFixed(3)}:${(v.size ?? 1).toFixed(3)}`;
-    if (!this.node || this.activeVoiceKey !== key) {
-      this.disposeWorklet();
-      const node = new AudioWorkletNode(ctx, "live-moppet", {
-        numberOfInputs: 0,
-        outputChannelCount: [1],
-        processorOptions: { module: chimeraModule() },
-      });
-      node.port.onmessage = (e: MessageEvent<FromLive>) => {
-        if (e.data?.type !== "pose") return;
-        this.latestPose = e.data;
-        useLive.setState({ pose: e.data });
-      };
-      node.connect(this.volumeNode!);
-      node.port.postMessage({
+  async ensureWorklet(v: MoppetVoice): Promise<LiveWorkletHandle> {
+    if (!liveAudioPort) throw new Error("Live audio port not configured");
+    await this.ensureOutput();
+    const key = [
+      v.id,
+      v.body.female.toFixed(3),
+      v.body.child.toFixed(3),
+      (v.size ?? 1).toFixed(3),
+      v.vibrato,
+      v.artic.larynx.toFixed(3),
+      v.artic.epilarynx.toFixed(3),
+      v.artic.ventricular.toFixed(3),
+      v.artic.root.toFixed(3),
+    ].join(":");
+    if (!this.handle) {
+      if (!this.openingPromise) {
+        const st = liveStore.getState();
+        this.openingPromise = liveAudioPort
+          .openWorklet(
+            v,
+            { ...singingSource(v.source) },
+            st.mode === "puppet" ? (st.mouth as Record<string, number>) : null,
+            (pose) => {
+              this.latestPose = pose;
+              liveStore.setState((cur) => ({
+                pose,
+                ...(this.auditionMidi === null &&
+                cur.mode === "words" &&
+                cur.syllables.length > 0 &&
+                pose.cursor !== cur.next
+                  ? { next: pose.cursor % cur.syllables.length }
+                  : {}),
+              }));
+            },
+          )
+          .then((handle) => {
+            const curSt = liveStore.getState();
+            this.handle = handle;
+            this.activeVoiceKey = key;
+            handle.postMessage({ type: "mpe", on: curSt.mpe });
+            handle.postMessage({ type: "liveMode", mode: curSt.mode === "puppet" ? "puppet" : "sing" });
+            this.syncSyllablesToWorklet();
+            return handle;
+          })
+          .finally(() => {
+            this.openingPromise = null;
+          });
+      }
+      const handle = await this.openingPromise;
+      if (this.activeVoiceKey !== key) {
+        this.activeVoiceKey = key;
+        handle.postMessage({
+          type: "voice",
+          body: v.body,
+          size: v.size ?? 1,
+          vibrato: v.vibrato,
+          artic: { ...v.artic },
+          source: { ...singingSource(v.source) },
+        });
+      }
+      return handle;
+    } else if (this.activeVoiceKey !== key) {
+      const st = liveStore.getState();
+      this.activeVoiceKey = key;
+      this.handle.postMessage({
         type: "voice",
         body: v.body,
         size: v.size ?? 1,
+        vibrato: v.vibrato,
         artic: { ...v.artic },
         source: { ...singingSource(v.source) },
-      } satisfies ToLive);
-      if (useLive.getState().mode === "puppet") {
-        node.port.postMessage({ type: "mouth", values: useLive.getState().mouth } satisfies ToLive);
+      });
+      if (st.mode === "puppet") {
+        this.handle.postMessage({ type: "mouth", values: st.mouth as Record<string, number> });
       }
-      this.node = node;
-      this.activeVoiceKey = key;
+      this.syncSyllablesToWorklet();
     }
-    return this.node;
+    return this.handle;
   }
 
   disposeWorklet(): void {
-    if (!this.node) return;
-    try {
-      this.node.port.postMessage({ type: "dispose" } satisfies ToLive);
-      this.node.port.onmessage = null;
-      this.node.disconnect();
-    } catch {
-      // ignore closed context
-    }
-    this.node = null;
+    if (!this.handle) return;
+    this.handle.dispose();
+    this.handle = null;
     this.activeVoiceKey = "";
   }
 
   post(msg: ToLive): void {
-    this.node?.port.postMessage(msg);
+    this.handle?.postMessage(msg);
   }
 
-  private parentOf(syls: Syllable[], i: number): Syllable {
-    for (let k = i; k >= 0; k--) {
-      if (!syls[k].melisma) return syls[k];
+  private disarmBeatbox(v: MoppetVoice): void {
+    if (!this.beatboxReadyActive) return;
+    this.beatboxReadyActive = false;
+    this.post({ type: "closeMic", on: false });
+    this.post({ type: "mouth", values: { ...v.artic } });
+  }
+
+  private clearAudition(restore = true): void {
+    clearTimeout(this.auditionTimer);
+    this.auditionTimer = undefined;
+    this.auditionAbortCleanup?.();
+    this.auditionAbortCleanup = undefined;
+    if (this.auditionMidi !== null) {
+      const midi = this.auditionMidi;
+      this.auditionMidi = null;
+      this.post({ type: "noteOff", midi });
+      if (restore) {
+        const st = liveStore.getState();
+        this.post({ type: "liveMode", mode: st.mode === "puppet" ? "puppet" : "sing" });
+        this.syncSyllablesToWorklet();
+      }
     }
-    return AH;
-  }
-
-  private bendSemisFor(channel: number, mpe: boolean): number {
-    if (mpe && channel >= 1 && channel <= 15) {
-      return this.channelBend[0] * BEND_RANGE + this.channelBend[channel] * MPE_BEND_RANGE;
-    }
-    return this.channelBend[channel] * BEND_RANGE;
-  }
-
-  private applyExpression(): void {
-    const s = this.sounding;
-    const v = this.voice;
-    if (!s || !v || !this.node) return;
-    const mpe = useLive.getState().mpe;
-    const baseSrc = singingSource(v.source);
-    const bendSemis = this.bendSemisFor(s.channel, mpe);
-    const chPress = Math.max(this.channelPressure[0], this.channelPressure[s.channel]);
-    const pressureNorm = Math.max(chPress, this.keyPressure);
-    const basePressure = baseSrc.pressure ?? 7.2;
-    const pressure = Math.min(BREATH_MAX, basePressure * (1 + PRESSURE_DEPTH * pressureNorm));
-
-    const baseBrightness = baseSrc.brightness ?? 0.25;
-    let brightness = baseBrightness;
-    if (mpe && s.channel >= 1 && s.channel <= 15) {
-      const slideDelta = this.channelSlide[s.channel] - s.slideOrigin;
-      brightness = Math.max(0, Math.min(1, baseBrightness + slideDelta));
-    }
-
-    this.post({
-      type: "source",
-      values: {
-        f0: midiToHz(s.midi + bendSemis),
-        pressure,
-        brightness,
-      },
-    });
-  }
-
-  setBend(norm: number, channel = 0): void {
-    const ch = Math.max(0, Math.min(15, channel));
-    this.channelBend[ch] = Math.max(-1, Math.min(1, norm));
-    this.applyExpression();
-  }
-
-  setPressure(norm01: number, channel = 0): void {
-    const ch = Math.max(0, Math.min(15, channel));
-    this.channelPressure[ch] = Math.max(0, Math.min(1, norm01));
-    this.applyExpression();
-  }
-
-  setKeyPressure(midi: number, norm01: number): void {
-    // Per chimera/docs/plugin.md: poly pressure counts ONLY on the sounding key
-    if (this.sounding?.midi !== midi) return;
-    this.keyPressure = Math.max(0, Math.min(1, norm01));
-    this.applyExpression();
-  }
-
-  setSlide(norm01: number, channel = 0): void {
-    const ch = Math.max(0, Math.min(15, channel));
-    const clamped = Math.max(0, Math.min(1, norm01));
-    this.channelSlide[ch] = clamped;
-    if (!useLive.getState().mpe) return;
-    const s = this.sounding;
-    if (s && s.channel === ch && performance.now() - s.startedMs <= SLIDE_LANDING_MS) {
-      s.slideOrigin = clamped;
-    }
-    this.applyExpression();
-  }
-
-  private scheduleShaped(v: MoppetVoice, raw: Gesture[]): void {
-    const shaped = raw.map((g) => shapeGesture(g, v, false));
-    this.post({ type: "schedule", gestures: shaped });
-  }
-
-  private glideTo(v: MoppetVoice, midi: number, channel: number): void {
-    const s = this.sounding;
-    if (!s) return;
-    this.post({ type: "release", tag: s.tag + 1 });
-    s.midi = midi;
-    s.channel = channel;
-    if (useLive.getState().mode === "puppet") {
-      this.applyExpression();
-      return;
-    }
-    const gs = planMelisma(midi, { vibrato: v.vibrato, tag: s.tag });
-    this.scheduleShaped(v, gs);
-    this.applyExpression();
   }
 
   async triggerNoteOn(midi: number, velocity = 96, channel = 0): Promise<void> {
-    const st = useLive.getState();
+    const st = liveStore.getState();
     const v = this.voice;
     if (!v || st.mode === "off") return;
 
-    this.clearAudition();
+    this.clearAudition(true);
     const ch = Math.max(0, Math.min(15, channel));
-    this.keys = this.keys.filter((k) => k.midi !== midi).concat({ midi, channel: ch, velocity });
-    this.keyPressure = 0;
-    useLive.setState({ heldNotes: this.keys.map((k) => k.midi) });
+    this.keys = this.keys.filter((k) => k !== midi).concat(midi);
+    liveStore.setState({ heldNotes: [...this.keys] });
 
     if (st.mode === "edit") {
       const edit = melodyEditHook?.(midi, st.editIndex);
       const word = st.words[st.editIndex % Math.max(1, st.words.length)] ?? "la";
-      useLive.setState({
+      liveStore.setState({
         editIndex: edit?.nextIndex ?? st.editIndex + 1,
         last: edit?.label ?? `MIDI ${midi}`,
       });
@@ -353,159 +278,65 @@ class LiveMoppetSinger {
       return;
     }
 
-    await this.ensureWorklet(v);
-    if (!this.keys.some((k) => k.midi === midi)) return;
-    if (this.beatboxReadyActive) {
-      this.beatboxReadyActive = false;
-      this.post({ type: "closeMic", on: false });
-      this.post({ type: "mouth", values: { ...v.artic } });
-    }
+    const coldStart = !this.handle;
+    const handle = await this.ensureWorklet(v);
+    const releasedDuringBoot = !this.keys.includes(midi);
+    if (releasedDuringBoot && !coldStart) return;
+    this.disarmBeatbox(v);
 
     if (st.mode === "puppet") {
-      const tag = this.nextTag;
-      this.nextTag += 2;
-      this.sounding = {
-        midi,
-        channel: ch,
-        syl: AH,
-        tag,
-        startedMs: performance.now(),
-        slideOrigin: this.channelSlide[ch],
-      };
-      this.post({ type: "mouth", values: useLive.getState().mouth });
-      this.applyExpression();
-      this.post({ type: "gate", level: 1 });
-      useLive.setState({ last: `Puppeteer · MIDI ${midi}` });
+      handle.postMessage({ type: "liveMode", mode: "puppet" });
+      handle.postMessage({ type: "mouth", values: liveStore.getState().mouth as Record<string, number> });
+      handle.postMessage({ type: "noteOn", midi, velocity, channel: ch });
+      liveStore.setState({ last: `Puppeteer · MIDI ${midi}` });
+      if (releasedDuringBoot) {
+        setTimeout(() => {
+          if (!this.keys.includes(midi)) this.post({ type: "noteOff", midi });
+        }, 160);
+      }
       return;
     }
 
-    const syls = st.syllables.length ? st.syllables : [AH];
-    const i = st.next % syls.length;
-    const syl = syls[i];
-    useLive.setState({
+    const curSt = liveStore.getState();
+    const syls = curSt.syllables.length ? curSt.syllables : [AH];
+    const i = curSt.next % syls.length;
+    const syl = syls[i]!;
+    liveStore.setState({
       next: (i + 1) % syls.length,
       last: `"${syl.text}" · MIDI ${midi}`,
     });
-
-    if (syl.melisma && this.sounding) {
-      this.glideTo(v, midi, ch);
-      return;
+    handle.postMessage({ type: "liveMode", mode: "sing" });
+    handle.postMessage({ type: "noteOn", midi, velocity, channel: ch });
+    if (releasedDuringBoot) {
+      setTimeout(() => {
+        if (!this.keys.includes(midi)) this.post({ type: "noteOff", midi });
+      }, 160);
     }
-
-    if (this.exhalesLive) {
-      for (const t of this.tails) this.post({ type: "release", tag: t + 1 });
-      this.exhalesLive = false;
-    }
-    const from = this.sounding;
-    if (from) {
-      this.post({ type: "release", tag: from.tag });
-      this.post({ type: "release", tag: from.tag + 1 });
-    }
-
-    const tag = this.nextTag;
-    this.nextTag += 2;
-    const targetSyl = syl.melisma ? { ...this.parentOf(syls, i), onset: [] } : syl;
-    const gs = planNoteOn(targetSyl, midi, {
-      body: v.body,
-      vibrato: v.vibrato,
-      tag,
-      legatoFrom: from ? { syl: from.syl, midi: from.midi } : undefined,
-    });
-    const breath = breathFor(velocity);
-    for (const g of gs) {
-      if (g.targets.breath !== undefined) {
-        g.targets = { ...g.targets, breath: g.targets.breath * breath };
-      }
-    }
-    this.sounding = {
-      midi,
-      channel: ch,
-      syl: syl.melisma ? this.parentOf(syls, i) : syl,
-      tag,
-      startedMs: performance.now(),
-      slideOrigin: this.channelSlide[ch],
-    };
-    this.applyExpression();
-    this.scheduleShaped(v, gs);
   }
 
   noteOff(midi: number): boolean {
-    const had = this.keys.some((k) => k.midi === midi);
-    this.keys = this.keys.filter((k) => k.midi !== midi);
-    useLive.setState({ heldNotes: this.keys.map((k) => k.midi) });
+    const had = this.keys.includes(midi);
+    this.keys = this.keys.filter((k) => k !== midi);
+    liveStore.setState({ heldNotes: [...this.keys] });
     if (!had) return false;
-
-    const s = this.sounding;
-    const v = this.voice;
-    if (!s || s.midi !== midi || !v) return true;
-
-    const remaining = this.keys[this.keys.length - 1];
-    if (remaining) {
-      this.glideTo(v, remaining.midi, remaining.channel);
-      return true;
-    }
-
-    this.sounding = null;
-    this.keyPressure = 0;
-    if (useLive.getState().mode === "puppet") {
-      this.post({ type: "gate", level: 0 });
+    this.post({ type: "noteOff", midi });
+    if (!this.keys.length) {
       this.latestPose = null;
-      useLive.setState({ pose: null });
-      return true;
+      liveStore.setState({ pose: null });
     }
-
-    this.post({ type: "release", tag: s.tag });
-    this.post({ type: "release", tag: s.tag + 1 });
-    const st = useLive.getState();
-    if (!st.syllables[st.next]?.melisma) {
-      const coda = planNoteOff(s.syl, midi, v.body);
-      if (coda.length > 0) {
-        const tag = this.nextTag;
-        this.nextTag += 2;
-        const tagged = coda.map((g) => ({
-          ...g,
-          tag: g.label === EXHALE_LABEL ? tag + 1 : tag,
-        }));
-        this.scheduleShaped(v, tagged);
-        this.tails.push(tag);
-        if (this.tails.length > 8) this.tails.shift();
-        this.exhalesLive = true;
-      }
-    }
-    this.latestPose = null;
-    useLive.setState({ pose: null });
     return true;
   }
 
-  private clearAudition(): void {
-    clearTimeout(this.auditionTimer);
-    this.auditionTimer = undefined;
-    this.auditionAbortCleanup?.();
-    this.auditionAbortCleanup = undefined;
-  }
-
   stopAll(): void {
-    this.clearAudition();
-    if (this.sounding) {
-      this.post({ type: "release", tag: this.sounding.tag });
-      this.post({ type: "release", tag: this.sounding.tag + 1 });
-      this.sounding = null;
-    }
-    for (const t of this.tails) {
-      this.post({ type: "release", tag: t });
-      this.post({ type: "release", tag: t + 1 });
-    }
-    this.tails = [];
-    this.exhalesLive = false;
+    this.clearAudition(false);
     this.keys = [];
     if (this.beatHums.length) {
       this.beatHums = [];
       this.post({ type: "release", tag: HUM_TAG });
     }
-    this.keyPressure = 0;
-    this.post({ type: "gate", level: 0 });
+    this.post({ type: "stopAll" });
     this.latestPose = null;
-    useLive.setState({ heldNotes: [], pose: null });
+    liveStore.setState({ heldNotes: [], pose: null });
   }
 
   async audition(
@@ -519,41 +350,21 @@ class LiveMoppetSinger {
     this.stopAll();
     this.voice = v;
     this.updateVolume();
-    const node = await this.ensureWorklet(v);
+    const handle = await this.ensureWorklet(v);
     if (signal?.aborted) return;
-    if (this.beatboxReadyActive) {
-      this.beatboxReadyActive = false;
-      node.port.postMessage({ type: "closeMic", on: false } satisfies ToLive);
-      node.port.postMessage({ type: "mouth", values: { ...v.artic } } satisfies ToLive);
-    }
+    this.disarmBeatbox(v);
 
     const syl = sungSyllables(text)[0] ?? AH;
-    const tag = this.nextTag;
-    this.nextTag += 2;
-    const gs = planNoteOn(syl, midi, { body: v.body, vibrato: v.vibrato, tag });
-    this.sounding = {
-      midi,
-      channel: 0,
-      syl,
-      tag,
-      startedMs: performance.now(),
-      slideOrigin: 0.5,
-    };
-    node.port.postMessage({
-      type: "source",
-      values: { ...singingSource(v.source), f0: midiToHz(midi) },
-    } satisfies ToLive);
-    this.scheduleShaped(v, gs);
+    this.auditionMidi = midi;
+    handle.postMessage({ type: "liveMode", mode: "sing" });
+    handle.postMessage({ type: "syllables", syllables: [syl] });
+    handle.postMessage({ type: "noteOn", midi, velocity: 96, channel: 0 });
 
     const endAudition = () => {
-      if (this.sounding?.tag !== tag) return;
-      this.sounding = null;
-      this.post({ type: "release", tag });
-      this.post({ type: "release", tag: tag + 1 });
-      const coda = planNoteOff(syl, midi, v.body);
-      if (coda.length) this.scheduleShaped(v, coda);
+      if (this.auditionMidi !== midi) return;
+      this.clearAudition(true);
       this.latestPose = null;
-      useLive.setState({ pose: null });
+      liveStore.setState({ pose: null });
     };
 
     if (signal) {
@@ -565,29 +376,28 @@ class LiveMoppetSinger {
   }
 
   get activePitch(): number | undefined {
-    return this.sounding?.midi ?? this.beatHums[this.beatHums.length - 1]?.pitch;
+    const p = this.latestPose;
+    if (p && p.sounding >= 0) return p.sounding;
+    if (this.auditionMidi !== null) return this.auditionMidi;
+    if (this.keys.length > 0) return this.keys[this.keys.length - 1];
+    return this.beatHums[this.beatHums.length - 1]?.pitch;
   }
 
-  /**
-   * Live Beatbox `drum_pad` & monophonic hum (`crates/chimera-plugin/src/core.rs:955-981`):
-   *  - Notes `< 60`: mapped through `drumPad(midi)` (`35..59`) -> one-shot mouth drum with `CloseMic`
-   *  - Notes `>= 60`: hum `"m"` transposed `-24` semitones, monophonic held-key stack released on note-off
-   */
   beatKey(midi: number, velocity: number, on: boolean): string | null {
     const accent = beatAccent(velocity);
     const v = this.voice;
     const armBeatbox = async () => {
       if (!v) return null;
-      const node = await this.ensureWorklet(v);
+      const handle = await this.ensureWorklet(v);
       if (!this.beatboxReadyActive) {
         this.beatboxReadyActive = true;
-        node.port.postMessage({ type: "closeMic", on: true } satisfies ToLive);
-        node.port.postMessage({
+        handle.postMessage({ type: "closeMic", on: true });
+        handle.postMessage({
           type: "mouth",
           values: { ...(beatReady(v.body) as Record<string, number>) },
-        } satisfies ToLive);
+        });
       }
-      return node;
+      return handle;
     };
 
     if (midi < HUM_FROM) {
@@ -596,9 +406,7 @@ class LiveMoppetSinger {
       if (!id) return null;
       if (v) {
         void armBeatbox()
-          .then((node) => {
-            node?.port.postMessage({ type: "beatHit", id, accent, length: BEAT_HIT_LEN } satisfies ToLive);
-          })
+          .then((handle) => handle?.postMessage({ type: "beatHit", id, accent, length: BEAT_HIT_LEN }))
           .catch(() => undefined);
       }
       return id;
@@ -611,17 +419,10 @@ class LiveMoppetSinger {
       this.beatHums.push({ midi, pitch, accent });
       if (v) {
         void armBeatbox()
-          .then((node) => {
-            if (!node) return;
-            node.port.postMessage({ type: "release", tag: HUM_TAG } satisfies ToLive);
-            node.port.postMessage({
-              type: "beatHit",
-              id: "m",
-              note: pitch,
-              accent,
-              length: HUM_LEN,
-              tag: HUM_TAG,
-            } satisfies ToLive);
+          .then((handle) => {
+            if (!handle) return;
+            handle.postMessage({ type: "release", tag: HUM_TAG });
+            handle.postMessage({ type: "beatHit", id: "m", note: pitch, accent, length: HUM_LEN, tag: HUM_TAG });
           })
           .catch(() => undefined);
       }
@@ -632,17 +433,17 @@ class LiveMoppetSinger {
     if (nowTop && nowTop.midi !== prevTop) {
       if (v) {
         void armBeatbox()
-          .then((node) => {
-            if (!node) return;
-            node.port.postMessage({ type: "release", tag: HUM_TAG } satisfies ToLive);
-            node.port.postMessage({
+          .then((handle) => {
+            if (!handle) return;
+            handle.postMessage({ type: "release", tag: HUM_TAG });
+            handle.postMessage({
               type: "beatHit",
               id: "m",
               note: nowTop.pitch,
               accent: nowTop.accent,
               length: HUM_LEN,
               tag: HUM_TAG,
-            } satisfies ToLive);
+            });
           })
           .catch(() => undefined);
       }
@@ -653,14 +454,17 @@ class LiveMoppetSinger {
   }
 }
 
-const liveSinger = new LiveMoppetSinger();
-useVoiceLevels.subscribe(() => liveSinger.updateVolume());
+const liveSinger = new LiveMoppetCoordinator();
 
-export const useLive = create<LiveState>((set, get) => ({
+export function syncLiveVoiceVolume(): void {
+  liveSinger.updateVolume();
+}
+
+export const liveStore = createStateBox<LiveState>((set, get) => ({
   mode: "words",
   mpe: true,
   last: "",
-  mouth: Object.fromEntries(KNOBS.map(([k]) => [k, NEUTRAL[k]])),
+  mouth: Object.fromEntries(KNOBS.map(([k]) => [k, 0])),
   pose: null,
   syllables: [],
   words: [],
@@ -669,10 +473,15 @@ export const useLive = create<LiveState>((set, get) => ({
   editIndex: 0,
   setCursor: (i) => {
     const n = Math.max(1, get().syllables.length);
-    set({ next: Math.max(0, Math.min(n - 1, i)) });
+    const clamped = Math.max(0, Math.min(n - 1, i));
+    set({ next: clamped });
+    liveSinger.post({ type: "cursor", index: clamped });
   },
   setEditIndex: (editIndex) => set({ editIndex: Math.max(0, editIndex) }),
-  setMpe: (mpe) => set({ mpe }),
+  setMpe: (mpe) => {
+    set({ mpe });
+    liveSinger.post({ type: "mpe", on: mpe });
+  },
   setMode: async (mode) => {
     liveSinger.stopAll();
     set({
@@ -686,32 +495,74 @@ export const useLive = create<LiveState>((set, get) => ({
               ? "Step-edit: press a MIDI key to set the highlighted score note"
               : "",
     });
-    if (mode !== "off") await liveSinger.ensureOutput();
+    if (mode !== "off") {
+      await liveSinger.ensureOutput();
+      liveSinger.post({ type: "liveMode", mode: mode === "puppet" ? "puppet" : "sing" });
+    }
     if (mode === "words" || mode === "edit") {
-      await ensureLyricsLexicons(liveSinger.wordsOf?.piece).catch(() => undefined);
+      await getG2pLoader().ensureLyricsLexicons(liveSinger.wordsOf?.piece).catch(() => undefined);
       if (liveSinger.wordsOf) setLiveWords(liveSinger.wordsOf.piece, liveSinger.wordsOf.id);
     }
   },
 }));
 
+/** Populate mouth articulator ranges & neutral posture once `initChimera()` has loaded (`src/app/wire.ts`). */
+export function syncLiveEngineSpecs(): void {
+  const specs = articSpecs();
+  const neutral = neutralArtic();
+  KNOBS.forEach(([k, label], i) => {
+    MOUTH[i] = [k, specs[k].min, specs[k].max, label];
+  });
+  liveStore.setState({
+    mouth: Object.fromEntries(KNOBS.map(([k]) => [k, neutral[k]])),
+  });
+}
+
 export function setLiveVoice(v: MoppetVoice): void {
   if (liveSinger.voice && liveSinger.voice.id !== v.id) liveSinger.stopAll();
   liveSinger.voice = v;
   liveSinger.updateVolume();
+  liveSinger.post({
+    type: "voice",
+    body: v.body,
+    size: v.size ?? 1,
+    vibrato: v.vibrato,
+    artic: { ...v.artic },
+    source: { ...singingSource(v.source) },
+  });
+}
+
+export function resetLiveWorklet(): void {
+  liveSinger.disposeWorklet();
 }
 
 export function setLiveWords(piece: Piece, id: string): void {
   liveSinger.wordsOf = { piece, id };
   const lang = piece.lang ?? "en";
-  const t =
-    piece.tracks.find((x) => x.id === id && (x.phrases ?? x.lines)) ??
-    piece.tracks.find((x) => x.phrases ?? x.lines);
-  const lines = t?.phrases ?? t?.lines ?? [];
-  if (lines.some(hasHan) && !mandarin.loaded) {
-    void mandarin
-      .load()
+  const t = piece.tracks.find((x) => x.id === id && x.phrases?.length) ?? piece.tracks.find((x) => x.phrases?.length);
+  let lines: string[] = t?.phrases ? [...t.phrases] : [];
+  if (lines.length === 0) {
+    const evTrack =
+      piece.tracks.find((x) => x.id === id && x.events.some((ev) => ev.text && ev.text.trim() !== "-")) ??
+      piece.tracks.find((x) => x.events.some((ev) => ev.text && ev.text.trim() !== "-"));
+    if (evTrack) {
+      const joined = evTrack.events
+        .map((ev) => ev.text?.trim() ?? "")
+        .filter((tok) => tok.length > 0 && tok !== "-" && tok !== "–")
+        .join(" ");
+      if (joined) lines = [joined];
+    }
+  }
+  const loader = getG2pLoader();
+  const needsEnglish = lang === "en" && !loader.englishLoaded();
+  const needsMandarin = lines.some(hasHan) && !loader.mandarinLoaded();
+  if (needsEnglish || needsMandarin) {
+    void loader
+      .ensureLyricsLexicons(piece)
       .then(() => {
-        if (liveSinger.wordsOf?.piece === piece && liveSinger.wordsOf?.id === id) setLiveWords(piece, id);
+        if (liveSinger.wordsOf?.piece === piece && liveSinger.wordsOf?.id === id) {
+          setLiveWords(piece, id);
+        }
       })
       .catch(() => undefined);
   }
@@ -719,21 +570,33 @@ export function setLiveWords(piece: Piece, id: string): void {
     try {
       return sungSyllables(line, lang);
     } catch {
-      return [];
+      return line
+        .split(/\s+/)
+        .map((w) => w.trim())
+        .filter(Boolean)
+        .map((w) => ({
+          text: w,
+          onset: [],
+          nucleus: { ipa: "ɑ", stress: 1 },
+          coda: [],
+          wordEnd: true,
+          phraseEnd: false,
+        }));
     }
   });
-  useLive.setState({
+  liveStore.setState({
     syllables: parsed,
     words: parsed.map((s) => (s.melisma ? "–" : s.text)),
     next: 0,
     editIndex: 0,
   });
+  liveSinger.syncSyllablesToWorklet();
 }
 
 export function moveMouth(key: MouthKey, x: number): void {
   const [, lo, hi, label] = MOUTH.find((m) => m[0] === key)!;
   const n = +(lo + (hi - lo) * x).toFixed(3);
-  useLive.setState((s) => ({ mouth: { ...s.mouth, [key]: n }, last: `${label}: ${n}` }));
+  liveStore.setState((s) => ({ mouth: { ...s.mouth, [key]: n }, last: `${label}: ${n}` }));
   liveSinger.post({ type: "mouth", values: { [key]: n } });
 }
 
@@ -744,25 +607,25 @@ export function padVowel(i: number): void {
   const target =
     ipa === "m"
       ? { lipAp: 0, jaw: 0.3, velum: 1 }
-      : { ...VOWEL_TARGETS[bodyName(v)]?.[ipa]?.artic, velum: 0.05 };
-  useLive.setState((s) => ({ mouth: { ...s.mouth, ...target }, last: `Mouth: "${label}"` }));
+      : { ...vowelTargets()[bodyName(v)]?.[ipa]?.artic, velum: 0.05 };
+  liveStore.setState((s) => ({ mouth: { ...s.mouth, ...target }, last: `Mouth: "${label}"` }));
   liveSinger.post({ type: "mouth", values: target });
 }
 
 export function setLivePitchBend(norm: number, channel = 0): void {
-  liveSinger.setBend(norm, channel);
+  liveSinger.post({ type: "bend", channel, value: norm });
 }
 
 export function setLivePressure(norm01: number, channel = 0): void {
-  liveSinger.setPressure(norm01, channel);
+  liveSinger.post({ type: "pressure", channel, value: norm01 });
 }
 
 export function setLiveKeyPressure(midi: number, norm01: number): void {
-  liveSinger.setKeyPressure(midi, norm01);
+  liveSinger.post({ type: "keyPressure", midi, value: norm01 });
 }
 
 export function setLiveSlide(norm01: number, channel = 0): void {
-  liveSinger.setSlide(norm01, channel);
+  liveSinger.post({ type: "slide", channel, value: norm01 });
 }
 
 export async function auditionNote(
@@ -776,7 +639,7 @@ export async function auditionNote(
 }
 
 export function liveNoteOn(midi: number, velocity = 96, channel = 0): boolean {
-  if (!liveSinger.voice || useLive.getState().mode === "off") return false;
+  if (!liveSinger.voice || liveStore.getState().mode === "off") return false;
   void liveSinger.triggerNoteOn(midi, velocity, channel);
   return true;
 }
@@ -854,7 +717,6 @@ export function liveTelemetry(): { id: string; tele: TelemetryMessage } | null {
   liveArticBuf[8] = p.lipProt;
   liveArticBuf[9] = p.lipWidth;
   liveArticBuf[10] = p.labiodental;
-  // Index `nPh + nOr - 3` (= 5) stores intra-oral pressure in dyn/cm² for `@chimera/ui/render/expression.ts`
   livePressureBuf[5] = Math.max(0, p.mouthPressure) * 980.665;
   const t = liveTeleSnapshot.t;
   t.f0 = p.f0 > 20 ? p.f0 : midiToHz(pitch);

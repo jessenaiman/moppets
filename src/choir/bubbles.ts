@@ -155,10 +155,10 @@ export function speechDetailForTrack(piece: Piece, track: Track | undefined, bea
       text: clean,
       startBeat,
       endBeat,
-      words: mapSkitWords(clean, startBeat, endBeat),
+      words: ev.words?.length ? ev.words : mapSkitWords(clean, startBeat, endBeat),
     };
   }
-  const words = track.phrases ?? track.lines;
+  const words = track.phrases;
   if (!words) return null;
 
   const passes = collectLinePasses(track);

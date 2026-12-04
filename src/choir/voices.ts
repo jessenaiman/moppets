@@ -14,7 +14,7 @@ export const CHIP = CAST.find((v) => v.id === "chip")!;
 /** Default ensemble core choir membership. */
 export const choirIds = ["neon", "cue", "clank", "watt", "gruff", "tabby", "zap"];
 export const voices = choirIds.map((id) => CAST.find((v) => v.id === id)!);
-export const introIds = [...choirIds, "chip"];
+export const introIds = CAST.map((v) => v.id);
 export const ROUND_GROUPS: readonly (readonly string[])[] = [
   ["neon", "clank"],
   ["cue", "gruff"],

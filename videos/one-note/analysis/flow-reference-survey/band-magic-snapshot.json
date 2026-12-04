@@ -1,0 +1,156 @@
+{
+  "success": true,
+  "data": {
+    "lifecycle": {
+      "effectiveLaunch": {
+        "browserLaunched": true,
+        "engine": "chrome",
+        "launchHash": 4142221988940108663
+      },
+      "launched": false,
+      "relaunchedBrowser": false,
+      "restartedBackground": false,
+      "restoreStatus": "not_configured",
+      "reused": true,
+      "saveStatus": "not_attempted"
+    },
+    "origin": "https://flow.google.com/project/3102c6e1-22d8-49b0-abdf-6496f5819190",
+    "refs": {
+      "e670": {
+        "name": "Skip to main content",
+        "role": "link"
+      },
+      "e671": {
+        "name": "More options for the project",
+        "role": "button"
+      },
+      "e672": {
+        "name": "Search",
+        "role": "button"
+      },
+      "e673": {
+        "name": "Search",
+        "role": "textbox"
+      },
+      "e674": {
+        "name": "Filtering and sorting options",
+        "role": "button"
+      },
+      "e675": {
+        "name": "Add media menu",
+        "role": "button"
+      },
+      "e676": {
+        "name": "Product help",
+        "role": "button"
+      },
+      "e677": {
+        "name": "Settings",
+        "role": "button"
+      },
+      "e678": {
+        "name": "Account details",
+        "role": "button"
+      },
+      "e679": {
+        "name": "Project navigation",
+        "role": "navigation"
+      },
+      "e680": {
+        "name": "Home",
+        "role": "button"
+      },
+      "e681": {
+        "name": "Studio 404 \u2014 Moppets Band & Magic Lives Inside",
+        "role": "heading"
+      },
+      "e682": {
+        "name": "Editable text",
+        "role": "textbox"
+      },
+      "e683": {
+        "name": "More options",
+        "role": "button"
+      },
+      "e684": {
+        "name": "",
+        "role": "button"
+      },
+      "e685": {
+        "name": "",
+        "role": "button"
+      },
+      "e686": {
+        "name": "",
+        "role": "button"
+      },
+      "e687": {
+        "name": "",
+        "role": "button"
+      },
+      "e688": {
+        "name": "",
+        "role": "button"
+      },
+      "e689": {
+        "name": "",
+        "role": "button"
+      },
+      "e690": {
+        "name": "",
+        "role": "link"
+      },
+      "e691": {
+        "name": "",
+        "role": "link"
+      },
+      "e692": {
+        "name": "",
+        "role": "link"
+      },
+      "e693": {
+        "name": "",
+        "role": "link"
+      },
+      "e694": {
+        "name": "",
+        "role": "button"
+      },
+      "e695": {
+        "name": "",
+        "role": "generic"
+      },
+      "e696": {
+        "name": "Magic Lives Inside",
+        "role": "button"
+      },
+      "e697": {
+        "name": "Untitled collection",
+        "role": "button"
+      },
+      "e698": {
+        "name": "What do you want to create?",
+        "role": "textbox"
+      },
+      "e699": {
+        "name": "Add ingredients to the prompt box",
+        "role": "button"
+      },
+      "e700": {
+        "name": "Settings trigger",
+        "role": "button"
+      },
+      "e701": {
+        "name": "Flow agent",
+        "role": "button"
+      },
+      "e702": {
+        "name": "Start generation",
+        "role": "button"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- link \"Skip to main content\" [ref=e670]\n- button \"Home\" [ref=e680]\n- heading \"Studio 404 \u2014 Moppets Band & Magic Lives Inside\" [level=1, ref=e681]\n- textbox \"Editable text\" [ref=e682]: Studio 404 \u2014 Moppets Band & Magic Lives Inside\n- button \"More options for the project\" [expanded=false, ref=e671]\n- button \"Search\" [ref=e672]\n- textbox \"Search\" [ref=e673]\n- button \"Filtering and sorting options\" [expanded=false, ref=e674]\n- button \"Add media menu\" [expanded=false, ref=e675]\n- button \"Product help\" [ref=e676]\n- button \"Settings\" [expanded=false, ref=e677]\n- button \"More options\" [expanded=false, ref=e683]\n- button \"Account details\" [ref=e678]\n- navigation \"Project navigation\" [ref=e679]\n  - button [ref=e684]\n  - button [ref=e685]\n  - button [ref=e686]\n  - button [ref=e687]\n  - button [ref=e688]\n  - button [ref=e689]\n  - link [ref=e690]\n  - button \"Magic Lives Inside\" [ref=e696]\n  - button \"Untitled collection\" [ref=e697]\n  - link [ref=e691]\n  - link [ref=e692]\n  - link [ref=e693]\n  - button [ref=e694]\n- generic \"favoriteredomore_vertimageStage prop asset atlasfavoriteredomore_vertimageGuitar production asset sh\" [ref=e695] focusable [tabindex]\n- textbox \"What do you want to create?\" [ref=e698]: \n\n- button \"Add ingredients to the prompt box\" [expanded=false, ref=e699]\n- button \"Settings trigger\" [ref=e700]\n- button \"Flow agent\" [ref=e701]\n- button \"Start generation\" [disabled, ref=e702]"
+  },
+  "error": null
+}

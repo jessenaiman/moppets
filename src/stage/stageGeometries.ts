@@ -34,6 +34,30 @@ export const UNIT_TORUS_THIN_GEO = new THREE.TorusGeometry(1, 0.011, 16, 80);
 export const UNIT_TORUS_ORB_GEO = new THREE.TorusGeometry(1, 0.052, 12, 36);
 export const UNIT_TORUS_STRIPE_GEO = new THREE.TorusGeometry(1, 0.1, 10, 28);
 
+for (const geo of [
+  UNIT_PLANE_GEO,
+  UNIT_CIRCLE_GEO,
+  UNIT_BOX_GEO,
+  UNIT_CYLINDER_GEO,
+  UNIT_CYLINDER_SOCKET_GEO,
+  UNIT_CYLINDER_DISC_GEO,
+  UNIT_CYLINDER_BASE_GEO,
+  UNIT_CONE_SHADE_GEO,
+  UNIT_CONE_BEAM_GEO,
+  UNIT_CONE_FLAG_GEO,
+  UNIT_SPHERE_GEO,
+  SKY_DOME_SPHERE_GEO,
+  UNIT_ICO_GEO,
+  UNIT_RING_MED_GEO,
+  UNIT_RING_THIN_GEO,
+  RING_ZAP_ARC_GEO,
+  UNIT_TORUS_THIN_GEO,
+  UNIT_TORUS_ORB_GEO,
+  UNIT_TORUS_STRIPE_GEO,
+]) {
+  geo.userData.sharedGeometry = true;
+}
+
 /** Stable initial camera props so `<Canvas>` / `<ThreeCanvas>` never reconcile camera objects per frame. */
 export const INITIAL_STAGE_CAMERA: {
   position: [number, number, number];

@@ -9,8 +9,8 @@ export const hasAccompaniment = (piece: Piece) => {
 };
 export const BAND_LEVEL = 0.42;
 
-/** Direct healthy bus gain (no artificial -9 dB cut); the VocalBus peak limiter catches chorus peaks. */
-export const BUS_GAIN = 0.85;
+/** Calibrated mix-bus headroom so solo, twin-take duet, and choir stems sit below the 0.94 safety ceiling. */
+export const BUS_GAIN = 0.68;
 /** Stems beyond the singers and MIDI accompaniment channels: the beatbox, then each cameo creature. */
 export function extraStems(piece: Piece): string[] {
   return [...(piece.beat ? ["beat"] : []), ...[...new Set((piece.cameos ?? []).map((c) => c.creature))]];
@@ -18,8 +18,8 @@ export function extraStems(piece: Piece): string[] {
 
 function channelStemGains(piece: Piece): number[] {
   const { vocalLanes, drumNotes } = accompanimentChannels(piece);
-  const out = vocalLanes.map((l) => l.gain / BUS_GAIN);
-  if (drumNotes.length > 0) out.push(BAND_SETUP.drums.gain / BUS_GAIN);
+  const out = vocalLanes.map((l) => l.gain * 1.05);
+  if (drumNotes.length > 0) out.push(BAND_SETUP.drums.gain * 1.05);
   return out;
 }
 
@@ -29,8 +29,8 @@ export function pieceGains(piece: Piece, sampleRate: number, chorusAtSeconds: nu
   const lyricTracks = piece.tracks.filter((t) => t.events.some((e) => e.line !== undefined));
   const padTracks = piece.tracks.filter((t) => t.events.length > 0 && t.events.every((e) => e.line === undefined));
   const lyricCount = Math.max(1, lyricTracks.length);
-  const coLeadScale = solo || lyricCount <= 1 ? 1.02 : lyricCount === 2 ? 0.86 : Math.max(0.68, 0.96 / Math.pow(lyricCount, 0.2));
-  const padScale = 0.56 / Math.sqrt(Math.max(1, padTracks.length));
+  const coLeadScale = solo || lyricCount <= 1 ? 1.0 : lyricCount === 2 ? 0.78 : Math.max(0.56, 0.84 / Math.pow(lyricCount, 0.22));
+  const padScale = 0.48 / Math.sqrt(Math.max(1, padTracks.length));
   const resolvedLeadId = piece.lead ?? (lyricTracks.length === 1 ? lyricTracks[0]!.id : undefined);
 
   const gains = piece.tracks.map((t) => {
@@ -39,26 +39,27 @@ export function pieceGains(piece: Piece, sampleRate: number, chorusAtSeconds: nu
     const isPadOnly = t.events.every((e) => e.line === undefined);
     if (isPadOnly) return base * padScale;
     if (!solo && piece.kind !== "round" && t.id === resolvedLeadId) {
-      // Keep the lead singer unmistakably out in front of choir pads and MIDI accompaniment.
-      return base * 1.18;
+      // Keep the lead singer clearly out in front of harmony voices, choir pads, and accompaniment.
+      return base * 1.02;
     }
     return base * coLeadScale;
   });
   const accGains = channelStemGains(piece);
   gains.push(...accGains);
   const extras = extraStems(piece);
-  for (const e of extras) gains.push(e === "beat" ? 0.14 : 0.4);
+  for (const e of extras) gains.push(e === "beat" ? 0.13 : 0.36);
   const singers = piece.stage?.filter((id) => id !== "band");
-  if (piece.kind === "motesong" && singers && singers.length >= 1 && singers.length <= 2 &&
-      singers.length === piece.tracks.length && piece.tracks.every((track) => singers.includes(track.id))) {
-    for (let i = 0; i < piece.tracks.length; i++) gains[i] *= 1.1;
+  if (piece.kind === "motesong" && singers && singers.length === 1 &&
+      piece.tracks.length === 1 && singers.includes(piece.tracks[0]!.id)) {
+    gains[0] *= 1.05;
   }
   let section: GainSection | undefined;
   if (piece.kind === "intro") {
+    const introChorusScale = Math.min(0.42, 1.18 / Math.sqrt(Math.max(1, piece.tracks.length)));
     section = {
       frame: Math.floor((chorusAtSeconds - 0.25) * sampleRate),
       gains: [
-        ...piece.tracks.map((t) => 0.42 * (levels[t.id] ?? 1)),
+        ...piece.tracks.map((t) => introChorusScale * (levels[t.id] ?? 1)),
         ...accGains,
         ...extras.map((e) => (e === "beat" ? 0.24 : 0.4)),
       ],

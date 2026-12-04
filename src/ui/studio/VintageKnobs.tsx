@@ -12,7 +12,9 @@ import {
   KnobHeadlessOutput,
   useKnobKeyboardControls,
 } from "react-knob-headless";
-import { pose, useEnsemble } from "../../choir/ensemble.ts";
+import { pose } from "../../choir/ensemble.ts";
+import { useEnsemble } from "../choirStores.ts";
+import { triggerSakugaSwitchTicks } from "../sakuga/sakugaCore.ts";
 
 const TICK_ANGLES = Array.from({ length: 11 }, (_, i) => -135 + i * 27);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -196,7 +198,10 @@ export function VintageToggleSwitch({
       aria-checked={checked}
       data-testid={testId}
       disabled={disabled}
-      onClick={() => onCheckedChange(!checked)}
+      onClick={(e) => {
+        triggerSakugaSwitchTicks(e.currentTarget, accent);
+        onCheckedChange(!checked);
+      }}
       className={`inline-flex h-9 items-center gap-2 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 ${
         checked
           ? "border-[#D9A75C]/70 bg-[#23201B] text-[#F4EFE6] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"

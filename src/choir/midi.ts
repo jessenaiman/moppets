@@ -3,7 +3,7 @@ import type { MeterChange } from "./meter";
 import { fitLine } from "@chimera/song/fit.ts";
 import { call, chimeraReady } from "@chimera/wasm/chimera.ts";
 import type { BeatStep, Lang, Syllable } from "@chimera/wasm/types.ts";
-import type { BeatNote, MidiExpression, Piece, ScoreEvent, Track } from "./music.ts";
+import type { BeatNote, MidiExpression, Piece, ScoreEvent, Track } from "./musicTypes.ts";
 import { BAND_SETUP, bandFor, BEAT_GM, HUM_DOWN, HUM_FROM, type BandId, type BandPart } from "./band.ts";
 
 export const PPQ = 480;
@@ -28,17 +28,16 @@ function variable(n: number): number[] {
   return bytes;
 }
 
-/** Give staff-entered syllables lyric lines too, so captions and stage cues follow the new notes. */
+/** Give staff-entered syllables lyric phrases too, so captions and stage cues follow the new notes. */
 export function withAddedLyrics(track: Track): Track {
-  const field = track.lines && !track.phrases ? "lines" : "phrases";
-  const words = [...(track[field] ?? [])];
+  const words = [...(track.phrases ?? [])];
   const events = track.events.map((e) => {
     if (!e.added) return e;
     let line = words.indexOf(e.text);
     if (line < 0) line = words.push(e.text) - 1;
     return { ...e, line };
   });
-  return { ...track, events, [field]: words };
+  return { ...track, events, phrases: words };
 }
 
 /** Format 1: a tempo track, then one track per singer (one channel each). */
@@ -376,7 +375,6 @@ export function scoreFromMidi(
       const mono = monophonizeMidiNotes(m.notes);
       const lyricSource =
         t.phrases?.join(" ") ||
-        t.lines?.join(" ") ||
         base.map((e) => e.text).filter(Boolean).join(" ");
       const syls = splitLyricsSafe(lyricSource.replace(/_/g, ""), piece.lang ?? "en");
       const fittedEvents = fitSyllablesToMidiNotes(syls, mono, "la");
@@ -388,7 +386,7 @@ export function scoreFromMidi(
         program: m.program,
         ...(m.expression ? { midiExpression: m.expression } : {}),
         events: fittedEvents,
-        lines: fittedEvents.map((e) => e.text),
+        phrases: fittedEvents.filter((e) => e.text !== "~" && e.text !== "-").map((e) => e.text),
       };
     }
     const same =
@@ -703,7 +701,7 @@ export function openMidiPiece(
       program: m.program,
       ...(m.expression ? { midiExpression: m.expression } : {}),
       events,
-      lines: events.map((e) => e.text),
+      phrases: events.filter((e) => e.text !== "~" && e.text !== "-").map((e) => e.text),
     });
     loadedLabels.push(voiceId);
   }

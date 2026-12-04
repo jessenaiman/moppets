@@ -1,9 +1,12 @@
 /**
- * Unified 3-tier stage actor lifecycle manager & factory (`StageActorsManager`, `createStageActor3D`).
+ * Unified stage actor lifecycle manager & factory (`StageActorsManager`, `createStageActor3D`).
+ * Supports the default 2.5D Comic-Lineart Cardboard Pop-Up tier (`PapercraftPerformer3D`) alongside
+ * legacy Procedural, GLB, Multiplane, and Atlas tiers.
  */
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { canonicalCastId } from "../../choir/castManifest.ts";
+import { PapercraftPerformer3D } from "../papercraft/papercraftPerformer3D.ts";
 import { getProceduralCharacter } from "../proceduralRegistry.ts";
 import { hasGltfFailed, loadCachedGltf, type PerformerUpdateInput, type StageActor3D } from "./actorShared.ts";
 import { AtlasPerformer3D } from "./fmvCutoutActor3D.ts";
@@ -12,7 +15,7 @@ import { MultiplanePerformer3D } from "./multiplaneActor3D.ts";
 import { ProceduralPerformer3D } from "./proceduralPerformer3D.ts";
 import { createCharacterVfx } from "../vfx/characterVfx.ts";
 
-type StageActorTier = "procedural" | "glb" | "multiplane" | "atlas";
+type StageActorTier = "papercraft" | "procedural" | "glb" | "multiplane" | "atlas";
 
 interface ManagedActorSlot {
   readonly key: string;
@@ -28,6 +31,15 @@ export function createStageActor3D(
   inp: PerformerUpdateInput,
   loadedGltf?: GLTF | null,
 ): StageActor3D {
+  if (tier === "papercraft") {
+    return new PapercraftPerformer3D(
+      inp.castId,
+      inp.manifest?.displayName ?? inp.castId,
+      inp.accentColor,
+      inp.phaseIndex,
+      inp.manifest?.bibleAudit?.bibleHeroUrl ?? inp.manifest?.portraitUrl,
+    );
+  }
   if (tier === "procedural") {
     const proc = getProceduralCharacter(inp.castId);
     if (proc) {
@@ -55,9 +67,47 @@ export class StageActorsManager {
     scene.add(this.root);
   }
 
+  /** Trigger a tactile GSAP cardstock pop-up bounce when the user clicks a performer on stage. */
+  triggerActorImpulse(castIdOrKey: string | null): boolean {
+    const canon = castIdOrKey ? canonicalCastId(castIdOrKey) : null;
+    let hit = false;
+    for (const slot of this.slots.values()) {
+      if (!canon || slot.key === castIdOrKey || slot.castId === castIdOrKey || canonicalCastId(slot.castId) === canon) {
+        if (slot.actor instanceof PapercraftPerformer3D) {
+          slot.actor.triggerClickImpulse();
+          hit = true;
+          if (canon) return true;
+        }
+      }
+    }
+    return hit;
+  }
+
+  /** Trigger a GSAP Pop-Up Hinge snap take on a target performer (or all visible performers when null). */
+  triggerActorPopupTake(castIdOrKey: string | null): boolean {
+    const canon = castIdOrKey ? canonicalCastId(castIdOrKey) : null;
+    let hit = false;
+    for (const slot of this.slots.values()) {
+      if (!canon || slot.key === castIdOrKey || slot.castId === castIdOrKey || canonicalCastId(slot.castId) === canon) {
+        if (slot.actor instanceof PapercraftPerformer3D) {
+          slot.actor.triggerPopupTakePreview();
+          hit = true;
+          if (canon) return true;
+        }
+      }
+    }
+    return hit;
+  }
+
   /** Sync every visible performer cleanly, returning active render tier summary for HUD badge. */
-  syncAll(inputs: readonly PerformerUpdateInput[]): { glbCount: number; multiplaneCount: number; atlasCount: number } {
+  syncAll(inputs: readonly PerformerUpdateInput[]): {
+    papercraftCount: number;
+    glbCount: number;
+    multiplaneCount: number;
+    atlasCount: number;
+  } {
     const activeKeys = new Set<string>();
+    let papercraftCount = 0;
     let glbCount = 0;
     let multiplaneCount = 0;
     let atlasCount = 0;
@@ -78,7 +128,9 @@ export class StageActorsManager {
       anchorEntry.pos.set(inp.x, baseFloorY + restingHopY + inp.worldHeight * 0.96, inp.z);
 
       const m = inp.manifest;
+      const wantsPapercraft = inp.rigPreference === "papercraft" && inp.cel.action !== "boxes";
       const proceduralEntry =
+        !wantsPapercraft &&
         inp.rigPreference !== "performance-atlas" &&
         inp.rigPreference !== "multiplane-first" &&
         inp.cel.action !== "boxes"
@@ -86,17 +138,26 @@ export class StageActorsManager {
           : undefined;
       const wantsProcedural = Boolean(proceduralEntry?.liveStageDefault);
       const wantsMultiplane =
+        !wantsPapercraft &&
         !wantsProcedural &&
         inp.rigPreference !== "performance-atlas" &&
         Boolean(m?.multiplane) &&
         (inp.rigPreference === "multiplane-first" || !m?.model3d);
-      const wantsGlb = !wantsProcedural && inp.rigPreference !== "performance-atlas" && Boolean(m?.model3d) && !wantsMultiplane;
+      const wantsGlb =
+        !wantsPapercraft &&
+        !wantsProcedural &&
+        inp.rigPreference !== "performance-atlas" &&
+        Boolean(m?.model3d) &&
+        !wantsMultiplane;
 
       let chosenTier: StageActorTier = "atlas";
       let specKey = `atlas:${inp.castId}`;
       let loadedGltf: GLTF | null = null;
 
-      if (wantsProcedural && proceduralEntry) {
+      if (wantsPapercraft) {
+        chosenTier = "papercraft";
+        specKey = `papercraft:${inp.castId}:${inp.accentColor}${inp.cutoutRev ? `:r${inp.cutoutRev}` : ""}`;
+      } else if (wantsProcedural && proceduralEntry) {
         chosenTier = "procedural";
         specKey = `procedural:${proceduralEntry.castId}`;
       } else if (wantsGlb && m?.model3d) {
@@ -105,7 +166,6 @@ export class StageActorsManager {
           chosenTier = "glb";
           specKey = `glb:${m.model3d.url}`;
         } else if (!hasGltfFailed(m.model3d.url)) {
-          // Wait cleanly while preferred .glb loads so performers never pop from a mismatched Multiplane/Atlas costume mid-act.
           const existing = this.slots.get(inp.key);
           if (!existing) continue;
           chosenTier = existing.tier;
@@ -141,7 +201,8 @@ export class StageActorsManager {
         slot.actor.group.visible = true;
         slot.actor.update(inp);
       }
-      if (slot.tier === "glb" || slot.tier === "procedural") glbCount++;
+      if (slot.tier === "papercraft") papercraftCount++;
+      else if (slot.tier === "glb" || slot.tier === "procedural") glbCount++;
       else if (slot.tier === "multiplane") multiplaneCount++;
       else atlasCount++;
     }
@@ -156,13 +217,9 @@ export class StageActorsManager {
       if (!activeKeys.has(k)) this.headAnchors.delete(k);
     }
 
-    return { glbCount, multiplaneCount, atlasCount };
+    return { papercraftCount, glbCount, multiplaneCount, atlasCount };
   }
 
-  /**
-   * Resolve resting/smoothed crown world position `(x, floorY + hopY + worldHeight * 0.96, z)`
-   * for a performer matched by slot key, `voiceId`, or `castId` (never micro-jitters).
-   */
   getHeadWorldPos(key: string, out: THREE.Vector3): boolean {
     const canon = canonicalCastId(key);
     const exact = this.slots.get(key);
@@ -206,8 +263,8 @@ export class StageActorsManager {
   }
 
   dispose(): void {
-    for (const slot of this.slots.values()) {
-      this.removeSlot(slot);
+    for (const slot of this.slots.entries()) {
+      this.removeSlot(slot[1]);
     }
     this.slots.clear();
     this.scene.remove(this.root);

@@ -1,0 +1,92 @@
+[
+  {
+    "card": "spotlight-hero-card",
+    "styleKey": "spotlight-hero-card",
+    "source": "https://vincentwei1021.github.io/video-shotcraft/media/spotlight-hero-card.mp4",
+    "local": "reference/shotcraft/spotlight-hero-card.mp4",
+    "bytes": 3089587,
+    "sha256": "89a89be9e03aa7e54dbd34a625b2257adbbee910b765de655ebc8bbd9bf1ebf3",
+    "usage": "Third-party Shotcraft reference demo only; never episode footage"
+  },
+  {
+    "card": "voice-waveform-live",
+    "styleKey": "voice-waveform-live",
+    "source": "https://vincentwei1021.github.io/video-shotcraft/media/voice-waveform-live.mp4",
+    "local": "reference/shotcraft/voice-waveform-live.mp4",
+    "bytes": 1749495,
+    "sha256": "49123323fdf5a6f21c7c1608d7f0dd9ae813caabe78191de0390bf015e29cc20",
+    "usage": "Third-party Shotcraft reference demo only; never episode footage"
+  },
+  {
+    "card": "graze-face-tour",
+    "styleKey": "graze-face-tour",
+    "source": "https://vincentwei1021.github.io/video-shotcraft/media/graze-face-tour.mp4",
+    "local": "reference/shotcraft/graze-face-tour.mp4",
+    "bytes": 2880092,
+    "sha256": "4c9fea524f3dca51f799fd8dfbe2248f49a5f90147bc27030265abd455e86b8f",
+    "usage": "Third-party Shotcraft reference demo only; never episode footage"
+  },
+  {
+    "card": "line-carry-transition",
+    "styleKey": "line-carry-transition",
+    "source": "https://vincentwei1021.github.io/video-shotcraft/media/line-carry-transition.mp4",
+    "local": "reference/shotcraft/line-carry-transition.mp4",
+    "bytes": 1931941,
+    "sha256": "cab235a911826c2ba7dd50ef0f3b36aecfc7c8e5b46f5e28633e3e15dcfb3932",
+    "usage": "Third-party Shotcraft reference demo only; never episode footage"
+  },
+  {
+    "card": "quad-split-parallel-scenes",
+    "styleKey": "quad-split-parallel-scenes",
+    "source": "https://vincentwei1021.github.io/video-shotcraft/media/quad-split-parallel-scenes.mp4",
+    "local": "reference/shotcraft/quad-split-parallel-scenes.mp4",
+    "bytes": 1068574,
+    "sha256": "4fd0ec316a63099439795bc0ff79243fe98c68bc35456c7215ca8c4193ed7478",
+    "usage": "Third-party Shotcraft reference demo only; never episode footage"
+  },
+  {
+    "card": "speed-ramp-freeze",
+    "styleKey": "freeze-annotate",
+    "source": "https://vincentwei1021.github.io/video-shotcraft/media/freeze-annotate.mp4",
+    "local": "reference/shotcraft/freeze-annotate.mp4",
+    "bytes": 1524386,
+    "sha256": "f44fc79f68da7c64940a52aed73154eb83346317980868a252105e2d6563d627",
+    "usage": "Third-party Shotcraft reference demo only; never episode footage"
+  },
+  {
+    "card": "title-demote-to-label",
+    "styleKey": "title-demote-to-label",
+    "source": "https://vincentwei1021.github.io/video-shotcraft/media/title-demote-to-label.mp4",
+    "local": "reference/shotcraft/title-demote-to-label.mp4",
+    "bytes": 2092910,
+    "sha256": "7b38f9c2f1059001d15da948e752b33e76a5b0e269e49c6f030bf65b2101d9e1",
+    "usage": "Third-party Shotcraft reference demo only; never episode footage"
+  },
+  {
+    "card": "deck-deal-flyin",
+    "styleKey": "deck-deal-flyin",
+    "source": "https://vincentwei1021.github.io/video-shotcraft/media/deck-deal-flyin.mp4",
+    "local": "reference/shotcraft/deck-deal-flyin.mp4",
+    "bytes": 11494908,
+    "sha256": "4d444757b797a1c5087123137534a042600a6f5338b1395776803c361a646858",
+    "usage": "Third-party Shotcraft reference demo only; never episode footage"
+  },
+  {
+    "card": "outro-group-photo-launch",
+    "styleKey": "outro-group-photo-launch",
+    "source": "https://vincentwei1021.github.io/video-shotcraft/media/outro-group-photo-launch.mp4",
+    "local": "reference/shotcraft/outro-group-photo-launch.mp4",
+    "bytes": 2194794,
+    "sha256": "1298ab842fe8cf55323960e0fa5609290f6bd4a67e7814b91e00d4ea4d10f80e",
+    "usage": "Third-party Shotcraft reference demo only; never episode footage"
+  },
+  {
+    "card": "logo-shrink-wordmark-lockup",
+    "styleKey": "logo-shrink-wordmark-lockup",
+    "source": "https://vincentwei1021.github.io/video-shotcraft/media/logo-shrink-wordmark-lockup.mp4",
+    "local": "reference/shotcraft/logo-shrink-wordmark-lockup.mp4",
+    "bytes": 971648,
+    "sha256": "5757b8420af03df14b09e617d12e0c87f3181f9d2ee750404f84a23be6f0eabe",
+    "usage": "Third-party Shotcraft reference demo only; never episode footage"
+  }
+]

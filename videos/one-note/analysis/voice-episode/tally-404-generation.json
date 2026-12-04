@@ -1,0 +1,19 @@
+{
+  "id": "1a15e20e-8429-4a81-b359-f31ad6e4ab81",
+  "profile_id": "1832169e-132d-4e10-ac68-7f75e5f50e91",
+  "profile_name": "Studio 404 \u00b7 Little Room \u00b7 Tally Lens Bird",
+  "text": "Where did our four oh four go?",
+  "language": "en",
+  "audio_path": "generations/1a15e20e-8429-4a81-b359-f31ad6e4ab81.wav",
+  "duration": 1.84,
+  "seed": 404603,
+  "instruct": "Sincere bright encouragement and practical curiosity, with warm lens-bird whistle and peppy two-step bounce. You believe in your friends completely, even while wandering toward a cable end. Keep it intimate, clear, eager and oddly mechanical, never detached, bored or falsely dramatic. Exact words only; no laugh or extra words.",
+  "engine": "qwen_voice_design",
+  "model_size": null,
+  "status": "completed",
+  "error": null,
+  "is_favorited": false,
+  "created_at": "2026-12-03T17:33:26.944110",
+  "versions": null,
+  "active_version_id": null
+}

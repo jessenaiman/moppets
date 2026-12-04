@@ -1,0 +1,7 @@
+{
+  "status": "failed-needs-review",
+  "review": "No automatic regeneration. Preserve any generation ids and reconcile before retrying.",
+  "source": "Voicebox Qwen Base 1.7B, own synthetic references only",
+  "cast": [],
+  "error": "Generation stream ended without completion; retain the id and reconcile, do not blindly resubmit."
+}

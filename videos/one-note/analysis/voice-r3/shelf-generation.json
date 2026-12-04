@@ -1,0 +1,19 @@
+{
+  "id": "75059a5d-fbc0-4f39-8812-0e61c38107a1",
+  "profile_id": "f0097f30-73fd-4c31-841a-97319e50f838",
+  "profile_name": "Studio 404 \u00b7 Little Room \u00b7 Shelf Spark R3",
+  "text": "Again? I liked that one.",
+  "language": "en",
+  "audio_path": "generations/75059a5d-fbc0-4f39-8812-0e61c38107a1.wav",
+  "duration": 2.4,
+  "seed": 404302,
+  "instruct": "Sparkling genuine curiosity: 'Again?' springs UP with delighted surprise, not a bored request. Brief listening pocket. 'I LIKED that one!' is a little happy discovery, with nimble contrasting stresses and a tender landing. Let enthusiasm remain audible even at intimate volume. No deadpan human narration; preserve the exact words.",
+  "engine": "qwen_voice_design",
+  "model_size": null,
+  "status": "completed",
+  "error": null,
+  "is_favorited": false,
+  "created_at": "2026-12-03T16:57:43.650445",
+  "versions": null,
+  "active_version_id": null
+}

@@ -1,4 +1,4 @@
-import { useMoppet } from "../choir/store";
+import { moppetStore } from "../choir/store";
 import { guestAtPress } from "./worlds/makersBridgeWorld3D";
 import { canopyPerformance, tallyPerformanceCel, tallyPerformanceSheets } from "./canopyPerformance";
 import { createPackingBoxDrums } from "./worlds/packingBoxDrums";
@@ -7,19 +7,26 @@ import { bandEnabled, bandFor } from "../choir/band";
 import { voiceLevel } from "../choir/voiceLevels";
 /**
  * Live Three.js 2.5D / 3D Stage (`MoppetPanel` / `LiveConsole` / `ScreeningRoom`):
- *  - Persistent native `THREE.WebGLRenderer` with `RoomEnvironment` PMREM PBR IBL, `PCFSoftShadowMap`,
+ *  - Persistent native `WebGPURenderer` (`three/webgpu` + TSL `RenderPipeline`, zero WebGL2 fallback)
+ *    with cube-target `RoomEnvironment` PMREM PBR IBL (`r187`), `PCFShadowMap`, `reversedDepthBuffer`,
  *    and `ACESFilmicToneMapping` (zero React-Three-Fiber reconciliation overhead, never remounts on playback).
  *  - Unified 60fps Canvas 2D overlay (`stageOverlayPainter.ts`) for 3D-anchored rising colored notes,
  *    connected multi-singer rainbow speech bubbles, and 100% WYSIWYG 1080p YouTube video export.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { PMREMGenerator, WebGPURenderer } from "three/webgpu";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import {
+  captureGpuDiagnosticsSnapshot,
+  disposeObject3DHierarchy,
+  type RendererBackendSummary,
+} from "./webgpu/gpuTelemetry.ts";
 import { Expression } from "@chimera/ui/render/expression.ts";
-import { useAudio } from "../audio/audio.ts";
+import { useStageWorld } from "./stageWorldStore.ts";
 import { canonicalCastId, getCastCharacter } from "../choir/castManifest.ts";
 import type { Actor } from "../choir/choreo.ts";
-import { livePlaybackClock, pose as sampleEnsemblePose, useEnsemble } from "../choir/ensemble.ts";
+import { ensembleStore, pose as sampleEnsemblePose } from "../choir/ensemble.ts";
 import type { Piece } from "../choir/music.ts";
 import {
   performerAtlasUrls,
@@ -37,7 +44,7 @@ import {
   getActiveBusGag,
   getActiveBusGesture,
   getActiveBusTake,
-  useStageActionBus,
+  stageActionBusStore,
 } from "../choir/stageActionBus.ts";
 import { beatSeconds, LEAD_IN, pieceSeconds } from "../choir/timeline.ts";
 import { buildVideoProject, type VideoBubbleClip } from "../choir/videoProject.ts";
@@ -56,7 +63,6 @@ import {
 } from "./cinemaDirector.ts";
 import { resolveStageVoiceColor } from "../choir/voiceColors.ts";
 import { recordingStageClip, stageCanvasRegistry, stageRenderFrameRegistry } from "./recordClip.ts";
-import { stageOfflineSteppingRegistry } from "./offlineExport.ts";
 import { simulateStageAutopilot } from "./stageAutopilot.ts";
 import { evaluateActorBlocking, evaluateWalkOnIntro } from "./stageBlocking.ts";
 import {
@@ -93,7 +99,15 @@ import {
 } from "./stageSurface.ts";
 import { loadStageTexture } from "./stageTextures.ts";
 import { useStageView, type StageCaptionMode } from "./stageViewStore.ts";
+import { useLocalStageBlocking } from "./localStageBlockingStore.ts";
+import { computeStageFormationMarks } from "../play/playFormationPlanner.ts";
+import type { PlacedPerformanceStage } from "../play/playStudioTypes.ts";
+import { TiltShiftPost } from "./papercraft/tiltShiftPost.ts";
 import { isStageWorldId, type StageWorldId } from "./stageWorlds.ts";
+
+const DevPopupStageSetEditorBar = import.meta.env.DEV
+  ? React.lazy(() => import("./papercraft/PopupStageSetEditorBar.tsx"))
+  : null;
 import { isFarmWorldId } from "./worlds/bibleAtlasWorld3D.ts";
 import {
   STUDIO_RISER_TALL_TOP_Y,
@@ -138,6 +152,10 @@ interface StageLiveState {
   rigPreference: RigPreference;
   variableStageEnabled: boolean;
   captionMode: StageCaptionMode;
+  foldFlat: boolean;
+  tiltShiftEnabled: boolean;
+  stageEditorOpen: boolean;
+  capturedStage: PlacedPerformanceStage | null;
   songId: string;
   project: ReturnType<typeof buildVideoProject>;
   autopilot: ReturnType<typeof simulateStageAutopilot>;
@@ -168,12 +186,22 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
   songId,
 }) => {
   const band = useMemo(() => bandFor(piece), [piece]);
-  const worldId = useAudio((s) => s.world);
+  const worldId = useStageWorld((s) => s.world);
   const cameraMode = useStageView((s) => s.cameraMode);
   const rigPreference = useStageView((s) => s.rigPreference);
   const variableStageEnabled = useStageView((s) => s.variableStageEnabled);
   const captionMode = useStageView((s) => s.captionMode);
+  const foldFlat = useStageView((s) => s.foldFlat);
+  const tiltShiftEnabled = useStageView((s) => s.tiltShiftEnabled);
+  const stageEditorOpen = useStageView((s) => s.stageEditorOpen);
+  const capturedStage = useStageView((s) => s.capturedStage);
+  const selectedStageItem = useStageView((s) => s.selectedStageItem);
   const resetOrbitTick = useStageView((s) => s.resetOrbitTick);
+  const localBlockingBySong = useLocalStageBlocking((s) => s.bySong);
+  const blockingSaveStatus = useLocalStageBlocking((s) => s.saveStatus);
+  const [hudHidden, setHudHidden] = useState(false);
+  const [rendererBackendLabel, setRendererBackendLabel] = useState<string>("Initializing…");
+  const [rendererError, setRendererError] = useState<string | null>(null);
 
   const resolvedSongId = useMemo(
     () =>
@@ -282,8 +310,33 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     [piece, effectiveReactWorldId, totalFrames],
   );
 
-  // Preload active downstage + riser band performers' primary idle/rig assets first, then background clips
+  // Keyboard shortcuts: `F` = Fold-Flat Blueprint Map, `H` = Hide Stage HUD, `B` (dev) = Stage Blocking Editor
   useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = (e.target as HTMLElement | null) ?? (document.activeElement as HTMLElement | null);
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) {
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === "f") {
+        e.preventDefault();
+        useStageView.getState().toggleFoldFlat();
+      } else if (k === "h") {
+        e.preventDefault();
+        setHudHidden((v) => !v);
+      } else if (import.meta.env.DEV && k === "b") {
+        e.preventDefault();
+        useStageView.getState().toggleStageEditor();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Preload heavy 3D/atlas assets ONLY when non-papercraft tiers are selected
+  useEffect(() => {
+    if (rigPreference === "papercraft") return;
     let cancelled = false;
     const downstageEntries = resolveDownstageCastEntries(piece, voices);
     const downstageArtKeys = downstageEntries.map(
@@ -326,7 +379,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       cancelled = true;
       window.clearTimeout(idleTimer);
     };
-  }, [piece, voices, studio404, effectiveReactWorldId]);
+  }, [piece, voices, studio404, effectiveReactWorldId, rigPreference]);
 
   const liveRef = useRef<StageLiveState>({
     piece, band,
@@ -343,6 +396,10 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     rigPreference,
     variableStageEnabled,
     captionMode,
+    foldFlat,
+    tiltShiftEnabled,
+    stageEditorOpen,
+    capturedStage,
     songId: resolvedSongId,
     project,
     autopilot,
@@ -363,73 +420,196 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     rigPreference,
     variableStageEnabled,
     captionMode,
+    foldFlat,
+    tiltShiftEnabled,
+    stageEditorOpen,
+    capturedStage,
     songId: resolvedSongId,
     project,
     autopilot,
     cameraPlan, instrumentBeats,
   };
 
-  // Mount ONE persistent Three.js WebGLRenderer + RoomEnvironment IBL + StudioWorldRig + StageActorsManager
+  // Mount ONE persistent Three.js WebGPURenderer (native WebGPU when available, automatic WebGL2 fallback) + RoomEnvironment IBL + StudioWorldRig + StageActorsManager
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: false,
-      powerPreference: "high-performance",
-      preserveDrawingBuffer: true,
-    });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.domElement.style.width = "100%";
-    renderer.domElement.style.height = "100%";
-    renderer.domElement.style.display = "block";
-    renderer.domElement.style.cursor = "grab";
-    container.appendChild(renderer.domElement);
+    let cancelled = false;
+    let teardownStage: (() => void) | null = null;
 
-    stageCanvasRegistry.current = renderer.domElement;
+    void (async () => {
+      setRendererError(null);
 
-    const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.72;
+      const renderer = new WebGPURenderer({
+        antialias: true,
+        alpha: false,
+        powerPreference: "high-performance",
+        reversedDepthBuffer: true,
+        forceWebGL: true,
+      });
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.domElement.style.width = "100%";
+      renderer.domElement.style.height = "100%";
+      renderer.domElement.style.display = "block";
+      renderer.domElement.style.cursor = "grab";
 
-    const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 120);
-    camera.position.set(0, 1.65, 9.2);
+      try {
+        await renderer.init();
+      } catch (err) {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : "Renderer init() failed";
+        setRendererError(msg);
+        setRendererBackendLabel("Renderer Error");
+        renderer.dispose();
+        return;
+      }
 
-    const worldRig = new StudioWorldRig(scene);
-    const actorsMgr = new StageActorsManager(scene);
-    let boxDrums: ReturnType<typeof createPackingBoxDrums> | undefined;
-    let postBench: ReturnType<typeof createPostBenchInstruments> | undefined;
+      if (cancelled) {
+        renderer.dispose();
+        return;
+      }
 
-    let offlineStageSize: { width: number; height: number } | null = null;
-    let offlineClockOverride: { timeSec: number; dtSec: number } | null = null;
-    let width = Math.max(320, container.clientWidth || 1280);
-    let height = Math.max(180, container.clientHeight || 720);
-    renderer.setSize(width, height, false);
+      const isWebGl = Boolean((renderer.backend as { isWebGLBackend?: boolean } | undefined)?.isWebGLBackend);
+      const backendSummary: RendererBackendSummary = {
+        ok: true,
+        backend: isWebGl ? "WebGL2" : "WebGPU",
+        label: isWebGl ? "WebGL2" : "WebGPU",
+      };
+      setRendererBackendLabel(backendSummary.label);
+
+      container.appendChild(renderer.domElement);
+      stageCanvasRegistry.current = renderer.domElement;
+
+      const scene = new THREE.Scene();
+      scene.name = "Studio404StageScene";
+      const pmrem = new PMREMGenerator(renderer);
+      const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+      scene.environment = envRT.texture;
+      scene.environmentIntensity = 0.72;
+
+      const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 120);
+      camera.name = "Studio404MainCamera";
+      camera.position.set(0, 1.65, 9.2);
+
+      const worldRig = new StudioWorldRig(scene);
+      const actorsMgr = new StageActorsManager(scene);
+      const tiltShift = new TiltShiftPost(renderer, scene, camera);
+      let boxDrums: ReturnType<typeof createPackingBoxDrums> | undefined;
+      let postBench: ReturnType<typeof createPostBenchInstruments> | undefined;
+
+      let width = Math.max(320, container.clientWidth || 1280);
+      let height = Math.max(180, container.clientHeight || 720);
+      const initialDpr = Math.min(2, window.devicePixelRatio || 1);
+      renderer.setSize(width, height, false);
+      tiltShift.resize(width, height, initialDpr);
+
+      if (typeof window !== "undefined") {
+        window.__THREE_GAME_DIAGNOSTICS__ = () =>
+          captureGpuDiagnosticsSnapshot(renderer, backendSummary, tiltShift.getDebugTap());
+        (window as unknown as { __SET_PIPELINE_TAP__?: (tap: "albedo" | "pre-tonemap" | "final") => void }).__SET_PIPELINE_TAP__ =
+          (tap) => tiltShift.setDebugTap(tap);
+      }
 
     const ro = new ResizeObserver(() => {
-      if (offlineStageSize) return;
       width = Math.max(320, container.clientWidth || 1280);
       height = Math.max(180, container.clientHeight || 720);
       renderer.setSize(width, height, false);
+      tiltShift.resize(width, height, renderer.getPixelRatio());
     });
     ro.observe(container);
 
     const dom = renderer.domElement;
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const hitPoint = new THREE.Vector3();
+    const lastBaseSlots = new Map<string, { baseX: number; baseZ: number; onRiser: boolean }>();
+    let pointerDownPos = { x: 0, y: 0 };
+    let draggingStageItem: { kind: "actor" | "mic"; id: string; grabOffsetX: number; grabOffsetZ: number } | null = null;
+
+    const updateNdc = (e: { clientX: number; clientY: number }) => {
+      const rect = dom.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      pointerNdc.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+    };
+
+    const pickStageItem = (e: { clientX: number; clientY: number }): { kind: "actor" | "mic"; id: string; obj: THREE.Object3D } | null => {
+      updateNdc(e);
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects([actorsMgr.root, worldRig.root], true);
+      for (const hit of hits) {
+        let cur: THREE.Object3D | null = hit.object;
+        while (cur) {
+          if (typeof cur.userData?.pickActorCastId === "string") {
+            return { kind: "actor", id: cur.userData.pickActorCastId, obj: cur };
+          }
+          if (cur.userData?.pickPropId === "broadcastMic") {
+            return { kind: "mic", id: "broadcastMic", obj: cur };
+          }
+          cur = cur.parent;
+        }
+      }
+      return null;
+    };
+
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+
+      if (import.meta.env.DEV && useStageView.getState().stageEditorOpen) {
+        const picked = pickStageItem(e);
+        if (picked) {
+          useStageView.getState().setSelectedStageItem(picked.id);
+          raycaster.ray.intersectPlane(floorPlane, hitPoint);
+          const worldPos = new THREE.Vector3();
+          picked.obj.getWorldPosition(worldPos);
+          draggingStageItem = {
+            kind: picked.kind,
+            id: picked.id,
+            grabOffsetX: worldPos.x - hitPoint.x,
+            grabOffsetZ: worldPos.z - hitPoint.z,
+          };
+          dom.style.cursor = "move";
+          dom.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+
       dragRef.current = { active: true, x: e.clientX, y: e.clientY };
       dom.style.cursor = "grabbing";
       dom.setPointerCapture(e.pointerId);
     };
     const onPointerMove = (e: PointerEvent) => {
+      if (import.meta.env.DEV && draggingStageItem) {
+        updateNdc(e);
+        raycaster.setFromCamera(pointerNdc, camera);
+        if (raycaster.ray.intersectPlane(floorPlane, hitPoint)) {
+          const nx = clamp(hitPoint.x + draggingStageItem.grabOffsetX, -4.6, 4.6);
+          const nz = clamp(hitPoint.z + draggingStageItem.grabOffsetZ, -2.5, 2.1);
+          const songTitle = liveRef.current.piece.title;
+          if (draggingStageItem.kind === "mic") {
+            const prevMic =
+              useLocalStageBlocking.getState().bySong[songTitle]?.broadcastMic ??
+              getSongCastSpec(songTitle)?.broadcastMic ?? { x: -1.95, z: 0.48, scale: 1 };
+            useLocalStageBlocking.getState().setBroadcastMic(songTitle, { x: nx, z: nz, scale: prevMic.scale });
+          } else {
+            const fb = lastBaseSlots.get(draggingStageItem.id) ?? { baseX: nx, baseZ: nz, onRiser: nz < -0.75 };
+            useLocalStageBlocking.getState().setPerformerMark(
+              songTitle,
+              draggingStageItem.id,
+              { baseX: nx, baseZ: nz, onRiser: nz < -0.75 },
+              fb,
+            );
+          }
+        }
+        return;
+      }
       if (!dragRef.current.active) return;
       const dx = e.clientX - dragRef.current.x;
       const dy = e.clientY - dragRef.current.y;
@@ -439,6 +619,23 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       orbitRef.current.polar = clamp(orbitRef.current.polar + dy * 0.004, -0.22, 0.58);
     };
     const onPointerUp = (e: PointerEvent) => {
+      if (draggingStageItem) {
+        draggingStageItem = null;
+        dom.style.cursor = "grab";
+        try {
+          dom.releasePointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      const clickDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (clickDist < 6) {
+        const picked = pickStageItem(e);
+        if (picked?.kind === "actor") {
+          actorsMgr.triggerActorImpulse(picked.id);
+        }
+      }
       if (!dragRef.current.active) return;
       dragRef.current.active = false;
       dom.style.cursor = "grab";
@@ -450,6 +647,22 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (import.meta.env.DEV && useStageView.getState().stageEditorOpen) {
+        const sel = useStageView.getState().selectedStageItem;
+        if (sel && sel !== "broadcastMic") {
+          const songTitle = liveRef.current.piece.title;
+          const curRot =
+            useLocalStageBlocking.getState().bySong[songTitle]?.performerMarks[sel]?.rotY ?? 0;
+          const fb = lastBaseSlots.get(sel) ?? { baseX: 0, baseZ: 0.3, onRiser: false };
+          useLocalStageBlocking.getState().setPerformerMark(
+            songTitle,
+            sel,
+            { rotY: clamp(curRot + Math.sign(e.deltaY) * 0.08, -0.48, 0.48) },
+            fb,
+          );
+          return;
+        }
+      }
       orbitRef.current.zoom = clamp(orbitRef.current.zoom * (1 + Math.sign(e.deltaY) * 0.07), 0.58, 1.55);
     };
     const onDblClick = () => {
@@ -463,13 +676,18 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     dom.addEventListener("wheel", onWheel, { passive: false });
     dom.addEventListener("dblclick", onDblClick);
 
-    let raf = 0;
-    let lastNow = performance.now();
+    const timer = new THREE.Timer();
+    if (typeof document !== "undefined") {
+      timer.connect(document);
+    }
+    let loopRunning = false;
+    let markedStageReady = false;
     let lastSceneWorldOv: StageWorldId | null = null;
     let lastPieceRef: Piece | null = null;
     let lastScoreTimeSec = -1;
     let lastValidEnsTimeSec = 0;
     let lastRecordingActive = false;
+    let lastGsapPreviewSeq = 0;
     let noteTick = 0;
     const floatingNotes: StageFloatingNote[] = [];
     const bubbleMotion = new Map<string, { cx: number; topY: number }>();
@@ -484,10 +702,9 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
     };
 
     const renderOneFrame = (now: number) => {
-      const offline = offlineClockOverride;
-      const busNow = offline ? offline.timeSec * 1000 : typeof performance !== "undefined" ? performance.now() : now;
-      const dt = offline ? offline.dtSec : Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
-      lastNow = now;
+      timer.update(now);
+      const dt = Math.min(0.05, Math.max(0.001, timer.getDelta()));
+      const busNow = typeof performance !== "undefined" ? performance.now() : now;
 
       // Boost WebGL backing store to native 1920px width during 1080p YouTube recording without shifting layout
       const recOn = recordingStageClip.on;
@@ -497,6 +714,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         const recDpr = recOn ? Math.min(3, Math.max(baseDpr, 1920 / Math.max(320, width))) : baseDpr;
         renderer.setPixelRatio(recDpr);
         renderer.setSize(width, height, false);
+        tiltShift.resize(width, height, recDpr);
       }
 
       const s = liveRef.current;
@@ -509,19 +727,14 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         bubbleMotion.clear();
       }
 
-      const wallSec = offline ? offline.timeSec : now / 1000;
-      const ens = useEnsemble.getState();
-      const ensActive = offline
-        ? true
-        : ens.status === "playing" || ens.status === "buffering" || ens.status === "paused";
+      const wallSec = now / 1000;
+      const ens = ensembleStore.getState();
+      const ensActive =
+        ens.status === "playing" || ens.status === "buffering" || ens.status === "paused";
 
       let liveTimeSec: number;
       let livePerforming: boolean;
-      if (offline) {
-        const ext = livePlaybackClock();
-        liveTimeSec = Math.max(0, ext.timeSec);
-        livePerforming = liveTimeSec > 0.005;
-      } else if (ensActive) {
+      if (ensActive) {
         if (ens.time > 0.005) {
           lastValidEnsTimeSec = ens.time;
           liveTimeSec = ens.time;
@@ -551,7 +764,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       lastScoreTimeSec = scoreTimeSec;
 
       const apFrame = interpolateAutopilotFrame(s.autopilot, scoreTimeSec);
-      const bus = useStageActionBus.getState();
+      const bus = stageActionBusStore.getState();
 
       const director = useStageDirector.getState();
       const activeScene = resolveActiveSceneForPiece(s.piece, scoreBeat);
@@ -638,7 +851,47 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
 
       const performerInputs: PerformerUpdateInput[] = [];
       const songCastSpec = getSongCastSpec(s.piece.title);
-      const marks = songCastSpec?.performerMarks;
+      const localBlockState = import.meta.env.DEV ? useLocalStageBlocking.getState() : null;
+      const localStaging = localBlockState ? localBlockState.bySong[s.piece.title] : undefined;
+      const cutoutRevs = localBlockState?.cutoutReloadRevByCast;
+      const activeCapturedStage =
+        s.capturedStage && s.capturedStage.locationId === effectiveWorldId ? s.capturedStage : null;
+      const capturedFallbackMarks = activeCapturedStage
+        ? computeStageFormationMarks({
+            locationId: effectiveWorldId,
+            actorIds: downstageArtKeys,
+            centerX: activeCapturedStage.centerX,
+            centerZ: activeCapturedStage.centerZ,
+            facingYaw: activeCapturedStage.facingYaw,
+            radius: activeCapturedStage.radius,
+            formationKind: activeCapturedStage.formationKind,
+          })
+        : null;
+      const capturedMarksRecord: Record<string, { baseX: number; baseZ: number; onRiser: boolean; rotY?: number }> = {};
+      if (activeCapturedStage) {
+        for (const m of capturedFallbackMarks ?? []) {
+          capturedMarksRecord[m.castId] = { baseX: m.x, baseZ: m.z, onRiser: false, rotY: m.facingYaw };
+        }
+        for (const m of activeCapturedStage.actorMarks) {
+          capturedMarksRecord[m.castId] = { baseX: m.x, baseZ: m.z, onRiser: false, rotY: m.facingYaw };
+        }
+      }
+      const marks: Readonly<Record<string, {
+        baseX: number;
+        baseZ: number;
+        onRiser: boolean;
+        rotY?: number;
+        foldLayer?: number;
+        topY?: number;
+        sideTickerRig?: boolean;
+        instrument?: "kit" | "piano" | "boxes";
+        heightScale?: number;
+      }>> | undefined = activeCapturedStage
+        ? { ...capturedMarksRecord, ...(localStaging?.performerMarks ?? {}) }
+        : localStaging
+          ? { ...(songCastSpec?.performerMarks ?? {}), ...localStaging.performerMarks }
+          : songCastSpec?.performerMarks;
+      const selectedVoiceId = moppetStore.getState().voices[moppetStore.getState().selected]?.id;
       const walkOnIntro = Boolean(songCastSpec?.walkOnIntro);
       const slotXsByCastId: Record<string, number> = {};
       if (walkOnIntro) {
@@ -677,14 +930,31 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         const mouthOpen = Boolean(pose && pose.singing && pose.open > 0.06);
         if (level > maxEnergy) maxEnergy = level;
 
+        const largeEnsembleSlot =
+          total > 6
+            ? (() => {
+                const cols = Math.min(7, Math.ceil(total / 3));
+                const row = Math.floor(i / cols);
+                const col = i % cols;
+                const rowCount = Math.min(cols, total - row * cols);
+                const span = Math.min(6.4, Math.max(1, rowCount - 1) * 1.12);
+                const bx = rowCount <= 1 ? 0 : -span * 0.5 + (col / (rowCount - 1)) * span + (row % 2 === 1 ? 0.18 : -0.18);
+                const bz = row === 0 ? 0.88 : row === 1 ? -0.12 : -1.24;
+                return { baseX: clamp(bx, -3.6, 3.6), baseZ: bz, onRiser: row >= 2 };
+              })()
+            : resolveDownstageFormationSlot(i, total, riserCount);
         const slot = pressGuest
           ? { baseX: voice.id === "cue" ? 1.12 : -1.18, baseZ: 0.26, onRiser: false }
           : caravanSlots?.downstage[i] ??
           (effectiveWorldId === "storybook" && total === 1
             ? { baseX: -0.55, baseZ: 0.48, onRiser: false }
-            : resolveDownstageFormationSlot(i, total, riserCount));
+            : largeEnsembleSlot);
         const mark = marks?.[ident.artKey];
         const { baseX, baseZ, onRiser } = mark ?? slot;
+        lastBaseSlots.set(ident.artKey, { baseX, baseZ, onRiser });
+
+        const editingStage = import.meta.env.DEV && s.stageEditorOpen;
+        const isPapercraftMode = s.rigPreference === "papercraft";
 
         const blocking = evaluateActorBlocking(
           s.piece,
@@ -697,8 +967,9 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           voice.id,
         );
 
-        const moveGain =
-          effectiveWorldId === "caravan"
+        const moveGain = editingStage || isPapercraftMode
+          ? 0
+          : effectiveWorldId === "caravan"
             ? total === 1
               ? 0.48
               : total <= 3
@@ -707,14 +978,17 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
             : total === 1 || total <= 3
               ? 1.15
               : 0.36;
-        let wx =
-          effectiveWorldId === "caravan"
-            ? clamp(baseX + blocking.dxNorm * moveGain, -2.55, 1.32)
-            : total === 1
-              ? clamp(baseX + blocking.dxNorm * moveGain, -1.15, 1.35)
-              : clamp(baseX + blocking.dxNorm * moveGain, -3.5, 3.5);
-        let localHopY = blocking.hopNorm * 1.4;
-        let wz = baseZ - blocking.depthOffset * (total === 1 ? 1.1 : 0.45);
+        let wx = editingStage
+          ? baseX
+          : activeCapturedStage
+            ? clamp(baseX + blocking.dxNorm * moveGain * 0.45, baseX - 1.2, baseX + 1.2)
+            : effectiveWorldId === "caravan"
+              ? clamp(baseX + blocking.dxNorm * moveGain, -2.55, 1.32)
+              : total === 1 && !isPapercraftMode
+                ? clamp(baseX + blocking.dxNorm * moveGain, -1.15, 1.35)
+                : clamp(baseX + blocking.dxNorm * moveGain, -3.8, 3.8);
+        let localHopY = editingStage ? 0 : blocking.hopNorm * (isPapercraftMode ? 0.35 : 1.4);
+        let wz = editingStage ? baseZ : baseZ - (isPapercraftMode ? 0 : blocking.depthOffset * (total === 1 ? 1.1 : 0.45));
         let facing = blocking.facing;
         let squashX = blocking.squashX;
         let stretchY = blocking.stretchY;
@@ -755,7 +1029,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           }
         }
 
-        if (total === 1 && livePerforming && apFrame) {
+        if (total === 1 && livePerforming && apFrame && !isPapercraftMode && !editingStage && !activeCapturedStage) {
           wx =
             effectiveWorldId === "caravan"
               ? clamp(-0.65 + apFrame.actor.x * 0.45, -2.35, 1.15)
@@ -792,7 +1066,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
             facing = walkOn.facingOverride;
           }
         }
-        const rotY = expr.tilt * 0.45 + blocking.turnRad + (walkOn?.rotY ?? 0);
+        const rotY = (mark?.rotY ?? 0) + (editingStage ? 0 : expr.tilt * 0.45 + blocking.turnRad + (walkOn?.rotY ?? 0));
         leanRad += expr.tilt * 0.25;
 
         const bs = beatSeconds(s.piece);
@@ -866,10 +1140,20 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         const scaleFactor = manifest?.scaleFactor ?? 1;
         const minScale = farmWorld ? 0.14 : 0.65;
         const worldHeight =
-          baseHeight * clamp(scaleFactor, minScale, 1.85) * (mark?.heightScale ?? 1);
-        if (total >= 4 && scaleFactor >= 1.45 && effectiveWorldId !== "caravan" && !walkOn?.hidden && !walkOn?.entering) {
+          baseHeight * clamp(scaleFactor, minScale, 2.2) * (mark?.heightScale ?? 1);
+        if (!editingStage && !activeCapturedStage && !isPapercraftMode && total >= 4 && scaleFactor >= 1.45 && effectiveWorldId !== "caravan" && !walkOn?.hidden && !walkOn?.entering) {
           wx = baseX >= 0 ? clamp(wx, 1.95, 3.55) : clamp(wx, -3.55, -1.95);
         }
+
+        const voiceTrack = s.piece.tracks.find((t) => t.id === voice.id);
+        const nearCue = Boolean(
+          voiceTrack?.events.some((ev) => scoreBeat >= ev.beat - 10 && scoreBeat <= ev.beat + ev.beats + 6),
+        );
+        const popupActive =
+          editingStage ||
+          total <= 6 ||
+          singing ||
+          (livePerforming ? nearCue : i < 4 || voice.id === selectedVoiceId);
 
         let tabbyFacial: TabbyFacialState | undefined;
         if (ident.artKey === "tabby") {
@@ -940,9 +1224,13 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           actionElapsedSec: activeElapsedSec,
           artic,
           tabbyFacial,
-          rigPreference: useTallyAtlas ? "performance-atlas" : mark?.sideTickerRig ? "multiplane-first" : s.rigPreference,
-          hidden: Boolean(walkOn?.hidden),
-          entering: Boolean(walkOn?.entering),
+          rigPreference: useTallyAtlas ? "performance-atlas" : mark?.sideTickerRig && s.rigPreference !== "papercraft" ? "multiplane-first" : s.rigPreference,
+          hidden: Boolean(!isPapercraftMode && walkOn?.hidden),
+          entering: Boolean(!isPapercraftMode && walkOn?.entering),
+          popupActive,
+          foldFlat: s.foldFlat,
+          foldLayer: mark?.foldLayer,
+          cutoutRev: cutoutRevs?.[canonicalCastId(ident.artKey)],
         });
       }
 
@@ -1043,6 +1331,10 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
             artic: undefined,
             poseDrivenGroove: true,
             rigPreference: s.rigPreference,
+            popupActive: true,
+            foldFlat: s.foldFlat,
+            foldLayer: mark?.foldLayer,
+            cutoutRev: cutoutRevs?.[canonicalCastId(castId)],
           });
         }
       }
@@ -1066,14 +1358,19 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       );
       const micPos =
         effectiveWorldId === "theater"
-          ? getSongCastSpec(s.piece.title)?.broadcastMic ?? resolveStudioMicPosition({
+          ? localStaging?.broadcastMic ??
+            getSongCastSpec(s.piece.title)?.broadcastMic ??
+            resolveStudioMicPosition({
               showRiser,
               riserWidth: computedRiserWidth,
               downstageCount: total,
               leftmostActorX: tentativeLeftmostX,
             })
           : null;
-      const settledIndices = performerInputs.flatMap((p, idx) => (p.hidden || p.entering ? [] : [idx]));
+      const bypassCollision = import.meta.env.DEV && s.stageEditorOpen;
+      const settledIndices = bypassCollision
+        ? []
+        : performerInputs.flatMap((p, idx) => (p.hidden || p.entering ? [] : [idx]));
       const settledResolved = resolveStageCollisions(
         settledIndices.map((idx) => ({ x: performerInputs[idx].x, z: performerInputs[idx].z, onRiser: actorOnRiser[idx] })),
         {
@@ -1082,6 +1379,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           riserWidth: computedRiserWidth,
           micPos,
           totalCount: settledIndices.length,
+          mapMode: Boolean(activeCapturedStage),
         },
       );
       const resolvedXZ = performerInputs.map((p) => ({ x: p.x, z: p.z }));
@@ -1242,10 +1540,23 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         sceneIndex: activeScene.sceneIndex,
         sectionName: activeScene.sectionName,
         setpiecesPreSynced: true,
+        foldFlat: s.foldFlat,
+        broadcastMicOverride: localStaging?.broadcastMic,
+        pullTabStopOverride: localBlockState?.previewPullTabX ?? localStaging?.pullTabStopX,
+        capturedStage: activeCapturedStage,
       });
 
       actorsMgr.syncAll(performerInputs);
-      renderer.render(scene, camera);
+      if (import.meta.env.DEV && localBlockState?.gsapPreviewReq && localBlockState.gsapPreviewReq.seq !== lastGsapPreviewSeq) {
+        lastGsapPreviewSeq = localBlockState.gsapPreviewReq.seq;
+        if (localBlockState.gsapPreviewReq.kind === "popup-take") {
+          actorsMgr.triggerActorPopupTake(localBlockState.gsapPreviewReq.targetId);
+        } else {
+          actorsMgr.triggerActorImpulse(localBlockState.gsapPreviewReq.targetId);
+        }
+      }
+      tiltShift.enabled = s.tiltShiftEnabled && !s.foldFlat && effectiveWorldId === "theater";
+      tiltShift.render(animTimeSec);
       camera.updateMatrixWorld();
 
       // Project any 3D world point onto normalized 0..1 screen space using the rendered camera
@@ -1305,7 +1616,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         for (const hum of s.project.hums ?? []) {
           if (scoreTimeSec < hum.startSec || scoreTimeSec >= hum.startSec + hum.durationSec) continue;
           const source = hum.speakerId;
-          if (voiceLevel(source) <= 0 || (ens.soloMix && useMoppet.getState().voices[useMoppet.getState().selected]?.id !== source)) continue;
+          if (voiceLevel(source) <= 0 || (ens.soloMix && moppetStore.getState().voices[moppetStore.getState().selected]?.id !== source)) continue;
           if (!activeBubbles.some(b => b.speakerIds.includes(hum.speakerId))) activeBubbles.push(hum);
         }
       }
@@ -1474,77 +1785,54 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       }
     };
 
-    const renderLoop = (now: number) => {
-      if (offlineStageSize || useStageDirector.getState().stagePaused) {
-        raf = 0;
-        return;
-      }
-      raf = requestAnimationFrame(renderLoop);
-      renderOneFrame(now);
+    const startLoop = () => {
+      if (loopRunning || useStageDirector.getState().stagePaused) return;
+      loopRunning = true;
+      timer.reset();
+      renderer.setAnimationLoop((now: number) => {
+        if (useStageDirector.getState().stagePaused) {
+          loopRunning = false;
+          renderer.setAnimationLoop(null);
+          return;
+        }
+        renderOneFrame(now);
+        if (!markedStageReady && typeof window !== "undefined") {
+          markedStageReady = true;
+          (window as unknown as { __STAGE_WEBGPU_READY__?: boolean }).__STAGE_WEBGPU_READY__ = true;
+        }
+      });
     };
+
+    const stopLoop = () => {
+      if (!loopRunning) return;
+      loopRunning = false;
+      renderer.setAnimationLoop(null);
+    };
+
     const unsubStagePause = useStageDirector.subscribe((st, prev) => {
       if (st.stagePaused === prev.stagePaused) return;
       if (st.stagePaused) {
-        if (raf) {
-          cancelAnimationFrame(raf);
-          raf = 0;
-        }
-      } else if (!raf && !offlineStageSize) {
-        lastNow = performance.now();
-        raf = requestAnimationFrame(renderLoop);
+        stopLoop();
+      } else {
+        startLoop();
       }
     });
     const renderSync = () => renderOneFrame(performance.now());
     stageRenderFrameRegistry.current = renderSync;
-    stageOfflineSteppingRegistry.current = {
-      begin(size) {
-        if (raf) {
-          cancelAnimationFrame(raf);
-          raf = 0;
-        }
-        offlineStageSize = { width: size.width, height: size.height };
-        width = size.width;
-        height = size.height;
-        lastScoreTimeSec = -1;
-        lastValidEnsTimeSec = 0;
-        lastNow = 0;
-        renderer.setPixelRatio(1);
-        renderer.setSize(width, height, false);
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-      },
-      stepFrame(timeSec, dtSec) {
-        offlineClockOverride = { timeSec, dtSec };
-        try {
-          renderOneFrame(timeSec * 1000);
-        } finally {
-          offlineClockOverride = null;
-        }
-      },
-      end() {
-        offlineStageSize = null;
-        offlineClockOverride = null;
-        width = Math.max(320, container.clientWidth || 1280);
-        height = Math.max(180, container.clientHeight || 720);
-        renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-        renderer.setSize(width, height, false);
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-        lastNow = performance.now();
-        if (!raf) raf = requestAnimationFrame(renderLoop);
-      },
-    };
     if (!useStageDirector.getState().stagePaused) {
-      raf = requestAnimationFrame(renderLoop);
+      startLoop();
     }
 
-    return () => {
+    teardownStage = () => {
       unsubStagePause();
-      cancelAnimationFrame(raf);
+      stopLoop();
+      timer.dispose();
+      if (typeof window !== "undefined") {
+        window.__THREE_GAME_DIAGNOSTICS__ = undefined;
+      }
       if (stageRenderFrameRegistry.current === renderSync) {
         stageRenderFrameRegistry.current = null;
       }
-      stageOfflineSteppingRegistry.current = null;
       ro.disconnect();
       dom.removeEventListener("pointerdown", onPointerDown);
       dom.removeEventListener("pointermove", onPointerMove);
@@ -1560,10 +1848,18 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       boxDrums?.dispose();
       actorsMgr.dispose();
       worldRig.dispose();
+      disposeObject3DHierarchy(scene);
+      tiltShift.dispose();
       envRT.dispose();
       pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
+    };
+    })();
+
+    return () => {
+      cancelled = true;
+      teardownStage?.();
     };
   }, []);
 
@@ -1578,6 +1874,16 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
       }}
     >
       <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
+      {rendererError && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#120a0d]/95 p-6 text-[#F4EFE6]">
+          <div className="max-w-lg rounded-lg border border-[#D9A75C]/60 bg-[#1A1512] p-5 shadow-2xl">
+            <div className="font-mono text-xs font-semibold tracking-wider text-[#F6D38E] uppercase">
+              Studio 404 · Stage Renderer Error
+            </div>
+            <p className="mt-2 text-sm text-[#D8CFC2]">{rendererError}</p>
+          </div>
+        </div>
+      )}
       <canvas
         ref={overlayCanvasRef}
         data-layout="overlay"
@@ -1589,8 +1895,102 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
           height: "100%",
           pointerEvents: "none",
           zIndex: 25,
+          opacity: foldFlat ? 0.18 : 1,
         }}
       />
+      {!hudHidden && !recordingStageClip.on && (
+        <div
+          data-testid="papercraft-stage-hud"
+          className="pointer-events-auto absolute top-2.5 left-2.5 z-30 flex flex-wrap items-center gap-1.5"
+        >
+          <button
+            type="button"
+            onClick={() => useStageView.getState().toggleFoldFlat()}
+            title="Toggle Studio 404 Fold-Flat Blueprint Map (F)"
+            className={`rounded-md border px-2 py-1 font-mono text-[11px] font-semibold transition ${
+              foldFlat
+                ? "border-[#62F7FF] bg-[#102632]/95 text-[#62F7FF]"
+                : "border-[#3B362E] bg-[#141210]/85 text-[#F4EFE6] hover:border-[#D9A75C]"
+            }`}
+          >
+            {foldFlat ? "3D Pop-Up (F)" : "Map Blueprint (F)"}
+          </button>
+          <button
+            type="button"
+            onClick={() => useStageView.getState().toggleTiltShift()}
+            title="Toggle Optical Tilt-Shift Macro Lens"
+            className={`rounded-md border px-2 py-1 font-mono text-[11px] font-semibold transition ${
+              tiltShiftEnabled && !foldFlat
+                ? "border-[#D9A75C] bg-[#241D14]/90 text-[#F6D38E]"
+                : "border-[#3B362E] bg-[#141210]/85 text-[#B8AFA0] hover:border-[#D9A75C]"
+            }`}
+          >
+            Macro Lens
+          </button>
+          <button
+            type="button"
+            onClick={() => useStageView.getState().toggleRigPreference()}
+            title="Switch stage performer style (2.5D Comic Cardstock / 3D / Multiplane)"
+            className="rounded-md border border-[#3B362E] bg-[#141210]/85 px-2 py-1 font-mono text-[11px] font-semibold text-[#F4EFE6] hover:border-[#D9A75C]"
+          >
+            {rigPreference === "papercraft"
+              ? "Style: Cardboard"
+              : rigPreference === "auto-3d"
+                ? "Style: 3D GLB"
+                : "Style: Multiplane"}
+          </button>
+
+          {import.meta.env.DEV && (
+            <>
+              <button
+                type="button"
+                onClick={() => useStageView.getState().toggleStageEditor()}
+                title="Local-Only Stage & Set Blocking Editor (B) — drag Moppets & mic on floor, wheel to rotate"
+                className={`rounded-md border px-2 py-1 font-mono text-[11px] font-semibold transition ${
+                  stageEditorOpen
+                    ? "border-[#6BFF9C] bg-[#10281B]/95 text-[#6BFF9C]"
+                    : "border-[#3B362E] bg-[#141210]/85 text-[#F4EFE6] hover:border-[#6BFF9C]"
+                }`}
+              >
+                {stageEditorOpen ? "Blocking: ON (B)" : "Block Set (B)"}
+              </button>
+              {stageEditorOpen && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void useLocalStageBlocking.getState().saveSongToDisk(piece.title)}
+                    className="rounded-md border border-[#D9A75C] bg-[#2A2115]/95 px-2 py-1 font-mono text-[11px] font-semibold text-[#FFE099] hover:bg-[#3A2D1C]"
+                  >
+                    Save Marks
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void useLocalStageBlocking.getState().resetSongMarks(piece.title)}
+                    className="rounded-md border border-[#3B362E] bg-[#141210]/90 px-2 py-1 font-mono text-[11px] text-[#C8BFB2] hover:border-[#E06D53]"
+                  >
+                    Reset
+                  </button>
+                  <span className="rounded bg-[#141210]/90 px-2 py-1 font-mono text-[10px] text-[#D8CFC2]">
+                    {selectedStageItem ? `Selected: ${selectedStageItem} (drag floor · wheel yaw)` : "Click & drag Moppet or Mic"}
+                    {localBlockingBySong[piece.title] && blockingSaveStatus ? ` · ${blockingSaveStatus}` : ""}
+                  </span>
+                </>
+              )}
+            </>
+          )}
+          <span
+            data-testid="webgpu-adapter-badge"
+            className="rounded-md border border-[#2C3F36] bg-[#101C16]/85 px-2 py-1 font-mono text-[10px] text-[#7EF0B1]"
+          >
+            {rendererBackendLabel}
+          </span>
+        </div>
+      )}
+      {import.meta.env.DEV && stageEditorOpen && !hudHidden && !recordingStageClip.on && DevPopupStageSetEditorBar && (
+        <React.Suspense fallback={null}>
+          <DevPopupStageSetEditorBar songTitle={piece.title} castIds={cameraCast.stageIds} />
+        </React.Suspense>
+      )}
     </div>
   );
 };

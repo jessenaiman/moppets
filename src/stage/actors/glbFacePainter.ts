@@ -93,7 +93,7 @@ export function createScreenFaceDriver(
 
     const q = (v: number) => Math.round(v * 30);
     const isClosed = !singing || open <= 0.025;
-    const key = `${style}|${singing ? 1 : 0}|${isClosed ? 1 : 0}|${happy ? 1 : 0}|${q(blink)}|${q(open)}|${q(jaw)}|${q(round)}|${q(width)}|${q(labio)}`;
+    const key = `${style}|${singing ? 1 : 0}|${isClosed ? 1 : 0}|${happy ? 1 : 0}|${q(blink)}|${q(open)}|${q(jaw)}|${q(round)}|${q(width)}|${q(labio)}|${Math.round((artic?.f0 ?? 220) / 14)}`;
     if (key === lastKey) return;
     lastKey = key;
 
@@ -110,9 +110,13 @@ export function createScreenFaceDriver(
     const mouthGlow = style === "crt-phosphor" ? "#25e090" : "#ff2686";
 
     // Verified against neon-3d.glb `screen_face` UVs (flipY=false -> V=0.12..0.93 front flat glass):
-    // Eyes sit at V=0.40 (Y=0.272) and mouth at V=0.71 (Y=0.220), cleanly clear of the bottom bezel.
-    drawEye(W * 0.31, H * 0.4, 56, leftColor, leftGlow, blink, happy);
-    drawEye(W * 0.69, H * 0.4, 56, rightColor, rightGlow, blink, happy);
+    // S-14: Independent twin-ring audio telemetry (left cyan ring = pitch/voicing, right magenta ring = mouth openness).
+    const f0 = artic?.f0 ?? 220;
+    const voicing = singing && artic ? clamp01(artic.voicing) : 0;
+    const leftRadius = style === "neon-rings" ? 54 + voicing * clamp((f0 - 110) / 380, 0, 1) * 10 : 56;
+    const rightRadius = style === "neon-rings" ? 54 + open * 14 : 56;
+    drawEye(W * 0.31, H * 0.4, leftRadius, leftColor, leftGlow, blink, happy);
+    drawEye(W * 0.69, H * 0.4, rightRadius, rightColor, rightGlow, blink, happy);
 
     ctx.save();
     ctx.translate(W * 0.5, H * 0.71);

@@ -1,0 +1,18 @@
+{
+  "id": "f0097f30-73fd-4c31-841a-97319e50f838",
+  "name": "Studio 404 \u00b7 Little Room \u00b7 Shelf Spark R3",
+  "description": "Original Studio 404 voice audition; not approved final casting.",
+  "language": "en",
+  "avatar_path": null,
+  "effects_chain": null,
+  "voice_type": "designed",
+  "preset_engine": null,
+  "preset_voice_id": null,
+  "design_prompt": "An original tiny male-leaning fantastical shelf character voice, bright bell-like head resonance with a soft whistly breath edge, light quick syllables and eager musical pitch arcs. Curious, delighted, slightly peculiar and completely sincere, not a little human child, ordinary adult narrator, baby voice, celebrity impression or recognizable existing character. Clearly intelligible warm English. A small resonant found-object creature discovering a sound it loves.",
+  "default_engine": "qwen_voice_design",
+  "personality": null,
+  "generation_count": 1,
+  "sample_count": 0,
+  "created_at": "2026-12-03T16:57:43.644910",
+  "updated_at": "2026-12-03T16:57:43.644911"
+}

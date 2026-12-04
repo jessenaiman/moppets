@@ -1,9 +1,10 @@
 import {useState} from 'react';
-import {fileOf,persistDraft} from '../choir/songs';
+import {fileOf} from '../choir/songs';
 import {parseSongFile} from '../choir/songFile';
 import {buildSong,SONGBOOK} from '../choir/songbook';
 import {SKITS} from '../choir/skits';
-import {useMoppet} from '../choir/store';
+import {persistNewDraft} from '../choir/store';
+import {useMoppet} from './choirStores';
 export function NewRehearsal(){
   const [title,setTitle]=useState(''),[kind,setKind]=useState('song'),[error,setError]=useState('');
   function create(){
@@ -11,7 +12,7 @@ export function NewRehearsal(){
     const id='draft-'+crypto.randomUUID(),m=useMoppet.getState(),who=m.voices[m.selected].id;
     const text=kind==='song'?`title: ${name}\nid: ${id}\nlead: ${who}\nkey: G major\nbpm: 108\nbacking:\nbass: none\nstage: ${who}\nfinale: "Here" on 0\n\n[verse]\n"Here we go" = 0 2 4/2 | I 4\n`:`kind: skit\nid: ${id}\ntitle: ${name}\nabout: Rehearsal draft\n\n[scene 1]\n${who}: "Your cue."\n${who==='neon'?'cue':'neon'}: "Ready."\n`;
     try{
-      const f=parseSongFile(text);persistDraft(fileOf(id,f.kind),text);
+      const f=parseSongFile(text);persistNewDraft(fileOf(id,f.kind),text);
       if(f.kind==='song')SONGBOOK.push({id,tab:name,song:f.song,make:()=>buildSong(f.song)});
       if(f.kind==='skit')SKITS.push(f.skit);
       m.setLesson(id);setTitle('');setError('');

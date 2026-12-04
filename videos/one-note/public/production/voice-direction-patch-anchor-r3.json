@@ -1,0 +1,14 @@
+{
+  "engine":"Voicebox Qwen VoiceDesign 1.7B — one-line positive-description original anchor",
+  "policy":"Only one short original Patch audition after Cue rejects the breathy multi-sentence candidate. No real-person/existing-character reference, no existing profile edited. Not approved automatically.",
+  "cast":[{
+    "id":"patch-anchor-r3",
+    "actor":"Patch",
+    "name":"Studio 404 · Little Room · Patch Bright Cork R3",
+    "text":"First, a short plan!",
+    "seed":404913,
+    "design":"A very high-pitched nasal male cartoon voice with brisk cheerful staccato English. A tiny vintage intercom creature: thin corky wooden resonance, bright head-voice, spring-loaded vowels, crunchy precise consonants, quick eager upward pitch flourishes. Dry clean tone, animated comic curiosity and compact friendly energy. Original adult male character identity.",
+    "instruct":"Very high-pitched nasal male head-voice. Tiny wooden intercom, bright dry corky buzz. Quick cheerful staccato: FIRST a SHORT PLAN! Four clean springy syllables, crisp beginnings and endings, eager upward finish. Speak the supplied words only.",
+    "effects":[{"type":"highpass","params":{"cutoff_frequency_hz":180}},{"type":"pitch_shift","params":{"semitones":1.5}},{"type":"chorus","params":{"rate_hz":2.6,"depth":0.2,"feedback":0.04,"centre_delay_ms":8,"mix":0.2}},{"type":"lowpass","params":{"cutoff_frequency_hz":6500}}]
+  }]
+}

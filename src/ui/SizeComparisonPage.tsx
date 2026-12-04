@@ -9,6 +9,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { WebGPURenderer } from "three/webgpu";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { CAST_MANIFEST, getCastCharacter, type CastCharacterManifest } from "../choir/castManifest.ts";
@@ -67,6 +68,7 @@ const SCALE_PRESETS: readonly ScalePreset[] = [
 const CLIP_OPTIONS = [
   "idle",
   "sing",
+  "spin",
   "wave",
   "laugh",
   "shrug",
@@ -217,11 +219,29 @@ export default function SizeComparisonPage(): React.ReactElement {
   const entriesRef = useRef<LoadedPerformerEntry[]>([]);
   const lightsRef = useRef<{
     scene: THREE.Scene;
-    renderer: THREE.WebGLRenderer;
+    renderer: WebGPURenderer;
+    camera: THREE.PerspectiveCamera;
+    controls: OrbitControls;
     amb: THREE.AmbientLight;
     key: THREE.DirectionalLight;
     rim: THREE.DirectionalLight;
   } | null>(null);
+
+  const setFixedCameraAzimuth = (azDeg: number, distOverride?: number) => {
+    const h = lightsRef.current;
+    if (!h) return;
+    const targetY = selectedIds.length === 1 ? (getCastCharacter(selectedIds[0]!)?.heightDu ?? 75) / 200 : 0.96;
+    const dist = distOverride ?? (selectedIds.length === 1 ? 2.45 : Math.max(6.4, selectedIds.length * 1.2));
+    const az = (azDeg * Math.PI) / 180;
+    const el = (7 * Math.PI) / 180;
+    h.controls.target.set(0, targetY, 0);
+    h.camera.position.set(
+      Math.sin(az) * Math.cos(el) * dist,
+      targetY + Math.sin(el) * dist,
+      Math.cos(az) * Math.cos(el) * dist,
+    );
+    h.controls.update();
+  };
 
   const clipNameRef = useRef<string>(clipName);
   clipNameRef.current = clipName;
@@ -254,11 +274,16 @@ export default function SizeComparisonPage(): React.ReactElement {
     let cancelled = false;
     setWebglError(null);
 
-    let renderer: THREE.WebGLRenderer;
+    let renderer: WebGPURenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer = new WebGPURenderer({
+        antialias: true,
+        powerPreference: "high-performance",
+        reversedDepthBuffer: true,
+        forceWebGL: true,
+      });
     } catch (err) {
-      setWebglError(err instanceof Error ? err.message : "WebGL unavailable");
+      setWebglError(err instanceof Error ? err.message : "WebGPU unavailable");
       return;
     }
     const lp = LIGHT_PRESETS[lightPreset];
@@ -268,7 +293,7 @@ export default function SizeComparisonPage(): React.ReactElement {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = lp.exposure;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     host.innerHTML = "";
     host.appendChild(renderer.domElement);
 
@@ -310,7 +335,7 @@ export default function SizeComparisonPage(): React.ReactElement {
     rimLight.position.set(-4.0, 3.4, -3.5);
     scene.add(rimLight);
 
-    lightsRef.current = { scene, renderer, amb, key: keyLight, rim: rimLight };
+    lightsRef.current = { scene, renderer, camera, controls, amb, key: keyLight, rim: rimLight };
 
     const spanW = Math.max(6.4, selectedIds.length * 1.15 + 1.8);
     const floor = new THREE.Mesh(
@@ -395,13 +420,12 @@ export default function SizeComparisonPage(): React.ReactElement {
     };
     window.addEventListener("resize", onResize);
 
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
     let animTime = 0;
     let spinRad = 0;
-    let rafId = 0;
-    const tick = () => {
-      rafId = requestAnimationFrame(tick);
-      const dt = Math.min(0.05, clock.getDelta());
+    const tick = (now: number) => {
+      timer.update(now);
+      const dt = Math.min(0.05, timer.getDelta());
       animTime += dt * animSpeedRef.current;
       if (turntableRef.current) {
         spinRad += dt * 0.65;
@@ -453,12 +477,40 @@ export default function SizeComparisonPage(): React.ReactElement {
 
       controls.update();
       renderer.render(scene, camera);
+      if (import.meta.env.DEV && typeof window !== "undefined") {
+        (window as unknown as Record<string, unknown>).__SCALE_STAGE_DEBUG__ = {
+          animTime,
+          spinRad,
+          clipName: clipNameRef.current,
+          turntable: turntableRef.current,
+          entries: entriesRef.current.map((e) => {
+            const box = new THREE.Box3().setFromObject(e.performer.group);
+            return {
+              cid: e.cid,
+              heightDu: e.spec.heightDu,
+              groupRotY: e.performer.group.rotation.y,
+              bodyRotY: Number(e.performer.currentYawRad.toFixed(5)),
+              minY: Number(box.min.y.toFixed(4)),
+              maxY: Number(box.max.y.toFixed(4)),
+              measuredHeightM: Number((box.max.y - box.min.y).toFixed(4)),
+            };
+          }),
+        };
+      }
     };
-    tick();
+    void renderer
+      .init()
+      .then(() => {
+        if (!cancelled) renderer.setAnimationLoop(tick);
+      })
+      .catch((err) => {
+        if (!cancelled) setWebglError(err instanceof Error ? err.message : "WebGPU initialization failed");
+      });
 
     return () => {
       cancelled = true;
-      cancelAnimationFrame(rafId);
+      renderer.setAnimationLoop(null);
+      timer.dispose();
       window.removeEventListener("resize", onResize);
       controls.dispose();
       for (const entry of entriesRef.current) {
@@ -607,12 +659,26 @@ export default function SizeComparisonPage(): React.ReactElement {
               >
                 {turntableSpin ? "360° Turntable: ON" : "360° Turntable: OFF"}
               </button>
+              {([
+                ["0° Front", 0],
+                ["35° 3/4", 35],
+                ["180° Rear", 180],
+              ] as const).map(([vLabel, az]) => (
+                <button
+                  key={vLabel}
+                  type="button"
+                  onClick={() => setFixedCameraAzimuth(az)}
+                  className="px-2 py-1 rounded font-mono border bg-[#141e2e] border-[#2b3b54] text-[#b8cae2] hover:bg-[#1b283d] cursor-pointer"
+                >
+                  {vLabel}
+                </button>
+              ))}
             </div>
           </div>
 
           <div className="relative rounded border border-[#243247] bg-[#0b1018] overflow-hidden">
             {webglError ? (
-              <div className="p-8 text-sm text-[#f59c87]">WebGL unavailable: {webglError}</div>
+              <div className="p-8 text-sm text-[#f59c87]">Hardware WebGPU required: {webglError}</div>
             ) : (
               <div ref={canvasHostRef} className="w-full h-[500px]" data-testid="scale-stage-3d" />
             )}

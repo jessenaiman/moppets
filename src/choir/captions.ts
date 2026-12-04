@@ -27,7 +27,7 @@ export function captionsFor(piece: Piece, names: Record<string, string> = {}): C
       for (const e of t.events) raw.push({ start: at(e.beat), end: at(e.beat + e.beats), text: e.text, who: name });
       continue;
     }
-    const words = t.phrases ?? t.lines;
+    const words = t.phrases;
     if (!words) continue;
     const byLine = new Map<number, { start: number; end: number }>();
     for (const e of t.events) {

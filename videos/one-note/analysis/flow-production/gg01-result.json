@@ -1,0 +1,27 @@
+{
+  "status": "fail",
+  "error": {
+    "type": "https://gflow-cli.dev/errors/waf-rejection",
+    "title": "WAF rejection (HTTP 403)",
+    "detail": "Flow refused the submit: PUBLIC_ERROR_UNUSUAL_ACTIVITY (gRPC 7)",
+    "remediation_hint": "Flow's bot check refused this request as unusual activity; the input is not the cause and nothing was charged. Wait for the 30-60 minute cooldown described in docs/ACCOUNT_SAFETY.md before running it again.",
+    "route": "batchexecute:eb1hJf",
+    "incident": {
+      "id": "998e2f31-d5ee-4742-9b19-2c6ce41388ea-880db108d2",
+      "capture_status": "complete",
+      "path": "/home/jesse/.local/share/gflow-cli/incidents/2026-12-03/20261203T051621Z-998e2f31-d5ee-4742-9b19-2c6ce41388ea-880db108d2-9a69a1",
+      "artifacts": [
+        "browser.json",
+        "network.json",
+        "report.md",
+        "ui.json"
+      ]
+    },
+    "charged": "no",
+    "next_action": "wait",
+    "class": "WafRejectionError",
+    "exit_code": 10,
+    "exit_code_legacy": 10,
+    "retryable": false
+  }
+}

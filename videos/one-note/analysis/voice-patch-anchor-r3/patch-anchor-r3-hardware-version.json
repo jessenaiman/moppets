@@ -1,0 +1,43 @@
+{
+  "id": "74c2cf67-e1b1-4519-adcd-a1d82b400eb2",
+  "generation_id": "9b859e97-5911-45d7-be5a-4ac6f9f57367",
+  "label": "PATCH-ANCHOR-R3 hardware-body audition \u2014 clean source retained",
+  "audio_path": "generations/9b859e97-5911-45d7-be5a-4ac6f9f57367_f8c30f98.wav",
+  "effects_chain": [
+    {
+      "type": "highpass",
+      "enabled": true,
+      "params": {
+        "cutoff_frequency_hz": 180
+      }
+    },
+    {
+      "type": "pitch_shift",
+      "enabled": true,
+      "params": {
+        "semitones": 1.5
+      }
+    },
+    {
+      "type": "chorus",
+      "enabled": true,
+      "params": {
+        "rate_hz": 2.6,
+        "depth": 0.2,
+        "feedback": 0.04,
+        "centre_delay_ms": 8,
+        "mix": 0.2
+      }
+    },
+    {
+      "type": "lowpass",
+      "enabled": true,
+      "params": {
+        "cutoff_frequency_hz": 6500
+      }
+    }
+  ],
+  "source_version_id": "789c9cc7-8fc6-4aef-84ea-0c2541563216",
+  "is_default": false,
+  "created_at": "2026-12-03T17:52:18.497943"
+}

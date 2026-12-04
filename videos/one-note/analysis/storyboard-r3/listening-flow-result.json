@@ -1,0 +1,23 @@
+{
+  "status": "ok",
+  "command": "video i2v",
+  "media_id": "82a621b3-90de-432f-93b9-f8350e684ad7",
+  "generation_status": "MEDIA_GENERATION_STATUS_SUCCESSFUL",
+  "succeeded": true,
+  "local_path": "public/art/production/video/r4/listening-360.mp4",
+  "failure_reasons": [],
+  "error_message": null,
+  "request": {
+    "model": "omni_1_2_flash",
+    "mode": "i2v",
+    "aspect": "landscape",
+    "duration": 6,
+    "resolution": "360p",
+    "count": 1,
+    "seed": null
+  },
+  "route": "ui",
+  "visibility": "headed",
+  "retried": false,
+  "quoted_credits": 6
+}

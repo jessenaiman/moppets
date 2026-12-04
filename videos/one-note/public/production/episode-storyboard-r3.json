@@ -1,0 +1,1660 @@
+{
+  "revision": "r3",
+  "phase": "complete-shot-plan-for-review-not-final-production-release",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "durationFrames": 4860,
+  "durationSeconds": 162.0,
+  "approval": {
+    "brief": "approved",
+    "opening": "A \u2192 B approved",
+    "recipeMapping": "Accepted by Jesse: Please proceed while I continue to study the storyboard.",
+    "fullStoryboard": "Available for study; no final motion/audio approval inferred."
+  },
+  "timingStatus": "Provisional performance budget. Speech audition, intact source-song phrases and newly scored singing may extend it. Original 156s workbench remains unchanged.",
+  "roles": {
+    "Thrum": "keys",
+    "Clacker": "metronome"
+  },
+  "references": {
+    "master": {
+      "src": "art/production/room-anchor-v1.jpg",
+      "caption": "New production room anchor. Coverage and cast acting remain to be completed."
+    },
+    "terminal": {
+      "src": "art/reviewed/terminal-prop-v1-raw.jpg",
+      "caption": "Historical terminal-prop reference. Screen text is a planned separate composite, not final footage."
+    },
+    "connection": {
+      "src": "art/reference-survey/remi-hype-c27cd183-fbc8-43bb-9441-2a078bf94682.webp",
+      "caption": "Existing wrong-socket staging reference. This is not a newly animated connector shot or proof of a working network."
+    },
+    "hype": {
+      "src": "art/reference-survey/booth-angle-a7862f26-208a-407e-afa7-fe9ab2d19b5a.webp",
+      "caption": "Booth framing reference, not an approved Hype performance or identity assignment."
+    },
+    "remi": {
+      "src": "art/production/paper-takeover-frame-v1.jpg",
+      "caption": "New paper-feed staging frame. Remi acting coverage is not yet present."
+    },
+    "paper": {
+      "src": "art/production/paper-takeover-imagegen-v1.png",
+      "caption": "New paper-takeover end-state still, not an animated unfolding shot."
+    },
+    "tally": {
+      "src": "art/reference-survey/tally-2980bb71-fbc5-49aa-a687-0e536b92121f.webp",
+      "caption": "Tally acting reference sheet. Not a finished shot in the warehouse."
+    },
+    "patch": {
+      "src": "art/production/paper-takeover-frame-v1.jpg",
+      "caption": "Paper/desk framing reference. Patch acting coverage remains to be made."
+    },
+    "committee": {
+      "src": "art/production/paper-takeover-imagegen-v1.png",
+      "caption": "Escalation reference only. The four independent split-panel performances are not implemented here."
+    },
+    "fuzz": {
+      "src": "art/production/fuzz-listening-frame-v1.jpg",
+      "caption": "New Fuzz listening first frame. The separate 720p motion/LCD look-development trial is on the review shelf."
+    },
+    "friends": {
+      "src": "art/production/gruff-answer-frame-v1.jpg",
+      "caption": "New Gruff reverse-eyeline frame. This is not yet a completed Fuzz/Gruff two-shot."
+    },
+    "ensemble": {
+      "src": "art/reference-survey/lit-stage-6af911c6-cd35-45ac-bd38-1c4a9773c316.webp",
+      "caption": "Existing ensemble/location reference only; not recycled finished footage for this new episode."
+    },
+    "openingWide": {
+      "src": "art/styleframes/opening-room-first-v2.png",
+      "caption": "Approved opening A composition. Static frame; acting and exact scale not certified."
+    },
+    "openingInsert": {
+      "src": "art/storyboard-r3/opening-terminal-v2.png",
+      "caption": "New matched B after Cue string warning: flat marked stringless neck, speaker above central LCD, same right-side cart/left booth. Camera crop does not establish a new height ratio; motion pending."
+    },
+    "moderatePaper": {
+      "src": "art/storyboard-r3/moderate-paper-v1.png",
+      "caption": "Fresh moderate-paper wide preserving opening floor positions, left-side washtub and room geometry. No ceiling arch at this stage; motion pending."
+    },
+    "paperRoom": {
+      "src": "art/storyboard-r3/paper-room.png",
+      "caption": "Fresh original paper-escalation keyframe. Personally inspected; not a moving strip or final action approval."
+    },
+    "wrongEnd": {
+      "src": "art/storyboard-r3/wrong-end.png",
+      "caption": "Fresh original RJ45-to-audio-socket macro. Clear visible mismatch; not a completed freeze/ink or moving shot."
+    },
+    "listening": {
+      "src": "art/storyboard-r3/listening-two-shot-v2.png",
+      "caption": "Fresh original listening composition, corrected to remove guitar strings. Frontal pose: the actual eyeline handoff is still to be performed."
+    }
+  },
+  "sequences": [
+    {
+      "number": 1,
+      "title": "Home was 404",
+      "fromFrame": 0,
+      "toFrameExclusive": 510
+    },
+    {
+      "number": 2,
+      "title": "One tiny change",
+      "fromFrame": 510,
+      "toFrameExclusive": 1170
+    },
+    {
+      "number": 3,
+      "title": "You got this",
+      "fromFrame": 1170,
+      "toFrameExclusive": 1710
+    },
+    {
+      "number": 4,
+      "title": "Before we send",
+      "fromFrame": 1710,
+      "toFrameExclusive": 2550
+    },
+    {
+      "number": 5,
+      "title": "Send everything",
+      "fromFrame": 2550,
+      "toFrameExclusive": 2940
+    },
+    {
+      "number": 6,
+      "title": "Somebody heard it",
+      "fromFrame": 2940,
+      "toFrameExclusive": 3510
+    },
+    {
+      "number": 7,
+      "title": "Make room",
+      "fromFrame": 3510,
+      "toFrameExclusive": 4110
+    },
+    {
+      "number": 8,
+      "title": "Autocomplete, together",
+      "fromFrame": 4110,
+      "toFrameExclusive": 4860
+    }
+  ],
+  "shots": [
+    {
+      "id": "home",
+      "seconds": 6,
+      "setup": "master",
+      "action": "The room waits. Gruff steadies the terminal; Fuzz brings a cable.",
+      "line": "",
+      "sound": "Practical room tone; one plug contact. No music yet.",
+      "paper": 0,
+      "recipePair": null,
+      "number": 1,
+      "sequence": 1,
+      "fromFrame": 0,
+      "toFrameExclusive": 180,
+      "durationFrames": 180,
+      "timecode": "00:00:00\u201300:06:00",
+      "referenceKey": "openingWide",
+      "pairId": null,
+      "camera": "32mm low wide, house-side axis. Locked composition; no decorative drift. Friends left, terminal right, booth left and cable exit right remain legible.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 60,
+          "action": "Let the room, two friends and yellow lead read together."
+        },
+        {
+          "fromFrame": 60,
+          "toFrameExclusive": 150,
+          "action": "Fuzz offers the lead; Gruff steadies the cart. One modest plug contact."
+        },
+        {
+          "fromFrame": 150,
+          "toFrameExclusive": 180,
+          "action": "They wait. Keep the expectation before the insert."
+        }
+      ],
+      "transition": "Eyeline-motivated hard cut to B, not a zoom-through into an invented 3D room.",
+      "layers": [
+        "Clean room/cart plate",
+        "Fuzz and Gruff body/occlusion mattes",
+        "Separate Fuzz LCD and tube emission",
+        "Floor/contact shadows",
+        "Foreground cable"
+      ],
+      "coverage": "Approved composition A; still only. A new restrained two-character action take is required.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Establish",
+      "emotion": "Tender expectation",
+      "eyeTrace": "Loose lead between the two friends",
+      "movementReason": "No move: the shared relationship is the new information.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "The silent disconnected studio gives an ordinary lead and status change more authority than they deserve."
+    },
+    {
+      "id": "status",
+      "seconds": 4,
+      "setup": "terminal",
+      "action": "404 becomes 200 OK briefly. Nobody knows what changed.",
+      "line": "",
+      "sound": "Four-Oh-Five fragment, then abrupt stop on the changed status.",
+      "paper": 0,
+      "recipePair": null,
+      "number": 2,
+      "sequence": 1,
+      "fromFrame": 180,
+      "toFrameExclusive": 300,
+      "durationFrames": 120,
+      "timecode": "00:06:00\u201300:10:00",
+      "referenceKey": "openingInsert",
+      "pairId": null,
+      "camera": "65mm closer view B on the same side of the axis. Keep CRT and Fuzz LCD independently readable; focus must not turn the status into a blur.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 40,
+          "action": "404 is familiar. Let it read."
+        },
+        {
+          "fromFrame": 40,
+          "toFrameExclusive": 90,
+          "action": "200 OK appears. The tiny musical flourish cuts out."
+        },
+        {
+          "fromFrame": 90,
+          "toFrameExclusive": 120,
+          "action": "404 returns; preserve the puzzled gap."
+        }
+      ],
+      "transition": "Hard cut from uncertainty to the ceremonial certainty of the receipt.",
+      "layers": [
+        "Matched terminal/body plate",
+        "CRT screen plane and bezel holdout",
+        "Fuzz LCD plane, separate from speaker",
+        "Tubes and practical light emission"
+      ],
+      "coverage": "Approved composition B plus static display-plane study. New body movement and moving mask tracking remain unapproved.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Pressure",
+      "emotion": "Uncertain hope",
+      "eyeTrace": "The CRT status plane at frame right",
+      "movementReason": "Cut closer because their shared gaze has selected the screen.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "The silent disconnected studio gives an ordinary lead and status change more authority than they deserve."
+    },
+    {
+      "id": "done",
+      "seconds": 7,
+      "setup": "hype",
+      "action": "Hype accepts the moment as a finished job. The others continue looking at the screen.",
+      "line": "HYPE: Already done.     TALLY: Where did our four oh four go?",
+      "sound": "Dry voices; leave the reaction after Hype.",
+      "paper": 0,
+      "recipePair": "spotlight-hero-card + voice-waveform-live",
+      "number": 3,
+      "sequence": 1,
+      "fromFrame": 300,
+      "toFrameExclusive": 510,
+      "durationFrames": 210,
+      "timecode": "00:10:00\u201300:17:00",
+      "referenceKey": "hype",
+      "pairId": "certainty",
+      "camera": "A completion receipt is the hero, not a levitating performer. Searching light \u2192 left-side push \u2192 lift/hover/reseat; lock the camera after the push.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 34,
+          "action": "Light searches three stations and finds the receipt."
+        },
+        {
+          "fromFrame": 34,
+          "toFrameExclusive": 66,
+          "action": "Push f40\u201358; receipt rises f56\u201366."
+        },
+        {
+          "fromFrame": 66,
+          "toFrameExclusive": 124,
+          "action": "Hype records his certainty; a local voice indicator follows actual dry speech. Two contour passes."
+        },
+        {
+          "fromFrame": 124,
+          "toFrameExclusive": 142,
+          "action": "Receipt and annotation reseat together."
+        },
+        {
+          "fromFrame": 142,
+          "toFrameExclusive": 172,
+          "action": "30f true settled hold."
+        },
+        {
+          "fromFrame": 172,
+          "toFrameExclusive": 210,
+          "action": "Tally asks where 404 went. Leave the thought, not another effect."
+        }
+      ],
+      "transition": "A tiny practical control click leads into the next detail; no music carries the boast over its reaction.",
+      "layers": [
+        "Clean desk/receipt slot",
+        "Receipt face/edge and same-camera annotation",
+        "Height-dependent shadow",
+        "Single spotlight/light pool",
+        "Local voice-history indicator from dry dialogue"
+      ],
+      "coverage": "New receipt, desk and Hype coverage required. The displayed booth image is a location reference, not a finished performance.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Power",
+      "emotion": "Unearned certainty",
+      "eyeTrace": "The single completion receipt",
+      "movementReason": "Search and push begin because Hype has declared a result worth inspecting.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "The silent disconnected studio gives an ordinary lead and status change more authority than they deserve."
+    },
+    {
+      "id": "tiny",
+      "seconds": 7,
+      "setup": "remi",
+      "action": "One fingertip adjustment. A single fold emerges. Remi carefully smooths it.",
+      "line": "HYPE: It says okay.     REMI: One tiny change.",
+      "sound": "Tiny real click, then one oversized Sakuga-style hit; no repeated impact.",
+      "paper": 0.05,
+      "recipePair": null,
+      "number": 4,
+      "sequence": 2,
+      "fromFrame": 510,
+      "toFrameExclusive": 720,
+      "durationFrames": 210,
+      "timecode": "00:17:00\u201300:24:00",
+      "referenceKey": "remi",
+      "pairId": null,
+      "camera": "85mm control detail, close enough that a genuinely small dial movement reads. Hold the fingertip before and after the adjustment.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 60,
+          "action": "Hype: It says okay. Remi studies the smallest possible adjustment."
+        },
+        {
+          "fromFrame": 60,
+          "toFrameExclusive": 135,
+          "action": "Remi: One tiny change. Dial moves once; one absurd drawn impact, then the real click."
+        },
+        {
+          "fromFrame": 135,
+          "toFrameExclusive": 210,
+          "action": "First fold emerges. Remi smooths it as if this has solved the problem."
+        }
+      ],
+      "transition": "Cut on the physical leading fold to the paper at desk height.",
+      "layers": [
+        "Control/hand plate",
+        "Dial/hand holdout",
+        "One Sakuga burst, cleared before rest",
+        "Paper leading edge and contact shadow"
+      ],
+      "coverage": "New Remi/control performance needed. The current picture only references the paper-feed staging.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Detail",
+      "emotion": "Protective precision",
+      "eyeTrace": "Fingertip touching the small control",
+      "movementReason": "Static detail makes the microscopic adjustment readable.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "The silent disconnected studio gives an ordinary lead and status change more authority than they deserve."
+    },
+    {
+      "id": "second-fold",
+      "seconds": 7,
+      "setup": "paper",
+      "action": "Another fold. Remi steps aside to keep the first fold tidy. The next sheet takes that space.",
+      "line": "REMI: Just making room for the answer.",
+      "sound": "Short return of the same Four-Oh-Five fragment; increasingly busy paper rustle.",
+      "paper": 0.19,
+      "recipePair": null,
+      "number": 5,
+      "sequence": 2,
+      "fromFrame": 720,
+      "toFrameExclusive": 930,
+      "durationFrames": 210,
+      "timecode": "00:24:00\u201300:31:00",
+      "referenceKey": "paper",
+      "pairId": null,
+      "camera": "50mm low tabletop three-quarter. Frame the empty place Remi is about to step into, not just a printer mouth.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 75,
+          "action": "One neat fold; Remi smooths it."
+        },
+        {
+          "fromFrame": 75,
+          "toFrameExclusive": 150,
+          "action": "Another fold takes the space he vacates. Return the same short waiting motif."
+        },
+        {
+          "fromFrame": 150,
+          "toFrameExclusive": 210,
+          "action": "Just making room for the answer. Remi admires the layout while the paper keeps going."
+        }
+      ],
+      "transition": "Follow the continuing paper sound into the wider consequence; do not add a second graphic impact.",
+      "layers": [
+        "Printer/cart plate",
+        "Connected paper strip and fold shadows",
+        "Remi body/hand holdouts",
+        "Separate printer status lamp, if present"
+      ],
+      "coverage": "The existing paper-feed trial is a candidate only; verify continuous strip topology and replace its late collapse.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Pressure",
+      "emotion": "Polite displacement",
+      "eyeTrace": "Leading paper fold and the place Remi vacates",
+      "movementReason": "A tabletop view reveals the next fold taking real space.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "The silent disconnected studio gives an ordinary lead and status change more authority than they deserve."
+    },
+    {
+      "id": "answer-slot",
+      "seconds": 8,
+      "setup": "master",
+      "action": "The plan politely covers the answer slot. Remi admires the clean layout. Hold before the next line.",
+      "line": "",
+      "sound": "Music stops. One last paper flap continues after everything else.",
+      "paper": 0.33,
+      "recipePair": null,
+      "referenceKey": "moderatePaper",
+      "number": 6,
+      "sequence": 2,
+      "fromFrame": 930,
+      "toFrameExclusive": 1170,
+      "durationFrames": 240,
+      "timecode": "00:31:00\u201300:39:00",
+      "pairId": null,
+      "camera": "Return to the established wide, not a new opposite-side room. Paper neatly masks the intended answer slot while characters remain readable.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 100,
+          "action": "The beautifully organized plan covers the answer slot."
+        },
+        {
+          "fromFrame": 100,
+          "toFrameExclusive": 200,
+          "action": "Remi admires the neatness. Music stops."
+        },
+        {
+          "fromFrame": 200,
+          "toFrameExclusive": 240,
+          "action": "One last paper flap continues alone. Give the audience the delayed joke."
+        }
+      ],
+      "transition": "Cut after the final flap, not on it; let Tally inherit a quiet room.",
+      "layers": [
+        "Wide room plate",
+        "Foreground paper with real alpha",
+        "Body/cable holdouts",
+        "CRT and Fuzz display masks wherever visible"
+      ],
+      "coverage": "New moderate-takeover wide needed. The larger paper-room keyframe is an escalation target, not this exact coverage.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Impact",
+      "emotion": "Proudly mistaken satisfaction",
+      "eyeTrace": "Paper covering the answer slot",
+      "movementReason": "Return wide to reveal the consequence, then let the flap finish.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "trust",
+      "seconds": 7,
+      "setup": "tally",
+      "action": "Tally sincerely encourages them, then follows a cable out of the shared shot.",
+      "line": "TALLY: You got this. I'll check the other end.",
+      "sound": "Footsteps and trailing cable. Hold Tally's empty place for a beat.",
+      "paper": 0.35,
+      "recipePair": null,
+      "number": 7,
+      "sequence": 3,
+      "fromFrame": 1170,
+      "toFrameExclusive": 1380,
+      "durationFrames": 210,
+      "timecode": "00:39:00\u201300:46:00",
+      "referenceKey": "tally",
+      "pairId": null,
+      "camera": "50mm medium with open space toward the cable exit. Do not pan after Tally; hold the place he leaves.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 75,
+          "action": "You got this. The encouragement is sincere."
+        },
+        {
+          "fromFrame": 75,
+          "toFrameExclusive": 165,
+          "action": "I will check the other end. He follows the cable right and leaves frame."
+        },
+        {
+          "fromFrame": 165,
+          "toFrameExclusive": 210,
+          "action": "Hold the empty place; the others have not noticed the distinction."
+        }
+      ],
+      "transition": "Stay on the abandoned space before cutting to Hype, who assumes the task is complete.",
+      "layers": [
+        "Locked doorway/cable-route plate",
+        "Tally body/occlusion matte",
+        "Trailing cable with slack",
+        "Practical light masks only where hardware exists"
+      ],
+      "coverage": "New Tally staging/exit take required; the sheet is an acting reference only.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Aftermath",
+      "emotion": "Sincere but absent encouragement",
+      "eyeTrace": "Tally, then the empty space he leaves",
+      "movementReason": "Camera refuses to follow: the absence is the new information.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "sent",
+      "seconds": 6,
+      "setup": "hype",
+      "action": "Hype holds a receipt as evidence without reading it.",
+      "line": "HYPE: Sent.     REMI: Did it answer?",
+      "sound": "Dry dialogue. Receipt crackle, then an awkward gap.",
+      "paper": 0.36,
+      "recipePair": null,
+      "number": 8,
+      "sequence": 3,
+      "fromFrame": 1380,
+      "toFrameExclusive": 1560,
+      "durationFrames": 180,
+      "timecode": "00:46:00\u201300:52:00",
+      "referenceKey": "hype",
+      "pairId": null,
+      "camera": "75mm receipt-and-face medium. Hype gives a tiny local receipt the weight of delivery confirmation; keep his eyes away from the connection.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 50,
+          "action": "Hype presents the unread receipt: Sent."
+        },
+        {
+          "fromFrame": 50,
+          "toFrameExclusive": 125,
+          "action": "Remi asks whether it answered."
+        },
+        {
+          "fromFrame": 125,
+          "toFrameExclusive": 180,
+          "action": "Hype searches the receipt, then decides to inspect its other side."
+        }
+      ],
+      "transition": "Cut closer on the deliberate receipt turn, maintaining hand and paper orientation.",
+      "layers": [
+        "Hype plate",
+        "Receipt front/back and finger holdout",
+        "Local recording lamp, not a network-success overlay"
+      ],
+      "coverage": "New Hype/receipt take and reverse needed; no generated network success is allowed.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Power",
+      "emotion": "Confident reassurance",
+      "eyeTrace": "Unread receipt held as evidence",
+      "movementReason": "Hold the evidence and the failure to inspect it in the same shot.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "receipt",
+      "seconds": 5,
+      "setup": "hype",
+      "action": "Hype turns the receipt over very slowly. There is nothing on the other side either.",
+      "line": "HYPE: Not in words.",
+      "sound": "No musical rescue. Clacker's metronome gives one isolated tick.",
+      "paper": 0.37,
+      "recipePair": null,
+      "number": 9,
+      "sequence": 3,
+      "fromFrame": 1560,
+      "toFrameExclusive": 1710,
+      "durationFrames": 150,
+      "timecode": "00:52:00\u201300:57:00",
+      "referenceKey": "hype",
+      "pairId": null,
+      "camera": "100mm insert on the empty reverse, with enough character in the hand hesitation. Do not rush to an explanatory reaction caption.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 65,
+          "action": "He turns it over slowly. Nothing on this side either."
+        },
+        {
+          "fromFrame": 65,
+          "toFrameExclusive": 115,
+          "action": "Not in words."
+        },
+        {
+          "fromFrame": 115,
+          "toFrameExclusive": 150,
+          "action": "One isolated Clacker tick; no musical rescue."
+        }
+      ],
+      "transition": "Let the tick decay, then cut to Patch preparing to solve the silence with a plan.",
+      "layers": [
+        "Blank receipt reverse",
+        "Finger/edge mattes and soft contact shadow"
+      ],
+      "coverage": "New blank-back insert required. No text needs to be invented on the receipt.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Reaction",
+      "emotion": "A small confident retreat",
+      "eyeTrace": "The completely blank reverse",
+      "movementReason": "Cut closer only when the turn promises an answer.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "first",
+      "seconds": 7,
+      "setup": "patch",
+      "action": "Patch prepares a beautifully reasonable beginning. The paper continues without waiting.",
+      "line": "PATCH: I could send it. First, a short plan.",
+      "sound": "Dry voice with a reassuring pause before First.",
+      "paper": 0.43,
+      "recipePair": null,
+      "number": 10,
+      "sequence": 4,
+      "fromFrame": 1710,
+      "toFrameExclusive": 1920,
+      "durationFrames": 210,
+      "timecode": "00:57:00\u201301:04:00",
+      "referenceKey": "patch",
+      "pairId": null,
+      "camera": "65mm medium at the edge of the paper. Patch has room to start, but the plan quietly continues through the composition.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 70,
+          "action": "Patch considers the send. A biscuit rattles inside the talkback box."
+        },
+        {
+          "fromFrame": 70,
+          "toFrameExclusive": 155,
+          "action": "I could send it. First, a short plan. Let First be a reassuring choice."
+        },
+        {
+          "fromFrame": 155,
+          "toFrameExclusive": 210,
+          "action": "The paper advances without waiting for the introduction."
+        }
+      ],
+      "transition": "Patch points into the plan; match that direction into the grazing paper camera.",
+      "layers": [
+        "Patch/desk plate",
+        "Paper foreground and body holdouts",
+        "Talkback mechanism, not an invented human mouth"
+      ],
+      "coverage": "Patch identity/coverage still needs a personally verified design source and new staging; displayed paper is context only.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Power",
+      "emotion": "Safety through preparation",
+      "eyeTrace": "Patch at the clean starting edge",
+      "movementReason": "No push: the paper moves without waiting for the speaker.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "graze",
+      "seconds": 8,
+      "setup": "paper",
+      "action": "Travel over raised instructions. Remi relocates the starting point just before Patch reaches it.",
+      "line": "PATCH: We begin here.     REMI: I moved here. A little.",
+      "sound": "Paper contact and pencil marks; no wall-to-wall music.",
+      "paper": 0.58,
+      "recipePair": "graze-face-tour + line-carry-transition",
+      "number": 11,
+      "sequence": 4,
+      "fromFrame": 1920,
+      "toFrameExclusive": 2160,
+      "durationFrames": 240,
+      "timecode": "01:04:00\u201301:12:00",
+      "referenceKey": "paper",
+      "pairId": "plan",
+      "camera": "Constructed 2.5D paper world: steep grazing travel plus raised instruction slips, not a flat still with a fake orbit. Focus advances with the route.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 150,
+          "action": "150f graze grammar: overlapping raised instructions fall onto height-dependent same-shape shadows."
+        },
+        {
+          "fromFrame": 150,
+          "toFrameExclusive": 210,
+          "action": "We begin here. Remi moves here a little. The start shifts just before Patch reaches it."
+        },
+        {
+          "fromFrame": 210,
+          "toFrameExclusive": 240,
+          "action": "Settle onto a common paper plane, with the route line already present for the carry."
+        }
+      ],
+      "transition": "One shared coordinate handoff into the existing route line. Crossfades, if needed, overlap at least 8f; no black seam.",
+      "layers": [
+        "Clean paper terrain",
+        "Raised instruction faces and height-dependent shadows",
+        "Shared route line",
+        "Controlled focal-plane blur, not text blur everywhere"
+      ],
+      "coverage": "New paper detail textures and constructed planes required. Existing takeover still does not prove grazing travel.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Pressure",
+      "emotion": "The beginning slipping away",
+      "eyeTrace": "Instructions landing just ahead of the camera",
+      "movementReason": "Travel follows the route Patch has selected; falls reveal the plan completing itself.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "moving-exit",
+      "seconds": 7,
+      "setup": "paper",
+      "action": "A drawn performer follows a moving exit, stops, checks, and sits. Another sits beside it.",
+      "line": "PATCH: Then we should update the beginning.",
+      "sound": "The pencil stops before the tiny sitting action; let the gesture carry the joke.",
+      "paper": 0.73,
+      "recipePair": null,
+      "number": 12,
+      "sequence": 4,
+      "fromFrame": 2160,
+      "toFrameExclusive": 2370,
+      "durationFrames": 210,
+      "timecode": "01:12:00\u201301:19:00",
+      "referenceKey": "paper",
+      "pairId": "plan",
+      "camera": "One continuous line-led pan, with the pen tip held near 77% screen width. Keep the line sharp while background motion blur follows velocity.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 56,
+          "action": "The route reaches its end, pauses and extends from its existing endpoint."
+        },
+        {
+          "fromFrame": 56,
+          "toFrameExclusive": 112,
+          "action": "1920px pan over 56f: line growth stays coupled to camera travel."
+        },
+        {
+          "fromFrame": 112,
+          "toFrameExclusive": 166,
+          "action": "Frame closes at f136 before its contents appear; the drawn performer finds the moving exit and sits beside a friend."
+        },
+        {
+          "fromFrame": 166,
+          "toFrameExclusive": 210,
+          "action": "At least 24f genuine rest. Pen tip disappears; preserve the small sitting joke."
+        }
+      ],
+      "transition": "Hard cut from the tiny paper world to the physical wide consequence; no second line-carry elsewhere.",
+      "layers": [
+        "3840px shared paper world",
+        "Route stroke and separate sharp pen tip",
+        "Independent walking/sitting ink actors",
+        "Frame contents revealed only after closure"
+      ],
+      "coverage": "New editable ink scene required; no existing character clip can substitute for its causal drawing action.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Shift",
+      "emotion": "Quiet solidarity inside the absurdity",
+      "eyeTrace": "The existing route tip, then the two sitting ink figures",
+      "movementReason": "The route itself extends and pulls the view; no unmotivated decorative line.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "room-gone",
+      "seconds": 6,
+      "setup": "master",
+      "action": "The reverse wide reveals paper above the lamps. Gruff frees one friend-sized space without comment.",
+      "line": "HYPE: Send the good bit.     PATCH: Which good bit?",
+      "sound": "A hanging sheet slowly peels loose after the question.",
+      "paper": 0.93,
+      "recipePair": null,
+      "number": 13,
+      "sequence": 4,
+      "fromFrame": 2370,
+      "toFrameExclusive": 2550,
+      "durationFrames": 180,
+      "timecode": "01:19:00\u201301:25:00",
+      "referenceKey": "paperRoom",
+      "pairId": null,
+      "camera": "28mm wide from the same house-side axis. Reveal the vertical paper scale while keeping the terminal right and booth left; do not reverse the room.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 55,
+          "action": "The connected paper plan has reached above the lamps."
+        },
+        {
+          "fromFrame": 55,
+          "toFrameExclusive": 135,
+          "action": "Send the good bit. Which good bit? Gruff retrieves a cable from the plan edge."
+        },
+        {
+          "fromFrame": 135,
+          "toFrameExclusive": 180,
+          "action": "A hanging fold gives one small late peel. No one acknowledges the absurd scale."
+        }
+      ],
+      "transition": "A confident musical entrance cuts across the final doubt, not another visual wipe.",
+      "layers": [
+        "New paper-room plate",
+        "Foreground/overhead connected paper matte",
+        "Crew body and cable holdouts",
+        "Fuzz LCD, tubes and practical lamp masks",
+        "Paper shadow receivers"
+      ],
+      "coverage": "Fresh paper-room keyframe, personally inspected; staging candidate only. Exact topology, scale and action need a short motion test.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Impact",
+      "emotion": "The cost of being helpful",
+      "eyeTrace": "Paper above the lamps, then Gruff retrieving a cord",
+      "movementReason": "Wide reveal is earned by the expanding plan, not a new axis.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "transmit",
+      "seconds": 4,
+      "setup": "master",
+      "action": "They treat confidence as signal strength and shove their best musical greeting toward the terminal.",
+      "line": "",
+      "sound": "C / Hold the Wrong End: one complete industrial hook fragment, not an arbitrary word chop.",
+      "paper": 0.98,
+      "recipePair": null,
+      "number": 14,
+      "sequence": 5,
+      "fromFrame": 2550,
+      "toFrameExclusive": 2670,
+      "durationFrames": 120,
+      "timecode": "01:25:00\u201301:29:00",
+      "referenceKey": "paperRoom",
+      "pairId": null,
+      "camera": "40mm shared medium toward the terminal. Confidence is the action; no extra global shake or invented transmission beam.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 35,
+          "action": "They collect their best greeting with ceremonial urgency."
+        },
+        {
+          "fromFrame": 35,
+          "toFrameExclusive": 95,
+          "action": "An intact C / Hold the Wrong End hook erupts as the message is offered."
+        },
+        {
+          "fromFrame": 95,
+          "toFrameExclusive": 120,
+          "action": "The panel split arrives on a measured musical accent, not a guessed BPM grid."
+        }
+      ],
+      "transition": "Hard cut into four panels. Keep this musical passage reversible until phrase audition.",
+      "layers": [
+        "New shared terminal performance",
+        "Local message/receipt elements",
+        "Display masks only, no proof of internet connectivity"
+      ],
+      "coverage": "New ensemble transmission coverage required; current room image is context only.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Action",
+      "emotion": "Furious collective optimism",
+      "eyeTrace": "The greeting being offered toward the terminal",
+      "movementReason": "Shared view keeps their urgent intention readable before the split.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "four-fixes",
+      "seconds": 3,
+      "setup": "committee",
+      "action": "Four independent fixes collide, staggered 3\u20136 frames: receipt, tiny adjustment, cable hunt, prepared sentence.",
+      "line": "REMI: One more tiny change.     HYPE: Already\u2014",
+      "sound": "One confidence surge; no four simultaneous dialogue tracks.",
+      "paper": 1,
+      "recipePair": "quad-split-parallel-scenes + speed-ramp-freeze",
+      "number": 15,
+      "sequence": 5,
+      "fromFrame": 2670,
+      "toFrameExclusive": 2760,
+      "durationFrames": 90,
+      "timecode": "01:29:00\u201301:32:00",
+      "referenceKey": "committee",
+      "pairId": "collision",
+      "camera": "Four independent panels; only one heavy attention hit at a time. Do not crop one performance four ways.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 62,
+          "action": "Major events TL6, BL14, TR25, BR33, TL37, BL44, TR49, BR56; receipt, dial, cable hunt and prepared phrase."
+        },
+        {
+          "fromFrame": 62,
+          "toFrameExclusive": 90,
+          "action": "28f shared terminal-state hold; Hype is interrupted before he can finish Already\u2014."
+        }
+      ],
+      "transition": "Smash to the single connector detail and cut the music. The new frame must be immediately legible.",
+      "layers": [
+        "Four independently timed performances",
+        "Four panel mattes and contrasting local exposure",
+        "Independent local display/control masks"
+      ],
+      "coverage": "All four panel performances remain to be made. Current paper image does not represent a completed split screen.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Pressure",
+      "emotion": "Everybody being useful at once",
+      "eyeTrace": "One staggered focal hit in one panel at a time",
+      "movementReason": "Only local panel motion serves each attempted fix; no whole-frame pulse.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "wrong-end",
+      "seconds": 6,
+      "setup": "terminal",
+      "referenceKey": "wrongEnd",
+      "action": "Freeze the yellow Ethernet connector offered to an audio patch socket. The network was never checked. Annotate once, thaw, then fully rest.",
+      "line": "",
+      "sound": "Hard music stop. Marker scrape. Release with one physical cable clink.",
+      "paper": 1,
+      "recipePair": null,
+      "number": 16,
+      "sequence": 5,
+      "fromFrame": 2760,
+      "toFrameExclusive": 2940,
+      "durationFrames": 180,
+      "timecode": "01:32:00\u201301:38:00",
+      "pairId": "collision",
+      "camera": "100mm macro, gentle booth-side angle. Hold both rectangular RJ45 tip and round audio jack in focus with an unmistakable air gap.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 45,
+          "action": "Cable approaches the wrong circular socket; it never fits."
+        },
+        {
+          "fromFrame": 45,
+          "toFrameExclusive": 112,
+          "action": "67f exact freeze: short pause signal, 10f rough circle, 6f arrow shaft/3f head and one hardware annotation."
+        },
+        {
+          "fromFrame": 112,
+          "toFrameExclusive": 134,
+          "action": "22f compensated smootherstep thaw; cable eases away, then fully brakes."
+        },
+        {
+          "fromFrame": 134,
+          "toFrameExclusive": 180,
+          "action": "46f rest, one cable clink, silence before Fuzz."
+        }
+      ],
+      "transition": "Cut out of the frozen authority into an ordinary, vulnerable Fuzz close view. Do not fill the cut with music.",
+      "layers": [
+        "New clean connector/panel plate",
+        "Cable and socket holdouts",
+        "Source-time freeze/remap",
+        "Separate rough circle, arrow shaft/head and label",
+        "No display mask invented on metal sockets"
+      ],
+      "coverage": "Fresh original macro plus a new 8s/360p continuous motion trial. Twelve chronological samples and four closest-approach/end details inspected: rectangular connector and round socket remain distinct with a visible gap. Not the final 6s freeze/ink edit or a 720p selection.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Break",
+      "emotion": "Authority undone by a tiny fact",
+      "eyeTrace": "The air gap between rectangular plug and round socket",
+      "movementReason": "Locked macro exposes geometry; the editor interrupts motion to let the audience see it.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal.",
+      "motionCandidate": {
+        "src": "art/production/wrong-end-360-trial-v1.mp4",
+        "caption": "New original Flow Omni 1.2 Flash source trial: 8s picture, 640\u00d7360 / 24fps. Quote/charged balance difference: 8 credits. Continuous source only; final freeze/ink, sound replacement, color normalization and resolution selection remain separate."
+      }
+    },
+    {
+      "id": "small-note",
+      "seconds": 6,
+      "setup": "fuzz",
+      "action": "Fuzz nearly starts a solo, sees Gruff waiting, and tries one low note instead.",
+      "line": "FUZZ: I've got one.",
+      "sound": "One low E from his amplifier body. Let it decay; do not fill the silence.",
+      "paper": 1,
+      "recipePair": null,
+      "number": 17,
+      "sequence": 6,
+      "fromFrame": 2940,
+      "toFrameExclusive": 3120,
+      "durationFrames": 180,
+      "timecode": "01:38:00\u201301:44:00",
+      "referenceKey": "listening",
+      "pairId": null,
+      "camera": "65mm close view, Fuzz left with Gruff in the shared room. Lock the camera and let the aborted solo intention register through the hand.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 65,
+          "action": "At +0.25s: I've got one. Absolute soloist confidence; no laugh or apology. The hand nearly launches a solo, then rests."
+        },
+        {
+          "fromFrame": 65,
+          "toFrameExclusive": 150,
+          "action": "At +2.9s one low E from the amplifier body; it decays for 2.1s. Yardstick strings cannot vibrate: there are none."
+        },
+        {
+          "fromFrame": 150,
+          "toFrameExclusive": 180,
+          "action": "Keep the remaining room silence. LCD wake is small and localized."
+        }
+      ],
+      "transition": "Stay with Fuzz for the offscreen answer; do not reveal the shelf friend first.",
+      "layers": [
+        "Fuzz/Gruff performance plate",
+        "Separate Fuzz LCD and tube emission",
+        "Foreground paper occlusion",
+        "No Gruff screen/LED mask"
+      ],
+      "coverage": "Fresh stringless listening two-shot v2 is a framing candidate. The existing ff03 plate is separately reviewed; neither proves the new action.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Shift",
+      "emotion": "Courage made small",
+      "eyeTrace": "Fuzz hand choosing not to launch a solo",
+      "movementReason": "No camera move: restraint and a decaying note must carry the moment.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "shelf-answer",
+      "seconds": 7,
+      "setup": "fuzz",
+      "action": "Fuzz initially looks at the computer. The answer came from a friend behind the paper, nearby.",
+      "line": "SHELF VOICE: Again?     FUZZ: That's the one. Plug another in.     SHELF VOICE: I liked that one.",
+      "sound": "Nearby answer first, then one focus/eyeline handoff. Nothing supernatural from the terminal.",
+      "paper": 0.96,
+      "recipePair": null,
+      "number": 18,
+      "sequence": 6,
+      "fromFrame": 3120,
+      "toFrameExclusive": 3330,
+      "durationFrames": 210,
+      "timecode": "01:44:00\u201301:51:00",
+      "referenceKey": "listening",
+      "pairId": null,
+      "camera": "Same Fuzz-side listening axis. Begin on him, not the speaker. One small eyeline handoff from the terminal toward the nearby shelf.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 45,
+          "action": "At local +0.25s the shelf voice asks Again? Fuzz initially credits the computer."
+        },
+        {
+          "fromFrame": 45,
+          "toFrameExclusive": 120,
+          "action": "At +2s: That's the one. Plug another in. He never doubts the note or laughs; the nearby voice redirects his attention."
+        },
+        {
+          "fromFrame": 120,
+          "toFrameExclusive": 210,
+          "action": "At +4.7s: I liked that one. Hold the listening before Gruff replies; timings remain provisional until revised dialogue fits."
+        }
+      ],
+      "transition": "A motivated reverse only after the eyeline has arrived. No supernatural computer glow or status success.",
+      "layers": [
+        "Listening body plate",
+        "Paper foreground/visibility opening",
+        "Fuzz LCD/tube masks",
+        "Shelf friend remains offscreen unless identity is resolved"
+      ],
+      "coverage": "Moonbell remains the working voice choice, not a newly approved visual redesign. Existing scratch voice is ordinary TTS. Actual head turn pending.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Shift",
+      "emotion": "Being heard by someone nearby",
+      "eyeTrace": "Fuzz listening, then turning away from the CRT",
+      "movementReason": "The eyeline changes because the actual answer came from the shelf.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "gruff-waits",
+      "seconds": 6,
+      "setup": "friends",
+      "action": "Gruff waits until Fuzz has finished listening before answering. One loop hand keeps the cable safe.",
+      "line": "GRUFF: Then that's the one.",
+      "sound": "Leave space around the line. Thrum gives one quiet keyboard answer after it.",
+      "paper": 0.9,
+      "recipePair": null,
+      "number": 19,
+      "sequence": 6,
+      "fromFrame": 3330,
+      "toFrameExclusive": 3510,
+      "durationFrames": 180,
+      "timecode": "01:51:00\u201301:57:00",
+      "referenceKey": "listening",
+      "pairId": null,
+      "camera": "Matched 65mm shared reverse, preserving Gruff/Fuzz spatial relationship. Let the cable-loop hand support the gesture rather than explain it.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 30,
+          "action": "Gruff waits a full beat, holding slack safely."
+        },
+        {
+          "fromFrame": 30,
+          "toFrameExclusive": 95,
+          "action": "At +1s: Then that's the one. Big full resonance with affectionate buoyancy, not a sad falling drawl."
+        },
+        {
+          "fromFrame": 95,
+          "toFrameExclusive": 180,
+          "action": "A quiet Thrum keyboard answer follows, not overlaps, Gruff; the friends keep listening."
+        }
+      ],
+      "transition": "Cut on a useful shared intention: Patch sees the small space that needs making.",
+      "layers": [
+        "Matched Gruff performance plate",
+        "Cable-loop hand and cord occlusion",
+        "Fuzz display only if present",
+        "No artificial Gruff emission"
+      ],
+      "coverage": "New matched reverse needed. The fresh two-shot establishes the relationship, not this exact reverse or completed acting.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Reaction",
+      "emotion": "Patient acceptance",
+      "eyeTrace": "Gruff cable-loop hand holding slack",
+      "movementReason": "Matched coverage is motivated by Fuzz having finished listening.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "make-place",
+      "seconds": 6,
+      "setup": "master",
+      "action": "Patch folds his own instruction sheet to make a seat for the hidden friend. Everyone copies the useful action.",
+      "line": "PATCH: Make room.",
+      "sound": "Practical paper sounds become cooperative rather than frantic.",
+      "paper": 0.57,
+      "recipePair": null,
+      "number": 20,
+      "sequence": 7,
+      "fromFrame": 3510,
+      "toFrameExclusive": 3690,
+      "durationFrames": 180,
+      "timecode": "01:57:00\u201302:03:00",
+      "referenceKey": "paperRoom",
+      "pairId": null,
+      "camera": "50mm medium of Patch folding his own instruction sheet. The useful action is smaller than the plan; return to the others only after it reads.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 45,
+          "action": "Patch notices the hidden friend rather than the terminal."
+        },
+        {
+          "fromFrame": 45,
+          "toFrameExclusive": 125,
+          "action": "Make room. His own instruction becomes a little seat."
+        },
+        {
+          "fromFrame": 125,
+          "toFrameExclusive": 180,
+          "action": "Others copy the useful fold, passing a cable without pulling its owner."
+        }
+      ],
+      "transition": "The physical fold motivates a paper title surface. No triumphal screen change.",
+      "layers": [
+        "New Patch/folding plate",
+        "Hand/paper/contact shadow mattes",
+        "Foreground opening to shelf"
+      ],
+      "coverage": "New action coverage required; current paper-room picture is the before-state, not a demonstrated repair.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Action",
+      "emotion": "Care becomes useful",
+      "eyeTrace": "The instruction sheet becoming a seat",
+      "movementReason": "The camera follows the useful fold, not an abstract declaration.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "Paper takes real floor/head space and narrows the route to the terminal."
+    },
+    {
+      "id": "everybody",
+      "seconds": 8,
+      "setup": "ensemble",
+      "action": "The cast-card flourish gives each friend a place, then returns to people sharing the room. Thrum on keys, Clacker on metronome.",
+      "line": "",
+      "sound": "Soft keyboard/metronome handoff, not another full song source.",
+      "paper": 0.3,
+      "recipePair": "deck-deal-flyin + title-demote-to-label",
+      "number": 21,
+      "sequence": 7,
+      "fromFrame": 3690,
+      "toFrameExclusive": 3930,
+      "durationFrames": 240,
+      "timecode": "02:03:00\u201302:11:00",
+      "referenceKey": "ensemble",
+      "pairId": "room",
+      "camera": "MAKE ROOM stands, then continuously demotes. After its focal move, the pile establishes, anticipates and deals into a held overhead floor-plan arrangement.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 36,
+          "action": "Title reveal f0\u201316, then a readable 20f standing beat."
+        },
+        {
+          "fromFrame": 36,
+          "toFrameExclusive": 90,
+          "action": "One 26f title demotion f36\u201362; label settles before the pile camera takes focus."
+        },
+        {
+          "fromFrame": 90,
+          "toFrameExclusive": 126,
+          "action": "Pile scene starts f90; visible orbit, then 48px press/30px reverse pull at f116\u2013126."
+        },
+        {
+          "fromFrame": 126,
+          "toFrameExclusive": 198,
+          "action": "26 accelerating editorial cards, 8f flight/4f settle/2f press, lagged shadows; no duplicate fictitious crew census."
+        },
+        {
+          "fromFrame": 198,
+          "toFrameExclusive": 240,
+          "action": "Full arrangement holds. 21 measured cast portraits + five distinct props; Thrum keys, Clacker metronome."
+        }
+      ],
+      "transition": "Return to the real room and the arriving cable end; cards do not replace the emotional repair.",
+      "layers": [
+        "New portrait/prop cards and physical pile edges",
+        "Shared paper board plane",
+        "Title and measured label layout",
+        "Card arcs, shadows and velocity blur"
+      ],
+      "coverage": "All 26 editorial textures must be newly staged/derived from reviewed identity inputs; old inaccurate atlas is excluded.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Reveal",
+      "emotion": "Belonging without crowding",
+      "eyeTrace": "MAKE ROOM, then its label, then the waiting pile",
+      "movementReason": "The title literally yields space before the pile/deal camera can take focus.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "The silent disconnected studio gives an ordinary lead and status change more authority than they deserve."
+    },
+    {
+      "id": "still-here",
+      "seconds": 6,
+      "setup": "tally",
+      "action": "Tally emerges with the unconnected end. Nobody abandons the room to chase the display.",
+      "line": "TALLY: This end was still here.     HYPE: So are we.",
+      "sound": "A breath before Hype's answer. Terminal remains unresolved.",
+      "paper": 0.19,
+      "recipePair": null,
+      "number": 22,
+      "sequence": 7,
+      "fromFrame": 3930,
+      "toFrameExclusive": 4110,
+      "durationFrames": 180,
+      "timecode": "02:11:00\u201302:17:00",
+      "referenceKey": "tally",
+      "pairId": null,
+      "camera": "50mm medium, matching the earlier exit space. Let Tally emerge carrying the end he was looking for; keep the computer peripheral.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 60,
+          "action": "Tally emerges from the paper tunnel with the loose end."
+        },
+        {
+          "fromFrame": 60,
+          "toFrameExclusive": 125,
+          "action": "This end was still here. A breath. Hype: So are we."
+        },
+        {
+          "fromFrame": 125,
+          "toFrameExclusive": 180,
+          "action": "They look around the room, not for validation from the screen."
+        }
+      ],
+      "transition": "The breath becomes the pickup for the small new sung call, not another full source song.",
+      "layers": [
+        "New Tally return take",
+        "Paper tunnel foreground",
+        "Trailing cable holdout",
+        "Actual hardware lamp masks only"
+      ],
+      "coverage": "New return coverage needed. Earlier exit and this return must share cable direction and paper continuity.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Aftermath",
+      "emotion": "The room has not abandoned them",
+      "eyeTrace": "The familiar exit and the returned loose cable end",
+      "movementReason": "Matching the earlier empty view gives the return meaning.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "The silent disconnected studio gives an ordinary lead and status change more authority than they deserve."
+    },
+    {
+      "id": "wrong-chair",
+      "seconds": 6,
+      "setup": "friends",
+      "action": "The friend tries to finish a phrase too early. A chair arrives instead of an answer; then the others wait.",
+      "line": "LEAD: If I lose my place\u2014     ANSWER: Buy another chair.     LEAD: No. Stay.",
+      "sound": "New restrained MIDI-scored call/answer. Reject old chorus audio.",
+      "paper": 0.14,
+      "recipePair": null,
+      "number": 23,
+      "sequence": 8,
+      "fromFrame": 4110,
+      "toFrameExclusive": 4290,
+      "durationFrames": 180,
+      "timecode": "02:17:00\u201302:23:00",
+      "referenceKey": "listening",
+      "pairId": null,
+      "camera": "65mm friends two-shot with a clear physical place for one little chair. Do not begin the chorus arrangement before the correction lands.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 65,
+          "action": "New scored lead: If I lose my place\u2014. Leave the unfinished thought audible."
+        },
+        {
+          "fromFrame": 65,
+          "toFrameExclusive": 125,
+          "action": "Confident answer: Buy another chair. The little chair arrives, sincerely helpful and wrong."
+        },
+        {
+          "fromFrame": 125,
+          "toFrameExclusive": 180,
+          "action": "No. Stay. The friends actually wait for the next phrase."
+        }
+      ],
+      "transition": "A listening gap into the shared hook. Do not overlap a rejected old chorus to hide the join.",
+      "layers": [
+        "New shared performance and chair/contact shadow",
+        "Fuzz LCD/tubes wherever present",
+        "Performer mechanisms from actual syllable timing, not invented mouths"
+      ],
+      "coverage": "New restrained CHIMERA call/answer must be rendered and auditioned. The current frame is a relationship reference, not a chair shot.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Detail",
+      "emotion": "Kindness interrupting too early",
+      "eyeTrace": "The unfinished phrase, then the little chair",
+      "movementReason": "A shared view lets the wrong practical answer arrive without losing the lead.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "The silent disconnected studio gives an ordinary lead and status change more authority than they deserve."
+    },
+    {
+      "id": "leave-room",
+      "seconds": 12,
+      "setup": "ensemble",
+      "action": "The room answers together, with real gaps between phrases. The computer is no longer the center of the composition.",
+      "line": "Leave a little room / For the word I haven't found. / You don't have to finish me. / Just stick around.",
+      "sound": "New breathy voiced CHIMERA arrangement, intelligibility before density. Duration to follow actual performance.",
+      "paper": 0.1,
+      "recipePair": "outro-group-photo-launch + logo-shrink-wordmark-lockup",
+      "number": 24,
+      "sequence": 8,
+      "fromFrame": 4290,
+      "toFrameExclusive": 4650,
+      "durationFrames": 360,
+      "timecode": "02:23:00\u201302:35:00",
+      "referenceKey": "ensemble",
+      "pairId": "together",
+      "camera": "Shared grounded ensemble, terminal off-center. Editorial paper portraits/objects gather with a 4\u00b0 crane settle, then yield to the room and voices.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 145,
+          "action": "Representative paper elements gather: real overshoot, landing contact and one warm stage-light emphasis. No airborne bodies."
+        },
+        {
+          "fromFrame": 145,
+          "toFrameExclusive": 300,
+          "action": "Leave a little room / For the word I have not found / You do not have to finish me / Just stick around. Preserve scored listening gaps."
+        },
+        {
+          "fromFrame": 300,
+          "toFrameExclusive": 360,
+          "action": "Stay with the shared release. Extend the shot if the actual sung performance needs more time."
+        }
+      ],
+      "transition": "Do not inherit the demo f133 fade-to-black. Hold the room through the lyric, then cut to the affectionate extra note.",
+      "layers": [
+        "New grounded ensemble performance",
+        "Representative editorial paper graphics and contact shadows",
+        "Restrained shared stage light",
+        "Individual verified hardware LCD/light mattes"
+      ],
+      "coverage": "New ensemble and newly auditioned singing required. Existing stage image is only location context; no full-cast performance is claimed.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Release",
+      "emotion": "People waiting for one another",
+      "eyeTrace": "Shared open space between the grounded performers",
+      "movementReason": "A small crane settle gathers the editorial representatives, then yields to the voices.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "The silent disconnected studio gives an ordinary lead and status change more authority than they deserve."
+    },
+    {
+      "id": "extra-note",
+      "seconds": 7,
+      "setup": "friends",
+      "action": "Fuzz adds one needless little note. Gruff already knew. Hold their reaction, then clean title.",
+      "line": "",
+      "sound": "Tiny extra note and natural release. No extra explanatory joke.",
+      "paper": 0.1,
+      "recipePair": null,
+      "number": 25,
+      "sequence": 8,
+      "fromFrame": 4650,
+      "toFrameExclusive": 4860,
+      "durationFrames": 210,
+      "timecode": "02:35:00\u201302:42:00",
+      "referenceKey": "listening",
+      "pairId": "together",
+      "camera": "Matched friend reaction first, then a clean Studio 404 cable-loop signature. The logo move happens after the look, not over it.",
+      "beats": [
+        {
+          "fromFrame": 0,
+          "toFrameExclusive": 45,
+          "action": "One needless extra Fuzz note. Gruff already knew. Keep their reaction."
+        },
+        {
+          "fromFrame": 45,
+          "toFrameExclusive": 177,
+          "action": "132f lockup grammar: performance loop contracts 5.4\u00d7 with 6% brake, becomes clean emblem, makes room for staggered wordmark."
+        },
+        {
+          "fromFrame": 177,
+          "toFrameExclusive": 210,
+          "action": "33f clean final hold, with natural note release. No explanatory extra joke or rushed fade."
+        }
+      ],
+      "transition": "End on the settled signature; final silence/release remains in both music and no-music exports.",
+      "layers": [
+        "New friend reaction plate",
+        "Local LCD/note emission",
+        "Drawn cable-loop performance emblem",
+        "Clean mark and measured wordmark, no source-demo branding"
+      ],
+      "coverage": "New reaction and deterministic signature implementation required. This still is framing reference only.",
+      "subtitles": "Optional access captions from actual approved dialogue timestamps; no burned explanatory joke captions.",
+      "dramaticFunction": "Exit",
+      "emotion": "Affection for an incurable soloist",
+      "eyeTrace": "Gruff already expecting Fuzz, then the clean signature",
+      "movementReason": "The reaction finishes before the emblem begins its contraction.",
+      "light": "Warm tungsten practicals with cool teal booth spill; continuous exposure and physical worn hardware. Local LCD/light layers never become global flashing.",
+      "environmentPressure": "The silent disconnected studio gives an ordinary lead and status change more authority than they deserve."
+    }
+  ],
+  "anchors": {
+    "emotion": "Wanting to be heard without having to be finished by someone else.",
+    "motif": "Loose leads and accumulating paper folds.",
+    "object": "The forgotten terminal.",
+    "break": "A small note is answered by a nearby friend, not the machine.",
+    "finalImage": "Friends holding a place for each other; Fuzz adds one extra note and Gruff was already waiting."
+  },
+  "quietStudy": {
+    "src": "audio/scene06-r5/mix-balanced.wav",
+    "fromFrame": 2940,
+    "durationSeconds": 19,
+    "voiceStatus": "cue-kept-scene-sketch-opener-balance-applied",
+    "label": "New 19s Scene 06 sound sketch: Cue-kept B voices and pacing, trimmed Fuzz opener with requested +2dB scene-only gain, preserved Shelf phrases interleaved around Fuzz, original amplifier-body note and one quiet Thrum key. Word-onset estimates account for Shelf quiet leads. Picture-sync, room tone and mastering remain separate checks; static pictures are not acting or lip sync. Old rejected scratch remains available separately at audio/listening-study/mix.wav."
+  },
+  "hardRules": [
+    "No real-system names or identity correspondence key in the film.",
+    "No source Gallery video or old inaccurate cast atlas becomes final episode footage.",
+    "Fuzz speaker above green LCD; stringless yardstick; sound from amplifier body; separate body-to-prop cord.",
+    "Gruff cable body, no screen face; inverted single-string washtub; safe slack in the connecting cords.",
+    "Thrum keys, Clacker metronome; connectivity remains unproven.",
+    "No claimed 360\u00b0 camera orbit around a single frontal still.",
+    "Music passages require source in/out and output transient checks; no subjective listening claim from measurements.",
+    "Old CHIMERA chorus rejected. New scored breathy voiced ending requires a real render and human audition."
+  ],
+  "pairs": [
+    {
+      "id": "certainty",
+      "title": "Confidence gets its own spotlight",
+      "range": "After the 404 \u2192 200 insert",
+      "shots": [
+        "done"
+      ],
+      "story": "Hype has not checked anything. His tiny completion receipt receives the reverence of a priceless artifact. His certainty is sincere; the camera is absurdly impressed.",
+      "camera": "Keep the approved wide \u2192 terminal opening. Then isolate the receipt as the single hero on the desk: searching practical light, a left-side push, one complete lift/hover/reseat arc. Do not levitate Hype or orbit a flat character portrait.",
+      "cards": [
+        {
+          "name": "spotlight-hero-card",
+          "styleKey": "spotlight-hero-card",
+          "card": "references/shots/opening/spotlight-hero-card.md",
+          "demo": "demos/opening/spotlight-hero-card/SpotlightHeroCard.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/spotlight-hero-card.mp4",
+          "referenceLocal": "reference/shotcraft/spotlight-hero-card.mp4"
+        },
+        {
+          "name": "voice-waveform-live",
+          "styleKey": "voice-waveform-live",
+          "card": "references/shots/interaction/voice-waveform-live.md",
+          "demo": "demos/interaction/voice-waveform-live/VoiceWaveformLive.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/voice-waveform-live.mp4",
+          "referenceLocal": "reference/shotcraft/voice-waveform-live.mp4"
+        }
+      ],
+      "keep": [
+        "Spotlight lock f34; push f40\u201358; rise f56\u201366; two contour passes f68\u201382 / f88\u2013108; reseat f124\u2013142; 30f settled hold.",
+        "64 voice-history bars with a quiet dotted baseline. Their envelope follows only the dry local voice\u2014not music, imagined network traffic or a magical computer reply."
+      ],
+      "change": "The waveform belongs to a local recording indicator beside the receipt. It is not evidence that a message reached the internet. Preserve its visible say/pause/submit sequence; position the recorded phrase from the actual auditioned voice.",
+      "timing": "Current done shot: 150f. The hero card alone needs 172f. Propose 210f / 7s rather than crush the arc; voice and reaction timing remain audition-dependent.",
+      "alternate": "Straight reaction close-up plus a quiet receipt insert. Clearer and cheaper, but drops this recipe pairing.",
+      "assets": "New Hype/receipt desk coverage, receipt face and clean desk patch; local voice envelope; separate receipt shadow and spotlight masks. No new dependent motion ordered."
+    },
+    {
+      "id": "plan",
+      "title": "The plan becomes the landscape",
+      "range": "The middle planning escalation",
+      "shots": [
+        "graze",
+        "moving-exit"
+      ],
+      "story": "Patch points to the beginning; Remi moves it. The audience travels through a plan that keeps making itself longer. A line tries to frame an exit, and the tiny drawn performer discovers it has become another room.",
+      "camera": "First skim the paper at a steep grazing angle while raised instructions drop onto their own shadows. Settle into one shared plan plane. Then let an existing route line extend and pull the camera sideways into its new frame\u2014one continuous line-carry, not a cut disguised with an unrelated scribble.",
+      "cards": [
+        {
+          "name": "graze-face-tour",
+          "styleKey": "graze-face-tour",
+          "card": "references/shots/camera/graze-face-tour.md",
+          "demo": "demos/camera/graze-face-tour/GrazeFaceTour.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/graze-face-tour.mp4",
+          "referenceLocal": "reference/shotcraft/graze-face-tour.mp4"
+        },
+        {
+          "name": "line-carry-transition",
+          "styleKey": "line-carry-transition",
+          "card": "references/shots/transition/line-carry-transition.md",
+          "demo": "demos/transition/line-carry-transition/LineCarryTransition.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/line-carry-transition.mp4",
+          "referenceLocal": "reference/shotcraft/line-carry-transition.mp4"
+        }
+      ],
+      "keep": [
+        "Raised instructions 120\u2013180px off the plan; height-dependent same-shape shadows; overlapping, directionally ordered falls\u2014not serial pop-ups.",
+        "Carry a real existing line only once. Shared camera coordinates, 1920px pan over 56f; sharp visible tip; frame closes before its contents appear; at least 24f still rest."
+      ],
+      "change": "Use the studio's ink, aged paper and pencil red. The geometry is deliberately constructed paper space, not a claimed camera orbit around a single generated still. Flatten/settle the grazing pass before the line handoff.",
+      "timing": "Existing two-shot budget: 450f / 15s. Reserve about 150f for the graze, 190f for the carry and 110f for the eyeline/sitting joke and handoff. Confirm source performance before locking frames.",
+      "alternate": "An overhead track along the paper, followed by a physical reverse wide. Keeps the joke; less graphic invention.",
+      "assets": "New clean paper plates; instruction, shadow, ink-line, pen-tip and drawn-actor layers. Existing paper-feed footage remains a reviewed candidate, not automatically accepted."
+    },
+    {
+      "id": "collision",
+      "title": "Four fixes; one magnificent non-connection",
+      "range": "The industrial-song eruption and wrong-end reveal",
+      "shots": [
+        "four-fixes",
+        "wrong-end"
+      ],
+      "story": "Four friends each do something that looks helpful. The montage gives them absolute professional authority. Then we stop on a rectangular Ethernet plug being offered to a round audio socket.",
+      "camera": "Hard-cut into four genuinely independent micro-scenes. Stagger the heavy events so attention crosses the frame. Cut to one readable connector detail, freeze decisively, circle the mismatch, thaw with compensation, brake, and leave the room silent.",
+      "cards": [
+        {
+          "name": "quad-split-parallel-scenes",
+          "styleKey": "quad-split-parallel-scenes",
+          "card": "references/shots/rhythm/quad-split-parallel-scenes.md",
+          "demo": "demos/rhythm/quad-split-parallel-scenes/QuadSplitParallelScenes.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/quad-split-parallel-scenes.mp4",
+          "referenceLocal": "reference/shotcraft/quad-split-parallel-scenes.mp4"
+        },
+        {
+          "name": "speed-ramp-freeze",
+          "styleKey": "freeze-annotate",
+          "card": "references/shots/rhythm/speed-ramp-freeze.md",
+          "demo": "demos/rhythm/speed-ramp-freeze/FreezeAnnotateReal.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/freeze-annotate.mp4",
+          "referenceLocal": "reference/shotcraft/freeze-annotate.mp4"
+        }
+      ],
+      "keep": [
+        "Four independent chains; adjacent heavy events 3\u20136f apart. Density ends by local f62, then 28f readable terminal-state hold.",
+        "Freeze source time exactly: reference f45\u2013112 (67f). Circle 10f, arrow shaft 6f/head 3f; 22f accelerating thaw, then a true final rest. Sound pins to output frames."
+      ],
+      "change": "Receipt / dial / cable tunnel / prepared sentence replace the product-demo panels. Proposed major events: TL6, BL14, TR25, BR33, TL37, BL44, TR49, BR56. Small response events can overlap; focal hits cannot. The annotation names hardware, not the hidden real-world targets.",
+      "timing": "Existing 90f split + 180f insert accommodates the 90f / 158f references, with 22f extra rest. Place the heavy music accent using measured source transients, not these provisional planning timestamps.",
+      "alternate": "One escalating wide with a clean wrong-plug insert. Less visual overload, but loses the four-way simultaneity.",
+      "assets": "Four new performances, not four crops of one clip; new booth-side plug/socket detail; rough circle, shaft/head and freeze mask. No arbitrary crop can invent the connector geometry."
+    },
+    {
+      "id": "room",
+      "title": "The title makes room for the friends",
+      "range": "After Patch says \u201cMake room\u201d",
+      "shots": [
+        "everybody"
+      ],
+      "story": "The words MAKE ROOM begin as the important thing. Then they actually get smaller and give the friends somewhere to be. A real pile of cast cards deals into places around a studio floor plan.",
+      "camera": "Title stands long enough to read, then shrinks and travels to a small label in one continuous move. Only after that focal move does the camera find the waiting card pile, see its reverse-pull anticipation, and follow the accelerating deal into a held overhead arrangement.",
+      "cards": [
+        {
+          "name": "title-demote-to-label",
+          "styleKey": "title-demote-to-label",
+          "card": "references/shots/typography/title-demote-to-label.md",
+          "demo": "demos/typography/title-demote-to-label/TitleDemoteToLabel.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/title-demote-to-label.mp4",
+          "referenceLocal": "reference/shotcraft/title-demote-to-label.mp4"
+        },
+        {
+          "name": "deck-deal-flyin",
+          "styleKey": "deck-deal-flyin",
+          "card": "references/shots/ui-entrance/deck-deal-flyin.md",
+          "demo": "demos/ui-entrance/deck-deal-flyin/DeckDealFlyin.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/deck-deal-flyin.mp4",
+          "referenceLocal": "reference/shotcraft/deck-deal-flyin.mp4"
+        }
+      ],
+      "keep": [
+        "Plain A title variant: f16\u201336 standing beat; continuous f36\u201362 demotion, bezier(0.6,0,0.18,1), scale 0.22, readable label. No fake text-selection highlight.",
+        "Visible pile, 48px press / 30px reverse pull before the first deal; accelerating 26-card cue curve, 8f flight + 4f settle + 2f press; lagging shadows and a held full board."
+      ],
+      "change": "Keep 26 distinct editorial cards, not a claim of 26 approved character designs. Use the supplied 21-cast lineup plus five prop cards: terminal, paper plan, yardstick, washtub and little chair. The script's additional speaking aliases do not become a fabricated new canonical cast census.",
+      "timing": "Existing budget 240f / 8s. Proposed overlap: title demotion completes f62; pile scene begins f90; first deal f126; full-board finish by f240. The pile's camera move must not steal the title's flight.",
+      "alternate": "Hand-place a few paper portraits around the shared table. Warmer, quieter, but removes the accelerated cast-deal showcase.",
+      "assets": "Newly staged portrait cards from the approved cast/reference direction, five original prop cards, real card edges/contact shadows and a clean desk/board. Historical inaccurate atlases are not silently reused."
+    },
+    {
+      "id": "together",
+      "title": "A shared stage, then a small signature",
+      "range": "The new sung ending, extra Fuzz note and final lockup",
+      "shots": [
+        "leave-room",
+        "extra-note"
+      ],
+      "story": "The friends stop finishing each other's sentences and start holding a place. The final visual expansion belongs to everyone. Fuzz sneaks in one extra note; Gruff was expecting it.",
+      "camera": "Gather paper portraits and representative objects around the shared stage composition with a restrained 4\u00b0 crane settle. Keep the actual performers grounded in their new coverage. After the extra-note reaction, contract a drawn cable-loop emblem into a clean Studio 404 signature.",
+      "cards": [
+        {
+          "name": "outro-group-photo-launch",
+          "styleKey": "outro-group-photo-launch",
+          "card": "references/shots/outro/outro-group-photo-launch.md",
+          "demo": "demos/outro/outro-group-photo-launch/OutroGroupPhotoLaunch.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/outro-group-photo-launch.mp4",
+          "referenceLocal": "reference/shotcraft/outro-group-photo-launch.mp4"
+        },
+        {
+          "name": "logo-shrink-wordmark-lockup",
+          "styleKey": "logo-shrink-wordmark-lockup",
+          "card": "references/shots/outro/logo-shrink-wordmark-lockup.md",
+          "demo": "demos/outro/logo-shrink-wordmark-lockup/LogoShrinkWordmarkLockup.tsx",
+          "referenceSource": "https://vincentwei1021.github.io/video-shotcraft/media/logo-shrink-wordmark-lockup.mp4",
+          "referenceLocal": "reference/shotcraft/logo-shrink-wordmark-lockup.mp4"
+        }
+      ],
+      "keep": [
+        "Representative returns from across the episode, genuine overshoot, contact/shadow settle, arrivals yield to the title; 4\u00b0\u21920 crane. No per-character glint spam.",
+        "Performance-state loop \u2192 clean emblem; 5.4\u00d7 contraction, 6% brake, icon makes space for measured wordmark, staggered letters; at least 30f clean final hold."
+      ],
+      "change": "The visual assembly is the ending's peak, but the vocal stays small enough to understand. Flying paper portraits are editorial graphics, not flying bodies. Use warm practical stage light, not a generic neon launch skin. The emblem treatment is an acknowledged narrative adaptation, not literal source-demo branding.",
+      "timing": "The existing extra-note tail is only 90f / 3s: too short for reaction + 132f lockup + 30f final hold. Propose a 7s tail with ~1.5s reaction and 5.5s signature, and let the sung section expand if the new score needs it.",
+      "alternate": "Hold the friends together and fade to a simple stationary title. Emotionally clean, but omits the fifth paired recipe set piece.",
+      "assets": "New ensemble first frame and performance, isolated editorial portraits/props, cable-loop emblem; a newly rendered and auditioned restrained CHIMERA ending. Old chorus remains rejected."
+    }
+  ]
+}

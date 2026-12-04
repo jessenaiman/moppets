@@ -3,9 +3,10 @@
  * measured event timings, hitstop time-warping, anchors, continuous layers, and frame budget.
  */
 import * as THREE from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { WebGPURenderer } from "three/webgpu";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { CAST_MANIFEST } from "../choir/castManifest.ts";
 import { GlbPerformer3D } from "../stage/actors/glbPerformer3D.ts";
 import { createCharacterVfx, type CharacterVfxLayer } from "../stage/vfx/characterVfx.ts";
@@ -64,7 +65,13 @@ const slowBtn = document.getElementById("slow-btn") as HTMLButtonElement;
 const statsEl = document.getElementById("stats") as HTMLDivElement;
 const eventsEl = document.getElementById("events") as HTMLDivElement;
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+const renderer = new WebGPURenderer({
+  canvas,
+  antialias: true,
+  powerPreference: "high-performance",
+  reversedDepthBuffer: true,
+  forceWebGL: true,
+});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -367,6 +374,7 @@ renderEventList();
 syncControlsHud();
 
 async function boot(): Promise<void> {
+  await renderer.init();
   await MeshoptDecoder.ready;
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -392,11 +400,10 @@ async function boot(): Promise<void> {
     renderStatsHud();
   }
 
-  let prevRafMs = performance.now();
+  const timer = new THREE.Timer();
   const loop = (nowMs: number) => {
-    requestAnimationFrame(loop);
-    const frameDt = Math.min(0.05, Math.max(0, (nowMs - prevRafMs) * 0.001));
-    prevRafMs = nowMs;
+    timer.update(nowMs);
+    const frameDt = Math.min(0.05, Math.max(0, timer.getDelta()));
 
     if (!paused) {
       labTime += frameDt * playbackSpeed;
@@ -409,7 +416,7 @@ async function boot(): Promise<void> {
     lastTriangles = renderer.info.render.triangles;
     if (!paused) renderStatsHud();
   };
-  requestAnimationFrame(loop);
+  renderer.setAnimationLoop(loop);
 }
 
 void boot();

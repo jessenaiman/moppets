@@ -1,0 +1,117 @@
+[
+  {
+    "file": "public/art/FONT-LICENSE.txt",
+    "sha256": "71609cbb5c78b5870d712eab73a31d76622635c6ed034ab5cee3b9ecbda8685f",
+    "bytes": 4486
+  },
+  {
+    "file": "public/art/geist.woff2",
+    "sha256": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+    "bytes": 29400
+  },
+  {
+    "file": "public/art/original-cast.png",
+    "sha256": "3152bec72f289cb582288604e02f61fa464cd0c79fee8700708546100bb48c17",
+    "bytes": 1916812
+  },
+  {
+    "file": "public/art/performance-silent.mp4",
+    "sha256": "dbeb7e370c9b121818aa8913da4e64579b188d5bf5e1b7948f22b18c923c34da",
+    "bytes": 2871443
+  },
+  {
+    "file": "public/art/performance-start.jpg",
+    "sha256": "c514793f1db1a0a4f328ad5f6574e9ca996feaca2adaaa7375851aa6021967b9",
+    "bytes": 747535
+  },
+  {
+    "file": "public/art/performance.mp4",
+    "sha256": "a180783e4921a3879ff23202457cf6303c2929ef14ebd4f909068b84ecf41bf8",
+    "bytes": 4073461
+  },
+  {
+    "file": "public/audio/bram-raw.wav",
+    "sha256": "f35af79030c1801c475387c9ce32218fd227962a305f0d992dc2aa86db1cf3a4",
+    "bytes": 70124
+  },
+  {
+    "file": "public/audio/envelopes.json",
+    "sha256": "b5025995c5d79c128be08af33705975924c9eb30b1ac6025da1c2e24e2fa781a",
+    "bytes": 20983
+  },
+  {
+    "file": "public/audio/luma-raw.wav",
+    "sha256": "4173c795d2386b4a2cc18d8530814b20fe78e063a1ce3106a43bffc36ba29d6b",
+    "bytes": 56684
+  },
+  {
+    "file": "public/audio/original-score.wav",
+    "sha256": "24753fb2af3967229319317a3d5c16679d709c390c8b20ec6f7433dbcabbc043",
+    "bytes": 5760044
+  },
+  {
+    "file": "public/audio/sfx/FREESOUND-CREDITS.md",
+    "sha256": "8e0e57ec36ddc4dd1ca6289af47607d76a5aede6afb035b60ff819804f05e5cf",
+    "bytes": 901
+  },
+  {
+    "file": "public/audio/sfx/audio-manifest.json",
+    "sha256": "617c767e897251bf84527e11c17f38da7b0eb00127668f6f093c172930b319f5",
+    "bytes": 4658
+  },
+  {
+    "file": "public/audio/sfx/fs-335955.mp3",
+    "sha256": "a3553aa28f66c4d8a1c659034e8b8f84ddec40a1c1a0999d5c0ce647675785f1",
+    "bytes": 64704
+  },
+  {
+    "file": "public/audio/sfx/fs-470189.mp3",
+    "sha256": "f50b2633c8adc8ccb376c94a03c0a70ed9a9fb047167f918604649ecb73eba2b",
+    "bytes": 10854
+  },
+  {
+    "file": "public/audio/sfx/fs-648387.mp3",
+    "sha256": "5e3c34f24cfac38e63c7ae3b52c4b641fc7fddfcc98f1c82de6b25bf52304e9f",
+    "bytes": 10224
+  },
+  {
+    "file": "public/audio/sfx/marker.wav",
+    "sha256": "d7b6f97fb9a5b8a00622f082c94af1b32dc4c4b402697217f16ebaf840043917",
+    "bytes": 528078
+  },
+  {
+    "file": "public/audio/sfx/paper-slide-a.wav",
+    "sha256": "30917dfedd121398347d762101893e5aec4e48c136e2fb4ca40f6e88393d34ba",
+    "bytes": 86262
+  },
+  {
+    "file": "public/audio/sfx/paper-slide-b.wav",
+    "sha256": "a0b823f44f4e2b15252b3b6ec35efee1f6a7202c225977ae4bae8ade5d084e29",
+    "bytes": 71274
+  },
+  {
+    "file": "public/audio/sfx/processed-manifest.json",
+    "sha256": "84138aacf3b35642b9dedff233103977af2f56ae04f561dffa9f8972ccd79a41",
+    "bytes": 830
+  },
+  {
+    "file": "public/audio/spool-raw.wav",
+    "sha256": "fca2c71818c295c5eefa100f2a15a633e41e644598af7cfa81b801c67995b4cb",
+    "bytes": 55724
+  },
+  {
+    "file": "public/audio/tick-raw.wav",
+    "sha256": "c45bd6f2e56339af19520f962ecb2c0821f87f7d41c3645f010d7b56f0ba84c2",
+    "bytes": 58604
+  },
+  {
+    "file": "public/audio/voice-events.json",
+    "sha256": "b656da379003c4e10ded36f860ac269d8865a695d8fba8497c5294e08b8fe093",
+    "bytes": 1505
+  },
+  {
+    "file": "public/audio/voices-and-effects.wav",
+    "sha256": "63e34709f90e1155e2af87b363f74d777a3854a994165264a769fb73c809ac51",
+    "bytes": 5760044
+  }
+]

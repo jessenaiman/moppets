@@ -10,6 +10,33 @@
  *  - Procedural FBM GLSL Nebula Dome for Cosmic Observatory world
  */
 import * as THREE from "three";
+import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
+import {
+  Discard,
+  Fn,
+  If,
+  abs,
+  clamp,
+  dot,
+  exp,
+  float,
+  floor,
+  fract,
+  max,
+  mix,
+  normalView,
+  normalize,
+  positionLocal,
+  positionViewDirection,
+  pow,
+  sin,
+  smoothstep,
+  step,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+} from "three/tsl";
 
 const texCache = new Map<string, THREE.Texture>();
 const texPending = new Map<string, Promise<THREE.Texture | null>>();
@@ -558,89 +585,97 @@ export function createPegboardTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-const COSMIC_NEBULA_VERT = /* glsl */ `
-  varying vec3 vLocalDir;
-  void main() {
-    vLocalDir = normalize(position);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
+export type CosmicNebulaMaterial = MeshBasicNodeMaterial & {
+  readonly uniforms: {
+    readonly uTime: { value: number };
+    readonly uEnergy: { value: number };
+    readonly uLit: { value: number };
+    readonly uMoodTint: { value: THREE.Vector3 };
+  };
+};
 
-const COSMIC_NEBULA_FRAG = /* glsl */ `
-  precision highp float;
-  varying vec3 vLocalDir;
-  uniform float uTime;
-  uniform float uEnergy;
-  uniform float uLit;
-  uniform vec3 uMoodTint;
+export function createCosmicNebulaMaterial(): CosmicNebulaMaterial {
+  const uTime = uniform(0);
+  const uEnergy = uniform(0);
+  const uLit = uniform(1);
+  const uMoodTint = uniform(new THREE.Vector3(1, 1, 1));
 
-  float hash3(vec3 p) {
-    return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453123);
-  }
-
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);
-    float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
-    float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
-    float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+  const noise2 = (p: Node<"vec2">) => {
+    const i = floor(p);
+    const f = fract(p);
+    const u = f.mul(f).mul(float(3.0).sub(f.mul(2.0)));
+    const a = fract(sin(dot(i, vec2(127.1, 311.7))).mul(43758.5453));
+    const b = fract(sin(dot(i.add(vec2(1.0, 0.0)), vec2(127.1, 311.7))).mul(43758.5453));
+    const c = fract(sin(dot(i.add(vec2(0.0, 1.0)), vec2(127.1, 311.7))).mul(43758.5453));
+    const d = fract(sin(dot(i.add(vec2(1.0, 1.0)), vec2(127.1, 311.7))).mul(43758.5453));
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-  }
+  };
 
-  float fbm(vec2 p) {
-    float v = 0.0;
-    float a = 0.52;
-    for (int i = 0; i < 4; i++) {
-      v += a * noise(p);
-      p = p * 2.04 + vec2(1.7, 9.2);
-      a *= 0.5;
+  const fbm2 = (p0: Node<"vec2">) => {
+    const p = vec2(p0).toVar();
+    const v = float(0.0).toVar();
+    let amp = 0.52;
+    for (let k = 0; k < 4; k++) {
+      v.addAssign(noise2(p).mul(amp));
+      p.assign(p.mul(2.04).add(vec2(1.7, 9.2)));
+      amp *= 0.5;
     }
     return v;
-  }
+  };
 
-  void main() {
-    vec3 dir = normalize(vLocalDir);
-    float up = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 deep = mix(vec3(0.018, 0.024, 0.075), vec3(0.055, 0.045, 0.14), up);
-    if (uLit < 0.5) {
-      gl_FragColor = vec4(deep * 1.15, 1.0);
-      return;
-    }
-    float t = uTime * 0.045;
-    // Seam-free 3D projection across spherical sky dome
-    vec2 p1 = dir.xy * 2.6 + dir.zy * 1.4 + vec2(t, -t * 0.4);
-    vec2 p2 = dir.xz * 2.4 - dir.xy * 1.8 - vec2(t * 0.6, t * 0.35);
-    float n1 = fbm(p1);
-    float n2 = fbm(p2 + n1 * 0.72);
-    vec3 teal = vec3(0.10, 0.54, 0.68) * smoothstep(0.36, 0.84, n1);
-    vec3 violet = vec3(0.44, 0.16, 0.60) * smoothstep(0.40, 0.86, n2);
-    vec3 goldCore = vec3(0.95, 0.70, 0.36) * pow(smoothstep(0.56, 0.94, n1 * n2 * 1.65), 2.0) * (0.35 + uEnergy * 0.45);
-    float horizonGlow = exp(-pow((dir.y - 0.05) * 4.2, 2.0)) * 0.30;
-    // Crisp procedural twinkle stars
-    vec3 starCell = floor(dir * 92.0);
-    float starRnd = hash3(starCell);
-    float starMask = step(0.992, starRnd);
-    float twinkle = 0.6 + 0.4 * sin(uTime * 2.4 + starRnd * 50.0);
-    vec3 stars = vec3(0.85, 0.94, 1.0) * starMask * twinkle * smoothstep(-0.2, 0.5, dir.y);
-    vec3 col = (deep + teal * 0.56 + violet * 0.54 + goldCore + vec3(0.15, 0.36, 0.56) * horizonGlow) * uMoodTint + stars;
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
+  const colorNode = Fn(() => {
+    const dir = normalize(positionLocal);
+    const up = clamp(dir.y.mul(0.5).add(0.5), 0.0, 1.0);
+    const deep = mix(vec3(0.018, 0.024, 0.075), vec3(0.055, 0.045, 0.14), up);
+    const outCol = vec3(deep.mul(1.15)).toVar();
 
-export function createCosmicNebulaMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    vertexShader: COSMIC_NEBULA_VERT,
-    fragmentShader: COSMIC_NEBULA_FRAG,
+    If(uLit.greaterThanEqual(0.5), () => {
+      const t = uTime.mul(0.045);
+      const p1 = dir.xy.mul(2.6).add(dir.zy.mul(1.4)).add(vec2(t, t.mul(-0.4)));
+      const p2 = dir.xz.mul(2.4).sub(dir.xy.mul(1.8)).sub(vec2(t.mul(0.6), t.mul(0.35)));
+      const n1 = fbm2(p1);
+      const n2 = fbm2(p2.add(n1.mul(0.72)));
+      const teal = vec3(0.10, 0.54, 0.68).mul(smoothstep(0.36, 0.84, n1));
+      const violet = vec3(0.44, 0.16, 0.60).mul(smoothstep(0.40, 0.86, n2));
+      const goldCore = vec3(0.95, 0.70, 0.36)
+        .mul(pow(smoothstep(0.56, 0.94, n1.mul(n2).mul(1.65)), 2.0))
+        .mul(float(0.35).add(uEnergy.mul(0.45)));
+      const dy = dir.y.sub(0.05).mul(4.2);
+      const horizonGlow = exp(dy.mul(dy).negate()).mul(0.30);
+      const starCell = floor(dir.mul(92.0));
+      const starRnd = fract(sin(dot(starCell, vec3(127.1, 311.7, 74.7))).mul(43758.5453123));
+      const starMask = step(0.992, starRnd);
+      const twinkle = float(0.6).add(sin(uTime.mul(2.4).add(starRnd.mul(50.0))).mul(0.4));
+      const stars = vec3(0.85, 0.94, 1.0)
+        .mul(starMask)
+        .mul(twinkle)
+        .mul(smoothstep(-0.2, 0.5, dir.y));
+      outCol.assign(
+        deep
+          .add(teal.mul(0.56))
+          .add(violet.mul(0.54))
+          .add(goldCore)
+          .add(vec3(0.15, 0.36, 0.56).mul(horizonGlow))
+          .mul(uMoodTint)
+          .add(stars),
+      );
+    });
+
+    return outCol;
+  })();
+
+  const mat = new MeshBasicNodeMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     toneMapped: false,
+  });
+  mat.colorNode = colorNode;
+  return Object.assign(mat, {
     uniforms: {
-      uTime: { value: 0 },
-      uEnergy: { value: 0 },
-      uLit: { value: 1 },
-      uMoodTint: { value: new THREE.Vector3(1, 1, 1) },
+      uTime,
+      uEnergy,
+      uLit,
+      uMoodTint,
     },
   });
 }
@@ -704,98 +739,106 @@ export function createKraftCardboardTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-const SUNSET_DOME_VERT = /* glsl */ `
-  varying vec3 vLocalDir;
-  void main() {
-    vLocalDir = normalize(position);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
+export type SunsetDomeMaterial = MeshBasicNodeMaterial & {
+  readonly uniforms: {
+    readonly uEnergy: { value: number };
+    readonly uDarkness: { value: number };
+    readonly uLit: { value: number };
+    readonly uSunDir: { value: THREE.Vector3 };
+    readonly uMoodTint: { value: THREE.Vector3 };
+  };
+};
 
-const SUNSET_DOME_FRAG = /* glsl */ `
-  precision highp float;
-  varying vec3 vLocalDir;
-  uniform float uEnergy;
-  uniform float uDarkness;
-  uniform float uLit;
-  uniform vec3 uSunDir;
-  uniform vec3 uMoodTint;
+export function createSunsetDomeMaterial(): SunsetDomeMaterial {
+  const uEnergy = uniform(0);
+  const uDarkness = uniform(0);
+  const uLit = uniform(1);
+  const uSunDir = uniform(new THREE.Vector3(-0.34, 0.24, -0.91).normalize());
+  const uMoodTint = uniform(new THREE.Vector3(1, 1, 1));
 
-  void main() {
-    vec3 dir = normalize(vLocalDir);
-    float h = clamp(dir.y, -0.25, 1.0);
-    vec3 zenith = mix(vec3(0.11, 0.14, 0.34), vec3(0.03, 0.04, 0.12), uDarkness);
-    vec3 midSky = mix(vec3(0.68, 0.30, 0.36), vec3(0.16, 0.14, 0.28), uDarkness);
-    vec3 horizon = mix(vec3(0.96, 0.64, 0.30), vec3(0.28, 0.22, 0.30), uDarkness);
+  const colorNode = Fn(() => {
+    const dir = normalize(positionLocal);
+    const h = clamp(dir.y, -0.25, 1.0);
+    const zenith = mix(vec3(0.11, 0.14, 0.34), vec3(0.03, 0.04, 0.12), uDarkness);
+    const midSky = mix(vec3(0.68, 0.30, 0.36), vec3(0.16, 0.14, 0.28), uDarkness);
+    const horizon = mix(vec3(0.96, 0.64, 0.30), vec3(0.28, 0.22, 0.30), uDarkness);
 
-    vec3 col = mix(horizon, midSky, smoothstep(-0.02, 0.24, h));
-    col = mix(col, zenith, smoothstep(0.18, 0.72, h));
+    const col = mix(mix(horizon, midSky, smoothstep(-0.02, 0.24, h)), zenith, smoothstep(0.18, 0.72, h)).toVar();
 
-    if (uLit > 0.5) {
-      float sunDot = max(0.0, dot(dir, normalize(uSunDir)));
-      float halo = pow(sunDot, 6.0) * (0.48 + uEnergy * 0.25) * (1.0 - uDarkness * 0.65);
-      float core = pow(sunDot, 42.0) * 0.55 * (1.0 - uDarkness * 0.7);
-      col += vec3(1.0, 0.72, 0.34) * halo + vec3(1.0, 0.90, 0.65) * core;
-    }
-    col *= uMoodTint;
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
+    If(uLit.greaterThan(0.5), () => {
+      const sunDot = max(0.0, dot(dir, normalize(uSunDir)));
+      const halo = pow(sunDot, 6.0)
+        .mul(float(0.48).add(uEnergy.mul(0.25)))
+        .mul(float(1.0).sub(uDarkness.mul(0.65)));
+      const core = pow(sunDot, 42.0).mul(0.55).mul(float(1.0).sub(uDarkness.mul(0.7)));
+      col.addAssign(vec3(1.0, 0.72, 0.34).mul(halo).add(vec3(1.0, 0.90, 0.65).mul(core)));
+    });
 
-export function createSunsetDomeMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    vertexShader: SUNSET_DOME_VERT,
-    fragmentShader: SUNSET_DOME_FRAG,
+    return col.mul(uMoodTint);
+  })();
+
+  const mat = new MeshBasicNodeMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     toneMapped: false,
+  });
+  mat.colorNode = colorNode;
+  return Object.assign(mat, {
     uniforms: {
-      uEnergy: { value: 0 },
-      uDarkness: { value: 0 },
-      uLit: { value: 1 },
-      uSunDir: { value: new THREE.Vector3(-0.34, 0.24, -0.91).normalize() },
-      uMoodTint: { value: new THREE.Vector3(1, 1, 1) },
+      uEnergy,
+      uDarkness,
+      uLit,
+      uSunDir,
+      uMoodTint,
     },
   });
 }
 
-const STUDY_DOME_FRAG = /* glsl */ `
-  precision highp float;
-  varying vec3 vLocalDir;
-  uniform float uEnergy;
-  uniform float uDarkness;
-  uniform float uLit;
-  uniform vec3 uMoodTint;
+export type StorybookStudyDomeMaterial = MeshBasicNodeMaterial & {
+  readonly uniforms: {
+    readonly uEnergy: { value: number };
+    readonly uDarkness: { value: number };
+    readonly uLit: { value: number };
+    readonly uMoodTint: { value: THREE.Vector3 };
+  };
+};
 
-  void main() {
-    vec3 dir = normalize(vLocalDir);
-    float h = clamp(dir.y, -0.3, 1.0);
-    vec3 top = mix(vec3(0.12, 0.08, 0.06), vec3(0.04, 0.03, 0.05), uDarkness);
-    vec3 horizon = mix(vec3(0.28, 0.18, 0.11), vec3(0.08, 0.07, 0.11), uDarkness);
-    vec3 col = mix(horizon, top, smoothstep(-0.05, 0.65, h));
+export function createStorybookStudyDomeMaterial(): StorybookStudyDomeMaterial {
+  const uEnergy = uniform(0);
+  const uDarkness = uniform(0);
+  const uLit = uniform(1);
+  const uMoodTint = uniform(new THREE.Vector3(1, 1, 1));
 
-    if (uLit > 0.5) {
-      vec3 lampDir = normalize(vec3(-0.22, 0.32, -0.92));
-      float halo = pow(max(0.0, dot(dir, lampDir)), 4.0) * (0.42 + uEnergy * 0.22) * (1.0 - uDarkness * 0.55);
-      col += vec3(0.95, 0.68, 0.34) * halo;
-    }
-    col *= uMoodTint;
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
+  const colorNode = Fn(() => {
+    const dir = normalize(positionLocal);
+    const h = clamp(dir.y, -0.3, 1.0);
+    const top = mix(vec3(0.12, 0.08, 0.06), vec3(0.04, 0.03, 0.05), uDarkness);
+    const horizon = mix(vec3(0.28, 0.18, 0.11), vec3(0.08, 0.07, 0.11), uDarkness);
+    const col = mix(horizon, top, smoothstep(-0.05, 0.65, h)).toVar();
 
-export function createStorybookStudyDomeMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    vertexShader: SUNSET_DOME_VERT,
-    fragmentShader: STUDY_DOME_FRAG,
+    If(uLit.greaterThan(0.5), () => {
+      const lampDir = normalize(vec3(-0.22, 0.32, -0.92));
+      const halo = pow(max(0.0, dot(dir, lampDir)), 4.0)
+        .mul(float(0.42).add(uEnergy.mul(0.22)))
+        .mul(float(1.0).sub(uDarkness.mul(0.55)));
+      col.addAssign(vec3(0.95, 0.68, 0.34).mul(halo));
+    });
+
+    return col.mul(uMoodTint);
+  })();
+
+  const mat = new MeshBasicNodeMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     toneMapped: false,
+  });
+  mat.colorNode = colorNode;
+  return Object.assign(mat, {
     uniforms: {
-      uEnergy: { value: 0 },
-      uDarkness: { value: 0 },
-      uLit: { value: 1 },
-      uMoodTint: { value: new THREE.Vector3(1, 1, 1) },
+      uEnergy,
+      uDarkness,
+      uLit,
+      uMoodTint,
     },
   });
 }
@@ -838,51 +881,44 @@ export function createWalnutWorkbenchTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-const VOL_BEAM_VERT = /* glsl */ `
-  varying vec2 vUv;
-  varying vec3 vNormalView;
-  varying vec3 vViewDir;
-  void main() {
-    vUv = uv;
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormalView = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
+export type VolumetricBeamMaterial = MeshBasicNodeMaterial & {
+  readonly uniforms: {
+    readonly uColor: { value: THREE.Color };
+    readonly uOpacity: { value: number };
+  };
+};
 
-const VOL_BEAM_FRAG = /* glsl */ `
-  precision highp float;
-  varying vec2 vUv;
-  varying vec3 vNormalView;
-  varying vec3 vViewDir;
-  uniform vec3 uColor;
-  uniform float uOpacity;
+/** True 3D ConeGeometry volumetric shaft material with Fresnel silhouette attenuation (WebGPU TSL). */
+export function createVolumetricBeamMaterial(colorHex: string, opacity = 0.24): VolumetricBeamMaterial {
+  const uColor = uniform(new THREE.Color(colorHex));
+  const uOpacity = uniform(opacity);
 
-  void main() {
-    float ndv = abs(dot(normalize(vNormalView), normalize(vViewDir)));
-    float edgeSoft = pow(clamp(ndv, 0.0, 1.0), 1.65);
-    float topFade = smoothstep(1.0, 0.78, vUv.y);
-    float bottomFade = smoothstep(0.0, 0.55, vUv.y);
-    float alpha = edgeSoft * topFade * bottomFade * uOpacity;
-    if (alpha < 0.002) discard;
-    gl_FragColor = vec4(uColor, alpha);
-  }
-`;
+  const opacityNode = Fn(() => {
+    const vUv = uv();
+    const ndv = abs(dot(normalize(normalView), normalize(positionViewDirection)));
+    const edgeSoft = pow(clamp(ndv, 0.0, 1.0), 1.65);
+    const topFade = smoothstep(1.0, 0.78, vUv.y);
+    const bottomFade = smoothstep(0.0, 0.55, vUv.y);
+    const alpha = edgeSoft.mul(topFade).mul(bottomFade).mul(uOpacity);
+    If(alpha.lessThan(0.002), () => {
+      Discard();
+    });
+    return alpha;
+  })();
 
-/** True 3D ConeGeometry volumetric shaft material with Fresnel silhouette attenuation. */
-export function createVolumetricBeamMaterial(colorHex: string, opacity = 0.24): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    vertexShader: VOL_BEAM_VERT,
-    fragmentShader: VOL_BEAM_FRAG,
+  const mat = new MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,
     side: THREE.FrontSide,
     blending: THREE.AdditiveBlending,
     toneMapped: false,
+  });
+  mat.colorNode = uColor;
+  mat.opacityNode = opacityNode;
+  return Object.assign(mat, {
     uniforms: {
-      uColor: { value: new THREE.Color(colorHex) },
-      uOpacity: { value: opacity },
+      uColor,
+      uOpacity,
     },
   });
 }

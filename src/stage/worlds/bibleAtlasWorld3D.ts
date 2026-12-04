@@ -11,6 +11,7 @@ import { hasGltfFailed, loadCachedGltf } from "../actors/actorShared.ts";
 import type { SurfaceSample } from "../stageSurface.ts";
 import { createSoftGlowTexture } from "../stageTextures.ts";
 import type { StageWorldId } from "../stageWorlds.ts";
+import { WorldMapDiorama3D } from "./worldMapDiorama3D.ts";
 
 export type BibleWorldId =
   | "farm-world-map"
@@ -39,6 +40,8 @@ interface BibleWorldConfig {
   readonly id: BibleWorldId;
   readonly name: string;
   readonly plateUrl: string;
+  /** Optional looping living multiplane backdrop video (`DynamiCrafter` / `AnimateDiff`, `S-37` Req 3). */
+  readonly livingPlateVideoUrl?: string;
   readonly family: "map" | "farm" | "studio404";
   readonly floorStyle: FloorStyle;
   readonly snowFlurries: boolean;
@@ -562,6 +565,9 @@ export class BibleAtlasWorld3D {
   private scopeWave: THREE.Mesh | null = null;
   private onAirMat: THREE.MeshBasicMaterial | null = null;
   private doorBeamMat: THREE.MeshBasicMaterial | null = null;
+  private backdropMat: THREE.MeshBasicMaterial | null = null;
+  private livingVideoEl: HTMLVideoElement | null = null;
+  private mapDiorama: WorldMapDiorama3D | null = null;
 
   constructor(readonly worldId: BibleWorldId) {
     this.cfg = BIBLE_WORLD_CONFIGS[worldId];
@@ -595,24 +601,23 @@ export class BibleAtlasWorld3D {
       return new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
     };
 
-    const plateTex = loadTex(this.cfg.plateUrl);
     if (this.cfg.family === "map") {
-      this.buildInteractiveMapStage(plateTex, addHalo);
+      this.buildInteractiveMapStage();
     } else {
+      const plateTex = loadTex(this.cfg.plateUrl);
       this.buildLocationBackdrop(plateTex);
+      this.buildFloorAndApron();
+      this.buildFeatureProps(addHalo);
+      for (const spec of this.landmarkSpecs) {
+        const anchor = new THREE.Group();
+        anchor.name = `bible-landmark:${spec.id}`;
+        anchor.position.set(spec.x, spec.y, spec.z);
+        anchor.rotation.y = spec.rotY;
+        this.landmarkAnchors.set(spec.id, anchor);
+        this.group.add(anchor);
+      }
+      this.syncLandmarks();
     }
-
-    this.buildFloorAndApron();
-    this.buildFeatureProps(addHalo);
-    for (const spec of this.landmarkSpecs) {
-      const anchor = new THREE.Group();
-      anchor.name = `bible-landmark:${spec.id}`;
-      anchor.position.set(spec.x, spec.y, spec.z);
-      anchor.rotation.y = spec.rotY;
-      this.landmarkAnchors.set(spec.id, anchor);
-      this.group.add(anchor);
-    }
-    this.syncLandmarks();
     if (this.cfg.snowFlurries) {
       this.buildSnowFlurries();
     }
@@ -620,83 +625,62 @@ export class BibleAtlasWorld3D {
 
   private buildLocationBackdrop(plateTex: THREE.Texture | null): void {
     // 16:9 stage backdrop plane calibrated for wide, two-shot, closeup & low-angle camera orbits
-    const backdrop = new THREE.Mesh(
-      new THREE.PlaneGeometry(29.5, 16.59),
-      new THREE.MeshBasicMaterial({
-        ...(plateTex ? { map: plateTex } : {}),
-        color: plateTex ? 0xffffff : this.cfg.family === "farm" ? 0xd9e8f5 : 0x262120,
-        fog: false,
-        toneMapped: false,
-      }),
-    );
+    const mat = new THREE.MeshBasicMaterial({
+      ...(plateTex ? { map: plateTex } : {}),
+      color: plateTex ? 0xffffff : this.cfg.family === "farm" ? 0xd9e8f5 : 0x262120,
+      fog: false,
+      toneMapped: false,
+    });
+    this.backdropMat = mat;
+    const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(29.5, 16.59), mat);
     backdrop.position.set(0, 2.55, -10.8);
     this.group.add(backdrop);
+    if (this.cfg.livingPlateVideoUrl) {
+      this.mountLivingBackdropVideo(this.cfg.livingPlateVideoUrl);
+    }
   }
 
-  private buildInteractiveMapStage(
-    mapTex: THREE.Texture | null,
-    addHalo: (size: number, color: string, baseOpacity: number, phase?: number) => THREE.Mesh,
-  ): void {
+  /** Optional runtime living multiplane backdrop loop (`S-37` Req 3 — zero core bundle bloat). */
+  mountLivingBackdropVideo(videoUrl: string): void {
+    if (!this.backdropMat || typeof document === "undefined") return;
+    if (this.livingVideoEl) {
+      this.livingVideoEl.pause();
+      this.livingVideoEl.src = "";
+      this.livingVideoEl = null;
+    }
+    const v = document.createElement("video");
+    v.crossOrigin = "anonymous";
+    v.loop = true;
+    v.muted = true;
+    v.playsInline = true;
+    v.src = videoUrl;
+    v.oncanplay = () => {
+      if (!this.backdropMat || this.livingVideoEl !== v) return;
+      const vTex = new THREE.VideoTexture(v);
+      vTex.colorSpace = THREE.SRGBColorSpace;
+      this.textures.push(vTex);
+      this.backdropMat.map = vTex;
+      this.backdropMat.color.setHex(0xffffff);
+      this.backdropMat.needsUpdate = true;
+      void v.play().catch(() => {});
+    };
+    this.livingVideoEl = v;
+  }
+
+  private buildInteractiveMapStage(): void {
     const isFarm = this.cfg.feature === "farm-map";
-    // Deep matte surround backdrop so edges never show empty sky/void
+    // Deep matte surround backdrop so distant horizon edges never clip to bare void
     const surround = new THREE.Mesh(
-      new THREE.PlaneGeometry(36, 20),
-      new THREE.MeshBasicMaterial({ color: isFarm ? "#5b89b8" : "#120f10", fog: false, toneMapped: false }),
+      new THREE.PlaneGeometry(42, 24),
+      new THREE.MeshBasicMaterial({ color: isFarm ? "#5b89b8" : "#0e0c0d", fog: false, toneMapped: false }),
     );
-    surround.position.set(0, 2.8, -13.0);
+    surround.position.set(0, 3.2, -14.5);
     this.group.add(surround);
 
-    // Tilted 3D tabletop relief map board rising cleanly behind the walkable performance apron
-    const mapBoard = new THREE.Group();
-    mapBoard.position.set(0, 2.95, -5.85);
-    mapBoard.rotation.x = -0.24;
-
-    const mapW = 13.6;
-    const mapH = 7.65;
-    const frameMat = new THREE.MeshStandardMaterial({
-      color: isFarm ? "#7d4925" : "#3a3532",
-      roughness: 0.72,
-      metalness: isFarm ? 0.05 : 0.25,
-    });
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(mapW + 0.36, mapH + 0.36, 0.22), frameMat);
-    frame.position.z = -0.14;
-    frame.castShadow = true;
-    frame.receiveShadow = true;
-    mapBoard.add(frame);
-
-    const mapFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(mapW, mapH),
-      new THREE.MeshBasicMaterial({
-        ...(mapTex ? { map: mapTex } : {}),
-        color: mapTex ? 0xffffff : isFarm ? 0xdcebf9 : 0x352b27,
-        fog: false,
-        toneMapped: false,
-      }),
-    );
-    mapBoard.add(mapFace);
-
-    // 16 Farm Zone beacons OR 10 Studio 404 LOC beacons pulsing in a musical wave
-    const brassMat = new THREE.MeshStandardMaterial({ color: "#d6a44e", metalness: 0.78, roughness: 0.28 });
-    const pinGeo = new THREE.CylinderGeometry(0.055, 0.095, 0.22, 12);
-    const orbGeo = new THREE.SphereGeometry(0.095, 14, 10);
-
-    (this.cfg.mapBeacons ?? []).forEach((b, idx) => {
-      const bx = b.u * mapW;
-      const by = b.v * mapH;
-      const pin = new THREE.Mesh(pinGeo, brassMat);
-      pin.rotation.x = Math.PI / 2;
-      pin.position.set(bx, by, 0.11);
-
-      const orbMat = new THREE.MeshBasicMaterial({ color: b.color, toneMapped: false });
-      const orb = new THREE.Mesh(orbGeo, orbMat);
-      orb.position.set(bx, by, 0.24);
-
-      const halo = addHalo(0.72, b.color, 0.44, idx * 0.45);
-      halo.position.set(bx, by, 0.26);
-      mapBoard.add(pin, orb, halo);
-    });
-
-    this.group.add(mapBoard);
+    // Genuine horizontal 3D tabletop World Map Diorama (`MAP-404` / `MAP-FARM`, `S-40`)
+    const diorama = new WorldMapDiorama3D(isFarm ? "farm-map" : "s404-map");
+    this.mapDiorama = diorama;
+    this.group.add(diorama.group);
   }
 
   private buildFloorAndApron(): void {
@@ -1232,6 +1216,7 @@ export class BibleAtlasWorld3D {
   }
 
   update(timeSec: number, voiceEnergy = 0, beat = 0): void {
+    this.mapDiorama?.update(timeSec, voiceEnergy, beat);
     this.syncLandmarks();
     const energy = Math.max(0, Math.min(1, voiceEnergy));
     const beatWave = 0.5 + 0.5 * Math.sin(beat * Math.PI * 2);
@@ -1274,15 +1259,26 @@ export class BibleAtlasWorld3D {
   }
 
   dispose(): void {
+    if (this.mapDiorama) {
+      this.mapDiorama.dispose();
+      this.mapDiorama = null;
+    }
     const geometries = new Set<THREE.BufferGeometry>();
     const materials = new Set<THREE.Material>();
     this.group.traverse((obj) => {
       if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
-        geometries.add(obj.geometry);
+        if (obj.geometry && !obj.geometry.userData?.sharedGeometry) {
+          geometries.add(obj.geometry);
+        }
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) materials.add(m);
       }
     });
+    if (this.livingVideoEl) {
+      this.livingVideoEl.pause();
+      this.livingVideoEl.src = "";
+      this.livingVideoEl = null;
+    }
     this.group.removeFromParent();
     for (const g of geometries) g.dispose();
     for (const m of materials) m.dispose();

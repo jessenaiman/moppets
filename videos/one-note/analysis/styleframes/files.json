@@ -1,0 +1,20 @@
+[
+  {
+    "path": "public/art/styleframes/opening-room-first-v1.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "93bc1eb76b4ccc27760739f15b91d0ca01c969cf184b9f0467401f1b4bec5d98"
+  },
+  {
+    "path": "public/art/styleframes/opening-terminal-first-v1.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "e97bf8cafdac443036b2c8a477c801abbf6197dbbf0b415eb8ff5192cc983ff1"
+  },
+  {
+    "path": "public/art/styleframes/opening-room-first-v2.png",
+    "width": 1672,
+    "height": 941,
+    "sha256": "f2fbce1fabfea0db743301eadf9f32df6906042b0d32b4c236e61fb2fadb3ae1"
+  }
+]

@@ -1,14 +1,16 @@
 import { SONGBOOK } from "../choir/songbook.ts";
+import { isEnsembleSong } from "../choir/songCasting.ts";
 import { SKITS } from "../choir/skits.ts";
 import { CAST } from "../choir/voices.ts";
 import { resolvePerformerIdentity } from "../choir/performer.ts";
-import type { Lesson } from "../choir/store.ts";
+import type { Lesson } from "./choirStores.ts";
 
 export interface CatalogEntry {
   id: Lesson;
   title: string;
   label: string;
   category: "solo" | "choir" | "skit";
+  isEnsemble?: boolean;
   bpm: number;
   keyLabel: string;
   cast: { id: string; artKey: string; name: string; color: string }[];
@@ -26,17 +28,20 @@ export function buildCatalog(studio404: boolean, freshSkitTitle?: string): Catal
       return { id: ident.id, artKey: ident.artKey, name: ident.name, color: ident.color, accentB: ident.accentB };
     });
 
-  const entries: CatalogEntry[] = SONGBOOK.filter((s) => s.id !== "intro").map((song) => {
+  const entries: CatalogEntry[] = SONGBOOK.map((song) => {
     const p = song.make();
     const stageIds = p.stage?.filter((id) => id !== "band");
     const castIds = stageIds?.length ? stageIds : p.tracks.map((t) => t.id);
     const cast = resolveCast(castIds, p.title);
-    const isSolo = castIds.length <= 2 || /solo|take two|line\?|every button|ribbon/i.test(`${song.tab} ${p.title}`);
+    const isSolo =
+      song.id !== "intro" &&
+      (castIds.length <= 2 || /solo|take two|line\?|every button|ribbon/i.test(`${song.tab} ${p.title}`));
     return {
       id: song.id,
       title: p.title,
-      label: song.tab,
+      label: song.id === "intro" ? "Start · The First Hello" : song.tab,
       category: isSolo ? "solo" : "choir",
+      isEnsemble: isEnsembleSong({ id: song.id, title: p.title, tab: song.tab, stage: p.stage }),
       bpm: p.bpm,
       keyLabel: `${p.key} ${p.mode}`,
       cast,
@@ -45,30 +50,17 @@ export function buildCatalog(studio404: boolean, freshSkitTitle?: string): Catal
     };
   });
 
-  entries.push(
-    {
-      id: "intro",
-      title: "The First Hello",
-      label: "Start · The First Hello",
-      category: "choir",
-      bpm: 116,
-      keyLabel: "D major",
-      cast: resolveCast(["neon", "cue", "tabby", "gruff"], "The First Hello"),
-      leadColor: "#34D399",
-      accentB: "#F5B851",
-    },
-    {
-      id: "round",
-      title: "The Jam Round",
-      label: "Start · The Jam Round",
-      category: "choir",
-      bpm: 108,
-      keyLabel: "D major",
-      cast: resolveCast(["neon", "clank", "cue", "gruff"], "The Jam Round"),
-      leadColor: "#34D399",
-      accentB: "#F5B851",
-    },
-  );
+  entries.push({
+    id: "round",
+    title: "The Jam Round",
+    label: "Start · The Jam Round",
+    category: "choir",
+    bpm: 108,
+    keyLabel: "D major",
+    cast: resolveCast(["neon", "clank", "cue", "gruff"], "The Jam Round"),
+    leadColor: "#34D399",
+    accentB: "#F5B851",
+  });
 
   for (const skit of SKITS) {
     const cast = resolveCast(skit.scenes.flatMap((sc) => sc.map((l) => l.who)), skit.title);

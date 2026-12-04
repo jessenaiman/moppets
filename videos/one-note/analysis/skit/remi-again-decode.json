@@ -1,0 +1,39 @@
+{
+  "status": "completed",
+  "output": "/run/media/jesse/Speedy/Work/moppet-choir/videos/one-note/public/audio/skit/remi-again-raw.wav",
+  "dry_run": false,
+  "verified": true,
+  "summary": {
+    "duration_s": 2.304,
+    "acodec": "pcm_s16le",
+    "channels": 1
+  },
+  "commands": 1,
+  "wrote": "2.304 s, sound only",
+  "output_identity": {
+    "size": 110670,
+    "mtime_ns": 1796269360927037956
+  },
+  "lossless": false,
+  "unverified": [
+    "mix_balance"
+  ],
+  "audio": {
+    "voice": null,
+    "stereo_widen": null,
+    "effects": false,
+    "effects_volume": null,
+    "channel": null,
+    "sample_rate": null
+  },
+  "timing": {
+    "tempo": null,
+    "atempo": [],
+    "length_samples": null,
+    "sample_rate": 24000
+  },
+  "video": false,
+  "audio_stream": 0,
+  "dynamics": [],
+  "dropped_non_av_streams": false
+}

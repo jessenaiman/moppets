@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio 404 — Cast review, not release approval</title>
+<style>
+@font-face{font-family:Geist;src:url('/art/geist.woff2')}*{box-sizing:border-box}body{margin:0;background:#181614;color:#f4efe6;font:16px/1.5 Geist,system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:36px 24px 80px}h1{font-size:clamp(32px,5vw,64px);line-height:1.05;letter-spacing:-.045em;margin:12px 0 20px}h2{font-size:26px;margin-top:42px}p{max-width:900px;color:#c4bbaa}a{color:#e5bd7f}code{overflow-wrap:anywhere;font-size:13px;color:#d9a75c}.banner{padding:16px 20px;background:#392b1c;border-left:4px solid #d9a75c}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}.card{padding:16px;background:#23201b;border:1px solid #514331;border-radius:10px}.portrait{width:100%;aspect-ratio:1;background-repeat:no-repeat;background-color:#191713;border-radius:6px}.card h3{font-size:23px;margin:12px 0 3px}.status{text-transform:uppercase;font-size:12px;letter-spacing:.12em;color:#e5bd7f}.notes{min-height:48px;font-size:14px}.sources{display:flex;gap:16px;flex-wrap:wrap}video{width:100%;max-height:65vh;background:#080706}audio{width:100%;max-width:700px}.proofs{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}.proofs img{width:100%;border:1px solid #514331}button{background:#d9a75c;color:#181614;border:0;border-radius:6px;padding:11px 16px;font:inherit;cursor:pointer}.count{color:#d9a75c}details{margin-top:20px}summary{cursor:pointer}small{color:#b7aea0}
+</style>
+<main>
+<div class="banner"><strong>Current character art rejected — diagnostic display only.</strong> Jesse rejects the existing images and Tally reviews. No displayed image is cleared for final use. The director must personally inspect actual Designcraft artwork; Jesse resolves conflicts.</div>
+<h1>Found friends.<br>Check the hardware.</h1>
+<p>This page displays only newly generated production images, never the legacy bible pictures. Compare these with the actual source design documents in Magic Studio. The full source paths and regeneration requests are in <code>CAST-REVIEW-HANDOFF.md</code> and <code>TALLY-IMAGE-AUDIT.md</code>.</p>
+<div class="sources"><button id="refresh">Refresh review status</button><a href="/production/cast-review.json">Shared review JSON</a><a href="http://localhost:4750/">Production Spill board</a></div>
+<h2>26 cast slots <span class="count" id="count"></span></h2>
+<p>Pending does not mean approved. A successful generation does not mean on-model. Changes in the shared review JSON appear on refresh; this read-only page never overwrites Tally's decisions.</p>
+<div class="grid" id="cast"></div>
+<h2>Fresh corrected references — still require review</h2>
+<div class="proofs"><figure><a href="/art/fuzz-lcd.png"><img src="/art/fuzz-lcd.png" alt="New Fuzz LCD reference; verify three-prong boots and exact hardware"></a><figcaption>Fuzz: LCD present; check boot prongs and bible details.</figcaption></figure><figure><a href="/art/gruff-washtub.png"><img src="/art/gruff-washtub.png" alt="New Gruff cable body and inverted conical washtub reference"></a><figcaption>Gruff: cables, coat, bead eyes, scale and inverted tub.</figcaption></figure></div>
+<h2>Location test — native 1376×768, not 4K</h2>
+<a href="/art/studio404-empty-master.jpg"><img style="width:100%;max-width:1100px" src="/art/studio404-empty-master.jpg" alt="New empty miniature studio location test awaiting bible geography review"></a>
+<h2>Actual current-source audit proxy — 43.2 seconds</h2>
+<p>This is the inherited musical-short composition. It still contains the wrong Fuzz smile and old music. It is shown as audit evidence, not passed off as the new skit.</p>
+<video controls preload="metadata" src="/out/audit-source-43s.mp4"></video>
+<details><summary>Same-source no-music diagnostic</summary><video controls preload="none" src="/out/audit-source-43s-no-music.mp4"></video></details>
+<h2>Rejected CHIMERA route test — retained for comparison</h2>
+<p>Jesse rejects this take's voices and sentiment for the film. The actual engine rendered six score tracks, but technical success is not performance approval. A new short ending is planned; this old excerpt must not be substituted for it.</p>
+<audio controls preload="metadata" src="/audio/chimera-autocomplete-chorus.wav"></audio>
+<p><a href="/production/chimera-ending.json">Engine, score, cut and verification record</a></p>
+<h2>60-second sound study — superseded duration</h2>
+<p>New dry dialogue and provisional source samples were made for the earlier minute-long study. They are editable sources, not a locked longer-episode soundtrack. Sung boundaries and listening balance have not passed human audition.</p>
+<audio controls preload="metadata" src="/audio/skit/mix.wav"></audio>
+<p><small>Voice profiles are ordinary generated TTS, not cloned voices or CHIMERA output. The full C master is preserved for its later music video; short excerpts are allowed in the skit.</small></p>
+<div id="error" role="alert"></div>
+</main>
+<script>
+const grid=document.querySelector('#cast');
+async function refresh(){
+ try{
+  const response=await fetch('/api/cast',{cache:'no-store'});
+  if(!response.ok)throw new Error('Review data could not be loaded');
+  const data=await response.json();
+  grid.replaceChildren();
+  const approved=data.review.characters.filter(item=>item.status==='approved').length;
+  document.querySelector('#count').textContent=`${approved}/26 approved`;
+  for(const member of data.layout){
+   const review=data.review.characters.find(item=>item.name===member.name)??{status:'pending',notes:'No review entry'};
+   const article=document.createElement('article');article.className='card';
+   const portrait=document.createElement('div');portrait.className='portrait';portrait.setAttribute('role','img');portrait.setAttribute('aria-label',`${member.name}, ${review.status}`);
+   const special=member.name==='Fuzz'?'art/fuzz-lcd.png':member.name==='Gruff'?'art/gruff-washtub.png':null;
+   const file=review.replacement||special||`art/ensemble-${member.atlas}.png`;
+   portrait.style.backgroundImage=`url('/${file.split('/').map(encodeURIComponent).join('/')}')`;
+   if(review.replacement||special){portrait.style.backgroundSize='contain';portrait.style.backgroundPosition='center'}
+   else{const columns=member.atlas==='a'?4:5;const rows=member.atlas==='a'?4:2;portrait.style.backgroundSize=`${columns*100}% ${rows*100}%`;portrait.style.backgroundPosition=`${member.cell%columns/(columns-1)*100}% ${Math.floor(member.cell/columns)/(rows-1)*100}%`}
+   const heading=document.createElement('h3');heading.textContent=member.name;
+   const status=document.createElement('div');status.className='status';status.textContent=review.status;
+   const notes=document.createElement('p');notes.className='notes';notes.textContent=review.notes||'No notes yet.';
+   const path=document.createElement('code');path.textContent=file;
+   article.append(portrait,heading,status,notes,path);grid.append(article);
+  }
+  document.querySelector('#error').textContent='';
+ }catch(error){document.querySelector('#error').textContent=error.message}
+}
+document.querySelector('#refresh').addEventListener('click',refresh);refresh();
+</script>
+</html>

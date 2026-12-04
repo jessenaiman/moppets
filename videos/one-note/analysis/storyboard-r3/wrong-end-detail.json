@@ -1,0 +1,14 @@
+{
+  "status": "completed",
+  "output": null,
+  "dry_run": false,
+  "verified": false,
+  "commands": 4,
+  "lossless": false,
+  "outputs": [
+    "out/qa/wrong-end-detail_2.375s.png",
+    "out/qa/wrong-end-detail_3.042s.png",
+    "out/qa/wrong-end-detail_4.375s.png",
+    "out/qa/wrong-end-detail_7.708s.png"
+  ]
+}

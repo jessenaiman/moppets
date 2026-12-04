@@ -27,6 +27,7 @@ import {
   createAniCraftFaceMat,
   createSoftPlateAlphaTexture,
   selectAniCraftFaceCell,
+  type AniCraftFaceMaterial,
 } from "./aniCraftFaceShader.ts";
 import { createScreenFaceDriver, TabbyHeadPortals, type ScreenFaceDriver } from "./glbFacePainter.ts";
 import {
@@ -101,14 +102,14 @@ export class GlbPerformer3D implements StageActor3D {
   private readonly clipRemap: Readonly<Record<string, string>> | undefined;
   private readonly tabbyPortals: TabbyHeadPortals | null = null;
   private readonly faceMesh: THREE.Mesh | null = null;
-  private readonly faceMat: THREE.ShaderMaterial | null = null;
+  private readonly faceMat: AniCraftFaceMaterial | null = null;
   private readonly faceSheet: AniCraftFaceSheetSpec | undefined;
   private readonly wattPlateMesh: THREE.Mesh | null = null;
   private readonly wattPlateMat: THREE.MeshStandardMaterial | null = null;
   private readonly chipEyeL: THREE.Mesh | null = null;
   private readonly chipEyeR: THREE.Mesh | null = null;
-  private readonly chipEyeMatL: THREE.ShaderMaterial | null = null;
-  private readonly chipEyeMatR: THREE.ShaderMaterial | null = null;
+  private readonly chipEyeMatL: AniCraftFaceMaterial | null = null;
+  private readonly chipEyeMatR: AniCraftFaceMaterial | null = null;
   private readonly chipLidL: THREE.Mesh | null = null;
   private readonly chipLidR: THREE.Mesh | null = null;
   private readonly chipLidMat: THREE.MeshStandardMaterial | null = null;
@@ -556,6 +557,10 @@ export class GlbPerformer3D implements StageActor3D {
     return this.root;
   }
 
+  get currentYawRad(): number {
+    return this.bodyGroup.rotation.y;
+  }
+
   attachVfx(layer: CharacterVfxLayer): void {
     if (this.vfx) this.group.remove(this.vfx.group);
     this.vfx = layer;
@@ -785,7 +790,15 @@ export class GlbPerformer3D implements StageActor3D {
     const grooveSx = 1 / Math.sqrt(grooveSy);
     const grooveSway = applySinGroove ? Math.sin(beatPhase * 0.5) * (inp.singing ? 0.045 : 0.024) : 0;
     const breath = inp.poseDrivenGroove ? 1 : 1 + Math.sin(inp.timeSec * 2.1 + inp.phaseIndex) * 0.008;
-    const yawRad = ((this.spec.yawOffsetDeg ?? 0) * Math.PI) / 180 + inp.rotY + (inp.facing < 0 ? -0.35 : 0);
+    const explicitSpinTurn =
+      resolvedClip === "spin" && Math.abs(inp.rotY) < 0.02
+        ? ((((inp.actionElapsedSec ?? inp.timeSec) / 1.25) % 1 + 1) % 1) * Math.PI * 2
+        : 0;
+    const yawRad =
+      ((this.spec.yawOffsetDeg ?? 0) * Math.PI) / 180 +
+      inp.rotY +
+      explicitSpinTurn +
+      (inp.facing < 0 ? -0.35 : 0);
 
     const bodySy = Math.max(0.2, h * inp.stretchY * breath * grooveSy);
     this.group.position.set(inp.x, baseFloorY, inp.z);

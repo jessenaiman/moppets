@@ -1,0 +1,112 @@
+{
+  "castId": "chip",
+  "action": "acting",
+  "grid": [
+    4,
+    2
+  ],
+  "cellWidth": 416,
+  "cellHeight": 576,
+  "atlasWidth": 1664,
+  "atlasHeight": 1152,
+  "fps": 12,
+  "atlasUrl": "/cast/chip/cardboard-acting-4x2.webp",
+  "cels": [
+    {
+      "cel": 0,
+      "airborne": false,
+      "bottomY": 570,
+      "mouthCenter": [
+        0.5116,
+        0.4655
+      ],
+      "eyeLineY": 0.4135,
+      "eyeSpanX": 0.185,
+      "svgUrl": "/cast/chip/cel-svg/acting-cel-0.svg"
+    },
+    {
+      "cel": 1,
+      "airborne": false,
+      "bottomY": 570,
+      "mouthCenter": [
+        0.636,
+        0.5074
+      ],
+      "eyeLineY": 0.4554,
+      "eyeSpanX": 0.185,
+      "svgUrl": "/cast/chip/cel-svg/acting-cel-1.svg"
+    },
+    {
+      "cel": 2,
+      "airborne": true,
+      "bottomY": 548,
+      "mouthCenter": [
+        0.5559,
+        0.4275
+      ],
+      "eyeLineY": 0.3755,
+      "eyeSpanX": 0.185,
+      "svgUrl": "/cast/chip/cel-svg/acting-cel-2.svg"
+    },
+    {
+      "cel": 3,
+      "airborne": true,
+      "bottomY": 540,
+      "mouthCenter": [
+        0.5576,
+        0.4298
+      ],
+      "eyeLineY": 0.3778,
+      "eyeSpanX": 0.185,
+      "svgUrl": "/cast/chip/cel-svg/acting-cel-3.svg"
+    },
+    {
+      "cel": 4,
+      "airborne": false,
+      "bottomY": 570,
+      "mouthCenter": [
+        0.5274,
+        0.4667
+      ],
+      "eyeLineY": 0.4147,
+      "eyeSpanX": 0.185,
+      "svgUrl": "/cast/chip/cel-svg/acting-cel-4.svg"
+    },
+    {
+      "cel": 5,
+      "airborne": false,
+      "bottomY": 570,
+      "mouthCenter": [
+        0.5352,
+        0.4572
+      ],
+      "eyeLineY": 0.4052,
+      "eyeSpanX": 0.185,
+      "svgUrl": "/cast/chip/cel-svg/acting-cel-5.svg"
+    },
+    {
+      "cel": 6,
+      "airborne": false,
+      "bottomY": 570,
+      "mouthCenter": [
+        0.5103,
+        0.4587
+      ],
+      "eyeLineY": 0.4067,
+      "eyeSpanX": 0.185,
+      "svgUrl": "/cast/chip/cel-svg/acting-cel-6.svg"
+    },
+    {
+      "cel": 7,
+      "airborne": false,
+      "bottomY": 570,
+      "mouthCenter": [
+        0.5081,
+        0.4518
+      ],
+      "eyeLineY": 0.3998,
+      "eyeSpanX": 0.185,
+      "svgUrl": "/cast/chip/cel-svg/acting-cel-7.svg"
+    }
+  ]
+}

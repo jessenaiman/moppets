@@ -1,0 +1,144 @@
+{
+  "success": true,
+  "data": {
+    "lifecycle": {
+      "effectiveLaunch": {
+        "browserLaunched": true,
+        "engine": "chrome",
+        "launchHash": 4142221988940108663
+      },
+      "launched": false,
+      "relaunchedBrowser": false,
+      "restartedBackground": false,
+      "restoreStatus": "not_configured",
+      "reused": true,
+      "saveStatus": "not_attempted"
+    },
+    "origin": "https://flow.google.com/project/742f3db5-691c-4dd8-91d6-ee030f36d67f",
+    "refs": {
+      "e640": {
+        "name": "Skip to main content",
+        "role": "link"
+      },
+      "e641": {
+        "name": "More options for the project",
+        "role": "button"
+      },
+      "e642": {
+        "name": "Search",
+        "role": "button"
+      },
+      "e643": {
+        "name": "Search",
+        "role": "textbox"
+      },
+      "e644": {
+        "name": "Filtering and sorting options",
+        "role": "button"
+      },
+      "e645": {
+        "name": "Add media menu",
+        "role": "button"
+      },
+      "e646": {
+        "name": "Product help",
+        "role": "button"
+      },
+      "e647": {
+        "name": "Settings",
+        "role": "button"
+      },
+      "e648": {
+        "name": "Account details",
+        "role": "button"
+      },
+      "e649": {
+        "name": "Project navigation",
+        "role": "navigation"
+      },
+      "e650": {
+        "name": "Home",
+        "role": "button"
+      },
+      "e651": {
+        "name": "The Final Final Rewrite \u2014 Remi & Hype Canon Assets",
+        "role": "heading"
+      },
+      "e652": {
+        "name": "Editable text",
+        "role": "textbox"
+      },
+      "e653": {
+        "name": "More options",
+        "role": "button"
+      },
+      "e654": {
+        "name": "",
+        "role": "button"
+      },
+      "e655": {
+        "name": "",
+        "role": "button"
+      },
+      "e656": {
+        "name": "",
+        "role": "button"
+      },
+      "e657": {
+        "name": "",
+        "role": "button"
+      },
+      "e658": {
+        "name": "",
+        "role": "button"
+      },
+      "e659": {
+        "name": "",
+        "role": "link"
+      },
+      "e660": {
+        "name": "",
+        "role": "link"
+      },
+      "e661": {
+        "name": "",
+        "role": "link"
+      },
+      "e662": {
+        "name": "",
+        "role": "link"
+      },
+      "e663": {
+        "name": "",
+        "role": "button"
+      },
+      "e664": {
+        "name": "",
+        "role": "generic"
+      },
+      "e665": {
+        "name": "What do you want to create?",
+        "role": "textbox"
+      },
+      "e666": {
+        "name": "Add ingredients to the prompt box",
+        "role": "button"
+      },
+      "e667": {
+        "name": "Settings trigger",
+        "role": "button"
+      },
+      "e668": {
+        "name": "Flow agent",
+        "role": "button"
+      },
+      "e669": {
+        "name": "Start generation",
+        "role": "button"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- link \"Skip to main content\" [ref=e640]\n- button \"Home\" [ref=e650]\n- heading \"The Final Final Rewrite \u2014 Remi & Hype Canon Assets\" [level=1, ref=e651]\n- textbox \"Editable text\" [ref=e652]: The Final Final Rewrite \u2014 Remi & Hype Canon Assets\n- button \"More options for the project\" [expanded=false, ref=e641]\n- button \"Search\" [ref=e642]\n- textbox \"Search\" [ref=e643]\n- button \"Filtering and sorting options\" [expanded=false, ref=e644]\n- button \"Add media menu\" [expanded=false, ref=e645]\n- button \"Product help\" [ref=e646]\n- button \"Settings\" [expanded=false, ref=e647]\n- button \"More options\" [expanded=false, ref=e653]\n- button \"Account details\" [ref=e648]\n- navigation \"Project navigation\" [ref=e649]\n  - button [ref=e654]\n  - button [ref=e655]\n  - button [ref=e656]\n  - button [ref=e657]\n  - button [ref=e658]\n  - link [ref=e659]\n  - link [ref=e660]\n  - link [ref=e661]\n  - link [ref=e662]\n  - button [ref=e663]\n- generic \"favoriteredomore_vertimageEthernet connector hanging over \u2026favoriteredomore_vertimageEthernet plug f\" [ref=e664] focusable [tabindex]\n- textbox \"What do you want to create?\" [ref=e665]: \n\n- button \"Add ingredients to the prompt box\" [expanded=false, ref=e666]\n- button \"Settings trigger\" [ref=e667]\n- button \"Flow agent\" [ref=e668]\n- button \"Start generation\" [disabled, ref=e669]"
+  },
+  "error": null
+}

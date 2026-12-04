@@ -1,0 +1,23 @@
+{
+  "status": "ok",
+  "command": "video i2v",
+  "media_id": "59f8964c-6154-4042-b80a-d4d0d0dbc7f6",
+  "generation_status": "MEDIA_GENERATION_STATUS_SUCCESSFUL",
+  "succeeded": true,
+  "local_path": "public/art/production/video/trials/pp01.mp4",
+  "failure_reasons": [],
+  "error_message": null,
+  "request": {
+    "model": "omni_1_2_flash",
+    "mode": "i2v",
+    "aspect": "landscape",
+    "duration": 8,
+    "resolution": "360p",
+    "count": 1,
+    "seed": null
+  },
+  "route": "ui",
+  "visibility": "headed",
+  "retried": false,
+  "quoted_credits": 8
+}

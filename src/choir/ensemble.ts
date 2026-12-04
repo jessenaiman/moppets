@@ -1,29 +1,45 @@
-import { useVoiceLevels, voiceLevel } from "./voiceLevels.ts";
+import { voiceLevel } from "./voiceLevels.ts";
 /**
- * The choir on one audio timeline: one singer Worker per voice (the engine is too heavy for six
- * on one audio thread: `src/choir/bench.ts`), one mixer worklet on the app's AudioContext,
- * and telemetry tracks recorded while rendering so puppets and instrument views read what sounded.
- * Live mode renders a short way ahead of the playhead; pre-render finishes first, with progress
- * and cancel. Same path, different head start, so a download is exactly what you heard.
+ * The choir on one audio timeline (`S-9` / `S-10`): pure domain session & transport orchestration.
+ * Worker and AudioWorklet plumbing are injected via `EnsembleAudioPort` (`src/audio/choirAudioAdapters.ts`).
  */
-import { create } from "zustand";
-import mixerUrl from "../worklet/mixer.ts?worker&url";
-import { audio } from "../audio/audio.ts";
-import { chimeraModule } from "@chimera/wasm/chimera.ts";
-import { ensureLyricsLexicons } from "../audio/g2p.ts";
+import { beatReady, chimeraModule, getG2pLoader, parseBeat } from "./chimera.ts";
 import type { TelemetryMessage } from "@chimera/worklet/protocol.ts";
-import type { MixerIn, MixerOut } from "../worklet/mixerProtocol.ts";
-import type { FromSinger, ToSinger } from "./singer.worker.ts";
+import type {
+  EnsembleAudioPort,
+  FromSinger,
+  MixerIn,
+  MixerOut,
+  SingerWorkerHandle,
+  ToSinger,
+} from "./audioPorts.ts";
 import { beatSeconds, LEAD_IN, pieceSeconds, planTrack } from "./plan.ts";
 import { midiToHz, hopFor, TELE, TELE_HEADER, type CueConfig, type SingerConfig } from "./singerCore.ts";
-import { beatReady, parseBeat } from "@chimera/wasm/engine.ts";
+import { createStateBox } from "./stateBox.ts";
+
 import { extraStems, mixStems, pieceGains, wavBytes, type GainSection } from "./mix.ts";
 import { bandFor } from "./band.ts";
 import { planMidiChannelStems } from "./midiChannels.ts";
 import { poseFromRecord, SILENT_POSE, type Pose } from "./pose.ts";
 import { MIX_LEVEL, type MoppetArtic, type MoppetSource, type MoppetVoice } from "./voices.ts";
 import type { Piece } from "./music.ts";
-import { setLiveVocalTiming, vocalLevelAt, type VocalTiming } from "./vocalTiming.ts";
+import {
+  createVocalTeleBuffer,
+  setLiveVocalTiming,
+  VOCAL_TIMING_STRIDE,
+  vocalLevelAt,
+  VT_F0,
+  VT_JAW,
+  VT_LABIODENTAL,
+  VT_LIP_WIDTH,
+  VT_MOUTH_PRESSURE,
+  VT_OPEN,
+  VT_RMS,
+  VT_ROUND,
+  VT_VISEME,
+  VT_VOICING,
+  type VocalTiming,
+} from "./vocalTiming.ts";
 
 export type Status = "idle" | "preparing" | "rendering" | "buffering" | "playing" | "paused" | "ended";
 
@@ -49,24 +65,31 @@ export interface EnsembleState {
  * The playing singer's latest telemetry (CHIMERA's snapshot: airway pressure and flow, the folds,
  * the articulators), at the moment now sounding; null when nothing plays.
  */
-export const useTelemetry = create<{ id: string; tele: TelemetryMessage | null }>(() => ({ id: "", tele: null }));
+export const telemetryStore = createStateBox<{ id: string; tele: TelemetryMessage | null }>(() => ({
+  id: "",
+  tele: null,
+}));
 
-export const useEnsemble = create<EnsembleState>(() => ({ status: "idle", time: 0, duration: 0, progress: 0, message: "", howPlaying: null, underruns: 0, rtf: 0, peak: 0, limited: 0, soloMix: false, loopRange: null }));
+export const ensembleStore = createStateBox<EnsembleState>(() => ({
+  status: "idle",
+  time: 0,
+  duration: 0,
+  progress: 0,
+  message: "",
+  howPlaying: null,
+  underruns: 0,
+  rtf: 0,
+  peak: 0,
+  limited: 0,
+  soloMix: false,
+  loopRange: null,
+}));
 
 /** How far ahead of the playhead live mode renders: prevents startup underruns while keeping controls responsive. */
 const LOOKAHEAD = 1.8;
 type Singer = {
-  nativeEnvelope?: number[];
-  nativeVisemes?: number[];
-  nativeVoicing?: number[];
-  nativeOpen?: number[];
-  nativeJaw?: number[];
-  nativeRound?: number[];
-  nativeLipWidth?: number[];
-  nativeLabiodental?: number[];
-  nativeMouthPressure?: number[];
-  nativeF0?: number[];
-  worker: Worker;
+  nativeTele?: Float32Array;
+  worker: SingerWorkerHandle;
   voice: MoppetVoice | null;
   index: number;
   rendered: number;
@@ -81,11 +104,10 @@ type Singer = {
   edited: boolean;
 };
 
-const set = useEnsemble.setState;
-const get = useEnsemble.getState;
+const set = ensembleStore.setState;
+const get = ensembleStore.getState;
 
-let node: AudioWorkletNode | null = null;
-let mixerLoading: Promise<void> | null = null;
+let audioPort: EnsembleAudioPort | null = null;
 let soloId = "neon";
 let session: Session | null = null;
 let generation = 0;
@@ -94,25 +116,19 @@ let raf = 0;
 let workersAlive = 0;
 let sessionsMade = 0;
 
-const post = (m: MixerIn, t: Transferable[] = []) => node?.port.postMessage(m, t);
+export function configureEnsemble(port: EnsembleAudioPort): void {
+  audioPort = port;
+}
 
-useVoiceLevels.subscribe(() => {
+const post = (m: MixerIn, t: Transferable[] = []) => audioPort?.postMixer(m, t);
+
+export function syncEnsembleVoiceLevels(): void {
   if (session) post({ type: "voiceLevels", values: session.levels() });
-});
+}
 
-async function ensureMixer(ctx: AudioContext): Promise<void> {
-  if (node) return;
-  mixerLoading ??= ctx.audioWorklet.addModule(mixerUrl).then(() => {
-    const mixer = new AudioWorkletNode(ctx, "choir-mixer", { numberOfInputs: 0, numberOfOutputs: 2, outputChannelCount: [2, 1] });
-    // Connect directly to CHIMERA app master volume (single GainNode, zero stacked wrappers).
-    audio.connect(mixer);
-    ctx.addEventListener("statechange", () => {
-      if (ctx.state !== "running") pause();
-    });
-    mixer.port.onmessage = (e: MessageEvent<MixerOut>) => onMixer(e.data);
-    node = mixer;
-  }).finally(() => { mixerLoading = null; });
-  await mixerLoading;
+async function ensureMixer(): Promise<void> {
+  if (!audioPort) throw new Error("Ensemble audio port not configured");
+  await audioPort.ensureMixer(onMixer, pause);
 }
 
 export function setPerformanceVolume(_value: number): void {
@@ -148,75 +164,42 @@ class Session {
   constructor(
     readonly piece: Piece,
     readonly voices: MoppetVoice[],
-    sampleRateOrCtx: AudioContext | number,
+    sampleRate: number,
     paced: boolean,
     connectToMixer = true,
   ) {
     sessionsMade++;
-    this.sampleRate = typeof sampleRateOrCtx === "number" ? sampleRateOrCtx : sampleRateOrCtx.sampleRate;
+    this.sampleRate = sampleRate;
     this.frames = Math.ceil(pieceSeconds(piece) * this.sampleRate);
     this.hop = hopFor(this.sampleRate);
+    const hopCount = Math.ceil(this.frames / this.hop);
     this.vocalTiming = {
       framesPerSecond: this.sampleRate / this.hop,
-      envelopes: {},
-      visemes: {},
-      voicing: {},
-      open: {},
-      jaw: {},
-      round: {},
-      lipWidth: {},
-      labiodental: {},
-      mouthPressure: {},
-      f0: {},
+      hops: hopCount,
+      tracks: {},
     };
     const module = chimeraModule();
     const ports: MessagePort[] = [];
     const ends: number[] = [];
     const spawn = (i: number, cfg: SingerConfig | null, voice: MoppetVoice | null, pluck?: Float32Array, cue?: CueConfig) => {
-      const worker = new Worker(new URL("./singer.worker.ts", import.meta.url), { type: "module" });
+      if (!audioPort) throw new Error("Ensemble audio port not configured");
+      const worker = audioPort.spawnSinger(
+        (data) => this.onSinger(data),
+        (msg) => fail(`Singer ${voice?.name ?? "channel"}: ${msg}`),
+      );
       workersAlive++;
       const channel = new MessageChannel();
       ports.push(channel.port1);
       const init: ToSinger = { type: "init", module: cfg || cue ? module : null, port: channel.port2, voiceIndex: i, config: cfg, cue, pluck, paced, lookahead: LOOKAHEAD };
-      worker.onmessage = (e: MessageEvent<FromSinger>) => this.onSinger(e.data);
-      worker.onerror = (e) => fail(`Singer ${voice?.name ?? "channel"}: ${e.message}`);
       worker.postMessage(init, pluck ? [channel.port2, pluck.buffer] : [channel.port2]);
       const s: Singer = { worker, voice, index: i, rendered: 0, frames: this.frames, rtf: 0, tele: null, recordSize: 0, nArtic: 0, nPh: 0, nOr: 0, nScope: 0, edited: false };
       this.singers.push(s);
       ends.push(this.frames);
     };
     const attachStemTiming = (s: Singer, voiceId: string) => {
-      const hopCount = Math.ceil(this.frames / this.hop);
-      const envelope = new Array<number>(hopCount).fill(0);
-      const visemes = new Array<number>(hopCount).fill(0);
-      const voicing = new Array<number>(hopCount).fill(0);
-      const open = new Array<number>(hopCount).fill(0);
-      const jaw = new Array<number>(hopCount).fill(0);
-      const round = new Array<number>(hopCount).fill(0);
-      const lipWidth = new Array<number>(hopCount).fill(0.5);
-      const labiodental = new Array<number>(hopCount).fill(0);
-      const mouthPressure = new Array<number>(hopCount).fill(0);
-      const f0 = new Array<number>(hopCount).fill(0);
-      s.nativeEnvelope = envelope;
-      s.nativeVisemes = visemes;
-      s.nativeVoicing = voicing;
-      s.nativeOpen = open;
-      s.nativeJaw = jaw;
-      s.nativeRound = round;
-      s.nativeLipWidth = lipWidth;
-      s.nativeLabiodental = labiodental;
-      s.nativeMouthPressure = mouthPressure;
-      s.nativeF0 = f0;
-      this.vocalTiming.envelopes[voiceId] = envelope;
-      this.vocalTiming.visemes![voiceId] = visemes;
-      this.vocalTiming.voicing![voiceId] = voicing;
-      this.vocalTiming.open![voiceId] = open;
-      this.vocalTiming.jaw![voiceId] = jaw;
-      this.vocalTiming.round![voiceId] = round;
-      this.vocalTiming.lipWidth![voiceId] = lipWidth;
-      this.vocalTiming.labiodental![voiceId] = labiodental;
-      this.vocalTiming.mouthPressure![voiceId] = mouthPressure;
-      this.vocalTiming.f0![voiceId] = f0;
+      const track = createVocalTeleBuffer(hopCount);
+      s.nativeTele = track;
+      this.vocalTiming.tracks[voiceId] = track;
     };
 
     const plans = piece.tracks.map((track) => (!track.events.length ? null : planTrack(track, piece, voices.find((v) => v.id === track.id)!)));
@@ -299,25 +282,25 @@ class Session {
           s.tele = new Float32Array(m.recordSize * Math.ceil(this.frames / this.hop));
         }
         s.tele.set(m.records, m.from * m.recordSize);
-        if (s.nativeEnvelope) {
+        if (s.nativeTele) {
+          const buf = s.nativeTele;
           const count = m.records.length / m.recordSize;
           for (let i = 0; i < count; i++) {
             const hopIdx = m.from + i;
+            if (hopIdx < 0 || (hopIdx + 1) * VOCAL_TIMING_STRIDE > buf.length) continue;
             const off = i * m.recordSize;
-            const rms = m.records[off + TELE.outRms];
-            s.nativeEnvelope[hopIdx] = rms;
-            if (s.nativeVisemes || s.nativeVoicing || s.nativeOpen) {
-              const p = poseFromRecord(m.records, off);
-              if (s.nativeVisemes) s.nativeVisemes[hopIdx] = p.viseme;
-              if (s.nativeVoicing) s.nativeVoicing[hopIdx] = p.voicing;
-              if (s.nativeOpen) s.nativeOpen[hopIdx] = p.open;
-              if (s.nativeJaw) s.nativeJaw[hopIdx] = p.jaw;
-              if (s.nativeRound) s.nativeRound[hopIdx] = p.round;
-              if (s.nativeLipWidth) s.nativeLipWidth[hopIdx] = p.lipWidth;
-              if (s.nativeLabiodental) s.nativeLabiodental[hopIdx] = p.labiodental;
-              if (s.nativeMouthPressure) s.nativeMouthPressure[hopIdx] = p.mouthPressure;
-              if (s.nativeF0) s.nativeF0[hopIdx] = p.f0;
-            }
+            const p = poseFromRecord(m.records, off);
+            const dst = hopIdx * VOCAL_TIMING_STRIDE;
+            buf[dst + VT_RMS] = m.records[off + TELE.outRms] ?? 0;
+            buf[dst + VT_VISEME] = p.viseme;
+            buf[dst + VT_VOICING] = p.voicing;
+            buf[dst + VT_OPEN] = p.open;
+            buf[dst + VT_JAW] = p.jaw;
+            buf[dst + VT_ROUND] = p.round;
+            buf[dst + VT_LIP_WIDTH] = p.lipWidth;
+            buf[dst + VT_LABIODENTAL] = p.labiodental;
+            buf[dst + VT_MOUTH_PRESSURE] = p.mouthPressure;
+            buf[dst + VT_F0] = p.f0;
           }
         }
         break;
@@ -445,18 +428,14 @@ function startTick(): void {
 }
 
 function audibleFrame(): number {
-  const ctx = audio.ctx;
   const st = get().status;
   if (st === "paused") return resumeAt;
-  if (!pos || !ctx) return Math.max(playFromFrame, highWaterFrame);
+  const outputTime = audioPort?.audibleContextSeconds() ?? null;
+  if (!pos || outputTime === null || !session) return Math.max(playFromFrame, highWaterFrame);
   if (!pos.playing || pos.buffering) {
     return Math.max(playFromFrame, highWaterFrame);
   }
-  const stamp = ctx.getOutputTimestamp?.();
-  const outputTime = stamp?.contextTime && stamp.performanceTime
-    ? stamp.contextTime + (performance.now() - stamp.performanceTime) / 1000
-    : ctx.currentTime - (ctx.outputLatency || 0) - (ctx.baseLatency || 0);
-  const frame = pos.frame + outputTime * ctx.sampleRate - pos.contextFrame;
+  const frame = pos.frame + outputTime * session.sampleRate - pos.contextFrame;
   const clamped = Math.max(playFromFrame, Math.min(frame, pos.frame + 2048));
   if (st === "playing") {
     highWaterFrame = Math.max(highWaterFrame, clamped);
@@ -554,7 +533,7 @@ function tick(): void {
     const frame = st === "paused" ? resumeAt : audibleFrame();
     const hop = Math.floor(frame / s.hop);
     const tele = s.telemetry(s.indexOf(soloId), hop);
-    if (tele) useTelemetry.setState({ id: soloId, tele });
+    if (tele) telemetryStore.setState({ id: soloId, tele });
     const sec = frame / s.sampleRate;
     set({ time: sec });
     const loop = get().loopRange;
@@ -569,7 +548,7 @@ function soloMixIndex(): number {
 
 function beginPlaying(frame: number): void {
   if (!session) return;
-  if (audio.ctx?.state !== "running") {
+  if (!audioPort?.isRunning()) {
     resumeAt = frame;
     playFromFrame = frame;
     highWaterFrame = frame;
@@ -612,7 +591,7 @@ function finishPlaying(frame: number): void {
 
 function stopVisuals(): void {
   if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(raf);
-  useTelemetry.setState({ tele: null });
+  telemetryStore.setState({ tele: null });
 }
 
 /** Choose the next performance. Clears whatever was prepared. */
@@ -683,26 +662,27 @@ export async function play(start: () => Promise<void>, startSec = 0): Promise<vo
   }
   // the lyric planner reads CMUdict: without it words fall back to letter-to-sound and weak forms vanish
   try {
-    await ensureLyricsLexicons(piece);
+    await getG2pLoader().ensureLyricsLexicons(piece);
   } catch (e) {
     if (token === playToken) set({ status: "idle", message: `Could not load the pronunciation dictionary: ${e instanceof Error ? e.message : String(e)}` });
     return;
   }
   if (token !== playToken) return;
-  if (!audio.ctx) return set({ status: "idle", message: "Audio could not start." });
+  if (!audioPort || !audioPort.isRunning()) return set({ status: "idle", message: "Audio could not start." });
   try {
-    await ensureMixer(audio.ctx);
+    await ensureMixer();
   } catch (error) {
     if (token === playToken) set({ status: "idle", message: `Could not start the mixer: ${error instanceof Error ? error.message : String(error)}` });
     return;
   }
   if (token !== playToken) return;
-  if (!sessionFresh() || session!.sampleRate !== audio.ctx.sampleRate) {
+  const sr = audioPort.sampleRate();
+  if (!sessionFresh() || session!.sampleRate !== sr) {
     disposeSession();
     try {
-      const requested = piece, voices = voicesProvider(), ctx = audio.ctx;
+      const requested = piece, voices = voicesProvider();
       if (token !== playToken || piece !== requested) return;
-      session = new Session(requested, voices, ctx, true);
+      session = new Session(requested, voices, sr, true);
     } catch (error) {
       if (token !== playToken) return;
       session = null;
@@ -958,7 +938,7 @@ function dryMixCacheKey(p: Piece, vs: MoppetVoice[]): string {
  * Dry mixes are LRU-cached per piece+voices so interactive preview & world switches are instant.
  */
 export async function exportWav(_start?: () => Promise<void>, only?: number, skipCache = false) {
-  await ensureLyricsLexicons(piece ?? undefined);
+  await getG2pLoader().ensureLyricsLexicons(piece ?? undefined);
   if (!piece) throw new Error("no piece");
   const requested = piece;
   const voices = voicesProvider();
@@ -984,7 +964,7 @@ export async function exportWav(_start?: () => Promise<void>, only?: number, ski
   }
 
   // Offline synthesis uses 48 kHz without booting a competing live AudioContext or AudioWorklet
-  const sampleRate = audio.ctx?.sampleRate ?? 48000;
+  const sampleRate = audioPort?.sampleRate() ?? 48000;
   if (!session || !sessionFresh()) {
     disposeSession();
     const token = playToken;

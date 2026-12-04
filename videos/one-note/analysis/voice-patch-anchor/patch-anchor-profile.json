@@ -1,0 +1,18 @@
+{
+  "id": "a78856d1-06e1-4aa7-87d5-c33e3116fda7",
+  "name": "Studio 404 \u00b7 Little Room \u00b7 Patch Corkspring R2",
+  "description": "Original Studio 404 voice audition; not approved final casting.",
+  "language": "en",
+  "avatar_path": null,
+  "effects_chain": null,
+  "voice_type": "designed",
+  "preset_engine": null,
+  "preset_voice_id": null,
+  "design_prompt": "An original small male wooden talkback-box creature with an unusually springy upper-middle speaking register. Hollow corky nasal resonance, a faint rattly reed buzz, rubbery round vowels and crunchy popping consonants. Lively thoughtful comic stage energy: each idea bubbles upward, as though a spring inside his wooden chest might start a dance. Tender and eager, not shouty. Clearly intelligible English, mechanical found-object charm. Not an adult human narrator, sleepy baritone, tutorial host, breathy whisper or imitation of any recognizable performer or fictional character.",
+  "default_engine": "qwen_voice_design",
+  "personality": null,
+  "generation_count": 0,
+  "sample_count": 0,
+  "created_at": "2026-12-03T17:46:50.064418",
+  "updated_at": "2026-12-03T17:46:50.064421"
+}

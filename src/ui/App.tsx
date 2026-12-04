@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAudio } from "../audio/audio.ts";
-import { useMoppet, type Lesson } from "../choir/store.ts";
+import { useMoppet, type Lesson } from "./choirStores.ts";
 import { isStageWorldId } from "../stage/stageWorlds.ts";
+import { useStageWorld } from "../stage/stageWorldStore.ts";
 
 const MoppetRight = lazy(() => import("./MoppetPanel.tsx").then((m) => ({ default: m.MoppetRight })));
 const CastGallery = lazy(() => import("./CastGallery.tsx").then((m) => ({ default: m.CastGallery })));
@@ -10,9 +11,12 @@ const SizeComparisonPage = lazy(() => import("./SizeComparisonPage.tsx"));
 const CharacterInspectorPage = lazy(() =>
   import("./CharacterInspectorPage.tsx").then((m) => ({ default: m.CharacterInspectorPage })),
 );
+const PlayStudioPage = lazy(() =>
+  import("./PlayStudioPage.tsx").then((m) => ({ default: m.PlayStudioPage })),
+);
 const ChimeraWorkbench = lazy(() => import("@chimera/ui/App.tsx").then((m) => ({ default: m.App })));
 
-type Surface = "cast" | "scale" | "inspector" | "chimera" | "live";
+type Surface = "play" | "cast" | "scale" | "inspector" | "chimera" | "live";
 
 interface RouteState {
   surface: Surface;
@@ -21,6 +25,9 @@ interface RouteState {
 
 function resolveRoute(): RouteState {
   const params = new URLSearchParams(window.location.search);
+  if (params.has("play")) {
+    return { surface: "play", lessonParam: params.get("watch") || params.get("act") };
+  }
   if (params.has("chimera") || params.has("show")) {
     return { surface: "chimera", lessonParam: null };
   }
@@ -54,14 +61,16 @@ export function App() {
     }
     const qWorld = new URLSearchParams(window.location.search).get("world");
     if (isStageWorldId(qWorld)) {
-      useAudio.getState().setWorld(qWorld);
+      useStageWorld.getState().setWorld(qWorld);
     }
   }, [route]);
 
   return (
     <TooltipProvider>
       <Suspense fallback={null}>
-        {route.surface === "chimera" ? (
+        {route.surface === "play" ? (
+          <PlayStudioPage />
+        ) : route.surface === "chimera" ? (
           <ChimeraWorkbench />
         ) : route.surface === "cast" ? (
           <CastGallery />

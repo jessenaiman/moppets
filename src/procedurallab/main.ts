@@ -15,7 +15,8 @@
  *   ?hud=1                        shows interactive HUD (default hidden for clean captures)
  */
 import * as THREE from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { WebGPURenderer } from "three/webgpu";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import {
   configureClickRenderer,
   createClickEnvironment,
@@ -75,17 +76,19 @@ if (titleEl) {
   titleEl.textContent = `${procEntry.castId.toUpperCase()} · PROCEDURAL LAB`;
 }
 
-const renderer = new THREE.WebGLRenderer({
+const renderer = new WebGPURenderer({
   canvas,
   antialias: true,
-  preserveDrawingBuffer: true,
   powerPreference: "high-performance",
+  reversedDepthBuffer: true,
+  forceWebGL: true,
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 configureClickRenderer(renderer);
 renderer.shadowMap.enabled = showShadow;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+await renderer.init();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x808080);
@@ -313,9 +316,10 @@ window.addEventListener("resize", () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-const clock = new THREE.Clock();
-function frame(): void {
-  const dt = Math.min(0.05, clock.getDelta());
+const timer = new THREE.Timer();
+function frame(now: number): void {
+  timer.update(now);
+  const dt = Math.min(0.05, timer.getDelta());
   if (activeAction && pausedAtTime === null) {
     mixer.update(dt);
   }
@@ -326,6 +330,5 @@ function frame(): void {
   statsEl.textContent =
     `${procEntry.castId} az=${azDeg}° el=${elDeg}° clip=${activeClipName || "bind"} mode=${lightMode} ` +
     `meshes=${meshCount} calls=${handle.calls} tris=${handle.triangles} H=${size.y.toFixed(3)}`;
-  requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+renderer.setAnimationLoop(frame);

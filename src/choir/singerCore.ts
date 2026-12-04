@@ -41,20 +41,27 @@ export interface SingerConfig {
   speech?: boolean;
   /** Optional CC 74 brightness automation events */
   brightnessEvents?: { time: number; value: number }[];
+  /** Skip WASM telemetry marshalling for audio-only accompaniment stems (default true). */
+  recordTelemetry?: boolean;
+  /** Use tighter rest-parking thresholds for staccato accompaniment stems. */
+  compactRests?: boolean;
 }
 
 /** Ring-out after a singer's last gesture before the engine may be parked (and how soon before an onset it wakes). */
 const REST_TAIL = 0.8, REST_LEAD = 0.25;
 const REST_MIN = 1.5;
 
-/** Merged spans when a singer sounds, not counting the held character posture. Rests shorter than REST_MIN stay rendered. */
-function busyIntervals(gestures: Gesture[]): [number, number][] {
+/** Merged spans when a singer sounds, not counting the held character posture. Rests shorter than restMin stay rendered. */
+function busyIntervals(gestures: Gesture[], compact = false): [number, number][] {
+  const lead = compact ? 0.08 : REST_LEAD;
+  const tail = compact ? 0.22 : REST_TAIL;
+  const minGap = compact ? 0.25 : REST_MIN;
   const spans: [number, number][] = [];
   for (const g of gestures) {
     if (g.label === "character") continue;
-    const a = g.t0 - g.rampIn - REST_LEAD, b = g.t1 + g.rampOut + (g.releaseHold ?? 0) + REST_TAIL;
+    const a = g.t0 - g.rampIn - lead, b = g.t1 + g.rampOut + (g.releaseHold ?? 0) + tail;
     const last = spans[spans.length - 1];
-    if (last && a <= last[1] + REST_MIN) last[1] = Math.max(last[1], b);
+    if (last && a <= last[1] + minGap) last[1] = Math.max(last[1], b);
     else spans.push([a, b]);
   }
   return spans;
@@ -82,10 +89,12 @@ export class SingerCore {
   private busy: [number, number][];
   private busyAt = 0;
   private nextBrightness = 0;
+  private readonly wantTele: boolean;
 
   constructor(private readonly x: EngineExports, private readonly cfg: SingerConfig) {
     const h = (this.h = x.moppet_new(cfg.sampleRate));
     this.voice = cfg.voice;
+    this.wantTele = cfg.recordTelemetry !== false;
     this.stem = new Float32Array(cfg.frames);
     x.moppet_set_body(h, cfg.voice.body.female, cfg.voice.body.child, cfg.voice.size ?? 1);
     this.patch(ARTIC_KEYS, { ...cfg.voice.artic } as Record<string, number>);
@@ -95,11 +104,11 @@ export class SingerCore {
     this.patch(SOURCE_KEYS, { f0: cfg.firstF0, voiced: 1 });
     x.moppet_set_source(h);
     this.pending = [characterGesture(cfg.voice, 0, cfg.frames / cfg.sampleRate, CHARACTER_TAG), ...cfg.gestures].sort((a, b) => a.t0 - a.rampIn - (b.t0 - b.rampIn));
-    this.busy = busyIntervals(this.pending);
+    this.busy = busyIntervals(this.pending, !!cfg.compactRests);
     const first = this.pending.find(g => g.label !== "character");
     this.firstGestureFrame = first ? Math.max(0, Math.floor((first.t0-first.rampIn)*cfg.sampleRate)) : cfg.frames;
     // Read the initial pose without sounding a block during a written rest.
-    this.record(0);
+    if (this.wantTele) this.record(0);
   }
 
   private values(): Float64Array {
@@ -181,10 +190,14 @@ export class SingerCore {
         this.nextBrightness++;
       }
     }
-    if (this.tele && resting) {
+    // S-20 Req 3: Eliminate 24-worker beat-0 WASM stall! When a stem starts in an initial rest
+    // (`firstGestureFrame >= hop`), reuse the constructor pose snapshot on hop 0 without forcing
+    // simultaneous `moppet_render` across silent stems.
+    const hop0InitialRest = this.rendered === 0 && this.firstGestureFrame >= hop;
+    if ((resting || hop0InitialRest) && (!this.wantTele || this.tele)) {
       // skip the engine: the stem stays exactly silent, and the views hold their last pose, not singing
       this.rendered += n;
-      this.restRecord(this.rendered / hop - 1);
+      if (this.wantTele) this.restRecord(this.rendered / hop - 1);
       return n;
     }
     const p = this.x.moppet_render(this.h, n);
@@ -193,11 +206,13 @@ export class SingerCore {
     const skip = Math.min(n,Math.max(0,this.firstGestureFrame-this.rendered));
     if(skip<n) this.stem.set(new Float32Array(this.x.memory.buffer,p+skip*4,n-skip),this.rendered+skip);
     this.rendered += n;
-    const index=this.rendered / hop - 1;
-    this.record(index);
-    if (this.rendered <= this.firstGestureFrame && Number.isInteger(index) && this.tele) {
-      this.tele[index*this.recordSize+TELE.outRms]=0;
-      this.tele[index*this.recordSize+TELE.voicing]=0;
+    if (this.wantTele) {
+      const index = this.rendered / hop - 1;
+      this.record(index);
+      if (this.rendered <= this.firstGestureFrame && Number.isInteger(index) && this.tele) {
+        this.tele[index * this.recordSize + TELE.outRms] = 0;
+        this.tele[index * this.recordSize + TELE.voicing] = 0;
+      }
     }
     return n;
   }
@@ -219,7 +234,7 @@ export class SingerCore {
   private restRecord(index: number): void {
     if (index % 1 || !this.tele) return;
     const r = this.recordSize, at = index * r;
-    this.tele.copyWithin(at, at - r, at);
+    if (index > 0) this.tele.copyWithin(at, at - r, at);
     this.tele[at + TELE.outRms] = 0;
     this.tele[at + TELE.voicing] = 0;
   }
@@ -237,6 +252,8 @@ export interface CueConfig {
   beat?: { steps: (BeatStep | null)[]; notes?: BeatNote[]; bpm: number; swing: number; startSeconds: number; ready: Record<string, number>; mic?: boolean };
   /** a creature stem: `calls` fire on the timeline */
   creature?: { id: string; calls: { id: string; seconds: number }[] };
+  /** Skip WASM telemetry marshalling when unused (default false). */
+  recordTelemetry?: boolean;
 }
 
 /** A beatbox or creature stem on the shared timeline, rendered like a singer (one hop per step). */
@@ -315,7 +332,7 @@ export class CueCore {
     const p = beat ? this.x.moppet_render(this.h, n) : this.x.engine_render(this.h, n);
     this.stem.set(new Float32Array(this.x.memory.buffer, p, n), this.rendered);
     this.rendered += n;
-    if (beat) this.record(this.rendered / hop - 1);
+    if (beat && this.cfg.recordTelemetry) this.record(this.rendered / hop - 1);
     return n;
   }
 

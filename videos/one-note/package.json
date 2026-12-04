@@ -1,0 +1,21 @@
+{
+  "name": "one-note-original-short",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts --port 5328",
+    "render": "remotion render src/index.ts OneNote out/one-note.mp4 --browser-executable=/usr/sbin/chromium --concurrency=4",
+    "still": "remotion still src/index.ts OneNote --browser-executable=/usr/sbin/chromium"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "@remotion/motion-blur": "4.0.484",
+    "@remotion/player": "4.0.484",
+    "@types/react": "19.2.17",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.484",
+    "roughjs": "^4.6.6",
+    "typescript": "6.0.3"
+  }
+}

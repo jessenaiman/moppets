@@ -9,34 +9,12 @@ import { collectCastAssetUrls, getCastCharacter, resolveManifestCel, type Active
 import { getSongCastSpec, resolveSongCastId } from "./songCasting.ts";
 import { STUDIO_404_CAST } from "./studio404.ts";
 import { resolveStageVoiceColor } from "./voiceColors.ts";
-import type { MoppetArtic, MoppetSource, MoppetVoice } from "./voices.ts";
+import type { MoppetArtic, MoppetSource, MoppetVoice } from "./cast/moppet.ts";
+import type { PerformerAvatarCel, PerformerIdentity, PerformerPoseInput } from "./performerTypes.ts";
 
-export interface PerformerAvatarCel {
-  readonly atlasUrl: string;
-  readonly cols: number;
-  readonly rows: number;
-  readonly frame: number;
-  readonly action: string;
-  readonly source: "fmv-manifest" | "pin-atlas" | "sprite-pair";
-  readonly anchorY?: number;
-}
+export type { PerformerAvatarCel, PerformerIdentity, PerformerPoseInput };
 
-export interface PerformerIdentity {
-  readonly id: string;
-  readonly artKey: string;
-  readonly name: string;
-  readonly role: string;
-  readonly color: string;
-  readonly accentB: string;
-  readonly scaleFactor?: number;
-}
 
-export interface PerformerPoseInput {
-  readonly singing: boolean;
-  readonly level: number;
-  readonly open: number;
-  readonly viseme: number;
-}
 
 export function resolvePerformerIdentity(
   voice: { id: string; name: string; role?: string; color: string },

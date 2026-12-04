@@ -7,7 +7,7 @@
  */
 import { lazy, Suspense, useEffect, useState } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useMoppet, type Lesson } from "../choir/store.ts";
+import { useMoppet, type Lesson } from "../ui/choirStores.ts";
 import { buildCatalog } from "../ui/SongNavigator.tsx";
 import { LiveConsole } from "../ui/LiveConsole.tsx";
 import { YouTubeReaderStage } from "./YouTubeReaderStage.tsx";

@@ -6,7 +6,7 @@ import { beatsPerBar } from "./meter.ts";
  * what the singers will plan.
  */
 import { sungSyllables } from "./plan.ts";
-import { lyricsToSyllables } from "@chimera/wasm/engine.ts";
+import { lyricsToSyllables } from "./chimera.ts";
 import type { Lang } from "@chimera/wasm/types.ts";
 import type { Line, Rest, Song, Sung } from "./songbook.ts";
 

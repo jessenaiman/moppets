@@ -1,7 +1,7 @@
 /**
  * Lightweight Score Reader entry (`reader.html` & Vercel `dist-reader` build):
- * Initializes CHIMERA (`moppet.wasm`) + CMUdict (`g2p`), then mounts `ReaderApp`
- * with zero Three.js / `.glb` / sprite-atlas bundle weight.
+ * Initializes CHIMERA (`moppet.wasm`) + CMUdict (`g2p`), wires ports via `src/app/wire.ts`,
+ * then mounts `ReaderApp` with zero Three.js / `.glb` / sprite-atlas bundle weight.
  */
 import "../main.css";
 import { StrictMode } from "react";
@@ -51,24 +51,27 @@ async function bootReader(): Promise<void> {
     await g2pPromise;
   }
 
-  const [{ useMoppet }, { buildCatalog }, { ReaderApp }] = await Promise.all([
-    import("../choir/store.ts"),
+  const act = new URLSearchParams(window.location.search).get("act");
+  const [{ wireApp }, { useMoppet }, { buildCatalog }, { ReaderApp }] = await Promise.all([
+    import("../app/wire.ts"),
+    import("../ui/choirStores.ts"),
     import("../ui/SongNavigator.tsx"),
     import("./ReaderApp.tsx"),
   ]);
 
-  const act = new URLSearchParams(window.location.search).get("act");
+  wireApp({ requestedLesson: act || "found" });
   const state = useMoppet.getState();
-  const defaultLesson = act && buildCatalog(state.studio404, state.freshSkit?.title).some((i) => i.id === act)
-    ? act
-    : "found";
-  state.setLesson(defaultLesson as Parameters<typeof state.setLesson>[0]);
+  const defaultLesson =
+    act && buildCatalog(state.studio404, state.freshSkit?.title).some((i) => i.id === act) ? act : "found";
+  if (state.lesson !== defaultLesson) {
+    state.setLesson(defaultLesson as Parameters<typeof state.setLesson>[0]);
+  }
 
   root.replaceChildren();
   createRoot(root).render(
     <StrictMode>
       <ReaderApp />
-    </StrictMode>,
+    </StrictMode>
   );
 }
 

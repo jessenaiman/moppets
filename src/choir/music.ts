@@ -3,185 +3,67 @@
  * Seeded composition in scale degrees; all durations are quarter-note beats. The order of random()
  * calls is the seed contract: changing it changes what every saved seed sounds like.
  */
-import { ROUND_GROUPS, voices as defaultVoices } from "./voices.ts";
+import { CAST, ROUND_GROUPS, voices as defaultVoices } from "./voices.ts";
 import { buildSong } from "./songbook.ts";
-import { withSongMidi } from "./midi.ts";
 import { catalogSong, SONG_FILES } from "./songs.ts";
 import { findGroove, findMode, findPalette, findProgression, CREATURE_CALLS } from "./theory.ts";
 
-export type ScaleMode = "major" | "minor" | "aeolian" | "dorian" | "mixolydian" | "lydian" | "phrygian";
-export const SCALES: Record<ScaleMode, number[]> = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 11], aeolian: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], mixolydian: [0, 2, 4, 5, 7, 9, 10], lydian: [0, 2, 4, 6, 7, 9, 11], phrygian: [0, 1, 3, 5, 7, 8, 10] };
-export const KEYS = { C: 0, "D♭": 1, D: 2, "E♭": 3, E: 4, F: 5, "F♯": 6, G: 7, "A♭": 8, A: 9, "B♭": 10, B: 11 } as const;
-export type KeyName = keyof typeof KEYS;
-const NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+import {
+  candidates,
+  chordInfo,
+  KEYS,
+  noteName,
+  rng,
+  SCALES,
+  scalePitch,
+  type BeatNote,
+  type Chord,
+  type CinemaCameraCue,
+  type CinemaShotPreset,
+  type KeyName,
+  type MidiExpression,
+  type Piece,
+  type PieceKind,
+  type RoundLyrics,
+  type ScaleMode,
+  type ScoreEvent,
+  type StageActionKind,
+  type StageBlockingCue,
+  type StageMoveTarget,
+  type Track,
+} from "./musicTypes.ts";
+
+export {
+  candidates,
+  chordInfo,
+  KEYS,
+  noteName,
+  rng,
+  SCALES,
+  scalePitch,
+  type BeatNote,
+  type Chord,
+  type CinemaCameraCue,
+  type CinemaShotPreset,
+  type KeyName,
+  type MidiExpression,
+  type Piece,
+  type PieceKind,
+  type RoundLyrics,
+  type ScaleMode,
+  type ScoreEvent,
+  type StageActionKind,
+  type StageBlockingCue,
+  type StageMoveTarget,
+  type Track,
+};
 /** The six parts in score order (Chip sings only his own song). */
 export const RANGES: Record<string, [number, number]> = Object.fromEntries(defaultVoices.map((v) => [v.id, v.register]));
 /**
  * Words for the round: four lines of eight one-syllable words (one per note), and the word everyone
  * lands on together. Any set fits the tune, so the Moppets can each sing a different one at once.
  */
-export interface RoundLyrics {
-  id: string;
-  title: string;
-  lines: readonly string[];
-  last: string;
-}
-/** A round's words as the notes sing them: no punctuation, so each word is one syllable to plan. */
 export const roundWords = (line: string) => line.replace(/[^A-Za-z' ]+/g, " ").trim().split(/\s+/);
-/** The round's written word sets, from songs/round.song; "mixed" gives each part the next set. */
-export const ROUND_LYRICS: readonly RoundLyrics[] = SONG_FILES.flatMap((f) => (f.kind === "round" ? f.sets : []));
-export type RoundLyricsId = string;
-export const ROUND_LINES = ROUND_LYRICS[0].lines;
-
-export interface ScoreEvent {
-  beat: number;
-  beats: number;
-  midi: number;
-  text: string;
-  /** Extra sung note entered on the staff, stored with its own MIDI lyric. */
-  added?: boolean;
-  strong?: boolean;
-  vel?: number;
-  /** lyric line this note belongs to (a key into the track's `phrases`) */
-  line?: number;
-  /**
-   * Where a lead sheet wrote this note: [section (each distinct section once, in order), line,
-   * answer (-1: the line itself), note]. A repeated section's notes share it. The note editor
-   * edits the lead sheet through it.
-   */
-  src?: [number, number, number, number];
-}
-export interface MidiExpression {
-  /** Pitch bend in -1..1 on this track's channel */
-  bends?: { beat: number; value: number }[];
-  /** Channel pressure (`note === undefined`) or poly key pressure (`note !== undefined`) in 0..1 */
-  pressures?: { beat: number; note?: number; value: number }[];
-  /** CC 74 brightness slide in 0..1 */
-  slides?: { beat: number; value: number }[];
-  /** True when note channel uses MPE ±48 st bend range instead of ±2 st wheel */
-  mpe?: boolean;
-}
-export interface Track {
-  channel?: number;
-  program?: number;
-  id: string;
-  /** beat of this singer's first note in a round */
-  entrance?: number;
-  events: ScoreEvent[];
-  /** whole lyric lines, sung through the lyric planner so words keep their stress and syllables */
-  phrases?: string[];
-  /** lyric lines for display only, by event `line`, when the notes carry their own words (the round) */
-  lines?: string[];
-  /** Optional MIDI expression automation (pitch bend, channel/poly pressure, CC 74 slide) */
-  midiExpression?: MidiExpression;
-}
-export interface Chord {
-  degree: number;
-  tones: number[];
-  name: string;
-  roman: string;
-  beat: number;
-  beats: number;
-}
-export type PieceKind = "intro" | "school" | "round" | "solo" | "motesong" | "skit";
-export interface BeatNote { id:string; beat:number; beats:number; midi:number; vel:number }
-export interface Piece {
-  /** Source SMF for this rehearsal; lyric alignment issues are shown on the score. */
-  midiFile?: string;
-  midiNotice?: string;
-  /** Latin-script lyric language (`"en"` default or `"tr"` Turkish; non-Latin scripts auto-route). */
-  lang?: import("@chimera/wasm/types.ts").Lang;
-  meter?: string;
-  meterChanges?: import("./meter").MeterChange[];
-  kind: PieceKind;
-  /** Primary lead vocalist ID (`s.lead` in `.song`), mixed front-and-center above backing pads. */
-  lead?: string;
-  sections?: {name:string; beat:number}[];
-  title: string;
-  seed?: number;
-  key: KeyName;
-  mode: ScaleMode;
-  bpm: number;
-  repeats?: number;
-  beats: number;
-  chords: Chord[];
-  tracks: Track[];
-  description: string;
-  /** MIDI roots of the plucked accompaniment, one per beat (null: none) */
-  pluck?: (number | null)[];
-  /** the backing band's own parts (otherwise band.ts arranges one from the chords) */
-  band?: import("./band.ts").BandPart[];
-  /** CHIMERA's beatbox stem for this piece */
-  beat?: { text: string; swing: number; notes?: BeatNote[] };
-  /** gestures on the stage (AniCraft clips, see gestures.ts): who does what, from which beat */
-  cues?: { beat: number; who: string; gesture: import("./gestures.ts").GestureName }[];
-  /** directed character acting takes (`; take <name>` in .song files): who plays which bespoke clip from which beat */
-  takes?: { beat: number; who: string; take: string; beats?: number }[];
-  /** declarative full-body stage blocking (`; move`, `; jump`, `; dance`, `; celebrate`) */
-  blocking?: StageBlockingCue[];
-  /** optional shot-directed camera presets (`; cam <wide|two-shot|closeup|reaction|low-angle>`) */
-  cameraCues?: CinemaCameraCue[];
-  /** who is on the stage for this piece ("band": the band members too); none: the whole cast */
-  stage?: string[];
-  /** a skit's scenes: who is downstage together, in beats */
-  scenes?: { beat: number; beats: number; cast: string[] }[];
-  /** creature calls answering the singers, on the beat grid */
-  cameos?: { creature: string; call: string; beat: number }[];
-}
-
-export type StageMoveTarget = "left" | "right" | "center" | "wide-left" | "wide-right" | "forward" | "back";
-export type StageActionKind = "move" | "jump" | "spin" | "dance" | "celebrate" | "stall";
-export type CinemaShotPreset = "wide" | "two-shot" | "closeup" | "reaction" | "low-angle";
-
-export interface StageBlockingCue {
-  beat: number;
-  beats: number;
-  who: string;
-  action: StageActionKind;
-  target?: StageMoveTarget;
-}
-
-export interface CinemaCameraCue {
-  beat: number;
-  beats: number;
-  who?: string;
-  preset: CinemaShotPreset;
-  focus?: string[];
-}
-
-export function rng(seed: number): () => number {
-  let n = Number(seed) >>> 0;
-  return () => {
-    n += 0x6d2b79f5;
-    let t = n;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-export function scalePitch(degree: number, key: KeyName = "D", mode: ScaleMode = "major"): number {
-  const scale = SCALES[mode], oct = Math.floor(degree / 7), d = ((degree % 7) + 7) % 7;
-  return 60 + KEYS[key] + scale[d] + 12 * oct;
-}
-
-function scaleName(degree: number, key: KeyName, mode: ScaleMode): string {
-  const letters = ["C", "D", "E", "F", "G", "A", "B"], natural = [0, 2, 4, 5, 7, 9, 11];
-  const i = (letters.indexOf(key[0]) + degree) % 7, pc = scalePitch(degree, key, mode) % 12;
-  let d = (pc - natural[i] + 12) % 12;
-  if (d > 6) d -= 12;
-  return letters[i] + (d > 0 ? "♯".repeat(d) : "♭".repeat(-d));
-}
-
-export function noteName(n: number, key: KeyName = "C", mode: ScaleMode = "major"): string {
-  const degree = SCALES[mode].findIndex((v) => (v + KEYS[key]) % 12 === n % 12);
-  return (degree >= 0 ? scaleName(degree, key, mode) : NAMES[((n % 12) + 12) % 12]) + (Math.floor(n / 12) - 1);
-}
-
-export function candidates(degrees: number[], key: KeyName, mode: ScaleMode, range: [number, number]): number[] {
-  const pcs = new Set(degrees.map((d) => scalePitch(d, key, mode) % 12));
-  return Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i).filter((n) => pcs.has(n % 12));
-}
 
 function pickNear(choices: number[], prev: number, random: () => number, maxLeap = 7): number {
   const near = choices.filter((n) => Math.abs(n - prev) <= maxLeap);
@@ -191,13 +73,9 @@ function pickNear(choices: number[], prev: number, random: () => number, maxLeap
   return pool.find((_, i) => (x -= weights[i]) <= 0) ?? pool[pool.length - 1];
 }
 
-export function chordInfo(degree: number, key: KeyName, mode: ScaleMode): Omit<Chord, "beat" | "beats"> {
-  const midi = [degree, degree + 2, degree + 4].map((d) => scalePitch(d, key, mode));
-  const a = midi[1] - midi[0], b = midi[2] - midi[0];
-  const quality = b === 6 ? "dim" : b === 8 ? "aug" : a === 3 ? "m" : "";
-  const roman = ["I", "II", "III", "IV", "V", "VI", "VII"][degree];
-  return { degree, tones: midi.map((n) => n % 12), name: scaleName(degree, key, mode) + quality, roman: (a === 3 ? roman.toLowerCase() : roman) + (b === 6 ? "°" : b === 8 ? "+" : "") };
-}
+export const ROUND_LYRICS: readonly RoundLyrics[] = SONG_FILES.flatMap((f) => (f.kind === "round" ? f.sets : []));
+export type RoundLyricsId = string;
+export const ROUND_LINES = ROUND_LYRICS[0].lines;
 
 const RHYTHMS = [[1, 1, 0.5, 0.5, 1], [0.5, 0.5, 1, 1, 1], [1.5, 0.5, 1, 1], [1, 1, 2], [0.5, 0.5, 0.5, 0.5, 1, 1]];
 
@@ -287,7 +165,7 @@ export function makeRound({ key = "D" as KeyName, bpm = 108, repeats = 2, lyrics
           for (let j = 0; j < 8; j++) events.push({ beat: g * 8 + r * 32 + phrase * 8 + j, beats: 1, midi: scalePitch(ROUND_DEGREES[phrase][j], key, "major") + ROUND_OCTAVES[id], text: words[j], line: phrase });
         }
       events.push({ beat: finale, beats: 4, midi: scalePitch(FINAL_DEGREE[id] ?? 0, key, "major") + ROUND_OCTAVES[id], text: roundWords(set.last)[0], line: 4 });
-      return { id, entrance: g * 8, events, lines: [...set.lines, `${roundWords(set.last)[0]}!`] };
+      return { id, entrance: g * 8, events, phrases: [...set.lines, `${roundWords(set.last)[0]}!`] };
     }),
   );
   const chords: Chord[] = [];
@@ -299,7 +177,7 @@ export function makeRound({ key = "D" as KeyName, bpm = 108, repeats = 2, lyrics
 }
 
 /** Cast-specific introductions also serve solo auditions and offline render callers. */
-export function makeIntroduction(verses: readonly {id: string; lyrics: readonly string[]}[] = defaultVoices): Piece {
+export function makeIntroduction(verses: readonly {id: string; lyrics: readonly string[]}[] = CAST): Piece {
   return buildSong(catalogSong("intro"), {verses});
 }
 
@@ -416,8 +294,3 @@ export function invent(options: Partial<InventOptions> = {}): Piece {
   const mood = `${progression.label.split(" · ")[0]} in ${o.key} ${mode.label} · ${groove.label} · ${palette.label}${o.soul ? " · Moppet-soul arrangement" : ""}`;
   return { kind: "school", title: "A Small & Strange Invention", seed: o.seed >>> 0, key: o.key, mode: o.mode, bpm: groove.bpm, beats, chords, tracks: Object.keys(RANGES).map((id) => tracks[id]), description: mood, beat: palette.beatbox ? groove.beat : undefined, cameos: cameos.length ? cameos : undefined };
 }
-
-// Public score factories also used by the offline render tools.
-export const makeChipSong = () => withSongMidi("chip", buildSong(catalogSong("chip")));
-export const makeTabbySong = () => withSongMidi("tabby", buildSong(catalogSong("tabby")));
-export const makeGruffShanty = () => withSongMidi("gruff", buildSong(catalogSong("gruff")));

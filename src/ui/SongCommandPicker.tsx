@@ -9,11 +9,11 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { play, useEnsemble } from "../choir/ensemble.ts";
+import { play } from "../choir/ensemble.ts";
 import { useAudio } from "../audio/audio.ts";
 import { BIBLE_SOLO_ORDER } from "../choir/bibleSolos.ts";
 import { getCastCharacter } from "../choir/castManifest.ts";
-import { useMoppet, type Lesson } from "../choir/store.ts";
+import { useEnsemble, useMoppet, type Lesson } from "./choirStores.ts";
 import { buildCatalog } from "./SongNavigator.tsx";
 
 export type SongCategoryFilter = "all" | "bibles" | "solo" | "choir" | "skit";
@@ -128,6 +128,14 @@ export function SongCommandPicker({
                 <span className="truncate font-semibold text-sm leading-tight">
                   {currentEntry?.title ?? piece.title}
                 </span>
+                {currentEntry?.isEnsemble && (
+                  <span
+                    data-testid="song-trigger-ensemble-badge"
+                    className="shrink-0 rounded border border-[#D9A75C]/70 bg-[#2B2216] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[#FFE099] uppercase"
+                  >
+                    Ensemble
+                  </span>
+                )}
                 {!compact && (
                   <kbd
                     className={`hidden sm:inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-xs ${
@@ -182,7 +190,17 @@ export function SongCommandPicker({
                         className="size-8 rounded bg-[#0A0D10] object-contain shrink-0"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs font-bold">{item.title}</div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-xs font-bold">{item.title}</span>
+                          {item.isEnsemble && (
+                            <span
+                              data-testid={`ensemble-badge-${item.id}`}
+                              className="shrink-0 rounded border border-[#D9A75C]/60 bg-[#2B2216] px-1 py-0.5 text-[9px] font-bold tracking-wide text-[#FFE099] uppercase"
+                            >
+                              Ensemble
+                            </span>
+                          )}
+                        </div>
                         <div className={`truncate text-xs ${isConsole ? "text-[#A8B8C8]" : "opacity-80"}`}>
                           {item.category === "skit" ? "SPOKEN SKIT" : `${item.category.toUpperCase()} · ${item.bpm} BPM`} ·{" "}
                           {item.cast.map((c) => c.name).join(", ")}

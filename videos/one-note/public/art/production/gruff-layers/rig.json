@@ -1,0 +1,32 @@
+{
+  "source": "art/production/gruff-answer-frame-v1.jpg",
+  "sourceSha256": "e223ba0083357048dc1453d5bcdd447a108bc4b3c2a29c149c6d3b62c5ba7947",
+  "width": 1376,
+  "height": 768,
+  "parts": [
+    {
+      "id": "body",
+      "parent": "root",
+      "layer": 10
+    },
+    {
+      "id": "head",
+      "parent": "body",
+      "layer": 20,
+      "pivot": [
+        515,
+        352
+      ],
+      "rotationDegrees": [
+        -1.8,
+        1.8
+      ]
+    }
+  ],
+  "method": "Manually seeded GrabCut foreground plus authored head split; new production still only. No generative reconstruction or hidden source-library footage.",
+  "constraints": [
+    "Feet, hands, broomstick and tub remain fixed; only the separate cable-head layer makes a small nod.",
+    "No mouth replacement, speech visemes, neon face, screen or light is added."
+  ],
+  "review": "Provisional local still-animation rig; inspect matte over all backgrounds and head/body seam through the nod. Not a canonical full rig or accepted Flow clip."
+}

@@ -1,0 +1,41 @@
+{
+  "status": "cue-review-p1-corrections",
+  "engine": "Voicebox Qwen VoiceDesign 1.7B",
+  "policy": "Preserve Cue-kept Fuzz R4 B reply and Jesse-approved Shelf R3 B exactly. Render only missing Fuzz opener and one focused Gruff correction. No existing profiles edited. Personality rewriting off; no audio trim or fade that could remove the initial TH.",
+  "cast": [
+    {
+      "id": "fuzz-opener",
+      "name": "Studio 404 · Little Room · Fuzz R3",
+      "profileId": "c0fe37cb-c16b-4641-83d0-86f423ed28d6",
+      "text": "I've got one.",
+      "seed": 404300,
+      "feedback": "Missing Scene 06 opener flagged by Cue. Match the kept R4 reply: certain tiny amp soloist, no laugh or doubt. Same identity and B treatment, new short performance pending ears.",
+      "selection": "New opener — pending listening review",
+      "instruct": "The same utterly convinced tiny amplifier soloist as the reply. Bright buzzy spring-loaded voice with snappy musical rhythm and metallic character. 'I'VE got ONE' is an eager announcement: he already knows his note is magnificent. Intimate speaking volume, not shouting. No question, chuckle, giggle, laughter, apology, doubt, breathy ha-ha or announcer delivery. Speak only the exact three words, with the final consonant complete.",
+      "effects": [
+        {"type": "highpass", "params": {"cutoff_frequency_hz": 180}},
+        {"type": "pitch_shift", "params": {"semitones": 2.5}},
+        {"type": "chorus", "params": {"rate_hz": 6.3, "depth": 0.2, "feedback": 0.08, "centre_delay_ms": 4, "mix": 0.22}},
+        {"type": "lowpass", "params": {"cutoff_frequency_hz": 6500}},
+        {"type": "gain", "params": {"gain_db": -2}}
+      ]
+    },
+    {
+      "id": "gruff",
+      "name": "Studio 404 · Little Room · Gruff R5 Coil Smile",
+      "text": "Then that's the one.",
+      "seed": 404511,
+      "feedback": "Cue hears clipped TH in R4, plus ordinary calm announcer delivery. Restore an audible voiced TH onset and a buoyant affectionate cable-creature sound while keeping the full round body. R4 effects retained to isolate performance correction.",
+      "selection": "New Gruff correction — pending listening review",
+      "design": "An original big-hearted cable-spool creature speaking English in a full rounded bass-baritone. Plush chest resonance with a distinctive elastic rubber-tube buzz, rounded smiling vowels that spring upward and broad gentle consonants. Affectionate, buoyantly delighted, almost a soft musical boing between stresses. Odd handmade audio-hardware creature, not a human announcer, elderly storyteller or neutral narrator. Clear intact word beginnings, especially a voiced dental TH as in this. Lively and intimate without shouting; no sad downward drawl. Original identity, no existing-character or performer imitation.",
+      "instruct": "Start with an intact clearly voiced TH in THEN, as in 'this', not 'And' or 'n'. No fade-in, swallowed onset or preparatory sigh. Let THEN bounce upward, warmly lift THAT'S and round the ONE as delighted agreement with your best friend. Full plush bass body, elastic rubbery vowels and affectionate smile; a lively cable creature, never a calm human announcer. Compact, not rushed, mournful or booming. Exact words only, complete consonants.",
+      "effects": [
+        {"type": "highpass", "params": {"cutoff_frequency_hz": 60}},
+        {"type": "pitch_shift", "params": {"semitones": -1}},
+        {"type": "chorus", "params": {"rate_hz": 0.8, "depth": 0.16, "feedback": 0.04, "centre_delay_ms": 8, "mix": 0.12}},
+        {"type": "lowpass", "params": {"cutoff_frequency_hz": 6500}},
+        {"type": "gain", "params": {"gain_db": -2}}
+      ]
+    }
+  ]
+}

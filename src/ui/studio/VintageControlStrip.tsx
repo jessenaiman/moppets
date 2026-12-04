@@ -22,14 +22,12 @@ import {
   setLoopRange,
   setSoloMix,
   stop,
-  useEnsemble,
 } from "../../choir/ensemble.ts";
 import { auditionNote } from "../../choir/live.ts";
 import { measures } from "../../choir/meter.ts";
 import { midiBytes } from "../../choir/midi.ts";
 import { applyPresetToVoice, CHIMERA_VOICE_PRESETS } from "../../choir/performer.ts";
 import { triggerCharacterAction } from "../../choir/stageActionBus.ts";
-import { useMoppet, type TempoScale } from "../../choir/store.ts";
 import { studio404Name } from "../../choir/studio404.ts";
 import { beatSeconds, LEAD_IN, pieceSeconds } from "../../choir/timeline.ts";
 import {
@@ -38,9 +36,10 @@ import {
   resetVoiceLevels,
   saveVoiceMix,
   setVoiceLevel,
-  useVoiceLevels,
 } from "../../choir/voiceLevels.ts";
 import type { CastAuditItem } from "../CastPartsAuditPanel.tsx";
+import { useEnsemble, useMoppet, useVoiceLevels, type TempoScale } from "../choirStores.ts";
+import { triggerSakugaDownbeat, triggerSakugaSwitchTicks } from "../sakuga/sakugaCore.ts";
 import { VintageRotaryKnob, VintageToggleSwitch, VintageVuMeter } from "./VintageKnobs.tsx";
 
 const fmtClock = (t: number) =>
@@ -217,7 +216,10 @@ export function VintageControlStrip({
               type="button"
               data-testid="moppet-play"
               disabled={isBusy}
-              onClick={() => void play(startAudio)}
+              onClick={(e) => {
+                triggerSakugaDownbeat(e.currentTarget, "#34D399");
+                void play(startAudio);
+              }}
               className="moppet-play h-9 bg-[#34D399] px-3.5 text-xs font-bold text-[#051A12] hover:bg-[#4ade80]"
             >
               {isPlaying ? <Pause className="fill-current" data-icon="inline-start" /> : <Play className="fill-current" data-icon="inline-start" />}
@@ -546,7 +548,10 @@ export function VintageControlStrip({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => fireAction(key)}
+              onClick={(e) => {
+                triggerSakugaSwitchTicks(e.currentTarget, "#D9A75C");
+                fireAction(key);
+              }}
               className="h-9 border-[#3B362E] bg-[#121110] text-xs font-semibold text-[#F4EFE6] hover:border-[#D9A75C] hover:bg-[#23201B] hover:text-[#F4EFE6]"
             >
               <Icon data-icon="inline-start" />

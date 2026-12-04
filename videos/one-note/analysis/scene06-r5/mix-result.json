@@ -1,0 +1,92 @@
+{
+  "status": "completed",
+  "wrote": "19.000 s, sound only",
+  "output": "/run/media/jesse/Speedy/Work/moppet-choir/videos/one-note/public/audio/scene06-r5/mix.wav",
+  "dry_run": false,
+  "commands": [
+    "/usr/sbin/ffmpeg -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -f wav -i /run/media/jesse/Speedy/Work/moppet-choir/videos/one-note/public/audio/scene06-r5/dialogue.wav -protocol_whitelist file -f wav -i /run/media/jesse/Speedy/Work/moppet-choir/videos/one-note/public/audio/scene06-r5/effects.wav -filter_complex '[0:a:0]aformat=channel_layouts=stereo[main];[1:a:0]volume=0dB,atrim=0:19.000000[effects];[main][effects]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[mixfx];[mixfx]aresample=48000:filter_size=128:cutoff=0.995[out]' -map '[out]' -c:a pcm_s16le -shortest /run/media/jesse/Speedy/Work/moppet-choir/videos/one-note/public/audio/scene06-r5/mix.wav"
+  ],
+  "probe": {
+    "file": "/run/media/jesse/Speedy/Work/moppet-choir/videos/one-note/public/audio/scene06-r5/mix.wav",
+    "format": "wav",
+    "duration": 19.0,
+    "start_time": null,
+    "size_bytes": 3648078,
+    "bitrate": 1536032,
+    "video": null,
+    "audio": {
+      "codec": "pcm_s16le",
+      "channels": 2,
+      "channel_layout": null,
+      "sample_rate": 48000,
+      "bitrate": 1536000,
+      "duration": 19.0,
+      "start_time": null,
+      "tagged_duration": null
+    },
+    "subtitle_streams": 0,
+    "data_streams": 0,
+    "stream_counts": {
+      "video": 0,
+      "audio": 1
+    },
+    "chapters": [],
+    "tags": {},
+    "timecode": {
+      "value": null,
+      "drop_frame": null,
+      "source": null
+    },
+    "subtitle_stream_details": [],
+    "audio_streams": [
+      {
+        "index": 0,
+        "codec": "pcm_s16le",
+        "channels": 2,
+        "channel_layout": null,
+        "sample_rate": 48000,
+        "language": null,
+        "title": null
+      }
+    ]
+  },
+  "output_identity": {
+    "size": 3648078,
+    "mtime_ns": 1796318508211775310
+  },
+  "verified": true,
+  "lossless": false,
+  "verification": [
+    {
+      "step": "probe",
+      "ok": true
+    },
+    {
+      "step": "sample_rate",
+      "expected": 48000,
+      "measured": 48000,
+      "ok": true
+    }
+  ],
+  "unverified": [
+    "mix_balance"
+  ],
+  "audio": {
+    "voice": null,
+    "stereo_widen": null,
+    "effects": true,
+    "effects_volume": 0.0,
+    "channel": null,
+    "sample_rate": 48000
+  },
+  "timing": {
+    "tempo": null,
+    "atempo": [],
+    "length_samples": null,
+    "sample_rate": 48000
+  },
+  "video": false,
+  "audio_stream": 0,
+  "dynamics": [],
+  "dropped_non_av_streams": false
+}

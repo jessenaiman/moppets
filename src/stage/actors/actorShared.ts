@@ -15,7 +15,7 @@ import type { TabbyFacialState } from "../visemeMapper.ts";
 
 export type { VocalArticSample };
 
-export type RigPreference = "auto-3d" | "multiplane-first" | "performance-atlas";
+export type RigPreference = "papercraft" | "auto-3d" | "multiplane-first" | "performance-atlas";
 
 export interface PerformerUpdateInput {
   readonly key: string;
@@ -58,6 +58,16 @@ export interface PerformerUpdateInput {
   readonly hidden?: boolean;
   /** True while walking in from off-view wings so stage-edge clamps don't snap the entrance. */
   readonly entering?: boolean;
+  /** True when this 2.5D papercraft performer should stand popped upright (false = folded flat on stage deck). */
+  readonly popupActive?: boolean;
+  /** True when Studio 404 Blueprint Fold-Flat (`F`) mode flattens all pop-up pieces coplanar. */
+  readonly foldFlat?: boolean;
+  /** Optional pop-up hinge `foldLayer` override (`0..9`) for tabletop stacking order. */
+  readonly foldLayer?: number;
+  /** Dev-only cache-busting revision when a character sketch/SVG/4x2 sheet is hot-dropped. */
+  readonly cutoutRev?: number;
+  /** True when caller (`?play` 360° camera) already clamped `rotY` relative to the live camera ray. */
+  readonly allowFullYaw?: boolean;
 }
 
 export interface StageActor3D {
@@ -86,8 +96,9 @@ export function createContactShadowMesh(opacity: number): {
   mesh: THREE.Mesh;
   mat: THREE.MeshBasicMaterial;
 } {
+  const shadowTex = getContactShadowTexture();
   const mat = new THREE.MeshBasicMaterial({
-    map: getContactShadowTexture() ?? undefined,
+    ...(shadowTex ? { map: shadowTex } : {}),
     transparent: true,
     opacity,
     depthWrite: false,
@@ -433,59 +444,11 @@ export function getAtlasSolidBottomNorm(
 }
 
 export function createMultiplaneDepthMaterial(tex: THREE.Texture | null): THREE.MeshDepthMaterial {
-  const depthMat = new THREE.MeshDepthMaterial({
+  return new THREE.MeshDepthMaterial({
     depthPacking: THREE.RGBADepthPacking,
     map: tex,
     alphaTest: 0.35,
     side: THREE.DoubleSide,
-  });
-  depthMat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <alphatest_fragment>",
-      "if ( diffuseColor.a < 0.35 ) discard;",
-    );
-  };
-  depthMat.customProgramCacheKey = () => "multiplane-depth-alpha35";
-  return depthMat;
-}
-
-export function createAtlasDepthMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uMap: { value: null },
-      uUvRect: { value: new THREE.Vector4(0, 0, 1, 1) },
-      uHasMap: { value: 0 },
-    },
-    vertexShader: /* glsl */ `
-      uniform vec4 uUvRect;
-      varying vec2 vTexUv;
-      varying vec2 vHighPrecisionZW;
-      void main() {
-        vTexUv = vec2(uUvRect.x + uv.x * uUvRect.z, uUvRect.y + uv.y * uUvRect.w);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        vHighPrecisionZW = gl_Position.zw;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      #include <packing>
-      uniform sampler2D uMap;
-      uniform vec4 uUvRect;
-      uniform float uHasMap;
-      varying vec2 vTexUv;
-      varying vec2 vHighPrecisionZW;
-      void main() {
-        if (uHasMap < 0.5) discard;
-        vec2 pad = uUvRect.zw * 0.002;
-        vec2 clampedUv = clamp(vTexUv, uUvRect.xy + pad, uUvRect.xy + uUvRect.zw - pad);
-        float a = texture2D(uMap, clampedUv).a;
-        if (a < 0.35) discard;
-        float fragCoordZ = 0.5 * vHighPrecisionZW[0] / vHighPrecisionZW[1] + 0.5;
-        gl_FragColor = packDepthToRGBA(fragCoordZ);
-      }
-    `,
-    side: THREE.DoubleSide,
-    depthWrite: true,
-    depthTest: true,
   });
 }
 
@@ -651,18 +614,7 @@ const JUMP_ALIASES = new Set([
   "laugh",
   "shrug",
 ]);
-const SPIN_ALIASES = new Set([
-  "fx",
-  "gasp",
-  "shred",
-  "dance",
-  "twirl",
-  "action",
-  "letter",
-  "cast",
-  "tilt",
-  "toaster-shrug",
-]);
+const SPIN_ALIASES = new Set(["twirl", "pirouette"]);
 
 /** Normalize any blocking cue, take, or pad gesture onto the cast GLB NLA skeletal clips. */
 export function resolve3DClipName(

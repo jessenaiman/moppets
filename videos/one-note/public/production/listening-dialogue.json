@@ -1,0 +1,17 @@
+{
+  "phase": "dialogue-performance-study-not-final-audition",
+  "duration": 19,
+  "lines": [
+    { "id": "fuzz-try", "actor": "Fuzz", "text": "Can I try one?", "voice": "en-US-BrianNeural", "rate": "-4%", "pitch": "-12Hz", "at": 0.25 },
+    { "id": "shelf-again", "actor": "Shelf", "text": "Again?", "voice": "en-GB-ThomasNeural", "rate": "-6%", "pitch": "+12Hz", "at": 6.25 },
+    { "id": "fuzz-wrong", "actor": "Fuzz", "text": "That wasn't the right one.", "voice": "en-US-BrianNeural", "rate": "-4%", "pitch": "-12Hz", "at": 8.0 },
+    { "id": "shelf-liked", "actor": "Shelf", "text": "I liked that one.", "voice": "en-GB-ThomasNeural", "rate": "-6%", "pitch": "+12Hz", "at": 10.7 },
+    { "id": "gruff-one", "actor": "Gruff", "text": "Then that's the one.", "voice": "en-US-ChristopherNeural", "rate": "-8%", "pitch": "-20Hz", "at": 14.0 }
+  ],
+  "note": { "at": 2.9, "duration": 2.1, "frequencyHz": 82.4069 },
+  "notes": [
+    "Ordinary TTS dialogue, not cloned voices or CHIMERA singing. Actual syllable/mouth sync is not yet claimed.",
+    "No music fills the listening gap. Fuzz's low note is a newly synthesized amplifier-like study sound, not sampled from a library.",
+    "Line lengths are measured; assistant cannot subjectively audition audio in this session. Keep this visibly pending listening review."
+  ]
+}

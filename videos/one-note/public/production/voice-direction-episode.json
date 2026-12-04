@@ -1,0 +1,57 @@
+{
+  "engine": "Voicebox Qwen VoiceDesign 1.7B",
+  "policy": "Original designed hardware-character voices, no impersonation or cloning, no external identity correspondence key. Fixed per-role seed and profile across individual exact-script line renders. Personality rewriting off. B treatment is a separate version, originals preserved. Cue auditions before use.",
+  "roles": {
+    "Hype": {
+      "name": "Studio 404 · Little Room · Hype Receipt Dynamo",
+      "seed": 404601,
+      "design": "An original male found-object theatre creature with a compact resonant middle register and a brassy spring-box twang. Quick eager precise consonants, round rubbery vowels and bright smug upward flourishes. He believes the applause has already happened. Eccentric mechanical stage presence, conversationally theatrical and charming, not a naturalistic human presenter, sleepy announcer or celebrity impression. English clearly articulated, original identity.",
+      "instruct": "Delighted absolute certainty before checking anything. Compact crisp brassy syllables and theatrical spring-box bounce; confidence is the joke, not a wink to the audience. No laughter, drawl, narration, extra words or heavy shouting. Let final words land with eager conviction. Preserve the exact supplied text.",
+      "effects": [{"type":"highpass","params":{"cutoff_frequency_hz":130}},{"type":"pitch_shift","params":{"semitones":1}},{"type":"chorus","params":{"rate_hz":4.5,"depth":0.15,"feedback":0.04,"centre_delay_ms":6,"mix":0.18}},{"type":"lowpass","params":{"cutoff_frequency_hz":6200}}]
+    },
+    "Remi": {
+      "name": "Studio 404 · Little Room · Remi Paper Ratchet",
+      "seed": 404602,
+      "design": "An original male mechanical paper-planning creature speaking clear English. Narrow reedy mid-high resonance with a dry ratchety texture, rubber-band vowels and fast delicate ticking consonants. Fussy, affectionately proud of tiny adjustments, quick musical precision with a little satisfied upward tuck. Fantastical workshop object, not a calm human technical narrator, robot monotone or existing fictional voice. Original character, no performer imitation.",
+      "instruct": "A tiny precise improvement is a magnificent accomplishment. Delicately clipped rhythm, eager ratchety reed voice, smile on the important word and a quick elastic lift. Courteous and completely sincere. Speak only the supplied words, no chuckle, extra sentence or bored explanatory cadence. A little is genuinely little in your mind.",
+      "effects": [{"type":"highpass","params":{"cutoff_frequency_hz":220}},{"type":"pitch_shift","params":{"semitones":2}},{"type":"chorus","params":{"rate_hz":5,"depth":0.13,"feedback":0.04,"centre_delay_ms":4,"mix":0.18}},{"type":"lowpass","params":{"cutoff_frequency_hz":6600}}]
+    },
+    "Tally": {
+      "name": "Studio 404 · Little Room · Tally Lens Bird",
+      "seed": 404603,
+      "design": "An original male-leaning little mechanical lens-bird creature. Warm round heady mid register with a faint whistle and friendly crackle, sprightly two-step inflection and distinct pecking consonants. Sincere enthusiasm, generous reassurance, curious practical focus. Unusual found-object stage voice, clearly intelligible English, not a human narrator, child imitation, generic assistant or recognizable fictional character.",
+      "instruct": "Sincere bright encouragement and practical curiosity, with warm lens-bird whistle and peppy two-step bounce. You believe in your friends completely, even while wandering toward a cable end. Keep it intimate, clear, eager and oddly mechanical, never detached, bored or falsely dramatic. Exact words only; no laugh or extra words.",
+      "effects": [{"type":"highpass","params":{"cutoff_frequency_hz":200}},{"type":"pitch_shift","params":{"semitones":1.5}},{"type":"chorus","params":{"rate_hz":2.7,"depth":0.18,"feedback":0.03,"centre_delay_ms":7,"mix":0.2}},{"type":"lowpass","params":{"cutoff_frequency_hz":7000}}]
+    },
+    "Patch": {
+      "name": "Studio 404 · Little Room · Patch Talkback Biscuit",
+      "seed": 404604,
+      "design": "An original male found-object talkback-box creature. A hollow wooden mid-low resonance with a gentle spring-rattle edge, rounded vowels and wonderfully careful crunchy consonants. Affectionately overthought theatrical phrasing: a thought begins small, then blooms as though it deserves a diagram. Curious, kind, compulsively prepared, alert rather than sleepy. Clearly intelligible warm English; not a human audiobook narrator, announcer, celebrity or existing fictional character.",
+      "instruct": "A gentle theatrical planner finding each phrase beautifully reasonable. Hollow spring-box warmth, careful crisp consonants, elastic inviting lift and a little thought pocket at punctuation. Enthusiastic about being helpful, never bored or droning. No sigh, chuckle or added text. Make room is your first useful short answer; keep it tender and clear.",
+      "effects": [{"type":"highpass","params":{"cutoff_frequency_hz":100}},{"type":"pitch_shift","params":{"semitones":-0.5}},{"type":"chorus","params":{"rate_hz":1.8,"depth":0.17,"feedback":0.04,"centre_delay_ms":9,"mix":0.17}},{"type":"lowpass","params":{"cutoff_frequency_hz":5800}}]
+    }
+  },
+  "lines": [
+    {"id":"hype-done","actor":"Hype","text":"Already done.","at":10.8,"shot":"done"},
+    {"id":"tally-404","actor":"Tally","text":"Where did our four oh four go?","at":13.6,"shot":"done"},
+    {"id":"remi-tiny","actor":"Remi","text":"One tiny change.","at":20,"shot":"tiny"},
+    {"id":"patch-plan","actor":"Patch","text":"I could send it. First, a short plan.","at":57.4,"shot":"first"},
+    {"id":"hype-okay","actor":"Hype","text":"It says okay.","at":17.3,"shot":"tiny"},
+    {"id":"remi-room","actor":"Remi","text":"Just making room for the answer.","at":25.3,"shot":"second-fold"},
+    {"id":"tally-trust","actor":"Tally","text":"You got this.","at":39.5,"shot":"trust"},
+    {"id":"tally-check","actor":"Tally","text":"I'll check the other end.","at":42.1,"shot":"trust"},
+    {"id":"hype-sent","actor":"Hype","text":"Sent.","at":46.3,"shot":"sent"},
+    {"id":"remi-answer","actor":"Remi","text":"Did it answer?","at":47.9,"shot":"sent"},
+    {"id":"hype-words","actor":"Hype","text":"Not in words.","at":54.2,"shot":"receipt"},
+    {"id":"patch-begin","actor":"Patch","text":"We begin here.","at":64.4,"shot":"graze"},
+    {"id":"remi-move","actor":"Remi","text":"I moved here. A little.","at":66.5,"shot":"graze"},
+    {"id":"patch-update","actor":"Patch","text":"Then we should update the beginning.","at":73,"shot":"moving-exit"},
+    {"id":"hype-good","actor":"Hype","text":"Send the good bit.","at":80.2,"shot":"room-gone"},
+    {"id":"patch-which","actor":"Patch","text":"Which good bit?","at":82.1,"shot":"room-gone"},
+    {"id":"remi-more","actor":"Remi","text":"One more tiny change.","at":89.25,"shot":"four-fixes"},
+    {"id":"hype-already","actor":"Hype","text":"Already.","at":90.8,"shot":"four-fixes"},
+    {"id":"patch-place","actor":"Patch","text":"Make room.","at":117.7,"shot":"make-place"},
+    {"id":"tally-end","actor":"Tally","text":"This end was still here.","at":132.4,"shot":"still-here"},
+    {"id":"hype-here","actor":"Hype","text":"So are we.","at":134.7,"shot":"still-here"}
+  ]
+}

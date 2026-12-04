@@ -2,11 +2,11 @@
  * The Moppets' state: the cast's recipes (saved locally), who is on the workbench, and the choice
  * of performance. Selecting a Moppet makes it the one the stage's views follow.
  */
-import { create } from "zustand";
+import { createStateBox } from "./stateBox.ts";
 import { DEFAULT_INVENTION, invent, KEYS, makeRound, makeSolo, noteName, scalePitch, SCALES, type KeyName, type Piece, type RoundLyrics, type RoundLyricsId, type ScaleMode } from "./music.ts";
 import { roundProblems } from "./roundCheck.ts";
 import { buildSong, SONGBOOK, type SongId } from "./songbook.ts";
-import { catalogSong, fileOf, persistDraft, SONG_FILES, SONG_SOURCES } from "./songs.ts";
+import { catalogSong, fileOf, hydrateDraftSheets, registerDraftInMemory, SONG_FILES, SONG_SOURCES } from "./songs.ts";
 import { parseSongFile, printSongFile, type SongFile } from "./songFile.ts";
 import { checkSung, songProblems } from "./songCheck.ts";
 import { shownWords } from "./captions.ts";
@@ -16,47 +16,52 @@ import { rememberSavedMidi, midiBytes, openMidiPiece, parseMidi, withAddedLyrics
 import { padOf } from "./cast/index.ts";
 import { setBandEnabled } from "./band.ts";
 import { makeSkit, SKITS, type Skit, type SkitId } from "./skits.ts";
-import { inspect, loadPiece, setVoicesProvider } from "./ensemble.ts";
-import { setLiveVoice, setLiveWords, setMelodyEditHook } from "./live.ts";
+import { inspect, loadPiece } from "./ensemble.ts";
 import { CAST as defaults, type MoppetVoice } from "./voices.ts";
-import { g2p } from "../audio/g2p.ts";
+import { getG2pLoader } from "./chimera.ts";
+import type { SongExportPort, SongStoragePort, TextBlobSource } from "./songPorts.ts";
 
-export type Lesson = "intro" | "school" | "round" | "chip" | "tabby" | "gruff" | SongId | SkitId | "newskit";
+export type Lesson = "school" | "round" | SongId | SkitId | "newskit";
 export type TempoScale = 0.5 | 0.75 | 1;
-/**
- * Saved recipes override the cast, and an edit saves every Moppet. Bump the version when the cast
- * itself is retuned, or anyone who once touched a knob keeps hearing the old voices.
- * v2: the cartoon-range cast (airway size).
- */
-const STORAGE_KEY = "moppet-voices-v4";
 
-function loadSaved(): MoppetVoice[] {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
-    if (
-      Array.isArray(saved) &&
-      saved.length === defaults.length &&
-      saved.every((v, i) => v?.id === defaults[i].id && v.artic && v.source && v.body)
-    ) {
-      return defaults.map((d, i) => {
-        const old = saved[i];
-        return {
-          ...structuredClone(d),
-          body: { ...d.body, ...old?.body },
-          artic: { ...d.artic, ...old?.artic },
-          source: { ...d.source, ...old?.source },
-          vibrato: old?.vibrato ?? d.vibrato,
-          size: old?.size ?? d.size,
-        };
-      });
-    }
-  } catch {
-    // no saved voices
+let storagePort: SongStoragePort | null = null;
+let exportPort: SongExportPort | null = null;
+
+export function configureMoppetStore(deps: {
+  storage: SongStoragePort;
+  exporter: SongExportPort;
+}): void {
+  storagePort = deps.storage;
+  exportPort = deps.exporter;
+}
+
+export function persistNewDraft(file: string, text: string): void {
+  storagePort?.saveDraft(file, text);
+  registerDraftInMemory(file, text);
+}
+
+function parseSavedVoices(saved: unknown): MoppetVoice[] {
+  if (
+    Array.isArray(saved) &&
+    saved.length === defaults.length &&
+    saved.every((v, i) => v?.id === defaults[i].id && v.artic && v.source && v.body)
+  ) {
+    return defaults.map((d, i) => {
+      const old = saved[i];
+      return {
+        ...structuredClone(d),
+        body: { ...d.body, ...old?.body },
+        artic: { ...d.artic, ...old?.artic },
+        source: { ...d.source, ...old?.source },
+        vibrato: old?.vibrato ?? d.vibrato,
+        size: old?.size ?? d.size,
+      };
+    });
   }
   return structuredClone(defaults) as MoppetVoice[];
 }
 
-interface MoppetState {
+export interface MoppetState {
   voices: MoppetVoice[];
   selected: number;
   lesson: Lesson;
@@ -104,7 +109,7 @@ interface MoppetState {
   edit: (fn: (v: MoppetVoice) => void, index?:number) => void;
   reset: () => void;
   savePreset: () => void;
-  loadPreset: (file: File) => Promise<void>;
+  loadPreset: (file: TextBlobSource | string) => Promise<void>;
   /** load any MIDI file (`Load .MID`) and map all its channels into CHIMERA stems */
   singMidi: (bytes: Uint8Array, fileName?: string) => void;
   addScoreNote: (trackId: string, beat: number, midi: number, length: number, lyric: string) => { index: number; undo: () => void } | { error: string };
@@ -131,17 +136,14 @@ function scoreFor(
 ): Piece {
   // an edited song or skit (words editor) plays as edited, once every line can be sung
   const edited = editedFile(s.lesson, init?.edits);
-  if (edited?.kind === "skit") return makeSkit(edited.skit, init?.voices ?? useMoppet.getState().voices);
+  if (edited?.kind === "skit") return makeSkit(edited.skit, init?.voices ?? moppetStore.getState().voices);
   if (edited?.kind === "song" && !songProblems(edited.song).length) {
     const id = s.lesson;
     const source = SONG_FILES.find((f) => f.id === id && f.kind === "song");
     return withSongMidi(id, buildSong(edited.song), source?.kind === "song" ? buildSong(source.song) : undefined);
   }
   const skit = s.lesson === "newskit" ? s.freshSkit : SKITS.find((x) => x.id === s.lesson);
-  if (skit) return makeSkit(skit, init?.voices ?? useMoppet.getState().voices);
-  if (s.lesson === "intro") {
-    return withSongMidi("intro", buildSong(catalogSong("intro")));
-  }
+  if (skit) return makeSkit(skit, init?.voices ?? moppetStore.getState().voices);
   const original = SONGBOOK.find((x) => x.id === s.lesson);
   if (original) return original.make();
   if (s.lesson === "round") {
@@ -154,29 +156,17 @@ function scoreFor(
 
 // ------------------------------------------------------------------------- the words editor
 
-/** Edited lead sheets, by file name (songs/<file>), kept in this browser until saved or reverted. */
-const EDITS_KEY = "moppet-song-edits-v1";
-function loadEdits(): Record<string, string> {
-  try {
-    const saved = JSON.parse(localStorage.getItem(EDITS_KEY) ?? "{}") as Record<string, string>;
-    // an edit that now matches its file (saved since) is no edit
-    return Object.fromEntries(Object.entries(saved).filter(([f, t]) => SONG_SOURCES.has(f) && SONG_SOURCES.get(f) !== t));
-  } catch {
-    return {};
-  }
+function filterSavedEdits(saved: Record<string, string>): Record<string, string> {
+  // an edit that now matches its file (saved since) is no edit
+  return Object.fromEntries(Object.entries(saved).filter(([f, t]) => SONG_SOURCES.has(f) && SONG_SOURCES.get(f) !== t));
 }
 function persistEdits(edits: Record<string, string>): void {
-  try {
-    localStorage.setItem(EDITS_KEY, JSON.stringify(edits));
-  } catch {
-    // private window
-  }
+  storagePort?.saveEdits(edits);
 }
 
 /** The lead-sheet file behind a lesson, if it has one. */
 export function lessonFile(lesson: string): string | null {
   if (lesson === "round") return "round.song";
-  if (lesson === "intro") return "intro.song";
   if (SONGBOOK.some((x) => x.id === lesson)) return fileOf(lesson, "song");
   if (SKITS.some((x) => x.id === lesson)) return fileOf(lesson, "skit");
   return null;
@@ -185,7 +175,7 @@ export function lessonFile(lesson: string): string | null {
 /** A lesson's lead sheet as edited, or null when it has no edits. */
 function editedFile(lesson: string, editsOverride?: Record<string, string>): SongFile | null {
   const file = lessonFile(lesson);
-  const edits = editsOverride ?? useMoppet.getState().songEdits;
+  const edits = editsOverride ?? moppetStore.getState().songEdits;
   const text = file ? edits[file] : undefined;
   if (!file || text === undefined) return null;
   try {
@@ -199,7 +189,7 @@ function editedFile(lesson: string, editsOverride?: Record<string, string>): Son
 export function currentFile(lesson: string): { file: string; parsed: SongFile; text: string; edited: boolean } | null {
   const file = lessonFile(lesson);
   if (!file) return null;
-  const edits = useMoppet.getState().songEdits;
+  const edits = moppetStore.getState().songEdits;
   const text = edits[file] ?? SONG_SOURCES.get(file)!;
   return { file, parsed: parseSongFile(text, `songs/${file}`), text, edited: file in edits };
 }
@@ -211,19 +201,12 @@ function fileProblems(file: SongFile): string[] {
 }
 
 function persist(voices: MoppetVoice[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(voices));
-  } catch {
-    // private window
-  }
+  storagePort?.saveVoices(voices);
 }
 
-const BUILTIN_LESSONS = new Set(["intro", "school", "round", "chip", "tabby", "gruff"]);
+const BUILTIN_LESSONS = new Set(["school", "round"]);
 
-function resolveInitialLesson(): Lesson {
-  if (typeof window === "undefined") return "tabby-solo";
-  const params = new URLSearchParams(window.location.search);
-  const act = params.get("watch") || params.get("act");
+export function resolveValidLesson(act?: string | null): Lesson {
   if (
     act &&
     (BUILTIN_LESSONS.has(act) ||
@@ -235,38 +218,40 @@ function resolveInitialLesson(): Lesson {
   return "tabby-solo";
 }
 
-export const useMoppet = create<MoppetState>((set, get) => {
-  const initialVoices = loadSaved();
-  const initialEdits = loadEdits();
-  const initialLesson = resolveInitialLesson();
-  const initialPiece = scoreFor(
-    {
-      ...DEFAULT_INVENTION,
-      lesson: initialLesson,
-      key: "D",
-      mode: "major",
-      bpm: initialLesson === "round" ? ROUND_BPM : SCHOOL_BPM,
-      repeats: 2,
-      roundLyrics: "jam",
-      freshRound: null,
-      freshSkit: null,
-      studio404: true,
-    },
-    { edits: initialEdits, voices: initialVoices },
-  );
-  const firstActiveIdx = initialVoices.findIndex(
+function selectLeadIndex(piece: Piece, voices: readonly MoppetVoice[]): number {
+  const firstActiveIdx = voices.findIndex(
     (v) =>
-      initialPiece.tracks.some((t) => t.id === v.id && t.events.length) &&
-      (!initialPiece.stage || initialPiece.stage.includes(v.id)),
+      piece.tracks.some((t) => t.id === v.id && t.events.length) &&
+      (!piece.stage || piece.stage.includes(v.id)),
   );
-  const openingSinger = initialPiece.tracks.map(track => ({ id: track.id, beat: track.events.find(note => note.line !== undefined)?.beat ?? Infinity })).sort((a, b) => a.beat - b.beat)[0];
+  const openingSinger = piece.tracks
+    .map((track) => ({ id: track.id, beat: track.events.find((note) => note.line !== undefined)?.beat ?? Infinity }))
+    .sort((a, b) => a.beat - b.beat)[0];
   const leadIndex =
     firstActiveIdx >= 0
       ? firstActiveIdx
-      : initialVoices.findIndex(v => v.id === (openingSinger ?? initialPiece.tracks[0])?.id);
+      : voices.findIndex((v) => v.id === (openingSinger ?? piece.tracks[0])?.id);
+  return Math.max(0, leadIndex);
+}
+
+export const moppetStore = createStateBox<MoppetState>((set, get) => {
+  const initialVoices = structuredClone(defaults) as MoppetVoice[];
+  const initialEdits: Record<string, string> = {};
+  const initialLesson: Lesson = "tabby-solo";
+  const initialPiece: Piece = {
+    kind: "motesong",
+    title: "",
+    description: "",
+    key: "D",
+    mode: "major",
+    bpm: SCHOOL_BPM,
+    beats: 4,
+    chords: [],
+    tracks: [],
+  };
   return {
   voices: initialVoices,
-  selected: Math.max(0, leadIndex),
+  selected: 0,
   lesson: initialLesson,
   piece: initialPiece,
   recordedPiece: null,
@@ -315,10 +300,11 @@ export const useMoppet = create<MoppetState>((set, get) => {
       set({ piece, baseBpm, status: cur.parsed.kind === "song" ? "Edited: every line fits its notes." : "Edited." });
       loadPiece(piece);
     };
-    if (g2p.loaded) apply();
+    const loader = getG2pLoader();
+    if (loader.englishLoaded()) apply();
     else {
       set({ status: "Loading the pronouncing dictionary…" });
-      void g2p.load().then(apply, apply);
+      void loader.loadEnglish().then(apply, apply);
     }
   },
   revertSongFile: () => {
@@ -338,43 +324,45 @@ export const useMoppet = create<MoppetState>((set, get) => {
     if (fileProblems(cur.parsed).length) return set({ status: "Fix the lines that don't fit before saving." });
     let saved = false;
     if (/^(skit-)?draft-/.test(cur.file)) {
-      persistDraft(cur.file,cur.text);
-      const songEdits={...get().songEdits};delete songEdits[cur.file];persistEdits(songEdits);
-      if(cur.parsed.kind==="song"){
-        const entry=SONGBOOK.find(e=>e.id===cur.parsed.id);
-        const song=cur.parsed.song;if(entry){entry.song=song;entry.make=()=>buildSong(song)}
-      }else if(cur.parsed.kind==="skit"){
-        const index=SKITS.findIndex(e=>e.id===cur.parsed.id);if(index>=0)SKITS[index]=cur.parsed.skit;
-      }
-      set({songEdits,status:"Draft saved in this browser."});return;
-    }
-    if (import.meta.env.DEV) {
-      const r = await fetch("/__songs/save", { method: "POST", body: JSON.stringify({ file: cur.file, text: cur.text }) }).catch(() => null);
-      if (r?.ok) {
-        saved = true;
-        if (cur.parsed.kind !== "round") {
-          const midSlug = `${cur.parsed.id}.mid`;
-          const mid = midiBytes(get().piece);
-          const mr = await fetch(`/__songs/save-midi?file=${encodeURIComponent(midSlug)}`, { method: "POST", body: mid as BlobPart }).catch(() => null);
-          if (mr?.ok) rememberSavedMidi(cur.parsed.id, mid);
+      persistNewDraft(cur.file, cur.text);
+      const songEdits = { ...get().songEdits };
+      delete songEdits[cur.file];
+      persistEdits(songEdits);
+      if (cur.parsed.kind === "song") {
+        const entry = SONGBOOK.find((e) => e.id === cur.parsed.id);
+        const song = cur.parsed.song;
+        if (entry) {
+          entry.song = song;
+          entry.make = () => buildSong(song);
         }
-      } else if (r) return set({ status: `Couldn't save: ${await r.text()}` });
+      } else if (cur.parsed.kind === "skit") {
+        const index = SKITS.findIndex((e) => e.id === cur.parsed.id);
+        if (index >= 0) SKITS[index] = cur.parsed.skit;
+      }
+      set({ songEdits, status: "Draft saved in this browser." });
+      return;
+    }
+    const serverRes = storagePort ? await storagePort.saveLeadSheetToServer(cur.file, cur.text) : null;
+    if (serverRes?.ok) {
+      saved = true;
+      if (cur.parsed.kind !== "round" && storagePort) {
+        const midSlug = `${cur.parsed.id}.mid`;
+        const mid = midiBytes(get().piece);
+        if (await storagePort.saveMidiToServer(midSlug, mid)) rememberSavedMidi(cur.parsed.id, mid);
+      }
+    } else if (serverRes && !serverRes.ok) {
+      return set({ status: `Couldn't save: ${serverRes.error ?? "save failed"}` });
     }
     if (!saved) {
-      const a = document.createElement("a");
-      const u = URL.createObjectURL(new Blob([cur.text], { type: "text/plain" }));
-      a.href = u;
-      a.download = cur.file;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(u), 1000);
+      exportPort?.downloadFile(cur.file, cur.text, "text/plain");
+      return set({ status: `Downloaded ${cur.file}: put it in songs/ to keep it (the edit stays in this browser until then).` });
     }
-    if (!saved) return set({ status: `Downloaded ${cur.file}: put it in songs/ to keep it (the edit stays in this browser until then).` });
     // the file now holds this text: it is no longer an edit
     SONG_SOURCES.set(cur.file, cur.text);
-    const savedFile = SONG_FILES.find(f => f.kind === cur.parsed.kind && f.id === cur.parsed.id);
+    const savedFile = SONG_FILES.find((f) => f.kind === cur.parsed.kind && f.id === cur.parsed.id);
     if (savedFile?.kind === "song" && cur.parsed.kind === "song") Object.assign(savedFile.song, cur.parsed.song);
     if (savedFile?.kind === "round" && cur.parsed.kind === "round") {
-      for (const set of cur.parsed.sets) Object.assign(savedFile.sets.find(s => s.id === set.id)!, set);
+      for (const set of cur.parsed.sets) Object.assign(savedFile.sets.find((s) => s.id === set.id)!, set);
     }
 
     const songEdits = { ...get().songEdits };
@@ -466,15 +454,11 @@ export const useMoppet = create<MoppetState>((set, get) => {
   },
   savePreset: () => {
     const v = get().voices[get().selected];
-    const a = document.createElement("a");
-    const u = URL.createObjectURL(new Blob([JSON.stringify(v, null, 2)], { type: "application/json" }));
-    a.href = u;
-    a.download = `moppet-${v.id}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(u), 1000);
+    exportPort?.downloadFile(`moppet-${v.id}.json`, JSON.stringify(v, null, 2), "application/json");
   },
   loadPreset: async (file) => {
-    const v = JSON.parse(await file.text()) as MoppetVoice;
+    const rawText = typeof file === "string" ? file : await file.text();
+    const v = JSON.parse(rawText) as MoppetVoice;
     const i = get().voices.findIndex((x) => x.id === v.id);
     if (i < 0 || !v.artic || !v.source || !v.body) throw new Error("Not a Moppet preset");
     const voices = structuredClone(get().voices);
@@ -631,9 +615,9 @@ export const useMoppet = create<MoppetState>((set, get) => {
     }
     const piece = structuredClone(cur);
     const t = piece.tracks[ti]!;
-    if (ev.line !== undefined && (t.phrases?.[ev.line] || t.lines?.[ev.line])) {
+    if (ev.line !== undefined && t.phrases?.[ev.line]) {
       // Detach this track's line into explicit per-event syllables so single-note lyric edits sing immediately
-      const syls = sungSyllables((t.phrases?.[ev.line] ?? t.lines?.[ev.line])!, cur.lang);
+      const syls = sungSyllables(t.phrases[ev.line]!, cur.lang);
       let k = 0;
       for (const item of t.events) {
         if (item.line === ev.line) {
@@ -673,37 +657,9 @@ export const useMoppet = create<MoppetState>((set, get) => {
     const check = checkSung({ words, rhythm });
     if (!check.ok) return { ok: false, problem: check.problem };
     const piece = structuredClone(cur);
-    const t = piece.tracks[ti];
+    const t = piece.tracks[ti]!;
     if (t.phrases) {
       t.phrases[lineIndex] = words;
-    }
-    if (t.lines) {
-      t.lines[lineIndex] = words;
-      let passNote = 0, lastBeat = -Infinity, inPass = false;
-      for (const ev of t.events) {
-        if (ev.line === lineIndex) {
-          if (!inPass || ev.beat - lastBeat >= 4) passNote = 0;
-          inPass = true;
-          lastBeat = ev.beat + ev.beats;
-          if (check.syllables[passNote] !== undefined) ev.text = check.syllables[passNote];
-          passNote++;
-        } else {
-          inPass = false;
-        }
-      }
-      if (!t.phrases) {
-        const candidatePhrases = [...t.lines];
-        const allFit = candidatePhrases.every((lineText, k) => {
-          const lineRhythm = firstPassRhythm(t.events, k);
-          if (!lineRhythm.length) return false;
-          try {
-            return sungSyllables(lineText).length === lineRhythm.length;
-          } catch {
-            return false;
-          }
-        });
-        if (allFit) t.phrases = candidatePhrases;
-      }
     }
     set({ piece, status: `Updated lyric: “${shownWords(words)}”.` });
     loadPiece(piece);
@@ -711,35 +667,57 @@ export const useMoppet = create<MoppetState>((set, get) => {
   },
 }; });
 
-setVoicesProvider(() => useMoppet.getState().voices);
-loadPiece(useMoppet.getState().piece);
-
-// the live Moppet (live.ts) is the selected one, singing its lines in the piece on stage
-let liveKey = "";
-useMoppet.subscribe((m) => {
-  const v = m.voices[m.selected];
-  const key = `${JSON.stringify(v)}|${m.selected}`;
-  if (key !== liveKey) {
-    liveKey = key;
-    setLiveVoice(v);
+/**
+ * Hydrate saved drafts, voice recipes, and lead-sheet edits from `SongStoragePort` and select the
+ * initial performance (`src/app/wire.ts`, after `initChimera()`).
+ */
+export function hydrateMoppetStore(requestedLesson?: string | null): void {
+  if (storagePort) {
+    const addedDrafts = hydrateDraftSheets(storagePort.loadDrafts());
+    for (const f of addedDrafts) {
+      if (f.kind === "song" && !SONGBOOK.some((s) => s.id === f.id)) {
+        SONGBOOK.push({ id: f.id, tab: f.song.title, song: f.song, make: () => buildSong(f.song) });
+      } else if (f.kind === "skit" && !SKITS.some((s) => s.id === f.id)) {
+        SKITS.push(f.skit);
+      }
+    }
   }
-});
-let wordsKey: [Piece | null, number] = [null, -1];
-useMoppet.subscribe((m) => {
-  if (m.piece === wordsKey[0] && m.selected === wordsKey[1]) return;
-  wordsKey = [m.piece, m.selected];
-  setLiveWords(m.piece, m.voices[m.selected].id);
-});
-setLiveVoice(useMoppet.getState().voices[useMoppet.getState().selected]);
+  const voices = storagePort ? parseSavedVoices(storagePort.loadVoices()) : (structuredClone(defaults) as MoppetVoice[]);
+  const songEdits = storagePort ? filterSavedEdits(storagePort.loadEdits()) : {};
+  const lesson = resolveValidLesson(requestedLesson);
+  const cur = moppetStore.getState();
+  const bpm = lesson === "round" ? ROUND_BPM : SCHOOL_BPM;
+  const { piece, baseBpm } = applyTempo(
+    scoreFor(
+      {
+        ...cur,
+        lesson,
+        bpm,
+        mode: lesson === "round" ? "major" : cur.mode,
+      },
+      { edits: songEdits, voices },
+    ),
+    cur.tempoScale,
+  );
+  moppetStore.setState({
+    voices,
+    songEdits,
+    lesson,
+    bpm,
+    baseBpm,
+    piece,
+    selected: selectLeadIndex(piece, voices),
+  });
+}
 
-setMelodyEditHook((midi, index) => {
-  const s = useMoppet.getState();
+/** Build the step-edit melody callback wired into `live.ts` by `src/app/wire.ts`. */
+export function handleMelodyStepEdit(midi: number, index: number): { nextIndex: number; label: string } | null {
+  const s = moppetStore.getState();
   const id = s.voices[s.selected]?.id;
   const track = s.piece.tracks.find((t) => t.id === id) ?? s.piece.tracks[0];
   if (!track || !track.events.length) return null;
   const idx = Math.max(0, Math.min(track.events.length - 1, index));
-  const sung = midi;
-  s.editNotePitch(track.id, idx, sung);
+  s.editNotePitch(track.id, idx, midi);
   const nextIndex = (idx + 1) % track.events.length;
-  return { nextIndex, label: `${track.id} note ${idx + 1}/${track.events.length} → ${noteName(sung, s.piece.key, s.piece.mode)}` };
-});
+  return { nextIndex, label: `${track.id} note ${idx + 1}/${track.events.length} → ${noteName(midi, s.piece.key, s.piece.mode)}` };
+}

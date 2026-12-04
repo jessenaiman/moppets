@@ -1,0 +1,43 @@
+{
+  "shelfBUnchanged": true,
+  "fuzzIdentityReused": true,
+  "auditions": [
+    {
+      "actor": "fuzz",
+      "version": "clean",
+      "durationSeconds": 2.0,
+      "path": "videos/one-note/public/audio/voice-r4/fuzz-clean-matched.wav"
+    },
+    {
+      "actor": "fuzz",
+      "version": "hardware",
+      "durationSeconds": 2.0,
+      "path": "videos/one-note/public/audio/voice-r4/fuzz-hardware-matched.wav"
+    },
+    {
+      "actor": "gruff",
+      "version": "clean",
+      "durationSeconds": 1.76,
+      "path": "videos/one-note/public/audio/voice-r4/gruff-clean-matched.wav"
+    },
+    {
+      "actor": "gruff",
+      "version": "hardware",
+      "durationSeconds": 1.76,
+      "path": "videos/one-note/public/audio/voice-r4/gruff-hardware-matched.wav"
+    },
+    {
+      "actor": "shelf",
+      "version": "clean",
+      "durationSeconds": 2.4,
+      "path": "videos/one-note/public/audio/voice-r3/shelf-clean-matched.wav"
+    },
+    {
+      "actor": "shelf",
+      "version": "hardware",
+      "durationSeconds": 2.4,
+      "path": "videos/one-note/public/audio/voice-r3/shelf-hardware-matched.wav"
+    }
+  ],
+  "subjectivePerformanceVerdict": "pending Jesse audition"
+}

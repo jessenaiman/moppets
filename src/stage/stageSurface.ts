@@ -7,6 +7,7 @@
  *    the oak riser, clamps riser band members cleanly within the riser footprint, keeps actors clear
  *    of the broadcast mic stand & CRT studio racks, and gently resolves inter-actor XZ overlaps.
  */
+import { getMapLocation, type MapObstacleCollider } from "./mapLocations.ts";
 import type { StagePropState } from "./stageAutopilot.ts";
 import type { StageWorldId } from "./stageWorlds.ts";
 
@@ -38,6 +39,8 @@ export interface StageSurfaceContext {
   readonly riserTopY: number;
   readonly props: readonly StagePropState[];
   readonly customSurface?: (x: number, z: number) => SurfaceSample | null;
+  /** When true (`?play` navigable map), blends riser/porch step edges smoothly for walking continuity (`S-25`). */
+  readonly mapMode?: boolean;
 }
 
 export interface StageActorXZ {
@@ -52,6 +55,8 @@ export interface StageCollisionContext {
   readonly riserWidth: number;
   readonly micPos?: { readonly x: number; readonly z: number } | null;
   readonly totalCount?: number;
+  /** When true (`?play` navigable map), uses `MapLocationSpec.walkBounds` and obstacle colliders (`S-25`). */
+  readonly mapMode?: boolean;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -87,19 +92,31 @@ export function getSurfaceSampleAt(x: number, z: number, ctx: StageSurfaceContex
   }
 
   if (ctx.worldId === "theater") {
-    if (
-      ctx.showRiser &&
-      Math.abs(x) <= ctx.riserWidth * 0.515 &&
-      z >= STUDIO_RISER_CENTER_Z - STUDIO_RISER_HALF_D &&
-      z <= STUDIO_RISER_CENTER_Z + STUDIO_RISER_HALF_D
-    ) {
-      return {
-        y: ctx.riserTopY,
-        normalX: 0,
-        normalY: 1,
-        normalZ: 0,
-        surfaceId: "riser",
-      };
+    if (ctx.showRiser) {
+      const halfW = ctx.riserWidth * 0.515;
+      const minZ = STUDIO_RISER_CENTER_Z - STUDIO_RISER_HALF_D;
+      const maxZ = STUDIO_RISER_CENTER_Z + STUDIO_RISER_HALF_D;
+      if (Math.abs(x) <= halfW && z >= minZ && z <= maxZ) {
+        return {
+          y: ctx.riserTopY,
+          normalX: 0,
+          normalY: 1,
+          normalZ: 0,
+          surfaceId: "riser",
+        };
+      }
+      if (ctx.mapMode && Math.abs(x) <= halfW && z > maxZ && z <= maxZ + 0.42) {
+        const t = 1 - (z - maxZ) / 0.42;
+        const slope = ctx.riserTopY / 0.42;
+        const invLen = 1 / Math.hypot(1, slope);
+        return {
+          y: ctx.riserTopY * t,
+          normalX: 0,
+          normalY: invLen,
+          normalZ: slope * invLen,
+          surfaceId: "riser",
+        };
+      }
     }
 
     let bestPad: SurfaceSample | null = null;
@@ -186,7 +203,52 @@ function pushOutOfCircle(
   actor.z = cz + dz * s;
 }
 
+function pushOutOfBox(
+  actor: { x: number; z: number },
+  minX: number,
+  maxX: number,
+  minZ: number,
+  maxZ: number,
+  pad: number,
+): void {
+  const bx0 = minX - pad;
+  const bx1 = maxX + pad;
+  const bz0 = minZ - pad;
+  const bz1 = maxZ + pad;
+  if (actor.x <= bx0 || actor.x >= bx1 || actor.z <= bz0 || actor.z >= bz1) return;
+  const dl = actor.x - bx0;
+  const dr = bx1 - actor.x;
+  const dt = actor.z - bz0;
+  const db = bz1 - actor.z;
+  const m = Math.min(dl, dr, dt, db);
+  if (m === dl) actor.x = bx0;
+  else if (m === dr) actor.x = bx1;
+  else if (m === dt) actor.z = bz0;
+  else actor.z = bz1;
+}
+
+function pushOutOfMapObstacles(
+  actor: { x: number; z: number },
+  obstacles: readonly MapObstacleCollider[],
+  actorRadius = 0.32,
+): void {
+  for (const obs of obstacles) {
+    if (obs.kind === "circle") {
+      pushOutOfCircle(actor as StageActorXZ, obs.x, obs.z, obs.radius + actorRadius * 0.45);
+    } else {
+      pushOutOfBox(actor, obs.minX, obs.maxX, obs.minZ, obs.maxZ, actorRadius);
+    }
+  }
+}
+
 function enforceStageConstraints(actor: StageActorXZ, ctx: StageCollisionContext): void {
+  if (ctx.mapMode) {
+    const loc = getMapLocation(ctx.worldId);
+    pushOutOfMapObstacles(actor, loc.obstacles, 0.34);
+    actor.x = clamp(actor.x, loc.walkBounds.minX, loc.walkBounds.maxX);
+    actor.z = clamp(actor.z, loc.walkBounds.minZ, loc.walkBounds.maxZ);
+    return;
+  }
   if ((ctx.worldId === "theater" || ctx.worldId === "playroom") && ctx.showRiser) {
     if (actor.onRiser) {
       const halfW = Math.max(0.4, ctx.riserWidth * 0.48);
@@ -271,13 +333,22 @@ export function resolveStageCollisions<T extends StageActorXZ>(
     }
 
     // 2. World obstacle clearances + riser/deck boundaries
+    const locObstacles = getMapLocation(ctx.worldId).obstacles;
     for (const actor of out) {
       if (ctx.worldId === "theater") {
         if (ctx.micPos && (!actor.onRiser || !ctx.showRiser)) {
           pushOutOfCircle(actor, ctx.micPos.x, ctx.micPos.z, micRadius);
         }
-        pushOutOfCircle(actor, -3.35, -2.75, rackRadius);
-        pushOutOfCircle(actor, 3.35, -2.75, rackRadius);
+        if (locObstacles.length > 0) {
+          pushOutOfMapObstacles(actor, locObstacles, 0.28);
+        } else {
+          pushOutOfCircle(actor, -3.35, -2.75, rackRadius);
+          pushOutOfCircle(actor, 3.35, -2.75, rackRadius);
+        }
+      } else if (ctx.worldId === "winter-farm") {
+        if (locObstacles.length > 0) {
+          pushOutOfMapObstacles(actor, locObstacles, 0.28);
+        }
       } else if (ctx.worldId === "storybook") {
         // Keep performers clear of the upstage center Lantern Gatehouse
         pushOutOfCircle(actor, 0, -1.65, 1.32);
@@ -291,4 +362,48 @@ export function resolveStageCollisions<T extends StageActorXZ>(
   }
 
   return out;
+}
+
+/**
+ * Single-entity walkable map boundary & obstacle resolver (`S-25` / `S-26`).
+ * Clamps `(x, z)` cleanly to `MapLocationSpec.walkBounds`, resolves circle/AABB obstacle colliders,
+ * and samples exact grounded `(y, normal)` height continuity with zero NaNs.
+ */
+export function resolveMapWalkPosition(
+  worldId: StageWorldId,
+  x: number,
+  z: number,
+  surfaceCtx?: Partial<StageSurfaceContext>,
+): {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly surface: SurfaceSample;
+} {
+  const loc = getMapLocation(worldId);
+  const pt: StageActorXZ = {
+    x: Number.isFinite(x) ? x : loc.spawnPoint.x,
+    z: Number.isFinite(z) ? z : loc.spawnPoint.z,
+    onRiser: false,
+  };
+  for (let i = 0; i < 2; i++) {
+    pushOutOfMapObstacles(pt, loc.obstacles, 0.34);
+    pt.x = clamp(pt.x, loc.walkBounds.minX, loc.walkBounds.maxX);
+    pt.z = clamp(pt.z, loc.walkBounds.minZ, loc.walkBounds.maxZ);
+  }
+  const surface = getSurfaceSampleAt(pt.x, pt.z, {
+    worldId,
+    showRiser: surfaceCtx?.showRiser ?? (worldId === "theater" || worldId === "s404-crt-riser"),
+    riserWidth: surfaceCtx?.riserWidth ?? 4.8,
+    riserTopY: surfaceCtx?.riserTopY ?? STUDIO_RISER_TOP_Y,
+    props: surfaceCtx?.props ?? [],
+    customSurface: surfaceCtx?.customSurface,
+    mapMode: true,
+  });
+  return {
+    x: pt.x,
+    y: Number.isFinite(surface.y) ? surface.y : 0,
+    z: pt.z,
+    surface,
+  };
 }

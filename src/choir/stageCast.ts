@@ -119,7 +119,7 @@ export function buildStageBubbles(
         const startSec = LEAD_IN + e.beat * bs;
         const endSec = startSec + Math.max(0.8, e.beats * bs);
         const endBeat = e.beat + Math.max(0.8 / bs, e.beats);
-        const wordBeats = mapSkitWords(text, e.beat, endBeat);
+        const wordBeats = e.words?.length ? e.words : mapSkitWords(text, e.beat, endBeat);
         raw.push({
           speakerId: t.id,
           speaker: info.name,
@@ -140,7 +140,7 @@ export function buildStageBubbles(
     }
   } else if (piece.kind !== "school") {
     for (const t of piece.tracks) {
-      const words = t.phrases ?? t.lines;
+      const words = t.phrases;
       if (!words) continue;
       const info = infoFor(t.id);
       for (const p of collectLinePasses(t)) {

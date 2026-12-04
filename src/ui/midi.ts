@@ -200,3 +200,12 @@ export function disconnectMidi(): void {
   activeAccess = null;
   chimeraDisconnectMidi();
 }
+
+import type { MidiDevicePort } from "../choir/midiDevicePort.ts";
+
+export const browserMidiDevicePort: MidiDevicePort = {
+  supported: midiSupported,
+  connect: connectMidi,
+  disconnect: disconnectMidi,
+  onControl: onMidiControl,
+};

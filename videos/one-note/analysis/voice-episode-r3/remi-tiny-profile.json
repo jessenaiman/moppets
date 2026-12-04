@@ -1,0 +1,18 @@
+{
+  "id": "0c650ab1-7ec7-43d1-9993-8f3918df0913",
+  "name": "Studio 404 \u00b7 Little Room \u00b7 Remi Own Synthetic Anchor",
+  "description": "Reference-anchored original synthetic performance generated in this film project. No real person or existing fictional performer cloned.",
+  "language": "en",
+  "avatar_path": null,
+  "effects_chain": null,
+  "voice_type": "cloned",
+  "preset_engine": null,
+  "preset_voice_id": null,
+  "design_prompt": null,
+  "default_engine": "qwen",
+  "personality": null,
+  "generation_count": 4,
+  "sample_count": 1,
+  "created_at": "2026-12-03T17:49:25.934074",
+  "updated_at": "2026-12-03T17:49:25.949832"
+}

@@ -1,0 +1,23 @@
+{
+  "version": "picture-assembly-v1",
+  "opening": "art/production/video/720/videos/2026-12-03/555bea61-024a-4189-9b0e-5cc158223a15_720p.mp4",
+  "status": "art/production/video/r4/status-360.mp4",
+  "listening": "art/production/video/r4/listening-360.mp4",
+  "wrongEnd": "art/production/wrong-end-360-trial-v1.mp4",
+  "hype": "art/continuity-r4/shot03-done-hype-receipt.png",
+  "dial": "art/continuity-r4/shot04-tiny-remi-dial.png",
+  "fold": "art/continuity-r4/shot05-second-fold-remi.png",
+  "moderate": "art/storyboard-r3/moderate-paper-v1.png",
+  "tallyExit": "art/continuity-r4/shot07-tally-exit.png",
+  "tallyEmpty": "art/continuity-r4/tally-empty-room-v1.png",
+  "tallyAlpha": "art/continuity-r4/tally-alpha-v1.png",
+  "receipt": "art/continuity-r4/shot09-receipt-reverse-macro.png",
+  "patch": "art/continuity-r4/shot10-first-talkback-latch.png",
+  "arch": "art/continuity-r4/shot13-room-gone-washtub-left.png",
+  "gruff": "art/continuity-r4/shot19-gruff-reverse.png",
+  "seat": "art/continuity-r4/shot20-make-place-fold.png",
+  "tallyReturn": "art/continuity-r4/shot22-tally-return.png",
+  "chair": "art/continuity-r4/shot23-wrong-chair.png",
+  "ensemble": "art/continuity-r4/shot24-leave-room-ensemble.png",
+  "portraits": []
+}

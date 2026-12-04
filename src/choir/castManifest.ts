@@ -6,7 +6,7 @@
  */
 import rawManifest from "./castManifest.generated.json";
 import { FARM_CAST_ALIASES, FARM_CAST_CHARACTERS } from "./farmCastManifest.ts";
-import type { PerformerAvatarCel, PerformerPoseInput } from "./performer.ts";
+import type { PerformerAvatarCel, PerformerPoseInput } from "./performerTypes.ts";
 
 export interface AtlasClipSpec {
   readonly url: string;

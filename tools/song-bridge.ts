@@ -8,15 +8,19 @@
  * suppressed (preventing audio interruption); external edits still reload normally.
  * Only `vite` dev serves these; static builds download files cleanly instead.
  */
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { execFile, spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { createWriteStream, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { copyFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { extname, join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { parseSongFile } from "../src/choir/songFile.ts";
+import { parseReviewBook } from "../src/choir/songReview.ts";
 
 const SONGS_DIR = resolve("songs");
+const REVIEWS_FILE = resolve(SONGS_DIR, "reviews.json");
 const CAST_DIR = resolve("src/choir/cast");
+const SONG_STAGING_FILE = resolve("src/choir/songStaging.json");
 const EXPORT_DIR = resolve("out/export");
 
 export function songBridge(): Plugin {
@@ -55,6 +59,62 @@ export function songBridge(): Plugin {
             reply(200, `Saved songs/${rawFile} (${buf.length} bytes)`);
           } catch (e) {
             reply(500, e instanceof Error ? e.message : String(e));
+          }
+        });
+      });
+
+      server.middlewares.use("/__songs/save-staging", (req, res) => {
+        const replyJson = (code: number, obj: unknown) => {
+          res.statusCode = code;
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify(obj));
+        };
+        if (req.method !== "POST") return replyJson(405, { error: "POST only" });
+        let body = "";
+        req.on("data", (c: Buffer) => (body += c));
+        req.on("end", () => {
+          try {
+            const payload = JSON.parse(body) as {
+              songTitle?: string;
+              performerMarks?: Record<string, { baseX: number; baseZ: number; onRiser: boolean; rotY?: number; foldLayer?: number; heightScale?: number; instrument?: string; topY?: number; sideTickerRig?: boolean }>;
+              broadcastMic?: { x: number; z: number; scale: number } | null;
+              pullTabStopX?: number | null;
+              reset?: boolean;
+            };
+            const title = (payload.songTitle ?? "").trim();
+            if (!title) return replyJson(400, { error: "Missing songTitle" });
+            const current = existsSync(SONG_STAGING_FILE)
+              ? (JSON.parse(readFileSync(SONG_STAGING_FILE, "utf8")) as Record<string, Record<string, unknown>>)
+              : {};
+            const entry = { ...(current[title] ?? {}) };
+            if (payload.reset) {
+              delete entry.performerMarks;
+              delete entry.broadcastMic;
+              delete entry.pullTabStopX;
+            } else {
+              if (payload.performerMarks) {
+                entry.performerMarks = payload.performerMarks;
+              }
+              if (payload.broadcastMic) {
+                entry.broadcastMic = payload.broadcastMic;
+              }
+              if (payload.pullTabStopX === null) {
+                delete entry.pullTabStopX;
+              } else if (typeof payload.pullTabStopX === "number" && Number.isFinite(payload.pullTabStopX)) {
+                entry.pullTabStopX = Math.round(payload.pullTabStopX * 100) / 100;
+              }
+            }
+            if (Object.keys(entry).length === 0) {
+              delete current[title];
+            } else {
+              current[title] = entry;
+            }
+            const nextText = JSON.stringify(current, null, 2) + "\n";
+            ours.set(SONG_STAGING_FILE, nextText);
+            writeFileSync(SONG_STAGING_FILE, nextText);
+            replyJson(200, { ok: true, file: "src/choir/songStaging.json", songTitle: title });
+          } catch (e) {
+            replyJson(400, { error: e instanceof Error ? e.message : String(e) });
           }
         });
       });
@@ -269,6 +329,164 @@ export function songBridge(): Plugin {
               res.statusCode = 200;
               res.end("ok");
             });
+          }
+        });
+      });
+
+      server.middlewares.use("/__reviews", (req, res) => {
+        const replyJson = (code: number, obj: unknown) => {
+          res.statusCode = code;
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify(obj));
+        };
+        if (req.method === "GET") {
+          try {
+            if (!existsSync(REVIEWS_FILE)) return replyJson(200, { version: 1, reviews: {} });
+            const parsed = parseReviewBook(JSON.parse(readFileSync(REVIEWS_FILE, "utf8")));
+            return replyJson(200, parsed);
+          } catch (e) {
+            return replyJson(500, { error: e instanceof Error ? e.message : String(e) });
+          }
+        }
+        if (req.method !== "POST") return replyJson(405, { error: "GET or POST only" });
+        let body = "";
+        req.on("data", (c: Buffer) => (body += c));
+        req.on("end", () => {
+          try {
+            const book = parseReviewBook(JSON.parse(body));
+            const text = JSON.stringify(book, null, 2) + "\n";
+            ours.set(REVIEWS_FILE, text);
+            writeFileSync(REVIEWS_FILE, text);
+            replyJson(200, { ok: true, file: "songs/reviews.json" });
+          } catch (e) {
+            replyJson(400, { error: e instanceof Error ? e.message : String(e) });
+          }
+        });
+      });
+
+      server.middlewares.use("/__songs/hotdrop-cutout", (req, res) => {
+        const replyJson = (code: number, obj: unknown) => {
+          res.statusCode = code;
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify(obj));
+        };
+        if (req.method !== "POST") return replyJson(405, { error: "POST only" });
+        const chunks: Buffer[] = [];
+        req.on("data", (c: Buffer) => chunks.push(c));
+        req.on("end", () => {
+          try {
+            const payload = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+              castId?: string;
+              filename?: string;
+              dataBase64?: string;
+              mode?: "single" | "sheet-4x2";
+              restoreCanon?: boolean;
+            };
+            const castId = (payload.castId ?? "").trim().toLowerCase();
+            if (!/^[a-z0-9-]+$/.test(castId)) {
+              return replyJson(400, { error: `Invalid castId "${castId}"` });
+            }
+            const castDir = resolve("public", "cast", castId);
+            if (!existsSync(castDir)) {
+              return replyJson(404, { error: `public/cast/${castId} does not exist` });
+            }
+
+            const cutoutFile = join(castDir, "cardboard-cutout.webp");
+            const cutoutBackup = join(castDir, "cardboard-cutout.canon-backup.webp");
+            const sheetFile = join(castDir, "cardboard-acting-4x2.webp");
+            const sheetBackup = join(castDir, "cardboard-acting-4x2.canon-backup.webp");
+            const sheetJson = join(castDir, "cardboard-acting-4x2.json");
+            const sheetJsonBackup = join(castDir, "cardboard-acting-4x2.canon-backup.json");
+
+            if (payload.restoreCanon) {
+              let restored = false;
+              if (existsSync(cutoutBackup)) {
+                copyFileSync(cutoutBackup, cutoutFile);
+                unlinkSync(cutoutBackup);
+                restored = true;
+              }
+              if (existsSync(sheetBackup)) {
+                copyFileSync(sheetBackup, sheetFile);
+                unlinkSync(sheetBackup);
+                restored = true;
+              }
+              if (existsSync(sheetJsonBackup)) {
+                copyFileSync(sheetJsonBackup, sheetJson);
+                unlinkSync(sheetJsonBackup);
+                restored = true;
+              }
+              return replyJson(200, {
+                ok: true,
+                castId,
+                restored,
+                url: `/cast/${castId}/cardboard-cutout.webp`,
+                rev: Date.now(),
+              });
+            }
+
+            const rawB64 = (payload.dataBase64 ?? "").replace(/^data:[^;]+;base64,/, "");
+            if (!rawB64) return replyJson(400, { error: "Missing dataBase64" });
+            const rawExt = extname(payload.filename ?? "").toLowerCase();
+            const safeExt = [".png", ".jpg", ".jpeg", ".webp", ".svg"].includes(rawExt) ? rawExt : ".png";
+            const tmpDir = mkdtempSync(join(tmpdir(), "moppet-hotdrop-"));
+            const inFile = join(tmpDir, `sketch${safeExt}`);
+            writeFileSync(inFile, Buffer.from(rawB64, "base64"));
+
+            const mode =
+              payload.mode ?? ((payload.filename ?? "").toLowerCase().includes("4x2") ? "sheet-4x2" : "single");
+
+            if (mode === "sheet-4x2") {
+              if (existsSync(sheetFile) && !existsSync(sheetBackup)) copyFileSync(sheetFile, sheetBackup);
+              if (existsSync(sheetJson) && !existsSync(sheetJsonBackup)) copyFileSync(sheetJson, sheetJsonBackup);
+              execFile(
+                "node",
+                [resolve("tools/build-cardboard-sheets.mjs"), "--cast", castId, "--action", "acting", "--input", inFile],
+                { cwd: resolve(".") },
+                (err, _stdout, stderr) => {
+                  rmSync(tmpDir, { recursive: true, force: true });
+                  if (err) {
+                    return replyJson(500, { error: stderr || err.message });
+                  }
+                  replyJson(200, {
+                    ok: true,
+                    castId,
+                    mode,
+                    url: `/cast/${castId}/cardboard-acting-4x2.webp`,
+                    rev: Date.now(),
+                  });
+                },
+              );
+            } else {
+              if (existsSync(cutoutFile) && !existsSync(cutoutBackup)) copyFileSync(cutoutFile, cutoutBackup);
+              execFile(
+                "node",
+                [
+                  resolve("tools/flatten-cast-vectorcraft.mjs"),
+                  "--only",
+                  castId,
+                  "--input",
+                  inFile,
+                  "--out",
+                  cutoutFile,
+                ],
+                { cwd: resolve(".") },
+                (err, _stdout, stderr) => {
+                  rmSync(tmpDir, { recursive: true, force: true });
+                  if (err) {
+                    return replyJson(500, { error: stderr || err.message });
+                  }
+                  replyJson(200, {
+                    ok: true,
+                    castId,
+                    mode,
+                    url: `/cast/${castId}/cardboard-cutout.webp`,
+                    rev: Date.now(),
+                  });
+                },
+              );
+            }
+          } catch (e) {
+            replyJson(400, { error: e instanceof Error ? e.message : String(e) });
           }
         });
       });

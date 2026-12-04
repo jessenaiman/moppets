@@ -484,7 +484,7 @@ export class WinterFarmWorld3D {
     const interiorBackdrop = new THREE.Mesh(
       new THREE.PlaneGeometry(2.38, 2.52),
       new THREE.MeshBasicMaterial({
-        map: classroomTex ?? undefined,
+        ...(classroomTex ? { map: classroomTex } : {}),
         color: classroomTex ? 0xffffff : 0xffdf9e,
         toneMapped: false,
       }),
@@ -562,7 +562,7 @@ export class WinterFarmWorld3D {
     const signFace = new THREE.Mesh(
       new THREE.PlaneGeometry(2.54, 0.84),
       new THREE.MeshStandardMaterial({
-        map: schoolSignTex ?? undefined,
+        ...(schoolSignTex ? { map: schoolSignTex } : {}),
         color: schoolSignTex ? 0xffffff : 0x7c4c28,
         roughness: 0.65,
       }),
@@ -650,7 +650,7 @@ export class WinterFarmWorld3D {
     const pondGroup = new THREE.Group();
     pondGroup.position.set(-5.35, -0.13, -0.35);
     const iceMat = new THREE.MeshStandardMaterial({
-      map: iceTex ?? undefined,
+      ...(iceTex ? { map: iceTex } : {}),
       color: "#cde7f8",
       roughness: 0.14,
       metalness: 0.12,
@@ -741,7 +741,7 @@ export class WinterFarmWorld3D {
       if (bTex) this.textures.push(bTex);
       const blk = new THREE.Mesh(
         new THREE.BoxGeometry(0.28, 0.28, 0.28),
-        new THREE.MeshStandardMaterial({ map: bTex ?? undefined, color: bTex ? 0xffffff : bg, roughness: 0.55 }),
+        new THREE.MeshStandardMaterial({ ...(bTex ? { map: bTex } : {}), color: bTex ? 0xffffff : bg, roughness: 0.55 }),
       );
       blk.position.set(bx, by, bz);
       blk.rotation.y = yaw;

@@ -1,0 +1,19 @@
+{
+  "id": "eb4d7a30-545a-450b-8008-4b77f9855e39",
+  "profile_id": "ebf70810-1013-4305-8133-afa65c5ea476",
+  "profile_name": "Studio 404 \u00b7 Little Room \u00b7 Remi Paper Ratchet",
+  "text": "Did it answer?",
+  "language": "en",
+  "audio_path": "generations/eb4d7a30-545a-450b-8008-4b77f9855e39.wav",
+  "duration": 0.72,
+  "seed": 404602,
+  "instruct": "A tiny precise improvement is a magnificent accomplishment. Delicately clipped rhythm, eager ratchety reed voice, smile on the important word and a quick elastic lift. Courteous and completely sincere. Speak only the supplied words, no chuckle, extra sentence or bored explanatory cadence. A little is genuinely little in your mind.",
+  "engine": "qwen_voice_design",
+  "model_size": null,
+  "status": "completed",
+  "error": null,
+  "is_favorited": false,
+  "created_at": "2026-12-03T17:36:05.961697",
+  "versions": null,
+  "active_version_id": null
+}

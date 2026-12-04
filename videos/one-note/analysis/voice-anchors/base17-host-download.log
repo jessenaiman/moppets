@@ -1,0 +1,95 @@
+Downloading hf-xet (4.1MiB)
+ Downloaded hf-xet
+Installed 15 packages in 66ms
+[90mHint: The `hf-cli` skill is not installed. Run `hf skills add -g` to teach your AI agents how to use the `hf` CLI.[0m
+Ignored error while writing tree cache file /home/voicebox/.cache/huggingface/hub/models--Qwen--Qwen3-TTS-12Hz-1.7B-Base/trees/fd4b254389122332181a7c3db7f27e918eec64e3.json: [Errno 13] Permission denied: '/home/voicebox'
+Ignored error while writing commit hash to /home/voicebox/.cache/huggingface/hub/models--Qwen--Qwen3-TTS-12Hz-1.7B-Base/refs/main: [Errno 13] Permission denied: '/home/voicebox'.
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]
+Traceback (most recent call last):
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/bin/hf", line 12, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/cli/hf.py", line 167, in main
+    app(windows_expand_args=False)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/click/core.py", line 1653, in __call__
+    return self.main(*args, **kwargs)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/click/core.py", line 1560, in main
+    rv = self.invoke(ctx)
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/cli/_cli_utils.py", line 132, in invoke
+    return super().invoke(ctx)
+           ~~~~~~~~~~~~~~^^^^^
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/click/core.py", line 2054, in invoke
+    return _process_result(sub_ctx.command.invoke(sub_ctx))
+                           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/click/core.py", line 1414, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/click/core.py", line 911, in invoke
+    return callback(*args, **kwargs)
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/cli/_framework.py", line 365, in handler
+    return func(**call_kwargs)
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/cli/download.py", line 228, in download
+    _print_result(run_download())
+                  ~~~~~~~~~~~~^^
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/cli/download.py", line 187, in run_download
+    return snapshot_download(
+        repo_id=repo_id,
+    ...<10 lines>...
+        dry_run=dry_run,
+    )
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/utils/_validators.py", line 89, in _inner_fn
+    return fn(*args, **kwargs)
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/utils/_http.py", line 277, in _inner
+    return fn(*args, **kwargs)
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/_snapshot_download.py", line 545, in snapshot_download
+    hf_thread_map(
+    ~~~~~~~~~~~~~^
+        _inner_hf_hub_download,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        tqdm_class=tqdm_class,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/utils/tqdm.py", line 441, in hf_thread_map
+    results[future_to_index[future]] = future.result()
+                                       ~~~~~~~~~~~~~^^
+  File "/home/jesse/.local/share/uv/python/cpython-3.13.16-linux-x86_64-gnu/lib/python3.13/concurrent/futures/_base.py", line 453, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/home/jesse/.local/share/uv/python/cpython-3.13.16-linux-x86_64-gnu/lib/python3.13/concurrent/futures/_base.py", line 402, in __get_result
+    raise self._exception
+  File "/home/jesse/.local/share/uv/python/cpython-3.13.16-linux-x86_64-gnu/lib/python3.13/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/_snapshot_download.py", line 525, in _inner_hf_hub_download
+    hf_hub_download(  # type: ignore
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+        repo_id,
+        ^^^^^^^^
+    ...<14 lines>...
+        dry_run=dry_run,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/utils/_validators.py", line 89, in _inner_fn
+    return fn(*args, **kwargs)
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/utils/_http.py", line 277, in _inner
+    return fn(*args, **kwargs)
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/file_download.py", line 1048, in hf_hub_download
+    return _hf_hub_download_to_cache_dir(
+        # Destination
+    ...<15 lines>...
+        dry_run=dry_run,
+    )
+  File "/home/jesse/.cache/uv/archive-v0/HdZdboHj8xp3I9bz/lib/python3.13/site-packages/huggingface_hub/file_download.py", line 1234, in _hf_hub_download_to_cache_dir
+    os.makedirs(os.path.dirname(blob_path), exist_ok=True)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen os>", line 218, in makedirs
+  File "<frozen os>", line 218, in makedirs
+  File "<frozen os>", line 218, in makedirs
+  [Previous line repeated 2 more times]
+  File "<frozen os>", line 228, in makedirs
+PermissionError: [Errno 13] Permission denied: '/home/voicebox'

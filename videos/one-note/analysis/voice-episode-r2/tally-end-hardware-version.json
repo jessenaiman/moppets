@@ -1,0 +1,43 @@
+{
+  "id": "c7d54f6a-6053-4ac7-9c76-571220fcf926",
+  "generation_id": "ac6525d4-1ef3-435b-a43a-1466ab895631",
+  "label": "EPISODE-R2 hardware-body audition \u2014 clean source retained",
+  "audio_path": "generations/ac6525d4-1ef3-435b-a43a-1466ab895631_1082ee89.wav",
+  "effects_chain": [
+    {
+      "type": "highpass",
+      "enabled": true,
+      "params": {
+        "cutoff_frequency_hz": 200
+      }
+    },
+    {
+      "type": "pitch_shift",
+      "enabled": true,
+      "params": {
+        "semitones": 1.5
+      }
+    },
+    {
+      "type": "chorus",
+      "enabled": true,
+      "params": {
+        "rate_hz": 2.7,
+        "depth": 0.18,
+        "feedback": 0.03,
+        "centre_delay_ms": 7,
+        "mix": 0.2
+      }
+    },
+    {
+      "type": "lowpass",
+      "enabled": true,
+      "params": {
+        "cutoff_frequency_hz": 7000
+      }
+    }
+  ],
+  "source_version_id": "32d6fb03-f51a-42d7-94c3-81a2b7b1ee40",
+  "is_default": false,
+  "created_at": "2026-12-03T17:50:44.659555"
+}

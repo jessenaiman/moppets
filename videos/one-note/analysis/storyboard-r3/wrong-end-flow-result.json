@@ -1,0 +1,23 @@
+{
+  "status": "ok",
+  "command": "video i2v",
+  "media_id": "bab705f3-342c-4485-8665-2f4f929ab4da",
+  "generation_status": "MEDIA_GENERATION_STATUS_SUCCESSFUL",
+  "succeeded": true,
+  "local_path": "public/art/production/wrong-end-360-trial-v1.mp4",
+  "failure_reasons": [],
+  "error_message": null,
+  "request": {
+    "model": "omni_1_2_flash",
+    "mode": "i2v",
+    "aspect": "landscape",
+    "duration": 8,
+    "resolution": "360p",
+    "count": 1,
+    "seed": null
+  },
+  "route": "ui",
+  "visibility": "headed",
+  "retried": false,
+  "quoted_credits": 8
+}

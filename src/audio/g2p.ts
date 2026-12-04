@@ -9,7 +9,7 @@ export const g2p = new EnglishG2P();
 export const mandarin = new MandarinLexicon();
 
 export async function ensureLyricsLexicons(piece?: {
-  tracks: readonly { phrases?: readonly string[]; lines?: readonly string[]; events: readonly { text: string }[] }[];
+  tracks: readonly { phrases?: readonly string[]; events: readonly { text: string }[] }[];
 }): Promise<void> {
   const tasks: Promise<void>[] = [g2p.load()];
   if (
@@ -17,7 +17,6 @@ export async function ensureLyricsLexicons(piece?: {
     piece.tracks.some(
       (t) =>
         t.phrases?.some(hasHan) ||
-        t.lines?.some(hasHan) ||
         t.events.some((e) => hasHan(e.text)),
     )
   ) {

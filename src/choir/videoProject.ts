@@ -18,7 +18,7 @@ import { resolvePerformerIdentity } from "./performer";
 import { STUDIO_404_CAST, studio404Name } from "./studio404.ts";
 import type { MoppetVoice } from "./voices.ts";
 import type { VocalTiming } from "./vocalTiming.ts";
-import type { StageWorldId } from "../stage/stageWorlds.ts";
+import type { StageWorldId } from "./stageWorldPort.ts";
 
 export type AspectMode = "16:9" | "9:16";
 export type BubbleTail = "down" | "left" | "right" | "none";
@@ -182,7 +182,7 @@ export function buildVideoProject(
     let previous: VideoBubbleClip | undefined;
     const info = infoFor(t.id);
     for (const e of t.events) {
-      const word = (e.line === undefined ? e.text : (t.phrases ?? t.lines)?.[e.line] ?? e.text).trim();
+      const word = (e.line === undefined ? e.text : t.phrases?.[e.line] ?? e.text).trim();
       if (!isHum(word)) { previous = undefined; continue; }
       const start = LEAD_IN + e.beat * bs;
       const duration = e.beats * bs;
@@ -208,7 +208,7 @@ export function buildVideoProject(
         const startSec = LEAD_IN + e.beat * bs;
         const endSec = startSec + Math.max(0.8, e.beats * bs);
         const endBeat = e.beat + Math.max(0.8 / bs, e.beats);
-        const wordBeats = mapSkitWords(text, e.beat, endBeat);
+        const wordBeats = e.words?.length ? e.words : mapSkitWords(text, e.beat, endBeat);
         raw.push({
           speakerId: t.id,
           speaker: info.name,
@@ -229,7 +229,7 @@ export function buildVideoProject(
     }
   } else if (piece.kind !== "school") {
     for (const t of piece.tracks) {
-      const words = t.phrases ?? t.lines;
+      const words = t.phrases;
       if (!words) continue;
       const info = infoFor(t.id);
       for (const p of collectLinePasses(t)) {

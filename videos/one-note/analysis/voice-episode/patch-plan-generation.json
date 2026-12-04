@@ -1,0 +1,19 @@
+{
+  "id": "5386f096-6bff-487b-83ea-594756b55de3",
+  "profile_id": "c682e74f-9d20-41f3-8950-c114ab714cae",
+  "profile_name": "Studio 404 \u00b7 Little Room \u00b7 Patch Talkback Biscuit",
+  "text": "I could send it. First, a short plan.",
+  "language": "en",
+  "audio_path": "generations/5386f096-6bff-487b-83ea-594756b55de3.wav",
+  "duration": 4.0,
+  "seed": 404604,
+  "instruct": "A gentle theatrical planner finding each phrase beautifully reasonable. Hollow spring-box warmth, careful crisp consonants, elastic inviting lift and a little thought pocket at punctuation. Enthusiastic about being helpful, never bored or droning. No sigh, chuckle or added text. Make room is your first useful short answer; keep it tender and clear.",
+  "engine": "qwen_voice_design",
+  "model_size": null,
+  "status": "completed",
+  "error": null,
+  "is_favorited": false,
+  "created_at": "2026-12-03T17:34:06.395879",
+  "versions": null,
+  "active_version_id": null
+}

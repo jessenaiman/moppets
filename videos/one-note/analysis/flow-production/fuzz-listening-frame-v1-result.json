@@ -1,0 +1,28 @@
+{
+  "status": "ok",
+  "command": "image i2i",
+  "project_id": "e94dbc86-55f3-4677-8741-ab14a3c9723b",
+  "model": "NARWHAL",
+  "count": 1,
+  "images": [
+    {
+      "media_name": "15093b69-0e70-42d2-9064-e45d89b10a9a",
+      "workflow_id": "24516194-c0f8-48d4-a7c8-14af50d696ad",
+      "seed": 922838670,
+      "prompt": "HeadStates_Fuzz_D18_3Expressions_CANON-f3c0e04d.png  Empty studio room plate  Create ONE new staged photograph for a film shot. Reference 1 is the identity source: use the middle amplifier head with its centered green display from the three-state Fuzz hardware sheet, not three heads or the sheet layout. Reference 2 is the empty production room: preserve its fixed architecture and light direction. Full-frame landscape 16:9 filling the entire image edge to edge, no bars or border. A low, intimate medium/full view of ONE Fuzz on the bare Studio 404 stage, framed left of center with empty floor to his left for a nearby friend off-screen and softly out-of-focus control-booth/gear-shelf context behind. Exact Fuzz identity: rigid aged amplifier head/body, two glowing amber crown tubes, black coiled-cable halo, centered rectangular green LCD integrated into the lower face, separate worn plum patched coat, articulated metal legs and three-prong plug boots, alligator-clamp hands. Preserve the middle source head's circular speaker above the green display, brass controls and rusted rigid bezel. The LCD is a plain dim green glass rectangle ready for later screen compositing, not a drawn smiling mouth. He holds his homemade blue guitar-shaped prop with a flat yellow numbered yardstick for the neck and an attached headstock; the ruler is visibly a measuring stick with no playable strings or conventional fretboard. One continuous short audio cable connects his amplifier body to the prop. His body makes the sound. Resting pose: boots planted, prop held low, shoulders easing, head slightly turned toward someone nearby outside frame. Rigid electronics retain shape; worn fabric moves independently. Match practical warm overhead lighting, realistic contact shadow and tactile aged materials. Only one performer, no other character, no lettering except existing ruler measurement marks, no extra limbs, no duplicate instrument, no new facial parts, no screenshot controls or multi-panel layout.",
+      "model_name_type": null,
+      "aspect_ratio": "IMAGE_ASPECT_RATIO_LANDSCAPE",
+      "dimensions": {
+        "width": 1376,
+        "height": 768
+      },
+      "fife_url": "https://flow-content.google/image/15093b69-0e70-42d2-9064-e45d89b10a9a?Expires=1796295597&KeyName=labs-flow-prod-cdn-key&Signature=gfoD9avejqzLsppnvpp82PLeciA",
+      "is_signed_url": true,
+      "local_path": "public/art/production/fuzz-listening-frame-v1.jpg"
+    }
+  ],
+  "route": "ui",
+  "visibility": "headed",
+  "retried": false,
+  "ref_count": 2
+}

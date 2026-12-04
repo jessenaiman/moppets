@@ -18,14 +18,13 @@ import {
   pose,
   setExternalStageClock,
   stop,
-  useEnsemble,
   type Status,
 } from "../choir/ensemble.ts";
 import { livePose } from "../choir/live.ts";
 import { measures } from "../choir/meter.ts";
-import { useMoppet } from "../choir/store.ts";
 import { studio404Name } from "../choir/studio404.ts";
 import { beatSeconds, LEAD_IN, pieceSeconds } from "../choir/timeline.ts";
+import { useEnsemble, useMoppet } from "../ui/choirStores.ts";
 import {
   defaultBeatZeroFor,
   extractYouTubeVideoId,

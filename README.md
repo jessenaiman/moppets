@@ -9,7 +9,7 @@ Requires Bun and Rust with the `wasm32-unknown-unknown` target:
 ```sh
 bun install
 bun run dev        # builds moppet.wasm, then starts Vite on 127.0.0.1:5317
-bun run test       # builds moppet.wasm, runs cargo test --workspace and bun test tests
+bun run test       # builds moppet.wasm and runs cargo test --workspace
 ```
 
 To pull the latest upstream `chimera-vocal-synth` (`main`) in both JS and Rust (no locked versions):

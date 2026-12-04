@@ -1,0 +1,144 @@
+{
+  "success": true,
+  "data": {
+    "lifecycle": {
+      "effectiveLaunch": {
+        "browserLaunched": true,
+        "engine": "chrome",
+        "launchHash": 4142221988940108663
+      },
+      "launched": false,
+      "relaunchedBrowser": false,
+      "restartedBackground": false,
+      "restoreStatus": "not_configured",
+      "reused": true,
+      "saveStatus": "not_attempted"
+    },
+    "origin": "https://flow.google.com/project/4a354bf5-6db1-4b4c-8fe6-c4022844354e",
+    "refs": {
+      "e854": {
+        "name": "Skip to main content",
+        "role": "link"
+      },
+      "e855": {
+        "name": "More options for the project",
+        "role": "button"
+      },
+      "e856": {
+        "name": "Search",
+        "role": "button"
+      },
+      "e857": {
+        "name": "Search",
+        "role": "textbox"
+      },
+      "e858": {
+        "name": "Filtering and sorting options",
+        "role": "button"
+      },
+      "e859": {
+        "name": "Add media menu",
+        "role": "button"
+      },
+      "e860": {
+        "name": "Product help",
+        "role": "button"
+      },
+      "e861": {
+        "name": "Settings",
+        "role": "button"
+      },
+      "e862": {
+        "name": "Account details",
+        "role": "button"
+      },
+      "e863": {
+        "name": "Project navigation",
+        "role": "navigation"
+      },
+      "e864": {
+        "name": "Home",
+        "role": "button"
+      },
+      "e865": {
+        "name": "Tally",
+        "role": "heading"
+      },
+      "e866": {
+        "name": "Editable text",
+        "role": "textbox"
+      },
+      "e867": {
+        "name": "More options",
+        "role": "button"
+      },
+      "e868": {
+        "name": "",
+        "role": "button"
+      },
+      "e869": {
+        "name": "",
+        "role": "button"
+      },
+      "e870": {
+        "name": "",
+        "role": "button"
+      },
+      "e871": {
+        "name": "",
+        "role": "button"
+      },
+      "e872": {
+        "name": "",
+        "role": "button"
+      },
+      "e873": {
+        "name": "",
+        "role": "link"
+      },
+      "e874": {
+        "name": "",
+        "role": "link"
+      },
+      "e875": {
+        "name": "",
+        "role": "link"
+      },
+      "e876": {
+        "name": "",
+        "role": "link"
+      },
+      "e877": {
+        "name": "",
+        "role": "button"
+      },
+      "e878": {
+        "name": "",
+        "role": "generic"
+      },
+      "e879": {
+        "name": "What do you want to create?",
+        "role": "textbox"
+      },
+      "e880": {
+        "name": "Add ingredients to the prompt box",
+        "role": "button"
+      },
+      "e881": {
+        "name": "Settings trigger",
+        "role": "button"
+      },
+      "e882": {
+        "name": "Flow agent",
+        "role": "button"
+      },
+      "e883": {
+        "name": "Start generation",
+        "role": "button"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- link \"Skip to main content\" [ref=e854]\n- button \"Home\" [ref=e864]\n- heading \"Tally\" [level=1, ref=e865]\n- textbox \"Editable text\" [ref=e866]: Tally\n- button \"More options for the project\" [expanded=false, ref=e855]\n- button \"Search\" [ref=e856]\n- textbox \"Search\" [ref=e857]\n- button \"Filtering and sorting options\" [expanded=false, ref=e858]\n- button \"Add media menu\" [expanded=false, ref=e859]\n- button \"Product help\" [ref=e860]\n- button \"Settings\" [expanded=false, ref=e861]\n- button \"More options\" [expanded=false, ref=e867]\n- button \"Account details\" [ref=e862]\n- navigation \"Project navigation\" [ref=e863]\n  - button [ref=e868]\n  - button [ref=e869]\n  - button [ref=e870]\n  - button [ref=e871]\n  - button [ref=e872]\n  - link [ref=e873]\n  - link [ref=e874]\n  - link [ref=e875]\n  - link [ref=e876]\n  - button [ref=e877]\n- generic \"favoriteredomore_vertimageOwl camera character filmstrip p\u2026favoriteredomore_vertimageOwl character s\" [ref=e878] focusable [tabindex]\n- textbox \"What do you want to create?\" [ref=e879]: \n\n- button \"Add ingredients to the prompt box\" [expanded=false, ref=e880]\n- button \"Settings trigger\" [ref=e881]\n- button \"Flow agent\" [ref=e882]\n- button \"Start generation\" [disabled, ref=e883]"
+  },
+  "error": null
+}

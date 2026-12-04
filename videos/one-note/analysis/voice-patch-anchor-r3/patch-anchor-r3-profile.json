@@ -1,0 +1,18 @@
+{
+  "id": "0010ebe9-7137-4380-b3bf-d2c4b64dc16e",
+  "name": "Studio 404 \u00b7 Little Room \u00b7 Patch Bright Cork R3",
+  "description": "Original Studio 404 voice audition; not approved final casting.",
+  "language": "en",
+  "avatar_path": null,
+  "effects_chain": null,
+  "voice_type": "designed",
+  "preset_engine": null,
+  "preset_voice_id": null,
+  "design_prompt": "A very high-pitched nasal male cartoon voice with brisk cheerful staccato English. A tiny vintage intercom creature: thin corky wooden resonance, bright head-voice, spring-loaded vowels, crunchy precise consonants, quick eager upward pitch flourishes. Dry clean tone, animated comic curiosity and compact friendly energy. Original adult male character identity.",
+  "default_engine": "qwen_voice_design",
+  "personality": null,
+  "generation_count": 0,
+  "sample_count": 0,
+  "created_at": "2026-12-03T17:51:53.377985",
+  "updated_at": "2026-12-03T17:51:53.377987"
+}

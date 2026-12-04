@@ -1,7 +1,18 @@
-import { create } from "zustand";
 import { canonicalCastId, getCastCharacter, resolveDirectedTakeClip, type ActiveTakeState } from "./castManifest.ts";
 import { gestureSeconds, type GestureName } from "./gestures.ts";
-import { useController } from "./controller.ts";
+import { createStateBox } from "./stateBox.ts";
+
+export interface StageActionControllerPatch {
+  readonly gesture?: { readonly id: string; readonly action: GestureName; readonly at: number };
+  readonly last: string;
+}
+
+type StageActionSink = (patch: StageActionControllerPatch) => void;
+let stageActionSink: StageActionSink | null = null;
+
+export function setStageActionSink(sink: StageActionSink | null): void {
+  stageActionSink = sink;
+}
 
 export interface LiveTakeOverride {
   readonly castId: string;
@@ -24,7 +35,7 @@ export interface LiveGestureOverride {
   readonly durationSec: number;
 }
 
-interface StageActionBusState {
+export interface StageActionBusState {
   takes: Readonly<Record<string, LiveTakeOverride>>;
   gags: Readonly<Record<string, LiveGagOverride>>;
   gestures: Readonly<Record<string, LiveGestureOverride>>;
@@ -33,7 +44,7 @@ interface StageActionBusState {
   showVocalSyncHud: boolean;
 }
 
-export const useStageActionBus = create<StageActionBusState>(() => ({
+export const stageActionBusStore = createStateBox<StageActionBusState>(() => ({
   takes: {},
   gags: {},
   gestures: {},
@@ -43,11 +54,11 @@ export const useStageActionBus = create<StageActionBusState>(() => ({
 }));
 
 export function setShowIkOverlay(show: boolean): void {
-  useStageActionBus.setState({ showIkOverlay: show });
+  stageActionBusStore.setState({ showIkOverlay: show });
 }
 
 export function setShowVocalSyncHud(show: boolean): void {
-  useStageActionBus.setState({ showVocalSyncHud: show });
+  stageActionBusStore.setState({ showVocalSyncHud: show });
 }
 
 const GESTURE_ALIASES: Readonly<Record<string, GestureName | "double nod">> = {
@@ -101,7 +112,7 @@ const MULTIPLANE_GAG_ACTIONS = new Set([
 let rafId = 0;
 
 function pruneAndTick(now: number) {
-  const st = useStageActionBus.getState();
+  const st = stageActionBusStore.getState();
   let changed = false;
   let hasActive = false;
 
@@ -136,7 +147,7 @@ function pruneAndTick(now: number) {
   }
 
   if (hasActive) {
-    useStageActionBus.setState({
+    stageActionBusStore.setState({
       ...(changed ? { takes: nextTakes, gags: nextGags, gestures: nextGestures } : {}),
       tickMs: now,
     });
@@ -144,7 +155,7 @@ function pruneAndTick(now: number) {
   } else {
     rafId = 0;
     if (changed) {
-      useStageActionBus.setState({ takes: nextTakes, gags: nextGags, gestures: nextGestures, tickMs: now });
+      stageActionBusStore.setState({ takes: nextTakes, gags: nextGags, gestures: nextGestures, tickMs: now });
     }
   }
 }
@@ -169,7 +180,7 @@ export function triggerCharacterAction(
   const normalized = actionName.trim().toLowerCase();
 
   const patch: Partial<StageActionBusState> = { tickMs: now };
-  const st = useStageActionBus.getState();
+  const st = stageActionBusStore.getState();
 
   // 2. Character-specific directed take from the Character Bible manifest
   const directClip =
@@ -240,17 +251,17 @@ export function triggerCharacterAction(
       [canon]: { castId: canon, gesture: g, startedAtMs: now, durationSec: dur },
     };
     const controllerId = opts?.voiceId ?? canon;
-    useController.setState({
+    stageActionSink?.({
       gesture: { id: controllerId, action: g === "double nod" ? "nod" : g, at: now },
       last: `${ch?.displayName ?? canon} · ${directClip?.clipKey ?? canonicalClip?.clipKey ?? actionName}`,
     });
   } else {
-    useController.setState({
+    stageActionSink?.({
       last: `${ch?.displayName ?? canon} · ${directClip?.clipKey ?? canonicalClip?.clipKey ?? actionName}`,
     });
   }
 
-  useStageActionBus.setState(patch);
+  stageActionBusStore.setState(patch);
   ensureBusTicker();
 }
 
@@ -259,7 +270,7 @@ export function clearCharacterActions(): void {
     cancelAnimationFrame(rafId);
     rafId = 0;
   }
-  useStageActionBus.setState({ takes: {}, gags: {}, gestures: {}, tickMs: 0 });
+  stageActionBusStore.setState({ takes: {}, gags: {}, gestures: {}, tickMs: 0 });
 }
 
 export function getActiveBusTake(castId: string, tickMs: number, takes: Readonly<Record<string, LiveTakeOverride>>): ActiveTakeState | null {

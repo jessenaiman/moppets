@@ -12,7 +12,7 @@ import {
   type CastCharacterManifest,
 } from "../choir/castManifest.ts";
 import { FARM_CAST_CHARACTERS } from "../choir/farmCastManifest.ts";
-import { inspect, setSoloMix, useEnsemble } from "../choir/ensemble.ts";
+import { inspect, setSoloMix } from "../choir/ensemble.ts";
 import { auditionNote } from "../choir/live.ts";
 import type { Piece } from "../choir/music.ts";
 import { resolvePerformerIdentity } from "../choir/performer.ts";
@@ -20,9 +20,9 @@ import { resolveRiserCastIds } from "../choir/songCasting.ts";
 import { triggerCharacterAction } from "../choir/stageActionBus.ts";
 import { stageVoicesForPiece } from "../choir/stageCast.ts";
 import { resolveStageVoiceColor } from "../choir/voiceColors.ts";
-import { setVoiceLevel, useVoiceLevels } from "../choir/voiceLevels.ts";
+import { setVoiceLevel } from "../choir/voiceLevels.ts";
 import type { MoppetVoice } from "../choir/voices.ts";
-import { useMoppet } from "../choir/store.ts";
+import { useEnsemble, useMoppet, useVoiceLevels } from "./choirStores.ts";
 
 export interface CastAuditItem {
   readonly key: string;

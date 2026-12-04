@@ -3,7 +3,7 @@
  * allocate). Melody, MIDI velocity/expression, and timing come from the score; how a Moppet colours
  * them is character.ts.
  */
-import { EnglishG2P, lyricsToSyllables, planPhrases, planSong } from "@chimera/wasm/engine.ts";
+import { lyricsToSyllables, planPhrases, planSong, speechToPhrases } from "./chimera.ts";
 import type { Gesture, Lang, Syllable } from "@chimera/wasm/types.ts";
 import {
   BEND_RANGE,
@@ -132,25 +132,26 @@ function trackArticulation(track: Track, lang: Lang = "en"): Map<ScoreEvent, Syl
   return result;
 }
 
-/** The dictionary lives in the engine, one per page: any instance reads it (load it before planning). */
-const g2p = new EnglishG2P();
-
-/**
- * A skit's lines, spoken: each line through the speech planner at the Moppet's speaking pitch,
- * starting on its beat and sped up only if the planner's natural pace would run past its slot.
- */
 function planSpeech(track: Track, piece: Piece, v: MoppetVoice): TrackPlan {
   const gestures: Gesture[] = [];
   const beat = beatSeconds(piece);
+  const speechLang = piece.speechLang ?? piece.lang ?? "en";
   let end = LEAD_IN;
   for (const e of track.events) {
-    const phrases = g2p.toPhrases(e.text);
+    const phrases = speechToPhrases(e.text, speechLang);
     if (!phrases.length) continue;
     const t0 = LEAD_IN + e.beat * beat,
       slot = e.beats * beat;
-    const opts = { body: v.body, t0, f0: midiToHz(e.midi), englishSpeech: (piece.lang ?? "en") === "en" };
+    const opts = {
+      body: v.body,
+      t0,
+      f0: midiToHz(e.midi),
+      englishSpeech: speechLang === "en" || speechLang === "ipa",
+    };
     let plan = planPhrases(phrases, opts);
-    if (plan.end - t0 > slot) plan = planPhrases(phrases, { ...opts, rate: Math.min(1.6, (plan.end - t0) / slot) });
+    if (plan.end - t0 > slot + 0.02) {
+      plan = planPhrases(phrases, { ...opts, rate: Math.min(1.6, (plan.end - t0) / slot) });
+    }
     gestures.push(...plan.gestures);
     end = Math.max(end, plan.end + 0.3);
   }

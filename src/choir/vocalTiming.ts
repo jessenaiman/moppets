@@ -1,25 +1,26 @@
+/**
+ * Flat `Float32Array` vocal telemetry stride buffer (`TeleTrack` pattern, `S-18` Req 3):
+ * One contiguous `Float32Array` (`hops * VOCAL_TIMING_STRIDE`) per singing stem replaces 10
+ * parallel `number[]` arrays while preserving exact 60 Hz articulator, viseme, and RMS lookups.
+ */
+
+export const VOCAL_TIMING_STRIDE = 10;
+export const VT_RMS = 0;
+export const VT_VISEME = 1;
+export const VT_VOICING = 2;
+export const VT_OPEN = 3;
+export const VT_JAW = 4;
+export const VT_ROUND = 5;
+export const VT_LIP_WIDTH = 6;
+export const VT_LABIODENTAL = 7;
+export const VT_MOUTH_PRESSURE = 8;
+export const VT_F0 = 9;
+
 export interface VocalTiming {
-  framesPerSecond: number;
-  /** Vocal RMS from each decoded CHIMERA stem, with the same sample zero as the mix. */
-  envelopes: Record<string, readonly number[]>;
-  /** Real CHIMERA articulator viseme code (`0..7`, see `VISEME`) per hop when available. */
-  visemes?: Record<string, readonly number[]>;
-  /** Voicing energy (`0..1`) per hop when available. */
-  voicing?: Record<string, readonly number[]>;
-  /** Real CHIMERA lip aperture (`0..1`, shuts strictly to `0` on `[m/b/p]`) per hop. */
-  open?: Record<string, readonly number[]>;
-  /** Real CHIMERA jaw drop (`0..1`) per hop. */
-  jaw?: Record<string, readonly number[]>;
-  /** Real CHIMERA lip rounding/protrusion (`0..1`) per hop. */
-  round?: Record<string, readonly number[]>;
-  /** Real CHIMERA horizontal lip width/spread (`0..1`, separates `/i/` vs `/u/`) per hop. */
-  lipWidth?: Record<string, readonly number[]>;
-  /** Real CHIMERA labiodental contact (`0..1`, `/f v/`) per hop. */
-  labiodental?: Record<string, readonly number[]>;
-  /** Real CHIMERA intra-oral mouth pressure (`cmH2O`, cheek puff behind closed `/p b/`) per hop. */
-  mouthPressure?: Record<string, readonly number[]>;
-  /** Real CHIMERA pitch `f0` in Hz (`0` when unvoiced) per hop. */
-  f0?: Record<string, readonly number[]>;
+  readonly framesPerSecond: number;
+  readonly hops: number;
+  /** Per-singer flat interleaved `Float32Array` (`hops * VOCAL_TIMING_STRIDE`). */
+  readonly tracks: Record<string, Float32Array>;
 }
 
 export interface VocalArticSample {
@@ -33,6 +34,14 @@ export interface VocalArticSample {
   readonly voicing: number;
 }
 
+export function createVocalTeleBuffer(hops: number): Float32Array {
+  const buf = new Float32Array(Math.max(0, hops) * VOCAL_TIMING_STRIDE);
+  for (let i = VT_LIP_WIDTH; i < buf.length; i += VOCAL_TIMING_STRIDE) {
+    buf[i] = 0.5;
+  }
+  return buf;
+}
+
 let liveVocalTiming: VocalTiming | undefined;
 
 export function setLiveVocalTiming(timing: VocalTiming | undefined): void {
@@ -44,9 +53,11 @@ export function getLiveVocalTiming(): VocalTiming | undefined {
 }
 
 export function vocalLevelAt(timing: VocalTiming | undefined, singerId: string, seconds: number): number | undefined {
-  const envelope = timing?.envelopes[singerId];
-  if (!timing || !envelope) return;
-  const rms = envelope[Math.floor(seconds * timing.framesPerSecond)] ?? 0;
+  const buf = timing?.tracks[singerId];
+  if (!timing || !buf) return;
+  const idx = Math.floor(seconds * timing.framesPerSecond);
+  if (idx < 0 || idx >= timing.hops) return 0;
+  const rms = buf[idx * VOCAL_TIMING_STRIDE + VT_RMS] ?? 0;
   return rms < 0.008 ? 0 : Math.min(1, rms * 5);
 }
 
@@ -57,23 +68,23 @@ export function vocalPhraseActiveAt(
   seconds: number,
   windowSec = 0.28,
 ): boolean | undefined {
-  const envelope = timing?.envelopes[singerId];
-  if (!timing || !envelope) return;
+  const buf = timing?.tracks[singerId];
+  if (!timing || !buf || timing.hops <= 0) return;
   const center = Math.floor(seconds * timing.framesPerSecond);
   const span = Math.max(1, Math.round(windowSec * timing.framesPerSecond));
   const lo = Math.max(0, center - span);
-  const hi = Math.min(envelope.length - 1, center + span);
+  const hi = Math.min(timing.hops - 1, center + span);
   for (let i = lo; i <= hi; i++) {
-    if ((envelope[i] ?? 0) >= 0.012) return true;
+    if ((buf[i * VOCAL_TIMING_STRIDE + VT_RMS] ?? 0) >= 0.012) return true;
   }
   return false;
 }
 
 export function visemeAt(timing: VocalTiming | undefined, singerId: string, seconds: number): number | undefined {
-  const track = timing?.visemes?.[singerId];
-  if (!timing || !track) return;
+  const buf = timing?.tracks[singerId];
+  if (!timing || !buf) return;
   const idx = Math.floor(seconds * timing.framesPerSecond);
-  return idx >= 0 && idx < track.length ? track[idx] : undefined;
+  return idx >= 0 && idx < timing.hops ? buf[idx * VOCAL_TIMING_STRIDE + VT_VISEME] : undefined;
 }
 
 /**
@@ -86,21 +97,13 @@ export function vocalArticAt(
   singerId: string,
   seconds: number,
 ): VocalArticSample | undefined {
-  const openTrack = timing?.open?.[singerId];
-  const jawTrack = timing?.jaw?.[singerId];
-  const roundTrack = timing?.round?.[singerId];
-  if (!timing || !openTrack || !jawTrack || !roundTrack) return;
-
-  const widthTrack = timing.lipWidth?.[singerId];
-  const labioTrack = timing.labiodental?.[singerId];
-  const pressureTrack = timing.mouthPressure?.[singerId];
-  const f0Track = timing.f0?.[singerId];
-  const voicingTrack = timing.voicing?.[singerId];
+  const buf = timing?.tracks[singerId];
+  if (!timing || !buf || timing.hops <= 0) return;
 
   const center = Math.floor(seconds * timing.framesPerSecond);
   const half = Math.max(1, Math.round(0.018 * timing.framesPerSecond));
   const lo = Math.max(0, center - half);
-  const hi = Math.min(openTrack.length - 1, center + half);
+  const hi = Math.min(timing.hops - 1, center + half);
   if (hi < lo) {
     return { open: 0, jaw: 0, round: 0, lipWidth: 0.5, labiodental: 0, mouthPressure: 0, f0: 0, voicing: 0 };
   }
@@ -117,14 +120,15 @@ export function vocalArticAt(
   let n = 0;
 
   for (let i = lo; i <= hi; i++) {
-    oSum += openTrack[i] ?? 0;
-    jSum += jawTrack[i] ?? 0;
-    rSum += roundTrack[i] ?? 0;
-    wSum += widthTrack ? (widthTrack[i] ?? 0.5) : 0.5;
-    lSum += labioTrack ? (labioTrack[i] ?? 0) : 0;
-    pSum += pressureTrack ? (pressureTrack[i] ?? 0) : 0;
-    vSum += voicingTrack ? (voicingTrack[i] ?? 0) : 0;
-    const fi = f0Track ? (f0Track[i] ?? 0) : 0;
+    const base = i * VOCAL_TIMING_STRIDE;
+    oSum += buf[base + VT_OPEN]!;
+    jSum += buf[base + VT_JAW]!;
+    rSum += buf[base + VT_ROUND]!;
+    wSum += buf[base + VT_LIP_WIDTH]!;
+    lSum += buf[base + VT_LABIODENTAL]!;
+    pSum += buf[base + VT_MOUTH_PRESSURE]!;
+    vSum += buf[base + VT_VOICING]!;
+    const fi = buf[base + VT_F0]!;
     if (fi > 20) {
       fSum += fi;
       fCount++;
@@ -132,8 +136,8 @@ export function vocalArticAt(
     n++;
   }
 
-  // Keep bilabial closures crisp (do not smear adjacent open vowels over a closed /m b p/ hop)
-  const centerOpen = center >= 0 && center < openTrack.length ? (openTrack[center] ?? 0) : 0;
+  const centerOpen =
+    center >= 0 && center < timing.hops ? buf[center * VOCAL_TIMING_STRIDE + VT_OPEN]! : 0;
   const open = centerOpen <= 0.01 ? 0 : oSum / n;
 
   return {

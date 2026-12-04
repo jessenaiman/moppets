@@ -1,0 +1,56 @@
+[
+  {
+    "path": "public/audio/voice-r3/fuzz-clean.wav",
+    "sampleRate": 24000,
+    "duration": 4.88,
+    "channels": 1,
+    "peak": 0.8500015259254738,
+    "finite": true,
+    "nonSilent": true
+  },
+  {
+    "path": "public/audio/voice-r3/fuzz-hardware.wav",
+    "sampleRate": 24000,
+    "duration": 4.88,
+    "channels": 1,
+    "peak": 0.5482650227362895,
+    "finite": true,
+    "nonSilent": true
+  },
+  {
+    "path": "public/audio/voice-r3/gruff-clean.wav",
+    "sampleRate": 24000,
+    "duration": 1.6,
+    "channels": 1,
+    "peak": 0.4572893459883419,
+    "finite": true,
+    "nonSilent": true
+  },
+  {
+    "path": "public/audio/voice-r3/gruff-hardware.wav",
+    "sampleRate": 24000,
+    "duration": 1.6,
+    "channels": 1,
+    "peak": 0.2807397686696982,
+    "finite": true,
+    "nonSilent": true
+  },
+  {
+    "path": "public/audio/voice-r3/shelf-clean.wav",
+    "sampleRate": 24000,
+    "duration": 2.4,
+    "channels": 1,
+    "peak": 0.727622302926725,
+    "finite": true,
+    "nonSilent": true
+  },
+  {
+    "path": "public/audio/voice-r3/shelf-hardware.wav",
+    "sampleRate": 24000,
+    "duration": 2.4,
+    "channels": 1,
+    "peak": 0.3782769249549852,
+    "finite": true,
+    "nonSilent": true
+  }
+]

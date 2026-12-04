@@ -6,7 +6,7 @@
  * preallocated at construction. Zero allocations inside `warpLocalTime`, `update`, or helpers.
  */
 import * as THREE from "three";
-import type { CharacterVfxFrame, CharacterVfxLayer } from "../characterVfx.ts";
+import type { CharacterVfxFrame, CharacterVfxLayer } from "../vfxTypes.ts";
 import {
   CLICK_VFX_PALETTE,
   HITSTOP_SLOW_FACTOR,

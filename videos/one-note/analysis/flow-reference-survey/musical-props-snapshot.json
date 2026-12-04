@@ -1,0 +1,144 @@
+{
+  "success": true,
+  "data": {
+    "lifecycle": {
+      "effectiveLaunch": {
+        "browserLaunched": true,
+        "engine": "chrome",
+        "launchHash": 4142221988940108663
+      },
+      "launched": false,
+      "relaunchedBrowser": false,
+      "restartedBackground": false,
+      "restoreStatus": "not_configured",
+      "reused": true,
+      "saveStatus": "not_attempted"
+    },
+    "origin": "https://flow.google.com/project/56df6040-0746-4097-9b63-7631c13d713d",
+    "refs": {
+      "e734": {
+        "name": "Skip to main content",
+        "role": "link"
+      },
+      "e735": {
+        "name": "More options for the project",
+        "role": "button"
+      },
+      "e736": {
+        "name": "Search",
+        "role": "button"
+      },
+      "e737": {
+        "name": "Search",
+        "role": "textbox"
+      },
+      "e738": {
+        "name": "Filtering and sorting options",
+        "role": "button"
+      },
+      "e739": {
+        "name": "Add media menu",
+        "role": "button"
+      },
+      "e740": {
+        "name": "Product help",
+        "role": "button"
+      },
+      "e741": {
+        "name": "Settings",
+        "role": "button"
+      },
+      "e742": {
+        "name": "Account details",
+        "role": "button"
+      },
+      "e743": {
+        "name": "Project navigation",
+        "role": "navigation"
+      },
+      "e744": {
+        "name": "Home",
+        "role": "button"
+      },
+      "e745": {
+        "name": "Musical Props",
+        "role": "heading"
+      },
+      "e746": {
+        "name": "Editable text",
+        "role": "textbox"
+      },
+      "e747": {
+        "name": "More options",
+        "role": "button"
+      },
+      "e748": {
+        "name": "",
+        "role": "button"
+      },
+      "e749": {
+        "name": "",
+        "role": "button"
+      },
+      "e750": {
+        "name": "",
+        "role": "button"
+      },
+      "e751": {
+        "name": "",
+        "role": "button"
+      },
+      "e752": {
+        "name": "",
+        "role": "button"
+      },
+      "e753": {
+        "name": "",
+        "role": "link"
+      },
+      "e754": {
+        "name": "",
+        "role": "link"
+      },
+      "e755": {
+        "name": "",
+        "role": "link"
+      },
+      "e756": {
+        "name": "",
+        "role": "link"
+      },
+      "e757": {
+        "name": "",
+        "role": "button"
+      },
+      "e758": {
+        "name": "",
+        "role": "generic"
+      },
+      "e759": {
+        "name": "What do you want to create?",
+        "role": "textbox"
+      },
+      "e760": {
+        "name": "Add ingredients to the prompt box",
+        "role": "button"
+      },
+      "e761": {
+        "name": "Settings trigger",
+        "role": "button"
+      },
+      "e762": {
+        "name": "Flow agent",
+        "role": "button"
+      },
+      "e763": {
+        "name": "Start generation",
+        "role": "button"
+      }
+    },
+    "removedRefs": [],
+    "snapshot": "- link \"Skip to main content\" [ref=e734]\n- button \"Home\" [ref=e744]\n- heading \"Musical Props\" [level=1, ref=e745]\n- textbox \"Editable text\" [ref=e746]: Musical Props\n- button \"More options for the project\" [expanded=false, ref=e735]\n- button \"Search\" [ref=e736]\n- textbox \"Search\" [ref=e737]\n- button \"Filtering and sorting options\" [expanded=false, ref=e738]\n- button \"Add media menu\" [expanded=false, ref=e739]\n- button \"Product help\" [ref=e740]\n- button \"Settings\" [expanded=false, ref=e741]\n- button \"More options\" [expanded=false, ref=e747]\n- button \"Account details\" [ref=e742]\n- navigation \"Project navigation\" [ref=e743]\n  - button [ref=e748]\n  - button [ref=e749]\n  - button [ref=e750]\n  - button [ref=e751]\n  - button [ref=e752]\n  - link [ref=e753]\n  - link [ref=e754]\n  - link [ref=e755]\n  - link [ref=e756]\n  - button [ref=e757]\n- generic \"favoriteredomore_vertimageTechnical asset macro callout sheetfavoriteredomore_vertimageTechnical ass\" [ref=e758] focusable [tabindex]\n- textbox \"What do you want to create?\" [ref=e759]: \n\n- button \"Add ingredients to the prompt box\" [expanded=false, ref=e760]\n- button \"Settings trigger\" [ref=e761]\n- button \"Flow agent\" [ref=e762]\n- button \"Start generation\" [disabled, ref=e763]"
+  },
+  "error": null
+}

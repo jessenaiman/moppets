@@ -1,0 +1,58 @@
+{
+  "status": "ready-for-audition",
+  "review": "Pending Jesse audition; technical completion does not prove character or emotion.",
+  "source": "Voicebox Qwen VoiceDesign 1.7B",
+  "cast": [
+    {
+      "id": "fuzz",
+      "name": "Studio 404 \u00b7 Little Room \u00b7 Fuzz R3",
+      "text": "Can I try one? That wasn't the right one.",
+      "profileId": "c0fe37cb-c16b-4641-83d0-86f423ed28d6",
+      "generationId": "a3d9359b-1dc5-440f-b478-02cb527fae31",
+      "duration": 4.88,
+      "instruct": "Speak with irrepressible playful curiosity, smiling buzzy energy and nimble pitch leaps, not volume. Let 'Can I' tumble forward, lift 'try ONE?' brightly. A tiny reflective gap; 'That wasn't' is comically puzzled, then bounce up on 'right one'. Keep warmth and intelligibility. No neutral narration, slow drawl or flat ending.",
+      "clean": "audio/voice-r3/fuzz-clean-matched.wav",
+      "hardware": "audio/voice-r3/fuzz-hardware-matched.wav",
+      "originalClean": "audio/voice-r3/fuzz-clean.wav",
+      "originalHardware": "audio/voice-r3/fuzz-hardware.wav",
+      "cleanSHA256": "c62d91a4623bf4fbdc3a957563a0181fc6cb33685e996328bbb74241f1c3cf80",
+      "hardwareSHA256": "caaa58ade48ee30a5511a6b4417443fff3e3ef9967ce2cdd860c38927a4d297e",
+      "levelMatch": "Both audition versions normalized independently toward -20 LUFS / -2 dBTP; originals retained.",
+      "review": "Awaiting human audition; no claim the generated delivery succeeded."
+    },
+    {
+      "id": "gruff",
+      "name": "Studio 404 \u00b7 Little Room \u00b7 Gruff R3",
+      "text": "Then that's the one.",
+      "profileId": "64c36908-4913-4625-a7df-a91cb7118b0f",
+      "generationId": "dbf2363e-8600-41ae-b7b3-42ff8e1bc6d3",
+      "duration": 1.6,
+      "instruct": "A patient friend has just heard something wonderful. Say the line with an audible grin and playful bass bounce: a tiny amused lift on 'Then', affectionate conviction on 'THAT'S', and an inviting rounded 'ONE'. Warm and alert, not sleepy, solemn, booming, overlong or bored. Keep the actual words exactly.",
+      "clean": "audio/voice-r3/gruff-clean-matched.wav",
+      "hardware": "audio/voice-r3/gruff-hardware-matched.wav",
+      "originalClean": "audio/voice-r3/gruff-clean.wav",
+      "originalHardware": "audio/voice-r3/gruff-hardware.wav",
+      "cleanSHA256": "00895e6d1d01bfd5d8cea24826e2d9c02a8601bbf25364dca2416784f3f47417",
+      "hardwareSHA256": "699185fefb0e3bef72954179f12b6c3660dc64b2f35da3ffabe975f8afdfc7a4",
+      "levelMatch": "Both audition versions normalized independently toward -20 LUFS / -2 dBTP; originals retained.",
+      "review": "Awaiting human audition; no claim the generated delivery succeeded."
+    },
+    {
+      "id": "shelf",
+      "name": "Studio 404 \u00b7 Little Room \u00b7 Shelf Spark R3",
+      "text": "Again? I liked that one.",
+      "profileId": "f0097f30-73fd-4c31-841a-97319e50f838",
+      "generationId": "75059a5d-fbc0-4f39-8812-0e61c38107a1",
+      "duration": 2.4,
+      "instruct": "Sparkling genuine curiosity: 'Again?' springs UP with delighted surprise, not a bored request. Brief listening pocket. 'I LIKED that one!' is a little happy discovery, with nimble contrasting stresses and a tender landing. Let enthusiasm remain audible even at intimate volume. No deadpan human narration; preserve the exact words.",
+      "clean": "audio/voice-r3/shelf-clean-matched.wav",
+      "hardware": "audio/voice-r3/shelf-hardware-matched.wav",
+      "originalClean": "audio/voice-r3/shelf-clean.wav",
+      "originalHardware": "audio/voice-r3/shelf-hardware.wav",
+      "cleanSHA256": "5be5da2f29ae70935de80b3f853c2bc6dc577e4ee8b220e8a26f38b823ef0fd1",
+      "hardwareSHA256": "a95437a1481929460965e83328c704a36c8da79d49478fbf5986d242bb6454ad",
+      "levelMatch": "Both audition versions normalized independently toward -20 LUFS / -2 dBTP; originals retained.",
+      "review": "Awaiting human audition; no claim the generated delivery succeeded."
+    }
+  ]
+}

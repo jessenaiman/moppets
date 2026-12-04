@@ -3,7 +3,7 @@
  * Everything a new invention is made of is one of these named concepts, chosen by the user, and
  * the seed only decides small choices inside them.
  */
-import type { ScaleMode } from "./music.ts";
+import type { ScaleMode } from "./musicTypes.ts";
 
 export interface ModeInfo {
   id: ScaleMode;

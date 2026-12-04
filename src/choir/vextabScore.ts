@@ -68,7 +68,7 @@ function trackSyllables(track: Track, lang: Piece["lang"] = "en"): Syl[] {
   for (const ev of track.events) if (ev.line !== undefined) byLine.set(ev.line, [...(byLine.get(ev.line) ?? []), ev]);
   const map = new Map<ScoreEvent, Syl>();
   for (const [li, evs] of byLine) {
-    const phrase = track.phrases?.[li] ?? track.lines?.[li] ?? "";
+    const phrase = track.phrases?.[li] ?? "";
     const syls = phrase ? sungSyllables(phrase, lang) : [];
     evs.forEach((ev, i) => {
       const s = syls[i], raw = (s?.text || ev.text || "").trim();
@@ -244,19 +244,10 @@ export function compilePieceToVexTab(piece: Piece, opts: PieceToVexTabOptions = 
     });
   } else {
     const lex = singerMeta.flatMap((m) => toItems(m, true)), items = lex.length ? lex : singerMeta.flatMap((m) => toItems(m, false));
-    const treble = items.filter((i) => i.midi >= 55), bass = items.filter((i) => i.midi < 55);
-    if (treble.length >= 4 && bass.length >= Math.max(8, Math.floor(items.length * 0.28))) {
-      out += `piano vocals {\n  name "" shortName "" key ${keyToken} ink ${staffInk}\n  upper {\n    name "Treble" shortName "Treb."\n`;
-      appendMeasures(sliceBars(bars, treble, true), true, true);
-      out += `  }\n  lower {\n    name "Low Voc." shortName "L.V."\n`;
-      appendMeasures(sliceBars(bars, bass, true), false, true);
-      out += "  }\n}\n\n";
-    } else {
-      const clef = items.reduce((s, e) => s + e.midi, 0) / Math.max(1, items.length) < 55 ? "bass" : "treble";
-      out += `staff vocals {\n  name "Vocals" shortName "Voc." clef ${clef} key ${keyToken} ink ${staffInk}\n`;
-      appendMeasures(sliceBars(bars, items, true), true, true);
-      out += "}\n\n";
-    }
+    const clef = items.reduce((s, e) => s + e.midi, 0) / Math.max(1, items.length) < 52 ? "bass" : "treble";
+    out += `staff vocals {\n  name "Vocals" shortName "Voc." clef ${clef} key ${keyToken} ink ${staffInk}\n`;
+    appendMeasures(sliceBars(bars, items, true), true, true);
+    out += "}\n\n";
   }
 
   if (includeBand) {

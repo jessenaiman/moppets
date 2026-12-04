@@ -2,99 +2,150 @@
  * AniCraft 4x2 Face Viseme UV shader, alpha plate textures, and cell selection helpers.
  */
 import * as THREE from "three";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import {
+  Discard,
+  Fn,
+  If,
+  abs,
+  clamp,
+  float,
+  length,
+  max,
+  mix,
+  pow,
+  smoothstep,
+  texture,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+  vec4,
+} from "three/tsl";
 import { naturalBlinkAmountAt } from "../visemeMapper.ts";
 import { clamp01, type VocalArticSample } from "./actorShared.ts";
 
-const ANICRAFT_FACE_VERT = /* glsl */ `
-  varying vec2 vUv;
-  varying vec2 vLocalUv;
-  uniform vec4 uUvRect;
-  void main() {
-    vLocalUv = uv;
-    vUv = vec2(uUvRect.x + uv.x * uUvRect.z, uUvRect.y + uv.y * uUvRect.w);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
+const EMPTY_FACE_TEXTURE = (() => {
+  const tex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat);
+  tex.needsUpdate = true;
+  return tex;
+})();
 
-const ANICRAFT_FACE_FRAG = /* glsl */ `
-  precision highp float;
-  varying vec2 vUv;
-  varying vec2 vLocalUv;
-  uniform sampler2D uMap;
-  uniform vec4 uUvRect;
-  uniform float uCrtMask;
-  uniform float uPhosphorBoost;
-  uniform float uSrgbOutput;
-  void main() {
-    vec2 pad = uUvRect.zw * 0.004;
-    vec2 clamped = clamp(vUv, uUvRect.xy + pad, uUvRect.xy + uUvRect.zw - pad);
-    vec4 tex = texture2D(uMap, clamped);
-    if (uPhosphorBoost > 3.5) {
-      // LeadSinger glowing coral-amber backlit mouth against BareChassis dark chin grille & cream visor
-      vec3 srgb = pow(max(tex.rgb, vec3(0.0001)), vec3(1.0 / 2.2));
-      float lipMask = smoothstep(0.24, 0.34, srgb.r) * (1.0 - smoothstep(0.58, 0.78, srgb.r)) * smoothstep(0.10, 0.20, srgb.r - srgb.g);
-      float brightMask = smoothstep(0.62, 0.80, max(srgb.r, max(srgb.g, srgb.b)));
-      vec3 coralGoldLip = vec3(1.0, 0.50, 0.36);
-      vec3 glowInner = vec3(1.0, 0.82, 0.86);
-      vec3 darkCavity = srgb * 0.42;
-      tex.rgb = mix(mix(darkCavity, glowInner, brightMask), coralGoldLip, lipMask);
-    } else if (uPhosphorBoost > 2.5) {
-      // Click brass/gold backlit mouth against dark-maroon shutter chassis (cool slate -> warm gold)
-      vec3 srgb = pow(max(tex.rgb, vec3(0.0001)), vec3(1.0 / 2.2));
-      float maxC = max(srgb.r, max(srgb.g, srgb.b));
-      float lipMask = smoothstep(0.18, 0.26, maxC) * (1.0 - smoothstep(0.50, 0.68, maxC));
-      float brightMask = smoothstep(0.56, 0.76, maxC);
-      vec3 goldLip = vec3(1.0, 0.78, 0.26);
-      vec3 glowInner = vec3(1.0, 0.92, 0.66);
-      vec3 darkCavity = srgb * 0.40;
-      tex.rgb = mix(mix(darkCavity, glowInner, brightMask), goldLip, lipMask);
-    } else if (uPhosphorBoost > 1.5) {
-      // Deck Walkman VU-amber backlit mouth: turn dark-brown lip ring luminous gold while preserving dark inner throat + coral tongue
-      vec3 srgb = pow(max(tex.rgb, vec3(0.0001)), vec3(1.0 / 2.2));
-      float lipMask = smoothstep(0.15, 0.21, srgb.r) * (1.0 - smoothstep(0.42, 0.62, srgb.r)) * smoothstep(0.04, 0.10, srgb.r - srgb.b);
-      float brightMask = smoothstep(0.50, 0.72, max(srgb.r, max(srgb.g, srgb.b)));
-      vec3 goldLip = vec3(1.0, 0.80, 0.24);
-      vec3 glowInner = clamp(srgb * vec3(1.24, 1.18, 1.05) + vec3(0.08, 0.04, 0.0), 0.0, 1.0);
-      vec3 darkCavity = srgb * 0.45;
-      tex.rgb = mix(mix(darkCavity, glowInner, brightMask), goldLip, lipMask);
-    } else if (uPhosphorBoost > 0.5) {
-      float peak = max(tex.r, max(tex.g, tex.b));
-      vec3 srgb = pow(max(tex.rgb, vec3(0.0001)), vec3(1.0 / 2.2));
-      float lift = mix(0.62, 1.34, smoothstep(0.08, 0.42, peak));
-      tex.rgb = srgb * lift;
-    } else if (uSrgbOutput > 0.5) {
-      tex.rgb = pow(max(tex.rgb, vec3(0.0001)), vec3(1.0 / 2.2));
-    }
-    if (uCrtMask > 0.5) {
-      vec2 q = abs(vLocalUv - 0.5) * 2.0;
-      float corner = length(max(q - vec2(0.74, 0.68), 0.0));
-      float mask = 1.0 - smoothstep(0.20, 0.255, corner);
-      tex.a *= mask;
-    }
-    if (tex.a < 0.04) discard;
-    gl_FragColor = tex;
-  }
-`;
+export type AniCraftFaceMaterial = MeshBasicNodeMaterial & {
+  readonly uniforms: {
+    readonly uMap: { value: THREE.Texture | null };
+    readonly uUvRect: { value: THREE.Vector4 };
+    readonly uCrtMask: { value: number };
+    readonly uPhosphorBoost: { value: number };
+    readonly uSrgbOutput: { value: number };
+  };
+};
 
 export function createAniCraftFaceMat(
   map: THREE.Texture | null,
   crtMask = false,
   phosphorBoost = false,
   srgbOutput = false,
-): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    vertexShader: ANICRAFT_FACE_VERT,
-    fragmentShader: ANICRAFT_FACE_FRAG,
+): AniCraftFaceMaterial {
+  const texNode = texture(map ?? EMPTY_FACE_TEXTURE);
+  const uHasMap = uniform(map ? 1 : 0);
+  const uUvRect = uniform(new THREE.Vector4(0, 0, 1, 1));
+  const uCrtMask = uniform(crtMask ? 1 : 0);
+  const uPhosphorBoost = uniform(phosphorBoost ? 1 : 0);
+  const uSrgbOutput = uniform(srgbOutput ? 1 : 0);
+
+  const rgbaNode = Fn(() => {
+    If(uHasMap.lessThan(0.5), () => {
+      Discard();
+    });
+
+    const vLocalUv = uv();
+    const vUv = vec2(
+      uUvRect.x.add(vLocalUv.x.mul(uUvRect.z)),
+      uUvRect.y.add(vLocalUv.y.mul(uUvRect.w)),
+    );
+    const pad = uUvRect.zw.mul(0.004);
+    const clamped = clamp(vUv, uUvRect.xy.add(pad), uUvRect.xy.add(uUvRect.zw).sub(pad));
+    const sampled = texNode.sample(clamped);
+    const rgb = vec3(sampled.rgb).toVar();
+    const alpha = float(sampled.a).toVar();
+
+    If(uPhosphorBoost.greaterThan(3.5), () => {
+      const srgb = pow(max(rgb, vec3(0.0001)), vec3(1.0 / 2.2));
+      const lipMask = smoothstep(0.24, 0.34, srgb.r)
+        .mul(float(1.0).sub(smoothstep(0.58, 0.78, srgb.r)))
+        .mul(smoothstep(0.10, 0.20, srgb.r.sub(srgb.g)));
+      const brightMask = smoothstep(0.62, 0.80, max(srgb.r, max(srgb.g, srgb.b)));
+      rgb.assign(mix(mix(srgb.mul(0.42), vec3(1.0, 0.82, 0.86), brightMask), vec3(1.0, 0.50, 0.36), lipMask));
+    })
+      .ElseIf(uPhosphorBoost.greaterThan(2.5), () => {
+        const srgb = pow(max(rgb, vec3(0.0001)), vec3(1.0 / 2.2));
+        const maxC = max(srgb.r, max(srgb.g, srgb.b));
+        const lipMask = smoothstep(0.18, 0.26, maxC).mul(float(1.0).sub(smoothstep(0.50, 0.68, maxC)));
+        const brightMask = smoothstep(0.56, 0.76, maxC);
+        rgb.assign(mix(mix(srgb.mul(0.40), vec3(1.0, 0.92, 0.66), brightMask), vec3(1.0, 0.78, 0.26), lipMask));
+      })
+      .ElseIf(uPhosphorBoost.greaterThan(1.5), () => {
+        const srgb = pow(max(rgb, vec3(0.0001)), vec3(1.0 / 2.2));
+        const lipMask = smoothstep(0.15, 0.21, srgb.r)
+          .mul(float(1.0).sub(smoothstep(0.42, 0.62, srgb.r)))
+          .mul(smoothstep(0.04, 0.10, srgb.r.sub(srgb.b)));
+        const brightMask = smoothstep(0.50, 0.72, max(srgb.r, max(srgb.g, srgb.b)));
+        const glowInner = clamp(srgb.mul(vec3(1.24, 1.18, 1.05)).add(vec3(0.08, 0.04, 0.0)), 0.0, 1.0);
+        rgb.assign(mix(mix(srgb.mul(0.45), glowInner, brightMask), vec3(1.0, 0.80, 0.24), lipMask));
+      })
+      .ElseIf(uPhosphorBoost.greaterThan(0.5), () => {
+        const peak = max(rgb.r, max(rgb.g, rgb.b));
+        const srgb = pow(max(rgb, vec3(0.0001)), vec3(1.0 / 2.2));
+        const lift = mix(float(0.62), float(1.34), smoothstep(0.08, 0.42, peak));
+        rgb.assign(srgb.mul(lift));
+      })
+      .ElseIf(uSrgbOutput.greaterThan(0.5), () => {
+        rgb.assign(pow(max(rgb, vec3(0.0001)), vec3(1.0 / 2.2)));
+      });
+
+    If(uCrtMask.greaterThan(0.5), () => {
+      const q = abs(vLocalUv.sub(0.5)).mul(2.0);
+      const corner = length(max(q.sub(vec2(0.74, 0.68)), vec2(0.0)));
+      const mask = float(1.0).sub(smoothstep(0.20, 0.255, corner));
+      alpha.mulAssign(mask);
+    });
+
+    If(alpha.lessThan(0.04), () => {
+      Discard();
+    });
+
+    return vec4(rgb, alpha);
+  })();
+
+  const mat = new MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
     toneMapped: false,
+  });
+  mat.colorNode = rgbaNode.rgb;
+  mat.opacityNode = rgbaNode.a;
+
+  let currentMap: THREE.Texture | null = map;
+  const uMapHandle = {
+    get value(): THREE.Texture | null {
+      return currentMap;
+    },
+    set value(next: THREE.Texture | null) {
+      currentMap = next;
+      texNode.value = next ?? EMPTY_FACE_TEXTURE;
+      uHasMap.value = next ? 1 : 0;
+    },
+  };
+
+  return Object.assign(mat, {
     uniforms: {
-      uMap: { value: map },
-      uUvRect: { value: new THREE.Vector4(0, 0, 1, 1) },
-      uCrtMask: { value: crtMask ? 1 : 0 },
-      uPhosphorBoost: { value: phosphorBoost ? 1 : 0 },
-      uSrgbOutput: { value: srgbOutput ? 1 : 0 },
+      uMap: uMapHandle,
+      uUvRect,
+      uCrtMask,
+      uPhosphorBoost,
+      uSrgbOutput,
     },
   });
 }

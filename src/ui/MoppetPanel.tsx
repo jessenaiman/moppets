@@ -1,13 +1,13 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { audio, useAudio } from "../audio/audio.ts";
-import { livePlaybackClock, play, pose, seek, stop, useEnsemble, useTelemetry, ensembleDebug } from "../choir/ensemble.ts";
+import { livePlaybackClock, play, pose, seek, stop, ensembleDebug } from "../choir/ensemble.ts";
 import { bubbleForTrack, isPadOnlyText } from "../choir/bubbles.ts";
-import { useController, handleControl } from "../choir/controller.ts";
-import { livePose, useLive } from "../choir/live.ts";
+import { handleControl } from "../choir/controller.ts";
+import { livePose } from "../choir/live.ts";
 import { makeIntroduction, type Piece } from "../choir/music.ts";
 import type { Pose } from "../choir/pose.ts";
-import { lessonSlug, stageVoicesForPiece } from "../choir/stageCast.ts";
-import { useMoppet } from "../choir/store.ts";
+import { lessonSlug } from "../choir/stageCast.ts";
+import { useController, useEnsemble, useLive, useMoppet, useTelemetry } from "./choirStores.ts";
 import { studio404Name } from "../choir/studio404.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";
 import { buildVideoProject } from "../choir/videoProject.ts";
@@ -15,14 +15,11 @@ import { introIds } from "../choir/voices.ts";
 import { LiveStage3D } from "../stage/LiveStage3D.tsx";
 import {
   DEFAULT_INTRO_CARD_SEC,
-  DEFAULT_OUTRO_CARD_SEC,
   StageClip,
   stageCanvasRegistry,
 } from "../stage/recordClip.ts";
 import { downloadSrt } from "../stage/srtExport.ts";
-import { exportDeterministicStageVideo } from "../stage/offlineExport.ts";
 import { useStageView } from "../stage/stageViewStore.ts";
-import { resolveStageWorld } from "../stage/stageWorlds.ts";
 import { LiveConsole } from "./LiveConsole.tsx";
 
 const beatNow = (p: Piece, seconds: number) => Math.max(0, (seconds - LEAD_IN) / beatSeconds(p));
@@ -176,11 +173,7 @@ export function MoppetRight() {
 
 function RehearsalDesk() {
   const [recordingClip, setRecordingClip] = useState(false);
-  const [exportingFullSong, setExportingFullSong] = useState(false);
   const clipRecorderRef = useRef<StageClip | null>(null);
-  const introTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const fullSongArmedRef = useRef(false);
-  const fullSongFinishingRef = useRef(false);
 
   const piece = useMoppet((s) => s.piece);
   const voices = useMoppet((s) => s.voices);
@@ -188,7 +181,6 @@ function RehearsalDesk() {
 
   const ensembleStatus = useEnsemble((s) => s.status);
   const startAudio = useAudio((s) => s.start);
-  const worldId = useAudio((s) => s.world);
 
   const titleCardsEnabled = useStageView((s) => s.titleCardsEnabled);
 
@@ -206,64 +198,17 @@ function RehearsalDesk() {
       controller: useController,
       midi: handleControl,
       makeIntroduction,
-      bench: () => import("../choir/bench.ts").then((m) => m.benchChoir()),
+      bench: () => import("../audio/bench.ts").then((m) => m.benchChoir()),
     };
     return () => {
-      if (introTimerRef.current) clearTimeout(introTimerRef.current);
       clipRecorderRef.current?.cancel();
       clipRecorderRef.current = null;
     };
   }, []);
 
-  const clearIntroTimer = () => {
-    if (introTimerRef.current) {
-      clearTimeout(introTimerRef.current);
-      introTimerRef.current = null;
-    }
-  };
-
-  // Automatically finalize Full-Song YouTube export (with Outro Credits) or manual Clip when song finishes
+  // Automatically finalize manual Clip when song finishes
   useEffect(() => {
     if (ensembleStatus !== "ended" || !clipRecorderRef.current) return;
-
-    if (exportingFullSong && fullSongArmedRef.current && !fullSongFinishingRef.current) {
-      fullSongFinishingRef.current = true;
-      fullSongArmedRef.current = false;
-      const active = clipRecorderRef.current;
-      clipRecorderRef.current = null;
-      const slug = `${lessonSlug(piece.title)}-1080p`;
-      const hasOutro = useStageView.getState().titleCardsEnabled;
-      useEnsemble.setState({ message: hasOutro ? "Rendering 1080p Outro Credits…" : "Finalizing 1080p video…" });
-
-      void active
-        .finishWithOutro(slug)
-        .then(async (file) => {
-          download(file, file.name);
-          let savedPath = file.name;
-          if (import.meta.env.DEV) {
-            try {
-              const r = await fetch(`/__export/save?file=${encodeURIComponent(file.name)}`, {
-                method: "POST",
-                body: file,
-              });
-              if (r.ok) savedPath = (await r.text()).trim() || file.name;
-            } catch {
-              /* browser download already fired */
-            }
-          }
-          const msg = `Saved ${savedPath} (1080p YouTube video with lyrics)`;
-          useEnsemble.setState({ message: msg });
-        })
-        .catch((err) => {
-          const msg = `Export error: ${err instanceof Error ? err.message : String(err)}`;
-          useEnsemble.setState({ message: msg });
-        })
-        .finally(() => {
-          fullSongFinishingRef.current = false;
-          setExportingFullSong(false);
-        });
-      return;
-    }
 
     if (recordingClip) {
       const active = clipRecorderRef.current;
@@ -281,51 +226,7 @@ function RehearsalDesk() {
           useEnsemble.setState({ message: msg });
         });
     }
-  }, [recordingClip, exportingFullSong, ensembleStatus, piece.title]);
-
-  const handleExportFullSong = useCallback(async () => {
-    if (exportingFullSong) return;
-
-    if (recordingClip && clipRecorderRef.current) {
-      clipRecorderRef.current.cancel();
-      clipRecorderRef.current = null;
-      setRecordingClip(false);
-    }
-
-    try {
-      clearIntroTimer();
-      fullSongArmedRef.current = false;
-      fullSongFinishingRef.current = false;
-      stop();
-      setExportingFullSong(true);
-
-      const useCards = useStageView.getState().titleCardsEnabled;
-      const onstageCast = stageVoicesForPiece(piece, voices, studio404).map((sv) => sv.name);
-      const worldSpec = resolveStageWorld(worldId);
-
-      const res = await exportDeterministicStageVideo({
-        fileBase: `${lessonSlug(piece.title)}-1080p`,
-        titleCards: useCards,
-        titleMeta: {
-          eyebrow: "THE MOPPETS",
-          title: piece.title,
-          subtitle: `${worldSpec.label} · ${onstageCast.join(", ")}`,
-          credits: "Zero-drift offline 48 kHz CHIMERA mix · 30 fps WebGL",
-        },
-        onProgress: ({ message }) => {
-          useEnsemble.setState({ message });
-        },
-      });
-      useEnsemble.setState({
-        message: `Saved zero-drift 1080p MP4 (${res.frames} frames @ ${res.fps} fps) -> ${res.path}`,
-      });
-    } catch (err) {
-      const msg = `Export error: ${err instanceof Error ? err.message : String(err)}`;
-      useEnsemble.setState({ message: msg });
-    } finally {
-      setExportingFullSong(false);
-    }
-  }, [exportingFullSong, recordingClip, piece, voices, studio404, worldId]);
+  }, [recordingClip, ensembleStatus, piece.title]);
 
   const toggleRecordClip = useCallback(async () => {
     if (recordingClip && clipRecorderRef.current) {
@@ -379,9 +280,7 @@ function RehearsalDesk() {
     <LiveConsole
       stageNode={<Stage cameraFollow />}
       recordingClip={recordingClip}
-      exportingFullSong={exportingFullSong}
       onToggleRecordClip={() => void toggleRecordClip()}
-      onExportFullSong={() => void handleExportFullSong()}
       onDownloadSrt={handleDownloadSrt}
     />
   );

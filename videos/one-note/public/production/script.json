@@ -1,0 +1,41 @@
+{
+  "title": "READY. ALMOST. APPARENTLY.",
+  "fps": 30,
+  "duration": 60,
+  "phase": "superseded-duration-study",
+  "shots": [
+    {"id":"boast","from":0,"to":6.4,"lens":"40mm restrained dolly-in","recipes":["spotlight-hero-card","voice-waveform-live"]},
+    {"id":"revision","from":6.4,"to":15.8,"lens":"65mm control insert, fixed camera","recipes":["Sakuga-inspired original control impact"]},
+    {"id":"errand","from":15.8,"to":23.8,"lens":"35mm lateral stage blocking","recipes":[]},
+    {"id":"plan","from":23.8,"to":32.8,"lens":"low grazing tabletop with continuous line carry","recipes":["graze-face-tour","line-carry-transition"]},
+    {"id":"committee","from":32.8,"to":38.8,"lens":"four fixed 70mm reaction inserts","recipes":["quad-split-parallel-scenes","speed-ramp-freeze:freeze-annotate"]},
+    {"id":"listen","from":38.8,"to":47.8,"lens":"85mm-style quiet close view; focus handoff","recipes":[]},
+    {"id":"room","from":47.8,"to":54.8,"lens":"overhead cast-card deal to steady tableau","recipes":["deck-deal-flyin","title-demote-to-label"]},
+    {"id":"curtain","from":54.8,"to":60,"lens":"gentle crane settle to locked end frame","recipes":["outro-group-photo-launch","logo-shrink-wordmark-lockup"]}
+  ],
+  "dialogue": [
+    {"id":"hype-done","actor":"Hype","at":0.85,"text":"Already done.","voice":"en-US-GuyNeural","rate":"+5%","pitch":"-8Hz"},
+    {"id":"remi-tiny","actor":"Remi","at":7.0,"text":"Just one tiny change.","voice":"en-GB-RyanNeural","rate":"+6%","pitch":"+8Hz"},
+    {"id":"remi-again","actor":"Remi","at":10.8,"text":"One more tiny change.","voice":"en-GB-RyanNeural","rate":"+12%","pitch":"+8Hz"},
+    {"id":"tally-trust","actor":"Tally","at":16.3,"text":"You got this.","voice":"en-IE-ConnorNeural","rate":"+3%","pitch":"-5Hz"},
+    {"id":"tally-dials","actor":"Tally","at":19.0,"text":"I'm just checking the dials.","voice":"en-IE-ConnorNeural","rate":"+6%","pitch":"-5Hz"},
+    {"id":"patch-begin","actor":"Patch","at":24.0,"text":"Before we begin, we should agree how to begin.","voice":"en-US-EricNeural","rate":"+10%","pitch":"-12Hz"},
+    {"id":"patch-list","actor":"Patch","at":29.4,"text":"I've made a short list.","voice":"en-US-EricNeural","rate":"+7%","pitch":"-12Hz"},
+    {"id":"hype-question","actor":"Hype","at":34.1,"text":"Is it done?","voice":"en-US-GuyNeural","rate":"+8%","pitch":"-8Hz"},
+    {"id":"remi-almost","actor":"Remi","at":36.0,"text":"Almost.","voice":"en-GB-RyanNeural","rate":"+5%","pitch":"+8Hz"},
+    {"id":"shelf-again","actor":"Shelf","at":42.0,"text":"Could you play that again?","voice":"en-GB-ThomasNeural","rate":"-7%","pitch":"+18Hz"},
+    {"id":"fuzz-heard","actor":"Fuzz","at":45.0,"text":"You heard it?","voice":"en-US-BrianNeural","rate":"-6%","pitch":"-22Hz"},
+    {"id":"gruff-all","actor":"Gruff","at":48.0,"text":"All of us.","voice":"en-US-BrianNeural","rate":"-12%","pitch":"-35Hz"},
+    {"id":"patch-room","actor":"Patch","at":50.0,"text":"Make room.","voice":"en-US-EricNeural","rate":"-2%","pitch":"-12Hz"},
+    {"id":"tally-spoon","actor":"Tally","at":55.1,"text":"I found a spoon.","voice":"en-IE-ConnorNeural","rate":"+3%","pitch":"-5Hz"}
+  ],
+  "music": [
+    {"id":"opening-boast","sourceIn":60.15,"sourceOut":62.15,"at":2.0,"gain":0.18,"fadeIn":0.04,"fadeOut":0.03,"review":"provisional phrase boundary; music stops at closed-curtain reveal"},
+    {"id":"tiny-loop-a","sourceIn":65.4,"sourceOut":67.0,"at":9.1,"gain":0.13,"fadeIn":0.03,"fadeOut":0.06,"review":"provisional fragment"},
+    {"id":"tiny-loop-b","sourceIn":65.4,"sourceOut":67.0,"at":12.6,"gain":0.13,"fadeIn":0.03,"fadeOut":0.06,"review":"deliberately repeated fragment"},
+    {"id":"paper-runout","sourceIn":75.8,"sourceOut":78.6,"at":26.6,"gain":0.1,"fadeIn":0.04,"fadeOut":0.12,"review":"dialogue ducked; provisional boundary"},
+    {"id":"make-room","sourceIn":100.2,"sourceOut":107.2,"at":51.0,"gain":0.24,"fadeIn":0.18,"fadeOut":0.6,"review":"provisional return; preserve source C for separate full video"}
+  ],
+  "musicSource":"audio/hold-for-four-oh-five.wav",
+  "notes":["No real-world identity key.","All sung phrase boundaries need Jesse's listening review; assistant audio input unsupported.","Character review remains independent from timing/audio approval."]
+}

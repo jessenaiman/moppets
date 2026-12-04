@@ -8,9 +8,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAudio } from "../audio/audio.ts";
+import { useStageWorld } from "../stage/stageWorldStore.ts";
 import { getCastCharacter } from "../choir/castManifest.ts";
 import { setSoloMix } from "../choir/ensemble.ts";
-import { useMoppet } from "../choir/store.ts";
+import { useMoppet } from "./choirStores.ts";
 import { unmuteVoices, voiceLevel } from "../choir/voiceLevels.ts";
 import { canRecordClip } from "../stage/recordClip.ts";
 import { defaultWorldForSong } from "../stage/stageGrooveAndFormation.ts";
@@ -22,8 +23,11 @@ import {
 } from "./CastPartsAuditPanel.tsx";
 import { ChimeraMidiKeys } from "./ChimeraMidiKeys.tsx";
 import { ResponsiveSheetMusic } from "./studio/ResponsiveSheetMusic.tsx";
+import { SongReviewDialog } from "./studio/SongReviewDialog.tsx";
+import { useSongReviewBook } from "./useSongReviewBook.ts";
 import { VintageConsoleHeader } from "./studio/VintageConsoleHeader.tsx";
 import { VintageControlStrip } from "./studio/VintageControlStrip.tsx";
+import { hasReviewContent } from "../choir/songReview.ts";
 
 function isTypingElement(target: EventTarget | null): boolean {
   const el = (target as HTMLElement | null) ?? (document.activeElement as HTMLElement | null);
@@ -36,18 +40,14 @@ export function LiveConsole({
   stageNode,
   controllerNode,
   recordingClip = false,
-  exportingFullSong = false,
   onToggleRecordClip,
-  onExportFullSong,
   onDownloadSrt,
   readerMode = false,
 }: {
   stageNode: ReactNode;
   controllerNode?: ReactNode;
   recordingClip?: boolean;
-  exportingFullSong?: boolean;
   onToggleRecordClip?: () => void;
-  onExportFullSong?: () => void;
   onDownloadSrt?: () => void;
   readerMode?: boolean;
   onOpenCast?: () => void;
@@ -65,6 +65,8 @@ export function LiveConsole({
   const [scoreOpen, setScoreOpen] = useState(true);
   const [bibleOpen, setBibleOpen] = useState(false);
   const [showAllBibles, setShowAllBibles] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const reviewState = useSongReviewBook(undefined, reviewOpen);
 
   const auditSummary = usePieceBibleAudit(piece, voices, studio404);
   const fullBibleSummary = useMemo(
@@ -97,10 +99,10 @@ export function LiveConsole({
   useEffect(() => {
     const world = defaultWorldForSong(lesson);
     if (readerMode || !world || new URLSearchParams(location.search).has("world")) return;
-    const previous = useAudio.getState().world;
-    useAudio.getState().setWorld(world);
+    const previous = useStageWorld.getState().world;
+    useStageWorld.getState().setWorld(world);
     return () => {
-      if (useAudio.getState().world === world) useAudio.getState().setWorld(previous);
+      if (useStageWorld.getState().world === world) useStageWorld.getState().setWorld(previous);
     };
   }, [lesson, readerMode]);
 
@@ -145,10 +147,10 @@ export function LiveConsole({
         keyboardOpen={keyboardOpen}
         onToggleKeyboard={setKeyboardOpen}
         onOpenBibleAudit={() => setBibleOpen(true)}
+        onOpenSongReview={() => setReviewOpen(true)}
+        hasSongReview={hasReviewContent(reviewState.book.reviews[lesson])}
         recordingClip={recordingClip}
-        exportingFullSong={exportingFullSong}
         onToggleRecordClip={onToggleRecordClip}
-        onExportFullSong={onExportFullSong}
         onDownloadSrt={onDownloadSrt}
         canRecord={!readerMode && canRecordClip()}
         readerMode={readerMode}
@@ -226,6 +228,18 @@ export function LiveConsole({
           </div>
         </DialogContent>
       </Dialog>
+
+      <SongReviewDialog
+        open={reviewOpen}
+        onOpenChange={setReviewOpen}
+        songId={lesson}
+        songTitle={piece.title}
+        songMeta={`${piece.key} ${piece.mode} · ${Math.round(piece.bpm)} BPM`}
+        book={reviewState.book}
+        saveState={reviewState.saveState}
+        onCommit={reviewState.commit}
+        onFlush={reviewState.flush}
+      />
     </div>
   );
 }

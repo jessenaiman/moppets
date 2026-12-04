@@ -10,7 +10,7 @@
  * `turning`, `guitar-playing`, `playing-the-violin`, `playing-drums`, `sitting-idle`,
  * `crouch-to-stand`, `yawn`, `sleeping-idle`, `quick-formal-bow`).
  */
-import type { CastCharacterManifest } from "./castManifest.ts";
+import type { CastCharacterManifest } from "./castManifestTypes.ts";
 
 function farmEntry(spec: {
   readonly id: string;

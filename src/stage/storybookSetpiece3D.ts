@@ -14,7 +14,11 @@
 import * as THREE from "three";
 import type { StageLightingMood } from "./stageDirectorStore.ts";
 import type { SurfaceSample } from "./stageSurface.ts";
-import { createStorybookStudyDomeMaterial, createWalnutWorkbenchTexture } from "./stageTextures.ts";
+import {
+  createStorybookStudyDomeMaterial,
+  createWalnutWorkbenchTexture,
+  type StorybookStudyDomeMaterial,
+} from "./stageTextures.ts";
 
 export const STORYBOOK_WIDTH = 9.6;
 export const STORYBOOK_DEPTH = 5.6;
@@ -513,7 +517,7 @@ function buildPaperCloud(scale: number): THREE.Group {
 export class StorybookSetpiece3D {
   readonly group = new THREE.Group();
 
-  private readonly domeMat: THREE.ShaderMaterial;
+  private readonly domeMat: StorybookStudyDomeMaterial;
   private readonly pageMat: THREE.MeshStandardMaterial;
   private readonly spreadTextures = new Map<string, THREE.CanvasTexture>();
   private readonly popupRoot = new THREE.Group();

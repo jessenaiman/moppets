@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio 404 · Character voice auditions</title>
+<style>
+:root{font-family:system-ui,sans-serif;color-scheme:dark;background:#171614;color:#efe8dc}body{margin:0}main{max-width:1100px;padding:30px;margin:auto}h1{font-size:clamp(30px,4vw,48px);line-height:1.1}h2{margin-top:0}a{color:#e8bb75}p{line-height:1.55}.notice,article{padding:22px;background:#27231e;border:1px solid #514636;border-radius:7px;margin:20px 0}.notice{border-left:4px solid #e8bb75}.muted,small{color:#c2b8a9}audio{display:block;width:100%;margin:12px 0 20px}.players{display:grid;grid-template-columns:1fr 1fr;gap:24px}.line{font-size:23px;color:#fff0d3}.label{color:#e8bb75;letter-spacing:.08em;font-size:13px;text-transform:uppercase}button{font:inherit;padding:10px 16px;background:#e8bb75;color:#201a12;border:0;border-radius:5px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #99d5cc;outline-offset:4px}#error{color:#ffb9a2}details{margin-top:18px}summary{cursor:pointer;color:#e8bb75}@media(max-width:700px){main{padding:16px}.players{grid-template-columns:1fr}}
+</style></head><body><main>
+<div class="label">Studio 404 · voice feedback pass</div><h1>Less narrator. More glorious little machine.</h1>
+<p><a href="/storyboard.html">Production storyboard</a> · <a href="http://localhost:4750/">Spill board</a> · <a href="/production/voice-direction-r5.json">Current voice directions</a> · <a href="?revision=r4">Cue-reviewed R4</a> · <a href="?previous=1">Original R3</a> · <a href="/voices-r3.html">Latest pass</a></p>
+<p class="notice">Cue's latest listening check keeps Fuzz's reply, the new opener, Gruff R5 and Shelf B. Gruff's TH is now intact and his creature warmth lands. Fuzz's opener is shortened only in a scene derivative to remove dead air. Original auditions remain untouched. This is not final-film approval.</p>
+<section class="notice" aria-labelledby="scene-title"><h2 id="scene-title">Scene 06 · new 19-second sound sketch</h2><p>Selected B voices, carefully separated Shelf phrases, one amplifier-body note and a quiet Thrum key. No old scratch voices, music bed or borrowed samples. <strong>Cue keeps the scene's pacing and performances; his final opener-balance note is applied (+2dB).</strong> <a href="/storyboard.html#small-note">Play against the static storyboard →</a></p><audio id="scene-preview" controls preload="metadata" src="/audio/scene06-r5/mix-balanced.wav" aria-label="New Scene 06 nineteen-second sound sketch"></audio><p class="muted">The standalone opener audition below retains its original long tail for comparison; this scene uses the trimmed derivative. Shelf words are anchored using their retained quiet leads, not by dropping each file on the word marker. Still a sound sketch, not finished character animation, lip sync or a final mix-master.</p></section>
+<p><strong id="status">Checking local renders…</strong></p><button id="refresh" type="button">Refresh auditions</button><p class="muted">A compares the new clean performance. B adds a separate hardware-body treatment. Both are level-matched toward −20 LUFS / −2 dBTP for a fair comparison; originals remain untouched. Effects are not a substitute for acting. Judge enthusiasm, character, intelligibility and whether the quiet line still feels alive—not just loudness.</p><div id="cast"></div><p id="error" role="alert"></p>
+<details><summary>Why this route, and what it does not prove</summary><p>Voicebox's Qwen VoiceDesign engine creates original identities from descriptions and accepts per-generation delivery instructions. The local model was already downloaded. Its “personality” option rewrites text; that is not the same thing as expressive acting, so these auditions leave it off. Clean originals and processed versions remain separate.</p><p>Fuzz: springy buzzy curiosity, almost breaking into a solo. Gruff: a warm elastic bass with an audible grin, not a sleepy narrator. Shelf voice: bell-bright curiosity and delight at intimate volume.</p><p>Technical completion is not an audition verdict. The assistant cannot subjectively hear these files in this session. New voices are not bound to final animation or labeled CHIMERA singing. <a href="https://github.com/jamiepine/voicebox/blob/main/docs/content/docs/overview/introduction.mdx">Voicebox engine documentation</a>.</p></details>
+</main><script>
+const status=document.getElementById('status');const cast=document.getElementById('cast');const error=document.getElementById('error');let rendered='';
+async function refresh(){try{
+const params=new URLSearchParams(location.search);
+const revision=params.get('previous')==='1'?'r3':params.get('revision')==='r4'?'r4':'r5';
+const response=await fetch('/production/voice-auditions-'+revision+'.json',{cache:'no-store'});
+if(!response.ok){status.textContent='New character tests are being prepared. Refresh shortly; the old voices are not being reused.';return;}
+const data=await response.json();
+status.textContent=data.status==='ready-for-audition'?(revision!=='r5'?'Previous '+revision.toUpperCase()+' auditions — retained for comparison.':'Cue keeps the selected B performances and scene pacing. Mastering and animation remain separate gates.'):data.status==='failed-needs-review'?'Voice render needs attention; completed samples remain available.':'Rendering only Fuzz opener and Gruff correction. Kept samples remain unchanged.';
+error.textContent=data.error||'';
+const signature=JSON.stringify(data.cast);if(signature===rendered)return;rendered=signature;
+cast.replaceChildren(...data.cast.map(actor=>{
+const article=document.createElement('article');
+const name=document.createElement('h2');name.textContent=actor.id==='shelf'?'Shelf voice · bell spark':actor.id==='fuzz'?'Fuzz · kept soloist reply':actor.id==='fuzz-opener'?'Fuzz · new opener':'Gruff · warm cable bass';
+const line=document.createElement('p');line.className='line';line.textContent='“'+actor.text+'”';
+const verdict=document.createElement('p');verdict.className='notice';verdict.textContent=actor.selection||'Previous audition; see the latest pass for current feedback.';
+const feedback=document.createElement('p');feedback.textContent=actor.feedback||'';
+const players=document.createElement('div');players.className='players';
+for(const [key,label] of [['clean','A · Clean performance'],['hardware','B · Hardware-body treatment']]){
+const group=document.createElement('div');const heading=document.createElement('strong');heading.textContent=label;
+const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src='/'+actor[key];audio.setAttribute('aria-label',name.textContent+' '+label);
+audio.addEventListener('play',()=>document.querySelectorAll('audio').forEach(other=>{if(other!==audio)other.pause();}));group.append(heading,audio);players.append(group);}
+const direction=document.createElement('p');direction.className='muted';direction.textContent=actor.instruct;
+article.append(name,line,verdict,feedback,players,direction);return article;}));
+}catch(failure){error.textContent=failure.message;}}
+document.getElementById('refresh').addEventListener('click',refresh);refresh();
+document.getElementById('scene-preview').addEventListener('play',event=>document.querySelectorAll('audio').forEach(other=>{if(other!==event.target)other.pause();}));
+</script></body></html>

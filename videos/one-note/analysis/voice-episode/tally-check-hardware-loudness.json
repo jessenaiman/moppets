@@ -1,0 +1,131 @@
+{
+  "status": "completed",
+  "wrote": "1.280 s, sound only",
+  "output": "/run/media/jesse/Speedy/Work/moppet-choir/videos/one-note/public/audio/voice-episode/tally-check-hardware-matched.wav",
+  "dry_run": false,
+  "commands": [
+    "/usr/sbin/ffmpeg -hide_banner -nostdin -protocol_whitelist file -f wav -i /run/media/jesse/Speedy/Work/moppet-choir/videos/one-note/public/audio/voice-episode/tally-check-hardware.wav -map 0:a:0 -vn -af aresample=192000:async=1:min_hard_comp=0.01:filter_size=128:cutoff=0.995,loudnorm=I=-20.0:TP=-2.0:LRA=11.0:print_format=json -f null -",
+    "/usr/sbin/ffmpeg -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -f wav -i /run/media/jesse/Speedy/Work/moppet-choir/videos/one-note/public/audio/voice-episode/tally-check-hardware.wav -af aresample=192000:async=1:min_hard_comp=0.01:filter_size=128:cutoff=0.995,loudnorm=I=-20.0:TP=-2.0:LRA=11.0:measured_I=-23.02:measured_TP=-6.55:measured_LRA=0.00:measured_thresh=-33.02:offset=0.02:linear=true:print_format=summary,asetpts=N/SR/TB+STARTPTS,atrim=duration=1.280000,aresample=24000:filter_size=128:cutoff=0.995 -ar 24000 -map 0:a:0 -vn -c:a pcm_s16le /run/media/jesse/Speedy/Work/moppet-choir/videos/one-note/public/audio/voice-episode/tally-check-hardware-matched.wav",
+    "/usr/sbin/ffmpeg -hide_banner -nostdin -protocol_whitelist file -f wav -i /run/media/jesse/Speedy/Work/moppet-choir/videos/one-note/public/audio/voice-episode/tally-check-hardware-matched.wav -map 0:a:0 -vn -af aresample=192000:async=1:min_hard_comp=0.01:filter_size=128:cutoff=0.995,loudnorm=I=-20.0:TP=-2.0:LRA=11.0:print_format=json -f null -"
+  ],
+  "probe": {
+    "file": "/run/media/jesse/Speedy/Work/moppet-choir/videos/one-note/public/audio/voice-episode/tally-check-hardware-matched.wav",
+    "format": "wav",
+    "duration": 1.28,
+    "start_time": null,
+    "size_bytes": 61518,
+    "bitrate": 384487,
+    "video": null,
+    "audio": {
+      "codec": "pcm_s16le",
+      "channels": 1,
+      "channel_layout": null,
+      "sample_rate": 24000,
+      "bitrate": 384000,
+      "duration": 1.28,
+      "start_time": null,
+      "tagged_duration": null
+    },
+    "subtitle_streams": 0,
+    "data_streams": 0,
+    "stream_counts": {
+      "video": 0,
+      "audio": 1
+    },
+    "chapters": [],
+    "tags": {},
+    "timecode": {
+      "value": null,
+      "drop_frame": null,
+      "source": null
+    },
+    "subtitle_stream_details": [],
+    "audio_streams": [
+      {
+        "index": 0,
+        "codec": "pcm_s16le",
+        "channels": 1,
+        "channel_layout": null,
+        "sample_rate": 24000,
+        "language": null,
+        "title": null
+      }
+    ]
+  },
+  "output_identity": {
+    "size": 61518,
+    "mtime_ns": 1796319356796713347
+  },
+  "verified": true,
+  "lossless": false,
+  "verification": [
+    {
+      "step": "probe",
+      "ok": true
+    },
+    {
+      "step": "loudness",
+      "ok": true,
+      "lufs": -20.02,
+      "tp": -3.53,
+      "target_lufs": -20.0,
+      "target_tp": -2.0,
+      "property": "loudness",
+      "expected": {
+        "lufs": -20.0,
+        "tp_max": -2.0
+      },
+      "measured": {
+        "lufs": -20.02,
+        "tp": -3.53
+      },
+      "delta": {
+        "lufs": -0.02,
+        "tp": -1.53
+      },
+      "tolerance": {
+        "lufs": 1.0,
+        "tp": 0.1
+      },
+      "provenance": "user_specified"
+    },
+    {
+      "step": "duration",
+      "property": "audio_duration",
+      "ok": true,
+      "expected": 1.28,
+      "measured": 1.28,
+      "delta": 0.0,
+      "tolerance": 0.043,
+      "provenance": "input_premeasurement"
+    }
+  ],
+  "unverified": [
+    "perceived_loudness"
+  ],
+  "result": {
+    "input_i": "-20.02",
+    "input_tp": "-3.53",
+    "input_lra": "0.00",
+    "input_thresh": "-30.02",
+    "target_offset": "-0.01",
+    "silent": false,
+    "tp_ceiling_used": -2.0,
+    "encodes": 1,
+    "loudnorm_mode": "dynamic"
+  },
+  "dropped_non_av_streams": false,
+  "measured": {
+    "input_i": "-23.02",
+    "input_tp": "-6.55",
+    "input_lra": "0.00",
+    "input_thresh": "-33.02",
+    "target_offset": "0.02",
+    "silent": false
+  },
+  "targets": {
+    "lufs": -20.0,
+    "tp": -2.0,
+    "lra": 11.0
+  }
+}

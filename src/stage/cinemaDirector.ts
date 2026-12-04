@@ -101,7 +101,7 @@ export function extractSungVocalSpans(
   for (const track of piece.tracks) {
     if (!track.id || track.id === "band") continue;
     const singerId = resolveTrackActorId(track.id, stageIds, voiceIds);
-    const words = track.phrases ?? track.lines;
+    const words = track.phrases;
 
     const validEvents: { start: number; end: number }[] = [];
     for (const e of track.events) {

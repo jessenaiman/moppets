@@ -1,8 +1,15 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import path from "node:path";
+import { call } from "@chimera/wasm/chimera.ts";
 import { initEngine } from "./wasm-harness.ts";
 
 await initEngine();
+call("g2pLoad", {
+  text: gunzipSync(
+    readFileSync(new URL("../node_modules/chimera-voice/public/data/cmudict.txt.gz", import.meta.url)),
+  ).toString(),
+});
 
 const [{ midiBytes }, { makeSkit }, { buildSong }, { parseSongFile }] = await Promise.all([
   import("../src/choir/midi.ts"),

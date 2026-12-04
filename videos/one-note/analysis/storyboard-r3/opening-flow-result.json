@@ -1,0 +1,23 @@
+{
+  "status": "ok",
+  "command": "video i2v",
+  "media_id": "964a7487-0852-4b9f-91d9-c4ee5d67f005",
+  "generation_status": "MEDIA_GENERATION_STATUS_SUCCESSFUL",
+  "succeeded": true,
+  "local_path": "public/art/production/video/r4/opening-360.mp4",
+  "failure_reasons": [],
+  "error_message": null,
+  "request": {
+    "model": "omni_1_2_flash",
+    "mode": "i2v",
+    "aspect": "landscape",
+    "duration": 6,
+    "resolution": "360p",
+    "count": 1,
+    "seed": null
+  },
+  "route": "ui",
+  "visibility": "headed",
+  "retried": false,
+  "quoted_credits": 6
+}

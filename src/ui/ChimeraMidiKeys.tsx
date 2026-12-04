@@ -19,12 +19,11 @@ import {
   stepOnstageSinger,
   touchControl,
   triggerPad,
-  useController,
   type ControlKey,
   type LaunchkeyKnobMode,
   type LaunchkeyPadMode,
 } from "../choir/controller.ts";
-import { play, useEnsemble } from "../choir/ensemble.ts";
+import { play } from "../choir/ensemble.ts";
 import {
   auditionNote,
   liveBeatboxKey,
@@ -33,15 +32,14 @@ import {
   MOUTH,
   moveMouth,
   setLivePitchBend,
-  useLive,
   type LiveMode,
 } from "../choir/live.ts";
 import { noteName } from "../choir/music.ts";
-import { useMoppet } from "../choir/store.ts";
 import { studio404Name } from "../choir/studio404.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";
-import { MAX_VOICE_LEVEL, saveVoiceMix, setVoiceLevel, useVoiceLevels } from "../choir/voiceLevels.ts";
+import { MAX_VOICE_LEVEL, saveVoiceMix, setVoiceLevel } from "../choir/voiceLevels.ts";
 import type { MoppetVoice } from "../choir/voices.ts";
+import { useController, useEnsemble, useLive, useMoppet, useVoiceLevels } from "./choirStores.ts";
 import { midiSupported, padSwatch, setPadLights } from "./midi.ts";
 
 const KEYMAP: Record<string, number> = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, ";": 16 };

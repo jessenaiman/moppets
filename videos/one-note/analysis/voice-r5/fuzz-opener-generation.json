@@ -1,0 +1,19 @@
+{
+  "id": "a0862445-2a0c-4557-88b2-5c6b11f8329b",
+  "profile_id": "c0fe37cb-c16b-4641-83d0-86f423ed28d6",
+  "profile_name": "Studio 404 \u00b7 Little Room \u00b7 Fuzz R3",
+  "text": "I've got one.",
+  "language": "en",
+  "audio_path": "generations/a0862445-2a0c-4557-88b2-5c6b11f8329b.wav",
+  "duration": 2.72,
+  "seed": 404300,
+  "instruct": "The same utterly convinced tiny amplifier soloist as the reply. Bright buzzy spring-loaded voice with snappy musical rhythm and metallic character. 'I'VE got ONE' is an eager announcement: he already knows his note is magnificent. Intimate speaking volume, not shouting. No question, chuckle, giggle, laughter, apology, doubt, breathy ha-ha or announcer delivery. Speak only the exact three words, with the final consonant complete.",
+  "engine": "qwen_voice_design",
+  "model_size": null,
+  "status": "completed",
+  "error": null,
+  "is_favorited": false,
+  "created_at": "2026-12-03T17:16:46.241851",
+  "versions": null,
+  "active_version_id": null
+}

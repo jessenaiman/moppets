@@ -11,9 +11,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import * as THREE from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { PMREMGenerator, WebGPURenderer } from "three/webgpu";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import {
   Box,
   Download,
@@ -162,6 +163,10 @@ const CAST_BIBLE_IMAGE_PRESETS: Readonly<Record<string, ReadonlyArray<{ label: s
     { label: "06 Expressions 8-Face", url: "/rehearsal/cast/watt/bible/watt_06_expressions_8face_4k.jpg" },
     { label: "08 Lighting Script", url: "/rehearsal/cast/watt/bible/watt_08_lighting_colorscript_4k.jpg" },
   ],
+  tracker: [
+    { label: "01 Canon SlimVHS Hero", url: "/cast/tracker/bible-hero.webp" },
+    { label: "02 Portrait", url: "/cast/tracker/portrait.webp" },
+  ],
   "winter-fiddle": [
     { label: "01 gflow Turnaround + Blowout", url: "/cast/sets/winter-farm/props/fiddle-gflow-sheet.webp" },
     { label: "02 Alpha Matte & De-Lit Atlas", url: "/cast/sets/winter-farm/props/alpha-matting-atlas.webp" },
@@ -252,7 +257,7 @@ export function CharacterInspectorPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const threeRef = useRef<{
-    renderer: THREE.WebGLRenderer;
+    renderer: WebGPURenderer;
     scene: THREE.Scene;
     camera: THREE.PerspectiveCamera;
     controls: OrbitControls;
@@ -265,6 +270,7 @@ export function CharacterInspectorPage() {
     turntable: boolean;
     playing: boolean;
     animSpeed: number;
+    activeClip: string;
     pointerDownPos: { x: number; y: number } | null;
   } | null>(null);
 
@@ -362,10 +368,12 @@ export function CharacterInspectorPage() {
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
 
-    const renderer = new THREE.WebGLRenderer({
+    const renderer = new WebGPURenderer({
       antialias: true,
-      preserveDrawingBuffer: true,
+      alpha: false,
       powerPreference: "high-performance",
+      reversedDepthBuffer: true,
+      forceWebGL: true,
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
@@ -377,10 +385,7 @@ export function CharacterInspectorPage() {
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
-    scene.environment = envTex;
+    let envTex: THREE.Texture | null = null;
 
     const camera = new THREE.PerspectiveCamera(32, width / height, 0.02, 60);
     camera.position.set(0, 1.0, 3.2);
@@ -435,6 +440,7 @@ export function CharacterInspectorPage() {
       turntable: false,
       playing: true,
       animSpeed: 1,
+      activeClip: "",
       pointerDownPos: null,
     };
 
@@ -484,11 +490,11 @@ export function CharacterInspectorPage() {
     });
     ro.observe(container);
 
-    let rafId = 0;
-    const clock = new THREE.Clock();
-    const tick = () => {
-      rafId = requestAnimationFrame(tick);
-      const dt = Math.min(clock.getDelta(), 0.1);
+    let disposed = false;
+    const timer = new THREE.Timer();
+    const tick = (now: number) => {
+      timer.update(now);
+      const dt = Math.min(timer.getDelta(), 0.1);
       const ctx = threeRef.current;
       if (!ctx) return;
 
@@ -499,6 +505,11 @@ export function CharacterInspectorPage() {
         if (ctx.turntable) {
           ctx.stage.root.rotation.y += dt * 0.55;
         }
+        if (ctx.activeClip.trim().toLowerCase() === "spin" && ctx.playing) {
+          ctx.stage.innerModel.rotation.y = (ctx.stage.innerModel.rotation.y + dt * ctx.animSpeed * ((Math.PI * 2) / 1.25)) % (Math.PI * 2);
+        } else if (ctx.stage.innerModel.rotation.y !== 0) {
+          ctx.stage.innerModel.rotation.y = 0;
+        }
         if (ctx.selectionBox) {
           ctx.selectionBox.update();
         }
@@ -507,10 +518,25 @@ export function CharacterInspectorPage() {
       ctx.controls.update();
       ctx.renderer.render(ctx.scene, ctx.camera);
     };
-    tick();
+
+    void renderer
+      .init()
+      .then(() => {
+        if (disposed) return;
+        const pmrem = new PMREMGenerator(renderer);
+        envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        pmrem.dispose();
+        scene.environment = envTex;
+        renderer.setAnimationLoop(tick);
+      })
+      .catch((err) => {
+        console.error("WebGPURenderer init failed in CharacterInspectorPage:", err);
+      });
 
     return () => {
-      cancelAnimationFrame(rafId);
+      disposed = true;
+      renderer.setAnimationLoop(null);
+      timer.dispose();
       ro.disconnect();
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
@@ -530,7 +556,7 @@ export function CharacterInspectorPage() {
       controls.dispose();
       floor.geometry.dispose();
       (floor.material as THREE.Material).dispose();
-      envTex.dispose();
+      envTex?.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };
@@ -564,7 +590,8 @@ export function CharacterInspectorPage() {
     ctx.turntable = turntable;
     ctx.playing = playing;
     ctx.animSpeed = animSpeed;
-  }, [turntable, playing, animSpeed]);
+    ctx.activeClip = activeClip;
+  }, [turntable, playing, animSpeed, activeClip]);
 
   // Load selected character / procedural / local file into the Three.js scene
   useEffect(() => {

@@ -1,0 +1,140 @@
+{
+  "status": "completed",
+  "wrote": "7.000 s, sound only",
+  "output": "public/audio/episode-music/passage-a.wav",
+  "dry_run": false,
+  "commands": [
+    "/usr/sbin/ffmpeg -hide_banner -loglevel error -nostdin -y -protocol_whitelist file -ss 3.250000 -f wav -i public/audio/episode-music/four405-source60-84.wav -t 7.000000 -map 0:a:0 -af atrim=end=7.000000,aresample=async=1:first_pts=0 -sn -dn -vn -c:a pcm_s16le -avoid_negative_ts make_zero public/audio/episode-music/passage-a.wav"
+  ],
+  "probe": {
+    "file": "public/audio/episode-music/passage-a.wav",
+    "format": "wav",
+    "duration": 7.0,
+    "start_time": null,
+    "size_bytes": 1344224,
+    "bitrate": 1536256,
+    "video": null,
+    "audio": {
+      "codec": "pcm_s16le",
+      "channels": 2,
+      "channel_layout": null,
+      "sample_rate": 48000,
+      "bitrate": 1536000,
+      "duration": 7.0,
+      "start_time": null,
+      "tagged_duration": null
+    },
+    "subtitle_streams": 0,
+    "data_streams": 0,
+    "stream_counts": {
+      "video": 0,
+      "audio": 1
+    },
+    "chapters": [],
+    "tags": {
+      "artist": "kingofthedirt",
+      "comment": "made with suno; created=2026-12-03T02:59:02Z; id=b96f137d-0f12-42b7-964b-2d40993189b5",
+      "title": "Hold for Four-Oh-Five"
+    },
+    "timecode": {
+      "value": null,
+      "drop_frame": null,
+      "source": null
+    },
+    "subtitle_stream_details": [],
+    "audio_streams": [
+      {
+        "index": 0,
+        "codec": "pcm_s16le",
+        "channels": 2,
+        "channel_layout": null,
+        "sample_rate": 48000,
+        "language": null,
+        "title": null
+      }
+    ]
+  },
+  "output_identity": {
+    "size": 1344224,
+    "mtime_ns": 1796322083247907495
+  },
+  "verified": true,
+  "lossless": false,
+  "verification": [
+    {
+      "step": "probe",
+      "ok": true
+    },
+    {
+      "step": "streams",
+      "property": "stream_inventory",
+      "expected": {
+        "video": false,
+        "audio": true
+      },
+      "measured": {
+        "video": false,
+        "audio": true
+      },
+      "expected_count": {
+        "video": 0,
+        "audio": 1
+      },
+      "measured_count": {
+        "video": 0,
+        "audio": 1
+      },
+      "provenance": "input_premeasurement",
+      "ok": true
+    },
+    {
+      "step": "decode",
+      "property": "decodable",
+      "frames": {
+        "audio": {
+          "head": 12,
+          "tail": 13
+        }
+      },
+      "window": 1.0,
+      "ok": true
+    }
+  ],
+  "unverified": [
+    "picture_content"
+  ],
+  "expected_duration": 7.0,
+  "duration_error_ms": 0.0,
+  "precision": "sample",
+  "reencoded": true,
+  "dropped_non_av_streams": false,
+  "dropped_audio_streams": 0,
+  "requested_start": 3.25,
+  "requested_end": 10.25,
+  "requested_segments": null,
+  "snapped_segments": null,
+  "word_segments": null,
+  "requested_duration": 7.0,
+  "output_duration": 7.0,
+  "duration_delta_seconds": 0.0,
+  "mode": "accurate",
+  "possible_reencode_reason": [],
+  "keyframe_snapped": false,
+  "start_snapped": false,
+  "reencode_reason": [
+    "requested"
+  ],
+  "least_exact_precision": "sample",
+  "segment_precision": null,
+  "edit_list": false,
+  "stored_preroll_seconds": null,
+  "av_start_skew_seconds": null,
+  "join_check": null,
+  "segment_end_snap_seconds": null,
+  "declick_ms": null,
+  "notes": [],
+  "nearest_keyframes": null,
+  "lossless_alternative": null,
+  "snap": null,
+  "audition": null
+}

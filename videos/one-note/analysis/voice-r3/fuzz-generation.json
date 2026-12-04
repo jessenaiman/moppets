@@ -1,0 +1,19 @@
+{
+  "id": "a3d9359b-1dc5-440f-b478-02cb527fae31",
+  "profile_id": "c0fe37cb-c16b-4641-83d0-86f423ed28d6",
+  "profile_name": "Studio 404 \u00b7 Little Room \u00b7 Fuzz R3",
+  "text": "Can I try one? That wasn't the right one.",
+  "language": "en",
+  "audio_path": "generations/a3d9359b-1dc5-440f-b478-02cb527fae31.wav",
+  "duration": 4.88,
+  "seed": 404300,
+  "instruct": "Speak with irrepressible playful curiosity, smiling buzzy energy and nimble pitch leaps, not volume. Let 'Can I' tumble forward, lift 'try ONE?' brightly. A tiny reflective gap; 'That wasn't' is comically puzzled, then bounce up on 'right one'. Keep warmth and intelligibility. No neutral narration, slow drawl or flat ending.",
+  "engine": "qwen_voice_design",
+  "model_size": null,
+  "status": "completed",
+  "error": null,
+  "is_favorited": false,
+  "created_at": "2026-12-03T16:56:16.144147",
+  "versions": null,
+  "active_version_id": null
+}

@@ -1,51 +1,18 @@
 /**
- * The live Moppet: one Moppet voice (CHIMERA's engine at the Moppet's body, size and posture,
- * through our wasm's moppet_* handle) played as you go, for puppeteer mode and the keys.
- *
- *  - `mouth`: articulator targets now (puppeteer mode: the knobs and pads move the mouth)
- *  - `source`: pitch, breath and the like now
- *  - `gate`: the breath on (1) or off (0)
- *  - `schedule`: planned gestures (the keys: a syllable's note-on), from now
- *  - `release`: end the gestures with this tag (a key let go)
- *
- * It sends back the mouth, level and voicing at ~60 Hz, so the puppet's face follows. Engine-free
- * at import: the wasm module arrives in the processor options.
+ * The live Moppet AudioWorklet processor: drives CHIMERA's zero-allocation Rust `Singer`,
+ * MPE expression router, puppeteer mouth posture, and Beatbox `drum_pad` inside `MoppetHandle`.
  */
-import { writeGestures, writeSteps } from "@chimera/wasm/wire.ts";
-import type { Gesture } from "@chimera/wasm/types.ts";
+import { utf8, writeSteps } from "@chimera/wasm/wire.ts";
+import type { FromLive, ToLive } from "../choir/audioPorts.ts";
 import { ARTIC_KEYS, SOURCE_KEYS, TELE_HEADER } from "../choir/singerCore.ts";
+
+export type { FromLive, ToLive };
 
 declare function registerProcessor(name: string, ctor: unknown): void;
 declare class AudioWorkletProcessor {
   readonly port: MessagePort;
 }
 declare const sampleRate: number;
-
-export type ToLive =
-  | { type: "dispose" }
-  | { type: "voice"; body: { female: number; child: number }; size: number; artic: Record<string, number>; source: Record<string, number> }
-  | { type: "mouth"; values: Record<string, number> }
-  | { type: "source"; values: Record<string, number> }
-  | { type: "gate"; level: number }
-  | { type: "schedule"; gestures: Gesture[] }
-  | { type: "release"; tag: number }
-  | { type: "beatHit"; id: string; note?: number; accent: number; length: number; tag?: number }
-  | { type: "closeMic"; on: boolean };
-export interface FromLive {
-  type: "pose";
-  /** output RMS */
-  rms: number;
-  voicing: number;
-  f0: number;
-  /** lip aperture, protrusion, width, labiodental, jaw, and intra-oral pressure (cmH2O) */
-  lipAp: number;
-  lipProt: number;
-  lipWidth: number;
-  labiodental: number;
-  mouthPressure: number;
-  jaw: number;
-  pLung: number;
-}
 
 type Fn = (...a: number[]) => number;
 type X = { memory: WebAssembly.Memory } & Record<string, Fn>;
@@ -55,7 +22,9 @@ class LiveMoppet extends AudioWorkletProcessor {
   private readonly x: X;
   private readonly h: number;
   private quanta = 0;
+  private load = 0;
   private disposed = false;
+
   constructor(o: { processorOptions: { module: WebAssembly.Module } }) {
     super();
     this.x = new WebAssembly.Instance(o.processorOptions.module, {}).exports as unknown as X;
@@ -85,6 +54,16 @@ class LiveMoppet extends AudioWorkletProcessor {
         x.moppet_set_artic(h, 2);
         this.patch(SOURCE_KEYS, { ...m.source, voiced: 1 });
         x.moppet_set_source(h);
+        x.moppet_live_configure_voice(
+          h,
+          m.vibrato,
+          m.source.pressure ?? 7.2,
+          m.source.brightness ?? 0.25,
+          m.artic.larynx ?? 0,
+          m.artic.epilarynx ?? 0,
+          m.artic.ventricular ?? 0,
+          m.artic.root ?? 0,
+        );
         break;
       case "mouth":
         this.patch(ARTIC_KEYS, m.values);
@@ -97,11 +76,44 @@ class LiveMoppet extends AudioWorkletProcessor {
       case "gate":
         x.moppet_set_gate(h, m.level);
         break;
-      case "schedule": {
-        const n = writeGestures(x.memory.buffer, x.moppet_records(h), m.gestures, 512);
-        x.moppet_schedule(h, n, 0, 0);
+      case "syllables": {
+        const bytes = utf8(JSON.stringify(m.syllables));
+        const ptr = x.chimera_alloc(bytes.length);
+        new Uint8Array(x.memory.buffer, ptr, bytes.length).set(bytes);
+        x.moppet_live_set_syllables(h, ptr, bytes.length);
+        x.chimera_free(ptr, bytes.length);
         break;
       }
+      case "cursor":
+        x.moppet_live_set_cursor(h, m.index);
+        break;
+      case "liveMode":
+        x.moppet_live_set_mode(h, m.mode === "puppet" ? 1 : 0);
+        break;
+      case "mpe":
+        x.moppet_live_set_mpe(h, m.on ? 1 : 0);
+        break;
+      case "noteOn":
+        x.moppet_live_note_on(h, m.midi, m.velocity, m.channel);
+        break;
+      case "noteOff":
+        x.moppet_live_note_off(h, m.midi);
+        break;
+      case "stopAll":
+        x.moppet_live_stop_all(h);
+        break;
+      case "bend":
+        x.moppet_live_bend(h, m.channel, m.value);
+        break;
+      case "pressure":
+        x.moppet_live_pressure(h, m.channel, m.value);
+        break;
+      case "keyPressure":
+        x.moppet_live_key_pressure(h, m.midi, m.value);
+        break;
+      case "slide":
+        x.moppet_live_slide(h, m.channel, m.value);
+        break;
       case "release":
         x.moppet_release(h, m.tag);
         break;
@@ -119,9 +131,12 @@ class LiveMoppet extends AudioWorkletProcessor {
     if (this.disposed) return false;
     const out = outputs[0]?.[0];
     if (!out) return true;
+    const t0 = Date.now();
     const p = this.x.moppet_render(this.h, out.length);
     out.set(new Float32Array(this.x.memory.buffer, p, out.length));
     for (let c = 1; c < outputs[0].length; c++) outputs[0][c].set(out);
+    const dt = Date.now() - t0;
+    this.load += 0.05 * (dt / ((out.length / sampleRate) * 1000) - this.load);
     if (++this.quanta % POST_EVERY === 0) {
       const ptr = this.x.moppet_telemetry(this.h);
       const head = new Float64Array(this.x.memory.buffer, ptr, TELE_HEADER);
@@ -130,7 +145,7 @@ class LiveMoppet extends AudioWorkletProcessor {
       const nOr = Math.round(head[13] || 0);
       const need = TELE_HEADER + Math.max(12, nArtic) + 2 * (nPh + nOr);
       const t = new Float64Array(this.x.memory.buffer, ptr, need);
-      const a = TELE_HEADER; // the articulators, in ARTIC_KEYS order
+      const a = TELE_HEADER;
       let mouthPressure = 0;
       if (nArtic > 0 && nOr >= 3) {
         const pIdx = a + nArtic + 2 * (nPh + nOr) - 3;
@@ -148,6 +163,9 @@ class LiveMoppet extends AudioWorkletProcessor {
         lipWidth: t[a + 9],
         labiodental: t[a + 10],
         mouthPressure,
+        cursor: this.x.moppet_live_cursor(this.h),
+        sounding: this.x.moppet_live_sounding_note(this.h),
+        load: this.load,
       } satisfies FromLive);
     }
     return true;

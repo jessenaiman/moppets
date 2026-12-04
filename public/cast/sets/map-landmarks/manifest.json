@@ -1,0 +1,227 @@
+[
+  {
+    "id": "loc-01-stage",
+    "width": 480,
+    "height": 384,
+    "aspect": 1.25,
+    "url": "/cast/sets/map-landmarks/loc-01-stage.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/loc-01-stage-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/loc-01-stage.svg"
+  },
+  {
+    "id": "loc-02-booth",
+    "width": 328,
+    "height": 384,
+    "aspect": 0.8542,
+    "url": "/cast/sets/map-landmarks/loc-02-booth.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/loc-02-booth-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/loc-02-booth.svg"
+  },
+  {
+    "id": "loc-03-crts",
+    "width": 252,
+    "height": 384,
+    "aspect": 0.6562,
+    "url": "/cast/sets/map-landmarks/loc-03-crts.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/loc-03-crts-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/loc-03-crts.svg"
+  },
+  {
+    "id": "loc-04-avcart",
+    "width": 288,
+    "height": 384,
+    "aspect": 0.75,
+    "url": "/cast/sets/map-landmarks/loc-04-avcart.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/loc-04-avcart-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/loc-04-avcart.svg"
+  },
+  {
+    "id": "loc-05-doors",
+    "width": 328,
+    "height": 384,
+    "aspect": 0.8542,
+    "url": "/cast/sets/map-landmarks/loc-05-doors.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/loc-05-doors-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/loc-05-doors.svg"
+  },
+  {
+    "id": "loc-10-bridge",
+    "width": 332,
+    "height": 384,
+    "aspect": 0.8646,
+    "url": "/cast/sets/map-landmarks/loc-10-bridge.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/loc-10-bridge-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/loc-10-bridge.svg"
+  },
+  {
+    "id": "portal-storybook",
+    "width": 476,
+    "height": 384,
+    "aspect": 1.2396,
+    "url": "/cast/sets/map-landmarks/portal-storybook.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/portal-storybook-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/portal-storybook.svg"
+  },
+  {
+    "id": "portal-cosmic",
+    "width": 356,
+    "height": 384,
+    "aspect": 0.9271,
+    "url": "/cast/sets/map-landmarks/portal-cosmic.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/portal-cosmic-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/portal-cosmic.svg"
+  },
+  {
+    "id": "s404-loc07-club",
+    "width": 412,
+    "height": 384,
+    "aspect": 1.0729,
+    "url": "/cast/sets/map-landmarks/s404-loc07-club.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/s404-loc07-club-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/s404-loc07-club.svg"
+  },
+  {
+    "id": "s404-loc08-spark-pit",
+    "width": 376,
+    "height": 384,
+    "aspect": 0.9792,
+    "url": "/cast/sets/map-landmarks/s404-loc08-spark-pit.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/s404-loc08-spark-pit-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/s404-loc08-spark-pit.svg"
+  },
+  {
+    "id": "s404-loc09-quiet-box",
+    "width": 372,
+    "height": 384,
+    "aspect": 0.9688,
+    "url": "/cast/sets/map-landmarks/s404-loc09-quiet-box.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/s404-loc09-quiet-box-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/s404-loc09-quiet-box.svg"
+  },
+  {
+    "id": "s404-loc11-deep-stacks",
+    "width": 328,
+    "height": 384,
+    "aspect": 0.8542,
+    "url": "/cast/sets/map-landmarks/s404-loc11-deep-stacks.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/s404-loc11-deep-stacks-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/s404-loc11-deep-stacks.svg"
+  },
+  {
+    "id": "s404-portal-playroom",
+    "width": 368,
+    "height": 384,
+    "aspect": 0.9583,
+    "url": "/cast/sets/map-landmarks/s404-portal-playroom.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/s404-portal-playroom-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/s404-portal-playroom.svg"
+  },
+  {
+    "id": "s404-portal-canopy",
+    "width": 380,
+    "height": 384,
+    "aspect": 0.9896,
+    "url": "/cast/sets/map-landmarks/s404-portal-canopy.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/s404-portal-canopy-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/s404-portal-canopy.svg"
+  },
+  {
+    "id": "farm-01-porch",
+    "width": 428,
+    "height": 384,
+    "aspect": 1.1146,
+    "url": "/cast/sets/map-landmarks/farm-01-porch.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/farm-01-porch-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/farm-01-porch.svg"
+  },
+  {
+    "id": "farm-02-barn",
+    "width": 428,
+    "height": 384,
+    "aspect": 1.1146,
+    "url": "/cast/sets/map-landmarks/farm-02-barn.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/farm-02-barn-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/farm-02-barn.svg"
+  },
+  {
+    "id": "farm-03-furrows",
+    "width": 276,
+    "height": 384,
+    "aspect": 0.7188,
+    "url": "/cast/sets/map-landmarks/farm-03-furrows.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/farm-03-furrows-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/farm-03-furrows.svg"
+  },
+  {
+    "id": "farm-05-pasture",
+    "width": 436,
+    "height": 384,
+    "aspect": 1.1354,
+    "url": "/cast/sets/map-landmarks/farm-05-pasture.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/farm-05-pasture-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/farm-05-pasture.svg"
+  },
+  {
+    "id": "farm-06-bell-hill",
+    "width": 348,
+    "height": 384,
+    "aspect": 0.9062,
+    "url": "/cast/sets/map-landmarks/farm-06-bell-hill.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/farm-06-bell-hill-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/farm-06-bell-hill.svg"
+  },
+  {
+    "id": "farm-08-cottage",
+    "width": 408,
+    "height": 384,
+    "aspect": 1.0625,
+    "url": "/cast/sets/map-landmarks/farm-08-cottage.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/farm-08-cottage-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/farm-08-cottage.svg"
+  },
+  {
+    "id": "farm-10-school",
+    "width": 460,
+    "height": 384,
+    "aspect": 1.1979,
+    "url": "/cast/sets/map-landmarks/farm-10-school.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/farm-10-school-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/farm-10-school.svg"
+  },
+  {
+    "id": "farm-14-duck-pond",
+    "width": 460,
+    "height": 384,
+    "aspect": 1.1979,
+    "url": "/cast/sets/map-landmarks/farm-14-duck-pond.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/farm-14-duck-pond-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/farm-14-duck-pond.svg"
+  },
+  {
+    "id": "farm-15-pig-pen",
+    "width": 464,
+    "height": 384,
+    "aspect": 1.2083,
+    "url": "/cast/sets/map-landmarks/farm-15-pig-pen.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/farm-15-pig-pen-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/farm-15-pig-pen.svg"
+  },
+  {
+    "id": "farm-16-horse-stable",
+    "width": 416,
+    "height": 384,
+    "aspect": 1.0833,
+    "url": "/cast/sets/map-landmarks/farm-16-horse-stable.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/farm-16-horse-stable-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/farm-16-horse-stable.svg"
+  },
+  {
+    "id": "farm-portal-caravan",
+    "width": 416,
+    "height": 384,
+    "aspect": 1.0833,
+    "url": "/cast/sets/map-landmarks/farm-portal-caravan.webp",
+    "emissiveUrl": "/cast/sets/map-landmarks/farm-portal-caravan-emissive.webp",
+    "svgUrl": "/cast/sets/map-landmarks/svg/farm-portal-caravan.svg"
+  }
+]

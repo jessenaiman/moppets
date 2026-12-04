@@ -26,6 +26,7 @@ import { CosmicWorld3D } from "./worlds/cosmicWorld3D.ts";
 import { PlayroomWorld3D } from "./worlds/playroomWorld3D.ts";
 import { getSongCastSpec } from "../choir/songCasting.ts";
 import { TheaterWorld3D } from "./worlds/theaterWorld3D.ts";
+import { StudioMapKit3D } from "./worlds/studioMapKit3D.ts";
 import {
   resolveWorldMoodLighting,
   StageParticleField,
@@ -35,14 +36,154 @@ import {
   type OrbitOffset,
   type StudioWorldUpdateParams,
 } from "./worlds/worldLightingAndMaterials.ts";
+import {
+  CINEMA_DEBUG_MODES,
+  CINEMA_LIGHTING_PRESET_IDS,
+  planLocationContactGroundings,
+  type CinemaDebugMode,
+  type CinemaLightingPresetId,
+  type CinemaLightingRigController,
+  type CinemaLightingTelemetry,
+  type CinemaStageAnchor,
+} from "./worlds/cinemaLightingRig3D.ts";
 import { WorldPropsManager } from "./worlds/worldProps3D.ts";
+import {
+  getDefaultStageWorldForShow,
+  getShowWorldForStage,
+  isShowWorldId,
+  isStageWorldInShow,
+  listMapLocationsForShow,
+  listStageWorldsForShow,
+  MovableStudioSet3D,
+  SHOW_WORLD_IDS,
+  SHOW_WORLD_META,
+  type MovableModuleKind,
+  type MovableModuleSummary,
+  type MovableModuleTransform,
+  type MovableSetSnapConfig,
+  type MovableStudioSetController,
+  type ShowWorldId,
+  type ShowWorldMeta,
+} from "./worlds/movableStudioSet3D.ts";
+import {
+  MATERIAL_DEBUG_MODES,
+  StudioMaterialsAtmosphere3D,
+  type MaterialDebugMode,
+  type StudioMaterialsAtmosphereController,
+  type StudioMaterialsTelemetry,
+} from "./worlds/studioMaterialsAtmosphere3D.ts";
+import {
+  CINEMA_CAMERA_RIG_MODES,
+  CinemaPostPipeline3D,
+  type CinemaCameraRigMode,
+  type CinemaPostPipelineController,
+  type CinemaPostSettings,
+  type CinemaPostTelemetry,
+} from "./worlds/cinemaPostPipeline3D.ts";
+import {
+  Studio404CardboardMaquette3D,
+  type Studio404DuMaquetteController,
+  type Studio404DuMaquetteTelemetry,
+} from "./worlds/studio404CardboardMaquette3D.ts";
+import { duToMeters, STUDIO_404_DU_MAP } from "./worlds/studio404DuMap.ts";
+import {
+  FILM_MASK_DEBUG_MODES,
+  FilmMaskCompositor3D,
+  type FilmChromaKeyMode,
+  type FilmMaskCompositorController,
+  type FilmMaskDebugMode,
+  type FilmMaskSocketSpec,
+  type FilmMaskTelemetry,
+  type FilmSocketPattern,
+} from "./worlds/filmMaskCompositor3D.ts";
+import {
+  getStudio404TourPose,
+  listStudio404Spaces,
+  resolveStudio404SpaceAt,
+  Studio404FullMap3D,
+  type Studio404FloorLevel,
+  type Studio404FullMapController,
+  type Studio404FullMapTelemetry,
+  type Studio404MapSpaceSummary,
+} from "./worlds/studio404FullMap3D.ts";
 
-export { STUDIO_RISER_CENTER_Z, STUDIO_RISER_TALL_TOP_Y, STUDIO_RISER_TOP_Y };
-export type { CameraMode, OrbitOffset, StudioWorldUpdateParams };
+export {
+  STUDIO_RISER_CENTER_Z,
+  STUDIO_RISER_TALL_TOP_Y,
+  STUDIO_RISER_TOP_Y,
+  CINEMA_DEBUG_MODES,
+  CINEMA_LIGHTING_PRESET_IDS,
+  SHOW_WORLD_IDS,
+  SHOW_WORLD_META,
+  MATERIAL_DEBUG_MODES,
+  CINEMA_CAMERA_RIG_MODES,
+  FILM_MASK_DEBUG_MODES,
+  STUDIO_404_DU_MAP,
+  duToMeters,
+  listStudio404Spaces,
+  resolveStudio404SpaceAt,
+  getStudio404TourPose,
+  isShowWorldId,
+  getShowWorldForStage,
+  isStageWorldInShow,
+  getDefaultStageWorldForShow,
+  listStageWorldsForShow,
+  listMapLocationsForShow,
+};
+export type {
+  CameraMode,
+  OrbitOffset,
+  StudioWorldUpdateParams,
+  CinemaDebugMode,
+  CinemaLightingPresetId,
+  CinemaLightingRigController,
+  CinemaLightingTelemetry,
+  CinemaStageAnchor,
+  ShowWorldId,
+  ShowWorldMeta,
+  MovableModuleKind,
+  MovableModuleTransform,
+  MovableModuleSummary,
+  MovableSetSnapConfig,
+  MovableStudioSetController,
+  MaterialDebugMode,
+  StudioMaterialsAtmosphereController,
+  StudioMaterialsTelemetry,
+  CinemaCameraRigMode,
+  CinemaPostPipelineController,
+  CinemaPostSettings,
+  CinemaPostTelemetry,
+  Studio404DuMaquetteController,
+  Studio404DuMaquetteTelemetry,
+  FilmChromaKeyMode,
+  FilmMaskCompositorController,
+  FilmMaskDebugMode,
+  FilmMaskSocketSpec,
+  FilmMaskTelemetry,
+  FilmSocketPattern,
+  Studio404FloorLevel,
+  Studio404FullMapController,
+  Studio404FullMapTelemetry,
+  Studio404MapSpaceSummary,
+};
 
 export class StudioWorldRig {
   readonly root = new THREE.Group();
   private readonly lightRig: WorldLightRig;
+  readonly cinemaLighting: CinemaLightingRigController;
+  private readonly movableSetRig: MovableStudioSet3D;
+  readonly movableSet: MovableStudioSetController;
+  private readonly materialsAtmosphereRig: StudioMaterialsAtmosphere3D;
+  readonly materialsAtmosphere: StudioMaterialsAtmosphereController;
+  private readonly cinemaPostRig = new CinemaPostPipeline3D();
+  readonly cinemaPost: CinemaPostPipelineController = this.cinemaPostRig;
+  private readonly duMaquetteRig: Studio404CardboardMaquette3D;
+  readonly duMaquette: Studio404DuMaquetteController;
+  private readonly filmMaskRig: FilmMaskCompositor3D;
+  readonly filmMask: FilmMaskCompositorController;
+  private readonly fullMapRig: Studio404FullMap3D;
+  readonly fullMap: Studio404FullMapController;
+  private lastContactAoWorldId: StageWorldId | null = null;
   private readonly theaterWorld: TheaterWorld3D;
   private bridge?: MakersBridgeWorld3D;
   private canopy?: CanopyWorld3D;
@@ -55,17 +196,31 @@ export class StudioWorldRig {
   private readonly particles = new StageParticleField();
   private readonly propsMgr: WorldPropsManager;
   private readonly cameraCtrl = new WorldCameraController();
+  readonly mapKit = new StudioMapKit3D();
   private readonly spotPoolTex: THREE.CanvasTexture | null;
   private readonly softGlowTex: THREE.CanvasTexture | null;
 
   constructor(private readonly scene: THREE.Scene) {
     scene.add(this.root);
     this.lightRig = new WorldLightRig(scene, this.root);
+    this.cinemaLighting = this.lightRig.cinemaRig;
     this.spotPoolTex = createSoftGlowTexture("rgba(255, 232, 184, 0.44)", "rgba(255, 204, 134, 0.16)");
     this.softGlowTex = createSoftGlowTexture("rgba(255,255,255,0.65)", "rgba(255,255,255,0.22)");
     const brassMat = new THREE.MeshStandardMaterial({ color: "#c99a56", metalness: 0.82, roughness: 0.26 });
 
     this.theaterWorld = new TheaterWorld3D(brassMat, this.spotPoolTex);
+    this.movableSetRig = new MovableStudioSet3D(this.root);
+    this.movableSet = this.movableSetRig;
+    this.movableSetRig.bindTheaterWorld(this.theaterWorld);
+    this.materialsAtmosphereRig = new StudioMaterialsAtmosphere3D(this.root);
+    this.materialsAtmosphere = this.materialsAtmosphereRig;
+    this.duMaquetteRig = new Studio404CardboardMaquette3D(this.root);
+    this.duMaquette = this.duMaquetteRig;
+    this.movableSetRig.bindDuWagonModules(this.duMaquetteRig.getMovableWagonMounts());
+    this.filmMaskRig = new FilmMaskCompositor3D(this.root);
+    this.filmMask = this.filmMaskRig;
+    this.fullMapRig = new Studio404FullMap3D(this.root);
+    this.fullMap = this.fullMapRig;
     this.cosmicWorld = new CosmicWorld3D(brassMat, this.spotPoolTex);
     this.playroomWorld = new PlayroomWorld3D(brassMat);
     this.caravanSetpiece.group.visible = false;
@@ -78,6 +233,7 @@ export class StudioWorldRig {
       this.playroomWorld.group,
       this.caravanSetpiece.group,
       this.storybookSetpiece.group,
+      this.mapKit.group,
       this.particles.points,
       this.propsMgr.group,
     );
@@ -119,7 +275,45 @@ export class StudioWorldRig {
     } = params;
 
     const mood = resolveWorldMoodLighting(worldId, lightingMood);
-    this.lightRig.apply({ worldId, mood, lightingEnabled, actorX, actorY, voiceEnergy });
+    const mapEnvironmentActive = Boolean(
+      params.mapScouting || (params.capturedStage && params.capturedStage.locationId === worldId),
+    );
+    if (this.lastContactAoWorldId !== worldId) {
+      this.lastContactAoWorldId = worldId;
+      this.lightRig.cinemaRig.syncLocationContactGroundings(planLocationContactGroundings(worldId));
+    }
+    const resolvedStageAnchor =
+      params.cinemaStageAnchor !== undefined
+        ? params.cinemaStageAnchor
+        : params.capturedStage && params.capturedStage.locationId === worldId
+          ? {
+              x: params.capturedStage.centerX,
+              y: 0,
+              z: params.capturedStage.centerZ,
+              yaw: params.capturedStage.facingYaw,
+              radius: params.capturedStage.radius,
+            }
+          : undefined;
+    this.lightRig.apply({
+      worldId,
+      mood,
+      lightingEnabled,
+      actorX,
+      actorY,
+      actorZ,
+      voiceEnergy,
+      mapScouting: mapEnvironmentActive,
+      timeSec,
+      cinemaPreset: params.cinemaPreset,
+      cinemaDebugMode: params.cinemaDebugMode,
+      cinemaStageAnchor: resolvedStageAnchor,
+    });
+    this.mapKit.setSunDirection(
+      this.lightRig.keyLight.position.x,
+      this.lightRig.keyLight.position.y,
+      this.lightRig.keyLight.position.z,
+    );
+    this.mapKit.update(worldId, mapEnvironmentActive, timeSec, Boolean(params.hideMapFloorGuides));
 
     if (worldId === "makers-bridge" && !this.bridge) {
       this.bridge = new MakersBridgeWorld3D();
@@ -140,7 +334,29 @@ export class StudioWorldRig {
     if (worldId === "winter-farm" && !this.winterFarm) {
       this.winterFarm = new WinterFarmWorld3D();
       this.root.add(this.winterFarm.group);
+      this.movableSetRig.bindWinterFarmWorld(this.winterFarm);
     }
+    this.movableSetRig.setActiveWorld(worldId);
+    this.movableSetRig.update(dt);
+    this.cinemaPostRig.setActiveWorld(worldId);
+    this.duMaquetteRig.setActiveWorld(worldId);
+    this.filmMaskRig.update({
+      worldId,
+      timeSec,
+      audioRms: voiceEnergy,
+    });
+    this.fullMapRig.update({
+      worldId,
+      dt,
+      actorX,
+      actorY,
+      actorZ,
+    });
+    this.materialsAtmosphereRig.update({
+      worldId,
+      timeSec,
+      sunDir: this.lightRig.keyLight.position,
+    });
     if (this.winterFarm) {
       this.winterFarm.setVisible(worldId === "winter-farm");
       if (this.winterFarm.group.visible) this.winterFarm.update(timeSec, voiceEnergy, beat);
@@ -164,10 +380,12 @@ export class StudioWorldRig {
     const beatPulse = 1 + 0.035 * Math.sin(beat * Math.PI * 2) * (0.4 + voiceEnergy * 0.6);
 
     if (worldId === "theater") {
+      const pullTabX = params.pullTabStopOverride ?? getSongCastSpec(songTitle)?.pullTabStopX ?? actorX;
       this.theaterWorld.update({
-        broadcastMic: getSongCastSpec(songTitle)?.broadcastMic,
+        broadcastMic: params.broadcastMicOverride ?? getSongCastSpec(songTitle)?.broadcastMic,
         showRiser, riserWidth, riserTopY, downstageCount, leftmostActorX,
-        timeSec, voiceEnergy, lightingMood, lightingEnabled, beatPulse, actorX, actorZ, mood,
+        timeSec, voiceEnergy, lightingMood, lightingEnabled, beatPulse, actorX: pullTabX, actorZ, mood,
+        foldFlat: params.foldFlat,
       });
     } else if (worldId === "caravan" && !setpiecesPreSynced) {
       this.caravanSetpiece.update({ timeSec, beat, voiceEnergy, sectionName, lightingEnabled, lightingMood });
@@ -183,7 +401,9 @@ export class StudioWorldRig {
 
     this.particles.update(worldId, timeSec, lightingEnabled);
     this.propsMgr.syncAll(props, timeSec, lightingEnabled);
-    this.cameraCtrl.update(camera, params);
+    if (!params.mapScouting) {
+      this.cameraCtrl.update(camera, params);
+    }
   }
 
   dispose(): void {
@@ -200,6 +420,13 @@ export class StudioWorldRig {
     this.playroomWorld.dispose();
     this.caravanSetpiece.dispose();
     this.storybookSetpiece.dispose();
+    this.mapKit.dispose();
+    this.movableSetRig.dispose();
+    this.materialsAtmosphereRig.dispose();
+    this.duMaquetteRig.dispose();
+    this.filmMaskRig.dispose();
+    this.fullMapRig.dispose();
+    this.lightRig.dispose();
     this.spotPoolTex?.dispose();
     this.softGlowTex?.dispose();
     this.particles.dispose();

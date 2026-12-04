@@ -108,7 +108,7 @@ export class MultiplanePerformer3D implements StageActor3D {
 
     const glowTex = createSoftGlowTexture("rgba(255,255,255,0.6)", "rgba(255,255,255,0.15)");
     this.glowMat = new THREE.MeshBasicMaterial({
-      map: glowTex ?? undefined,
+      ...(glowTex ? { map: glowTex } : {}),
       color: "#ffd080",
       transparent: true,
       opacity: 0,

@@ -107,7 +107,7 @@ export class MultiplaneOverlayRig {
       if (domeLit) {
         const haloTex = createSoftGlowTexture("rgba(255,112,78,0.96)", "rgba(255,28,14,0.22)");
         this.tallyDomeGlowMat = new THREE.MeshBasicMaterial({
-          map: haloTex ?? undefined,
+          ...(haloTex ? { map: haloTex } : {}),
           color: "#ff4834",
           transparent: true,
           opacity: 0.88,
@@ -153,7 +153,7 @@ export class MultiplaneOverlayRig {
       if (headHardware) {
         const tubeTex = createSoftGlowTexture("rgba(255,205,112,0.98)", "rgba(255,104,22,0.28)");
         this.fuzzTubeGlowMat = new THREE.MeshBasicMaterial({
-          map: tubeTex ?? undefined,
+          ...(tubeTex ? { map: tubeTex } : {}),
           color: "#ffa63a",
           transparent: true,
           opacity: 0.38,

@@ -1,0 +1,22 @@
+{
+  "purpose": "One isolated low-resolution connector motion look-test while Jesse studies the storyboard; not a full-episode generation batch or final shot approval",
+  "profile": "mops-codex",
+  "project": "e94dbc86-55f3-4677-8741-ab14a3c9723b",
+  "model": "omni-1.2-flash",
+  "durationSeconds": 8,
+  "resolution": "360p",
+  "aspect": "16:9",
+  "maxCredits": 8,
+  "creditsBefore": 21996,
+  "input": "public/art/storyboard-r3/wrong-end.png",
+  "prompt": "analysis/storyboard-r3/wrong-end-motion-prompt.txt",
+  "checks": [
+    "Rectangular RJ45 tip and circular audio socket retain geometry throughout",
+    "Visible air gap always remains; no connector insertion or successful connection",
+    "One slight approach, hesitation, withdrawal and settled end; camera remains locked",
+    "No generated annotation, HUD, face, new hand or spark",
+    "Sample chronologically before deciding whether a 720p selection is justified"
+  ],
+  "safety": "The earlier refusal was more than eleven hours ago. Same-profile auth and credit readiness checks now passed. One small probe only; stop if refused, do not loop, switch profiles or bypass controls.",
+  "promptGuidance": "video skill by Serge Shima / smixs/visual-skills, CC-BY-4.0; concrete action/camera/continuity adapted to the installed Flow Omni model limits rather than claiming Veo-only features"
+}

@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { useMoppet } from "../choir/store";
+import { useMoppet } from "./choirStores.ts";
 import { buildCatalog } from "./SongNavigator";
 import { App } from "./App.tsx";
 

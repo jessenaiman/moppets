@@ -4,13 +4,16 @@
  */
 import * as THREE from "three";
 import { UNIT_PLANE_GEO } from "../stageGeometries.ts";
-import { createStagePuppetMaterial, syncStagePuppetMaterial } from "../stageLightingMaterial.ts";
+import {
+  createStagePuppetMaterial,
+  syncStagePuppetMaterial,
+  type StagePuppetMaterial,
+} from "../stageLightingMaterial.ts";
 import { loadStageTexture } from "../stageTextures.ts";
 import { resolveStageWorld, type StageWorldId } from "../stageWorlds.ts";
 import {
   clamp,
   clamp01,
-  createAtlasDepthMaterial,
   createContactShadowMesh,
   getAtlasSolidBottomNorm,
   SingerFloorRing3D,
@@ -23,6 +26,7 @@ import {
   createAniCraftFaceMat,
   createSoftPlateAlphaTexture,
   selectAniCraftFaceCell,
+  type AniCraftFaceMaterial,
 } from "./aniCraftFaceShader.ts";
 
 const GESTURE_CLIPS = new Set([
@@ -196,12 +200,11 @@ export class AtlasPerformer3D implements StageActor3D {
   private readonly shadowMat: THREE.MeshBasicMaterial;
   private readonly floorRing = new SingerFloorRing3D();
   private readonly planeMesh: THREE.Mesh;
-  private readonly mat: THREE.ShaderMaterial;
-  private readonly depthMat: THREE.ShaderMaterial;
+  private readonly mat: StagePuppetMaterial;
   private readonly mouthPatchMesh: THREE.Mesh;
   private readonly mouthPatchMat: THREE.MeshBasicMaterial;
   private readonly faceMesh: THREE.Mesh;
-  private readonly faceMat: THREE.ShaderMaterial;
+  private readonly faceMat: AniCraftFaceMaterial;
   private gestureWeight = 0;
   private lastAtlasTimeSec = -1;
   private readonly headAnchorPos = new THREE.Vector3();
@@ -226,10 +229,8 @@ export class AtlasPerformer3D implements StageActor3D {
       spotBias: 0,
       hasCrtEyes: false,
     });
-    this.depthMat = createAtlasDepthMaterial();
     this.planeMesh = new THREE.Mesh(UNIT_PLANE_GEO, this.mat);
     this.planeMesh.castShadow = true;
-    this.planeMesh.customDepthMaterial = this.depthMat;
     this.bodyGroup.add(this.planeMesh);
 
     const patchTex = createSoftPlateAlphaTexture("circle");
@@ -388,9 +389,6 @@ export class AtlasPerformer3D implements StageActor3D {
       hasAmberCrt: isFolio,
       srgbOutput: effectiveAction === "boxes" || inp.rigPreference === "performance-atlas",
     });
-    this.depthMat.uniforms.uMap.value = tex;
-    this.depthMat.uniforms.uHasMap.value = tex ? 1 : 0;
-    (this.depthMat.uniforms.uUvRect.value as THREE.Vector4).set(uvRect[0], uvRect[1], uvRect[2], uvRect[3]);
 
     const motion = this.evaluateAtlasPoseMotion(inp);
     const order = zRenderOrder(inp.z);
@@ -477,7 +475,6 @@ export class AtlasPerformer3D implements StageActor3D {
 
   dispose(): void {
     this.mat.dispose();
-    this.depthMat.dispose();
     this.mouthPatchMat.alphaMap?.dispose();
     this.mouthPatchMat.dispose();
     this.faceMat.dispose();

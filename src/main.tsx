@@ -1,7 +1,6 @@
 /**
  * Entry: load the engine first (our wasm: CHIMERA's C ABI plus the Moppet voices, built from
- * crates/moppet-wasm), since CHIMERA's TypeScript calls it as its modules load; then import and
- * render the app. A failed load can be retried.
+ * crates/moppet-wasm), wire ports and state via `src/app/wire.ts`, then mount the React app.
  */
 import "./main.css";
 import { initChimera } from "@chimera/wasm/chimera.ts";
@@ -26,11 +25,14 @@ async function boot(): Promise<void> {
     root.append(box);
     return;
   }
-  // Skit line durations and live CHIMERA lyric planning use CMUdict; warm it immediately in both dev & prod.
   const g2pPromise = import("./audio/g2p.ts").then(({ g2p }) => g2p.load()).catch(() => undefined);
   if (import.meta.env.PROD) {
     await g2pPromise;
   }
+  const params = new URLSearchParams(window.location.search);
+  const requestedLesson = params.get("watch") || params.get("act");
+  const { wireApp } = await import("./app/wire.ts");
+  wireApp({ requestedLesson });
   const { mount } = await import("./ui/mount.tsx");
   mount(root);
 }

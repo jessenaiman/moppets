@@ -1,0 +1,55 @@
+{
+  "status": "completed",
+  "output": null,
+  "dry_run": false,
+  "commands": [
+    "/usr/sbin/ffmpeg -hide_banner -nostdin -protocol_whitelist file -copyts -f wav -i videos/one-note/public/audio/voice-r5/fuzz-opener-hardware-matched.wav -map 0:a:0 -vn -af asetpts=PTS-0.000000/TB,aresample=async=1:first_pts=0,silencedetect=noise=-38.0dB:d=0.15 -f null -",
+    "/usr/sbin/ffmpeg -hide_banner -nostdin -protocol_whitelist file -copyts -f wav -i videos/one-note/public/audio/voice-r5/fuzz-opener-hardware-matched.wav -map 0:a:0 -vn -af asetpts=PTS-0.000000/TB,aresample=async=1:first_pts=0,silencedetect=noise=-90.0dB:d=0.02 -f null -"
+  ],
+  "verified": false,
+  "lossless": false,
+  "verification": [],
+  "silences": [
+    [
+      0.681,
+      2.72
+    ]
+  ],
+  "keep": [
+    [
+      0.0,
+      0.881
+    ]
+  ],
+  "input_duration": 2.72,
+  "kept_duration": 0.881,
+  "removed_seconds": 1.839,
+  "margins": {
+    "lead": 0.2,
+    "tail": 0.2
+  },
+  "silence_kinds": [
+    "below_threshold"
+  ],
+  "silence_breakdown": {
+    "digital": {
+      "count": 0,
+      "seconds": 0.0,
+      "level_db": -90.0
+    },
+    "below_threshold": {
+      "count": 1,
+      "seconds": 2.039,
+      "level_db": -38.0
+    }
+  },
+  "cut_points": [
+    {
+      "source_time": 0.881,
+      "output_time": 0.881,
+      "edge": "out",
+      "rms_dbfs": -93.1
+    }
+  ],
+  "cut_warnings": []
+}

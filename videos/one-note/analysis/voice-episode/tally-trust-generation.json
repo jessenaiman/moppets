@@ -1,0 +1,19 @@
+{
+  "id": "698bd00d-1e81-4e53-9767-5f27a7a7193e",
+  "profile_id": "1832169e-132d-4e10-ac68-7f75e5f50e91",
+  "profile_name": "Studio 404 \u00b7 Little Room \u00b7 Tally Lens Bird",
+  "text": "You got this.",
+  "language": "en",
+  "audio_path": "generations/698bd00d-1e81-4e53-9767-5f27a7a7193e.wav",
+  "duration": 1.36,
+  "seed": 404603,
+  "instruct": "Sincere bright encouragement and practical curiosity, with warm lens-bird whistle and peppy two-step bounce. You believe in your friends completely, even while wandering toward a cable end. Keep it intimate, clear, eager and oddly mechanical, never detached, bored or falsely dramatic. Exact words only; no laugh or extra words.",
+  "engine": "qwen_voice_design",
+  "model_size": null,
+  "status": "completed",
+  "error": null,
+  "is_favorited": false,
+  "created_at": "2026-12-03T17:35:27.875749",
+  "versions": null,
+  "active_version_id": null
+}

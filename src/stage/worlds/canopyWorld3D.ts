@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import { Fn, abs, float, max, pow, smoothstep, uniform, uv } from "three/tsl";
 import type { canopyPerformance } from "../canopyPerformance";
 import { CANOPY_PERCHES } from "../../choir/songCasting";
 import { loadCachedGltf, hasGltfFailed } from "../actors/actorShared";
@@ -208,17 +210,22 @@ export class CanopyWorld3D {
       const g = new THREE.BufferGeometry().setFromPoints(corners);
       g.setIndex([0, 2, 1, 1, 2, 3]);
       g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2));
-      const shaft = new THREE.Mesh(g, new THREE.ShaderMaterial({
-        uniforms: { tint: { value: new THREE.Color(color) } },
-        vertexShader: "varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
-        fragmentShader: `varying vec2 v; uniform vec3 tint;
-          void main(){
-            float feather=pow(max(0.0,1.0-abs(v.x*2.0-1.0)),2.5);
-            float fade=smoothstep(0.0,0.28,v.y)*(1.0-smoothstep(0.8,1.0,v.y));
-            gl_FragColor=vec4(tint,0.13*feather*fade);
-          }`,
-        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-      }));
+      const beamMat = new MeshBasicNodeMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      });
+      const tintUniform = uniform(new THREE.Color(color));
+      beamMat.colorNode = tintUniform;
+      beamMat.opacityNode = Fn(() => {
+        const v = uv();
+        const feather = pow(max(0.0, float(1.0).sub(abs(v.x.mul(2.0).sub(1.0)))), 2.5);
+        const fade = smoothstep(0.0, 0.28, v.y).mul(float(1.0).sub(smoothstep(0.8, 1.0, v.y)));
+        return float(0.13).mul(feather).mul(fade);
+      })();
+      const shaft = new THREE.Mesh(g, beamMat);
       this.group.add(shaft);
     };
     starBeam(new THREE.Vector3(2.4, 5.4, -1.6), new THREE.Vector3(-1.98, 0.88, 0.52), 0xb4e1ff);
