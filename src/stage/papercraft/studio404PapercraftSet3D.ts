@@ -19,6 +19,7 @@ import { makeMatteCraftMaterial } from "../worlds/craftSurfaceTextures.ts";
 import { STUDIO_404_GEOM } from "../worlds/studio404WalkField.ts";
 import { CutoutExtruder, type ExtrudedCardGroup } from "./cutoutExtruder.ts";
 import { GateFoldRig, PopupHinge, PullTabRailRig } from "./popupMechanisms.ts";
+import { HootCinemaFlat3D } from "../lineArtBackdrop/HootCinemaFlat3D.ts";
 
 /**
  * Indoor rooms that fold flat onto the `Ref_02` floorplan when the player is elsewhere and spring
@@ -346,6 +347,7 @@ export class Studio404PapercraftSet3D {
   private readonly curtainRightHinge: PopupHinge;
   private readonly micHinge: PopupHinge;
   readonly pullTabRail: PullTabRailRig;
+  private readonly hootCinemaFlat = new HootCinemaFlat3D(-2.92);
 
   private folded = false;
   private roomsFolded: Studio404RoomFoldMap = {};
@@ -811,6 +813,7 @@ export class Studio404PapercraftSet3D {
     readonly timeSec?: number;
     readonly voiceEnergy?: number;
     readonly beatPulse?: number;
+    readonly showHootCinemaBackdrop?: boolean;
   }): void {
     const { showRiser, riserWidth, riserTopY, micX, micZ, micScale, foldFlat, timeSec = 0, voiceEnergy = 0 } = params;
 
@@ -850,12 +853,20 @@ export class Studio404PapercraftSet3D {
     this.curtainRightHinge.setState(true, globalFold);
     this.micHinge.setState(true, globalFold);
 
+    this.group.add(this.hootCinemaFlat.group);
     this.micPivot.position.set(micX, 0, micZ);
     this.micPivot.scale.setScalar(micScale);
     this.pullTabRail.group.visible = false;
+    this.hootCinemaFlat.update({
+      active: Boolean(params.showHootCinemaBackdrop),
+      foldFlat: globalFold,
+      timeSec,
+      dt,
+    });
   }
 
   dispose(): void {
+    this.hootCinemaFlat.dispose();
     this.boothGate.dispose();
     this.benchGate.dispose();
     this.backRackHinge.dispose();

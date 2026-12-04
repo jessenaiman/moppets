@@ -419,6 +419,8 @@ export class StudioWorldRig {
         timeSec, voiceEnergy, lightingMood, lightingEnabled, beatPulse, actorX: pullTabX, actorZ, mood,
         foldFlat: Boolean(params.foldFlat) || this.fullMapRig.isFolded(),
         cinemaPreset: params.cinemaPreset ?? this.lightRig.cinemaRig.getPreset(),
+        showHootCinemaBackdrop:
+          songTitle === "Hoot, Take 404" || songTitle === "tally-audition",
       });
     } else if (worldId === "caravan" && !setpiecesPreSynced) {
       this.caravanSetpiece?.update({ timeSec, beat, voiceEnergy, sectionName, lightingEnabled, lightingMood });

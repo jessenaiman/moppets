@@ -59,6 +59,10 @@ export interface RigJsonSchema {
   readonly tiers?: {
     readonly tier1Cardboard?: {
       readonly status?: string;
+      readonly front?: string;
+      readonly profile?: string;
+      readonly back?: string;
+      readonly glow?: string;
       readonly cutEdgeRule?: string;
       readonly tCardCrossed?: boolean;
       readonly gaitDrive?: string;
@@ -77,6 +81,7 @@ export interface RigJsonSchema {
 }
 
 export type FuzzVisemeKey = "closed" | "small_o" | "mid_eh" | "wide_ah";
+export type SevenVisemeKey = FuzzVisemeKey | "rest" | "oh" | "fv";
 export type FuzzHeadStateKey = "neutral_404" | "play_sing" | "no_net_overdrive";
 export type FuzzHandPoseKey = "open" | "neutral" | "grip" | "pick";
 
@@ -236,6 +241,28 @@ export class FlowFilmstripPlayer {
       headNodRad: ((1.8 * Math.PI) / 180) * this.gait * Math.sin(2 * this.phase - 1.9),
       footfallCrossed,
     };
+  }
+
+  /** Map CHIMERA vocal-tract articulation + level to 7-viseme modular rigs (e.g. Tabby). */
+  resolveSevenViseme(
+    artic: VocalArticSample | undefined,
+    singing: boolean,
+    mouthOpen: boolean,
+    level: number,
+  ): SevenVisemeKey {
+    if (!singing && !mouthOpen && (!artic || artic.open < 0.05)) {
+      return "closed";
+    }
+    const open = artic ? artic.open : mouthOpen ? Math.max(0.45, level) : level;
+    const round = artic?.round ?? 0;
+    const lipWidth = artic?.lipWidth ?? 0;
+    if (open < 0.08) return "closed";
+    if (open < 0.16) return "rest";
+    if (lipWidth >= 0.72 && open < 0.35) return "fv";
+    if (round >= 0.58 && open < 0.48) return "small_o";
+    if (round >= 0.42 && open >= 0.48) return "oh";
+    if (open >= 0.58 && lipWidth < 0.55) return "wide_ah";
+    return "mid_eh";
   }
 
   /** Map CHIMERA vocal-tract articulation + level to Fuzz's 4 speaker-cone viseme sprites. */

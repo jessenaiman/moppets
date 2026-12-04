@@ -532,7 +532,12 @@ export function getCastCutoutSpec(castId: string): CastCutoutSpec | undefined {
 export interface CastRigContract {
   readonly rigJsonUrl?: string;
   readonly armsBaked: boolean;
+  readonly duHeight?: number;
   readonly heroFrontUrl?: string;
+  readonly tCardFrontUrl?: string;
+  readonly tCardProfileUrl?: string;
+  readonly tCardBackUrl?: string;
+  readonly glowMaskUrl?: string;
   readonly zeroHalo: boolean;
   readonly tCardCrossed: boolean;
   readonly stepLength: number;
@@ -544,12 +549,41 @@ export const CAST_RIG_CONTRACTS: Record<string, CastRigContract> = {
   fuzz: {
     rigJsonUrl: "/cast/fuzz/rig.json",
     armsBaked: false,
+    duHeight: 94,
     heroFrontUrl: "/cast/fuzz/layers/hero_front.png",
     zeroHalo: true,
     tCardCrossed: true,
     stepLength: 0.58,
     legLength: 0.36,
     stringlessGuitarUrl: "/cast/fuzz/layers/guitar_stringless.png",
+  },
+  tally: {
+    rigJsonUrl: "/cast/tally/rig.json",
+    armsBaked: false,
+    duHeight: 112,
+    heroFrontUrl: "/cast/tally/cardboard-cutout.webp",
+    tCardFrontUrl: "/cast/tally/layers/tcard_front.png",
+    tCardProfileUrl: "/cast/tally/layers/tcard_profile.png",
+    tCardBackUrl: "/cast/tally/layers/tcard_back.png",
+    glowMaskUrl: "/cast/tally/layers/glow_mask.png",
+    zeroHalo: true,
+    tCardCrossed: true,
+    stepLength: 0.62,
+    legLength: 0.4,
+  },
+  tabby: {
+    rigJsonUrl: "/cast/tabby/rig.json",
+    armsBaked: false,
+    duHeight: 100,
+    heroFrontUrl: "/cast/tabby/layers/hero_front.png",
+    tCardFrontUrl: "/cast/tabby/layers/tcard_front.png",
+    tCardProfileUrl: "/cast/tabby/layers/tcard_profile.png",
+    tCardBackUrl: "/cast/tabby/layers/tcard_back.png",
+    glowMaskUrl: "/cast/tabby/layers/glow_mask.png",
+    zeroHalo: true,
+    tCardCrossed: true,
+    stepLength: 0.56,
+    legLength: 0.35,
   },
 };
 

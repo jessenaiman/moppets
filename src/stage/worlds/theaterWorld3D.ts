@@ -200,6 +200,7 @@ export class TheaterWorld3D {
     mood: WorldMoodLightingCurve;
     foldFlat?: boolean;
     cinemaPreset?: CinemaLightingPresetId;
+    showHootCinemaBackdrop?: boolean;
   }): void {
     const {
       showRiser,
@@ -240,6 +241,7 @@ export class TheaterWorld3D {
       timeSec: params.timeSec,
       voiceEnergy,
       beatPulse,
+      showHootCinemaBackdrop: params.showHootCinemaBackdrop,
     });
 
     const isBlackoutHold = params.cinemaPreset === "blackout-hold";

@@ -38,6 +38,7 @@ import {
   type FuzzHeadStateKey,
   type FuzzVisemeKey,
   type RigJsonSchema,
+  type SevenVisemeKey,
 } from "./flowFilmstripPlayer.ts";
 import {
   createLineArtGait,
@@ -101,7 +102,7 @@ interface ModularRigPart {
 interface ModularRigAssembly {
   readonly root: THREE.Group;
   readonly parts: Map<string, ModularRigPart>;
-  readonly visemeTex: Partial<Record<FuzzVisemeKey, THREE.Texture>>;
+  readonly visemeTex: Partial<Record<SevenVisemeKey, THREE.Texture>>;
   readonly headStateTex: Partial<Record<FuzzHeadStateKey, THREE.Texture>>;
   readonly handTex: Partial<Record<FuzzHandPoseKey, THREE.Texture>>;
   readonly setGlow: (v: number) => void;
@@ -169,7 +170,7 @@ export class PapercraftPerformer3D implements StageActor3D {
   private rigSchema: RigJsonSchema | null = null;
   private cordsLagAngle = 0;
   private lastHeadStateKey: FuzzHeadStateKey = "neutral_404";
-  private lastVisemeKey: FuzzVisemeKey = "closed";
+  private lastVisemeKey: SevenVisemeKey = "closed";
   private lastHandLeftKey: FuzzHandPoseKey = "neutral";
   private lastHandRightKey: FuzzHandPoseKey = "pick";
   private propCard: ExtrudedCardGroup | null = null;
@@ -282,6 +283,20 @@ export class PapercraftPerformer3D implements StageActor3D {
         this.bodyCard.add(backMesh);
         this.tCrossBackMesh = backMesh;
 
+        if (this.rigContract.tCardBackUrl) {
+          getOrLoadInstrumentTexture(this.rigContract.tCardBackUrl, (tex) => {
+            backMat.map = tex;
+            backMat.needsUpdate = true;
+          });
+        }
+        if (this.rigContract.glowMaskUrl && this.bodyCard.userData.frontMat) {
+          const frontMat = this.bodyCard.userData.frontMat as THREE.MeshStandardMaterial;
+          getOrLoadInstrumentTexture(this.rigContract.glowMaskUrl, (tex) => {
+            frontMat.emissiveMap = tex;
+            frontMat.needsUpdate = true;
+          });
+        }
+
         const profileDepth = Math.max(0.18, cardW * 0.42);
         const profileH = 0.88; // Strictly below frontal card top so profile never pokes above crown
         const profileGeo = new THREE.PlaneGeometry(profileDepth, profileH);
@@ -303,6 +318,13 @@ export class PapercraftPerformer3D implements StageActor3D {
         profileMesh.receiveShadow = true;
         this.bodyCard.add(profileMesh);
         this.tCrossProfileMesh = profileMesh;
+
+        if (this.rigContract.tCardProfileUrl) {
+          getOrLoadInstrumentTexture(this.rigContract.tCardProfileUrl, (tex) => {
+            profileMat.map = tex;
+            profileMat.needsUpdate = true;
+          });
+        }
       }
 
       if (!this.rigContract.armsBaked && this.rigContract.rigJsonUrl) {
@@ -352,11 +374,11 @@ export class PapercraftPerformer3D implements StageActor3D {
     const root = new THREE.Group();
     root.name = `${schema.id}:modular-rig`;
     const parts = new Map<string, ModularRigPart>();
-    const visemeTex: Partial<Record<FuzzVisemeKey, THREE.Texture>> = {};
+    const visemeTex: Partial<Record<SevenVisemeKey, THREE.Texture>> = {};
     const headStateTex: Partial<Record<FuzzHeadStateKey, THREE.Texture>> = {};
     const handTex: Partial<Record<FuzzHandPoseKey, THREE.Texture>> = {};
 
-    const partLayout: Record<
+    const defaultPartLayout: Record<
       string,
       { w: number; h: number; x: number; y: number; z: number; rotZ?: number }
     > = {
@@ -374,6 +396,26 @@ export class PapercraftPerformer3D implements StageActor3D {
       hand_r: { w: 0.12, h: 0.1, x: 0.22, y: 0.27, z: 0.068 },
       guitar_stringless: { w: 0.22, h: 0.58, x: 0.02, y: 0.44, z: 0.08, rotZ: 0.52 },
     };
+
+    const tallyPartLayout: Record<
+      string,
+      { w: number; h: number; x: number; y: number; z: number; rotZ?: number }
+    > = {
+      cloak: { w: 0.4, h: 0.5, x: 0, y: 0.42, z: 0.008 },
+      ribcage: { w: 0.28, h: 0.36, x: 0, y: 0.38, z: 0.02 },
+      head: { w: 0.34, h: 0.28, x: 0, y: 0.72, z: 0.032 },
+      dome: { w: 0.12, h: 0.11, x: 0, y: 0.91, z: 0.036 },
+      antenna_long: { w: 0.07, h: 0.24, x: -0.1, y: 0.88, z: 0.024 },
+      antenna_stub: { w: 0.07, h: 0.12, x: 0.1, y: 0.86, z: 0.024 },
+      clothespin_ear: { w: 0.08, h: 0.1, x: 0.11, y: 0.89, z: 0.034 },
+      ticker: { w: 0.14, h: 0.16, x: 0.17, y: 0.56, z: 0.028 },
+      wing_l: { w: 0.16, h: 0.28, x: -0.2, y: 0.6, z: 0.038 },
+      wing_r: { w: 0.16, h: 0.28, x: 0.2, y: 0.6, z: 0.038 },
+      leg_l: { w: 0.1, h: 0.32, x: -0.07, y: 0.32, z: -0.006 },
+      leg_r: { w: 0.1, h: 0.32, x: 0.07, y: 0.32, z: 0.006 },
+    };
+
+    const partLayout = schema.id === "tally" ? tallyPartLayout : defaultPartLayout;
 
     const loadTex = (src: string, onReady: (tex: THREE.Texture) => void): void => {
       const url = normalizeRigAssetUrl(src);
@@ -423,7 +465,7 @@ export class PapercraftPerformer3D implements StageActor3D {
       if (layer.visemes) {
         for (const [vk, vSrc] of Object.entries(layer.visemes)) {
           loadTex(vSrc, (tex) => {
-            visemeTex[vk as FuzzVisemeKey] = tex;
+            visemeTex[vk as SevenVisemeKey] = tex;
           });
         }
       }
@@ -646,12 +688,20 @@ export class PapercraftPerformer3D implements StageActor3D {
         inp.level,
         inp.actionClip,
       );
-      const viseme = this.flowPlayer.resolveViseme(
-        inp.artic,
-        inp.singing,
-        inp.mouthOpen,
-        inp.level,
-      );
+      const useSevenVisemes = Object.keys(rig.visemeTex).length > 4;
+      const viseme: SevenVisemeKey = useSevenVisemes
+        ? this.flowPlayer.resolveSevenViseme(
+            inp.artic,
+            inp.singing,
+            inp.mouthOpen,
+            inp.level,
+          )
+        : this.flowPlayer.resolveViseme(
+            inp.artic,
+            inp.singing,
+            inp.mouthOpen,
+            inp.level,
+          );
       if (viseme !== this.lastVisemeKey || headState !== this.lastHeadStateKey) {
         this.lastVisemeKey = viseme;
         this.lastHeadStateKey = headState;
@@ -664,9 +714,29 @@ export class PapercraftPerformer3D implements StageActor3D {
           head.mat.emissiveMap = nextTex;
           head.mat.needsUpdate = true;
         }
+        const dome = rig.parts.get("dome");
+        const domeTex = rig.headStateTex[headState];
+        if (dome && domeTex && dome.mat.map !== domeTex) {
+          dome.mat.map = domeTex;
+          dome.mat.emissiveMap = domeTex;
+          dome.mat.needsUpdate = true;
+        }
       }
       const glowTarget = headState === "no_net_overdrive" ? 1.85 : inp.singing ? 1.15 : 0.35;
       rig.setGlow(glowTarget);
+    }
+
+    const cloak = rig.parts.get("cloak");
+    if (cloak) {
+      cloak.pivot.rotation.z = gaitPose.torsoLagRad * 0.85;
+    }
+    const ribcage = rig.parts.get("ribcage");
+    if (ribcage) {
+      ribcage.pivot.rotation.z = gaitPose.torsoLagRad;
+    }
+    const ticker = rig.parts.get("ticker");
+    if (ticker) {
+      ticker.pivot.rotation.z = -gaitPose.torsoLagRad * 1.4 + (inp.singing ? Math.sin(inp.beat * Math.PI * 2) * 0.14 : 0);
     }
 
     // 3-frame follow-through lag on Fuzz's head cords (`followThroughLagFrames: 3`)
