@@ -406,18 +406,18 @@ export class PapercraftPerformer3D implements StageActor3D {
       string,
       { w: number; h: number; x: number; y: number; z: number; rotZ?: number }
     > = {
-      cloak_closed: { w: 0.4, h: 0.5, x: 0, y: 0.42, z: 0.012 },
-      torso_ribcage: { w: 0.28, h: 0.36, x: 0, y: 0.38, z: 0.02 },
-      head: { w: 0.34, h: 0.28, x: 0, y: 0.72, z: 0.032 },
-      dome_red: { w: 0.12, h: 0.11, x: 0, y: 0.91, z: 0.036 },
-      antenna_long: { w: 0.07, h: 0.24, x: -0.1, y: 0.88, z: 0.024 },
-      antenna_stub: { w: 0.07, h: 0.12, x: 0.1, y: 0.86, z: 0.024 },
-      clothespin_c47: { w: 0.08, h: 0.1, x: 0.11, y: 0.89, z: 0.034 },
-      ticker_strip: { w: 0.14, h: 0.16, x: 0.17, y: 0.56, z: 0.028 },
-      wing_l: { w: 0.16, h: 0.28, x: -0.2, y: 0.6, z: 0.038 },
-      wing_r: { w: 0.16, h: 0.28, x: 0.2, y: 0.6, z: 0.038 },
-      leg_l: { w: 0.1, h: 0.32, x: -0.07, y: 0.32, z: -0.006 },
-      leg_r: { w: 0.1, h: 0.32, x: 0.07, y: 0.32, z: 0.006 },
+      cloak_closed: { w: 0.44, h: 0.34, x: 0, y: 0.5, z: 0.018 },
+      torso_ribcage: { w: 0.2, h: 0.26, x: 0, y: 0.46, z: 0.015 },
+      head: { w: 0.32, h: 0.24, x: 0, y: 0.72, z: 0.032 },
+      dome_red: { w: 0.09, h: 0.11, x: 0, y: 0.87, z: 0.036 },
+      antenna_long: { w: 0.24, h: 0.04, x: -0.18, y: 0.89, z: 0.024, rotZ: -0.72 },
+      antenna_stub: { w: 0.07, h: 0.1, x: 0.1, y: 0.86, z: 0.024 },
+      clothespin_c47: { w: 0.12, h: 0.045, x: 0.12, y: 0.86, z: 0.034, rotZ: 0.78 },
+      ticker_strip: { w: 0.34, h: 0.06, x: 0.24, y: 0.68, z: 0.03 },
+      wing_l: { w: 0.24, h: 0.16, x: -0.11, y: 0.56, z: 0.022 },
+      wing_r: { w: 0.24, h: 0.16, x: 0.11, y: 0.56, z: 0.022 },
+      leg_l: { w: 0.085, h: 0.24, x: -0.06, y: 0.25, z: 0.004 },
+      leg_r: { w: 0.085, h: 0.24, x: 0.06, y: 0.25, z: 0.004 },
     };
 
     const tabbyPartLayout: Record<
@@ -453,6 +453,7 @@ export class PapercraftPerformer3D implements StageActor3D {
       const pivot = new THREE.Group();
       pivot.name = `${schema.id}:${name}:pivot`;
       pivot.position.set(layout.x, layout.y, layout.z);
+      if (layout.rotZ !== undefined) pivot.rotation.z = layout.rotZ;
       const isHead = name === "head";
       const isDome = name === "dome_red";
       const { mesh, mat } = createZeroHaloRigPlane(
@@ -592,7 +593,7 @@ export class PapercraftPerformer3D implements StageActor3D {
       const headCenterY = headLayer ? (headLayer.pivot[1] - 0.5) * headPart.height : 0;
       const patch =
         schema.id === "tally"
-          ? { w: 0.095, h: 0.098, x: -0.07, y: -0.045 }
+          ? { w: 0.075, h: 0.078, x: 0.0, y: -0.078 }
           : { w: 0.14, h: 0.062, x: 0.0, y: -0.085 };
       const { mesh: vMesh, mat: vMat } = createZeroHaloRigPlane(
         `${schema.id}:viseme-overlay`,
@@ -808,9 +809,9 @@ export class PapercraftPerformer3D implements StageActor3D {
     const torsoRibcage = rig.parts.get("torso_ribcage");
     const wingL = rig.parts.get("wing_l");
     const wingR = rig.parts.get("wing_r");
-    const wingsSpread = inp.singing || inp.performing || inp.level > 0.14;
+    const wingsSpread = inp.singing && inp.level >= 0.35;
     if (cloakClosed) {
-      // Prevent double-cloak / double-wing: hide closed cloak whenever open wings + ribcage are active.
+      // Prevent double-cloak / double-wing: show closed cloak at rest, swap to ribcage + wings when singing loudly.
       cloakClosed.pivot.visible = !wingsSpread;
       cloakClosed.pivot.rotation.z = gaitPose.torsoLagRad * 0.85;
     }
@@ -831,11 +832,11 @@ export class PapercraftPerformer3D implements StageActor3D {
     const antennaLong = rig.parts.get("antenna_long");
     if (antennaLong) {
       antennaLong.pivot.rotation.z =
-        -gaitPose.headNodRad * 1.4 + wobble(inp.timeSec * 2.1, 0.7) * 0.08;
+        -0.72 - gaitPose.headNodRad * 1.4 + wobble(inp.timeSec * 2.1, 0.7) * 0.08;
     }
     const clothespin = rig.parts.get("clothespin_c47");
     if (clothespin) {
-      clothespin.pivot.rotation.z = gaitPose.headNodRad * 0.9;
+      clothespin.pivot.rotation.z = 0.78 + gaitPose.headNodRad * 0.9;
     }
     const tickerStrip = rig.parts.get("ticker_strip");
     if (tickerStrip) {

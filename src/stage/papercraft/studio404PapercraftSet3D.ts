@@ -347,7 +347,7 @@ export class Studio404PapercraftSet3D {
   private readonly curtainRightHinge: PopupHinge;
   private readonly micHinge: PopupHinge;
   readonly pullTabRail: PullTabRailRig;
-  private readonly hootCinemaFlat = new HootCinemaFlat3D(-2.18);
+  private readonly hootCinemaFlat = new HootCinemaFlat3D(-1.95);
 
   private folded = false;
   private roomsFolded: Studio404RoomFoldMap = {};
@@ -558,6 +558,7 @@ export class Studio404PapercraftSet3D {
       backRackPivot.add(pillarCard);
     }
     this.backRackHinge = new PopupHinge(backRackPivot, { foldLayer: 1, initiallyUp: true });
+    this.group.add(this.hootCinemaFlat.group);
 
     // 5. LOC-02 Law 9 3D `boxFold` Walk-In Control Booth (`X: -6.1..-3.7, Z: -2.6..-0.5`).
     // Walls hinge on their own base creases (`booth` room); roof deck / girder / header / console collapse flat.
@@ -853,7 +854,6 @@ export class Studio404PapercraftSet3D {
     this.curtainRightHinge.setState(true, globalFold);
     this.micHinge.setState(true, globalFold);
 
-    this.group.add(this.hootCinemaFlat.group);
     this.micPivot.position.set(micX, 0, micZ);
     this.micPivot.scale.setScalar(micScale);
     this.pullTabRail.group.visible = false;

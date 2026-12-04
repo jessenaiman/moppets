@@ -69,6 +69,9 @@ export class HootCinemaFlat3D {
       if (this.ctx) {
         this.ctx.fillStyle = "#ebe2cf";
         this.ctx.fillRect(0, 0, HOOT_VIEW_W, HOOT_VIEW_H);
+        this.ctx.strokeStyle = "#1c1c1c";
+        this.ctx.lineWidth = 2;
+        this.ctx.strokeRect(24, 14, HOOT_VIEW_W - 48, HOOT_VIEW_H - 28);
       }
 
       const tex = new THREE.CanvasTexture(canvas);
@@ -107,6 +110,7 @@ export class HootCinemaFlat3D {
       map: this.canvasTex,
       color: 0xffffff,
       toneMapped: false,
+      side: THREE.DoubleSide,
     });
     const screenMesh = new THREE.Mesh(this.screenGeo, this.screenMat);
     screenMesh.name = "studio404:hoot-cinema-backdrop-screen";
