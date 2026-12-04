@@ -420,7 +420,27 @@ export class PapercraftPerformer3D implements StageActor3D {
       leg_r: { w: 0.1, h: 0.32, x: 0.07, y: 0.32, z: 0.006 },
     };
 
-    const partLayout = schema.id === "tally" ? tallyPartLayout : defaultPartLayout;
+    const tabbyPartLayout: Record<
+      string,
+      { w: number; h: number; x: number; y: number; z: number; rotZ?: number }
+    > = {
+      pelvis: { w: 0.16, h: 0.09, x: 0, y: 0.34, z: 0.0 },
+      leg_l: { w: 0.1, h: 0.34, x: -0.055, y: 0.34, z: -0.01 },
+      leg_r: { w: 0.1, h: 0.34, x: 0.055, y: 0.34, z: 0.01 },
+      torso: { w: 0.26, h: 0.36, x: 0, y: 0.34, z: 0.02 },
+      head: { w: 0.3, h: 0.28, x: 0, y: 0.67, z: 0.032 },
+      upper_arm_l: { w: 0.11, h: 0.19, x: -0.115, y: 0.61, z: 0.044 },
+      forearm_l: { w: 0.08, h: 0.2, x: -0.135, y: 0.46, z: 0.056 },
+      upper_arm_r: { w: 0.11, h: 0.19, x: 0.115, y: 0.61, z: 0.044 },
+      forearm_r: { w: 0.08, h: 0.2, x: 0.135, y: 0.46, z: 0.056 },
+    };
+
+    const partLayout =
+      schema.id === "tally"
+        ? tallyPartLayout
+        : schema.id === "tabby"
+          ? tabbyPartLayout
+          : defaultPartLayout;
 
     const loadTex = (src: string, onReady: (tex: THREE.Texture) => void): void => {
       const url = normalizeRigAssetUrl(src);

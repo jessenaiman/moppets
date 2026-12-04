@@ -347,7 +347,7 @@ export class Studio404PapercraftSet3D {
   private readonly curtainRightHinge: PopupHinge;
   private readonly micHinge: PopupHinge;
   readonly pullTabRail: PullTabRailRig;
-  private readonly hootCinemaFlat = new HootCinemaFlat3D(-2.92);
+  private readonly hootCinemaFlat = new HootCinemaFlat3D(-2.18);
 
   private folded = false;
   private roomsFolded: Studio404RoomFoldMap = {};
