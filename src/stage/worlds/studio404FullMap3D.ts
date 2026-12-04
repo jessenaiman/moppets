@@ -132,7 +132,7 @@ export const STUDIO_404_SPACES: readonly Studio404MapSpaceSummary[] = [
   { id: "ACT-01", name: "Curtain Wings & Launchpad Alley", level: "1F", kind: "action", centerM: [-3.95, 0, 1.5], sizeM: [1.6, 3.2, 2.0], spawnM: sp("ACT-01") },
   { id: "ACT-02", name: "Front Apron, Footlight Trench & Camera-1 Dolly Track", level: "1F", kind: "action", centerM: [0, 0, 2.55], sizeM: [7.6, 0.8, 1.0], spawnM: sp("ACT-02") },
   { id: "ACT-03", name: "Scene Dock & Rolling Flat-Wagon Bay", level: "1F", kind: "action", centerM: [4.4, 0, 1.35], sizeM: [1.8, 3.0, 2.0], spawnM: sp("ACT-03") },
-  { id: "ACT-04", name: "Floor-Pocket Cable Subway (Under-Deck XLR/TRS Trench)", level: "1F", kind: "action", centerM: [0, 0, 1.0], sizeM: [4.8, 0.6, 0.9], spawnM: sp("ACT-04") },
+  { id: "ACT-04", name: "Floor-Pocket Cable Subway (Under-Deck XLR/TRS Trench)", level: "B1", kind: "action", centerM: [0, -0.4, 1.0], sizeM: [4.8, 0.6, 0.9], spawnM: sp("ACT-04") },
 ];
 
 export function listStudio404Spaces(): readonly Studio404MapSpaceSummary[] {
