@@ -1,9 +1,12 @@
 /**
- * Pure domain registry for Studio 404 unified v8-rooms Blender GLB spaces (`<200 LOC`).
+ * Single-source-of-truth Studio 404 v8-rooms registry derived from `v8RoomsIndex.json` (`<120 LOC`).
  * Transform contract: x_three = -Y_bl, y_three = Z_bl - 0.408, z_three = 29.35 - X_bl.
+ * Note: `s404-habitat-map` is the legacy StageWorldId key reused for `LOC-06` `Z06_Lobby_Atrium.glb`.
  */
-import type { StageWorldId } from "../stageWorlds.ts";
 import type { CinemaCameraRigMode } from "../../play/playStudioTypes.ts";
+import type { StageWorldId } from "../stageWorlds.ts";
+import { duToMeters } from "./studio404DuMap.ts";
+import v8RoomsIndex from "./v8RoomsIndex.json";
 
 export type CastScaleMode = "auto" | "1x" | "2.5x";
 
@@ -23,130 +26,48 @@ export interface V8RoomLocationSpec {
   readonly neighborGlbs: readonly string[];
 }
 
-export const STUDIO_404_V8_ROOMS: Readonly<Record<string, V8RoomLocationSpec>> = {
-  theater: {
-    id: "theater",
-    centerX: 0,
-    floorY: 0,
-    centerZ: 0,
+type RawLocationEntry = (typeof v8RoomsIndex.locations)["theater"];
+
+function buildSpec(id: StageWorldId, raw: RawLocationEntry): V8RoomLocationSpec {
+  return {
+    id,
+    centerX: raw.center_three[0],
+    floorY: raw.center_three[1],
+    centerZ: raw.center_three[2],
     facingYaw: 0,
-    walkBounds: { minX: -4.5, maxX: 4.5, minZ: -4.5, maxZ: 4.5 },
-    primaryGlb: "Z01_Center_Soundstage.glb",
-    neighborGlbs: [
-      "Z03_CRT_Wall_Crossover.glb",
-      "Z02_Z09_Z10_North_Wing.glb",
-      "Z04_Z07_South_Wing.glb",
-      "Z05_Auditorium.glb",
-    ],
-  },
-  "s404-control-booth": {
-    id: "s404-control-booth",
-    centerX: -7.8,
-    floorY: 0,
-    centerZ: 0.6,
-    facingYaw: 0,
-    walkBounds: { minX: -10.4, maxX: -5.8, minZ: -0.8, maxZ: 4.5 },
-    primaryGlb: "Z02_Z09_Z10_North_Wing.glb",
-    neighborGlbs: ["Z01_Center_Soundstage.glb"],
-  },
-  "s404-crt-riser": {
-    id: "s404-crt-riser",
-    centerX: 0,
-    floorY: 0.297,
-    centerZ: -3.45,
-    facingYaw: 0,
-    walkBounds: { minX: -4.5, maxX: 4.5, minZ: -6.0, maxZ: -1.0 },
-    primaryGlb: "Z03_CRT_Wall_Crossover.glb",
-    neighborGlbs: ["Z01_Center_Soundstage.glb", "Z11_Deep_Archive_Vault.glb"],
-  },
-  "s404-workbench": {
-    id: "s404-workbench",
-    centerX: 8.3,
-    floorY: 0,
-    centerZ: -1.2,
-    facingYaw: 0,
-    walkBounds: { minX: 5.8, maxX: 10.4, minZ: -4.8, maxZ: 4.8 },
-    primaryGlb: "Z04_Z07_South_Wing.glb",
-    neighborGlbs: ["Z01_Center_Soundstage.glb"],
-  },
-  "s404-auditorium": {
-    id: "s404-auditorium",
-    centerX: 0,
-    floorY: -0.758,
-    centerZ: 9.85,
-    facingYaw: 0,
-    walkBounds: { minX: -6.8, maxX: 6.8, minZ: 5.6, maxZ: 21.0 },
-    primaryGlb: "Z05_Auditorium.glb",
-    neighborGlbs: ["Z01_Center_Soundstage.glb", "Z06_Lobby_Atrium.glb"],
-  },
-  "s404-habitat-map": {
-    id: "s404-habitat-map",
-    centerX: 0,
-    floorY: -0.408,
-    centerZ: 26.55,
-    facingYaw: 0,
-    walkBounds: { minX: -7.4, maxX: 7.4, minZ: 22.2, maxZ: 32.0 },
-    primaryGlb: "Z06_Lobby_Atrium.glb",
-    neighborGlbs: ["Z05_Auditorium.glb"],
-  },
-  "s404-club": {
-    id: "s404-club",
-    centerX: 8.0,
-    floorY: 4.292,
-    centerZ: 0.85,
-    facingYaw: 0,
-    walkBounds: { minX: 5.8, maxX: 10.4, minZ: -4.8, maxZ: 4.8 },
-    primaryGlb: "Z04_Z07_South_Wing.glb",
-    neighborGlbs: ["Z01_Center_Soundstage.glb"],
-  },
-  "s404-spark-pit": {
-    id: "s404-spark-pit",
-    centerX: 7.8,
-    floorY: -3.208,
-    centerZ: -0.45,
-    facingYaw: 0,
-    walkBounds: { minX: 4.4, maxX: 10.2, minZ: -6.5, maxZ: 4.2 },
-    primaryGlb: "Z08_B1_SparkPit_Subway.glb",
-    neighborGlbs: ["Z04_Z07_South_Wing.glb"],
-  },
-  "s404-quiet-box": {
-    id: "s404-quiet-box",
-    centerX: -8.8,
-    floorY: 0,
-    centerZ: -3.65,
-    facingYaw: 0,
-    walkBounds: { minX: -10.4, maxX: -5.8, minZ: -5.6, maxZ: -1.5 },
-    primaryGlb: "Z02_Z09_Z10_North_Wing.glb",
-    neighborGlbs: ["Z01_Center_Soundstage.glb"],
-  },
-  "makers-bridge": {
-    id: "makers-bridge",
-    centerX: -8.2,
-    floorY: 4.292,
-    centerZ: 0.85,
-    facingYaw: 0,
-    walkBounds: { minX: -10.4, maxX: -5.8, minZ: -4.8, maxZ: 4.8 },
-    primaryGlb: "Z02_Z09_Z10_North_Wing.glb",
-    neighborGlbs: ["Z01_Center_Soundstage.glb"],
-  },
-  "s404-deep-stacks": {
-    id: "s404-deep-stacks",
-    centerX: 0,
-    floorY: 0,
-    centerZ: -16.2,
-    facingYaw: 0,
-    walkBounds: { minX: -4.5, maxX: 4.5, minZ: -18.8, maxZ: -10.2 },
-    primaryGlb: "Z11_Deep_Archive_Vault.glb",
-    neighborGlbs: ["Z03_CRT_Wall_Crossover.glb"],
-  },
-};
+    walkBounds: raw.walk_bounds,
+    primaryGlb: raw.primary_glb,
+    neighborGlbs: raw.neighbors,
+  };
+}
+
+export const V8_STAGE_ORIGIN_BLENDER: readonly [number, number, number] = [
+  v8RoomsIndex.origin_blender[0] ?? 29.35,
+  v8RoomsIndex.origin_blender[1] ?? 0,
+  v8RoomsIndex.origin_blender[2] ?? 0.408,
+];
+export const V8_STAGE_ROTATION_Y_RAD: number = v8RoomsIndex.rotation_y_rad;
+
+export const STUDIO_404_V8_ROOMS = {
+  theater: buildSpec("theater", v8RoomsIndex.locations.theater),
+  "s404-control-booth": buildSpec("s404-control-booth", v8RoomsIndex.locations["s404-control-booth"]),
+  "s404-crt-riser": buildSpec("s404-crt-riser", v8RoomsIndex.locations["s404-crt-riser"]),
+  "s404-workbench": buildSpec("s404-workbench", v8RoomsIndex.locations["s404-workbench"]),
+  "s404-auditorium": buildSpec("s404-auditorium", v8RoomsIndex.locations["s404-auditorium"]),
+  "s404-habitat-map": buildSpec("s404-habitat-map", v8RoomsIndex.locations["s404-habitat-map"]),
+  "s404-club": buildSpec("s404-club", v8RoomsIndex.locations["s404-club"]),
+  "s404-spark-pit": buildSpec("s404-spark-pit", v8RoomsIndex.locations["s404-spark-pit"]),
+  "s404-quiet-box": buildSpec("s404-quiet-box", v8RoomsIndex.locations["s404-quiet-box"]),
+  "makers-bridge": buildSpec("makers-bridge", v8RoomsIndex.locations["makers-bridge"]),
+  "s404-deep-stacks": buildSpec("s404-deep-stacks", v8RoomsIndex.locations["s404-deep-stacks"]),
+} as const satisfies Partial<Record<StageWorldId, V8RoomLocationSpec>>;
 
 export function isStudio404V8Location(worldId: StageWorldId): boolean {
   return Object.hasOwn(STUDIO_404_V8_ROOMS, worldId);
 }
 
 export function getStudio404V8RoomSpec(worldId: StageWorldId): V8RoomLocationSpec | null {
-  return STUDIO_404_V8_ROOMS[worldId] ?? null;
+  return (STUDIO_404_V8_ROOMS as Partial<Record<StageWorldId, V8RoomLocationSpec>>)[worldId] ?? null;
 }
 
 const SONG_ROOM_MAP: Readonly<Record<string, StageWorldId>> = {
@@ -178,6 +99,9 @@ export function resolveCanonicalRoomForSong(songId: string): StageWorldId | null
   return SONG_ROOM_MAP[songId] ?? null;
 }
 
+const TRUE_100_DU_METERS = duToMeters(100);
+const WIDE_STAGE_DOUBLE_MULTIPLIER = 2.5;
+
 export function resolveDualScaleBaseHeight(
   castScaleMode: CastScaleMode,
   cameraRigMode: CinemaCameraRigMode,
@@ -185,6 +109,6 @@ export function resolveDualScaleBaseHeight(
   const use1x = castScaleMode === "1x" || (castScaleMode === "auto" && cameraRigMode === "moppet-eye");
   return {
     use1x,
-    baseHeightM: use1x ? 0.254 : 0.635,
+    baseHeightM: use1x ? TRUE_100_DU_METERS : TRUE_100_DU_METERS * WIDE_STAGE_DOUBLE_MULTIPLIER,
   };
 }

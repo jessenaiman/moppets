@@ -463,6 +463,7 @@ const BASE_LOCATIONS: Readonly<Record<StageWorldId, MapLocationSpec>> = {
     family: "studio404-lot",
     scene3dReady: false,
     exteriorSky: false,
+    spawnPoint: { x: 0, z: 10.2, facingYaw: 0 },
     walkBounds: DEFAULT_SET_BOUNDS,
     obstacles: [
       { id: "auditorium-pillar-l", kind: "circle", x: -3.4, z: -2.2, radius: 0.55, label: "Left Lobby Brass Stanchion" },

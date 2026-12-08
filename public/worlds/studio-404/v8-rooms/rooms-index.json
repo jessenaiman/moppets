@@ -4,7 +4,7 @@
     0.0,
     0.408
   ],
-  "rotation_y_rad": -1.570796,
+  "rotation_y_rad": 1.570796,
   "locations": {
     "theater": {
       "center_three": [
@@ -28,15 +28,15 @@
     },
     "s404-control-booth": {
       "center_three": [
-        -8.0,
+        -7.8,
         0.0,
-        1.55
+        0.6
       ],
       "walk_bounds": {
         "minX": -10.4,
         "maxX": -5.8,
-        "minZ": -0.6,
-        "maxZ": 4.8
+        "minZ": -0.8,
+        "maxZ": 4.5
       },
       "primary_glb": "Z02_Z09_Z10_North_Wing.glb",
       "neighbors": [
@@ -63,9 +63,9 @@
     },
     "s404-workbench": {
       "center_three": [
-        8.2,
+        8.3,
         0.0,
-        0.85
+        -1.2
       ],
       "walk_bounds": {
         "minX": 5.8,
