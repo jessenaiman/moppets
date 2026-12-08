@@ -30,15 +30,15 @@ export function LineArtDirectorOverlay({
   const ensTime = useEnsemble((s) => s.time);
   const ensStatus = useEnsemble((s) => s.status);
 
-  const isDarkBackdrop =
+  const isCoolPreset =
     hud.cinemaLightingPreset === "blue-hour" ||
     hud.cinemaLightingPreset === "night-stage" ||
     hud.cinemaLightingPreset === "blackout-hold";
 
-  const ink = isDarkBackdrop ? "#fdfcf8" : "#1c1c1c";
-  const accentInk = isDarkBackdrop ? "#62f7ff" : "#8f321e";
-  const paperBg = isDarkBackdrop ? "rgba(16, 14, 20, 0.72)" : "rgba(250, 244, 228, 0.88)";
-  const paperBorder = isDarkBackdrop ? "rgba(253, 252, 248, 0.34)" : "rgba(28, 28, 28, 0.38)";
+  const ink = "#F4EFE6";
+  const accentInk = isCoolPreset ? "#62F7FF" : "#FFB35C";
+  const paperBg = "rgba(20, 17, 15, 0.84)";
+  const paperBorder = "rgba(217, 167, 92, 0.38)";
 
   const bs = beatSeconds(piece);
   const activeTime = ensStatus === "playing" || ensTime > 0.05 ? ensTime : 0;
@@ -53,10 +53,11 @@ export function LineArtDirectorOverlay({
       }
     }
     timeline.sort((a, b) => a.sec - b.sec);
-    if (timeline.length === 0) {
+    const first = timeline[0];
+    if (!first) {
       return { speaker: hud.leaderCastId, text: `${piece.title} · Blocking Ready`, beatFrac: 0 };
     }
-    let current = timeline[0]!;
+    let current = first;
     for (const item of timeline) {
       if (item.sec <= activeTime + 0.2) current = item;
       else break;
@@ -70,7 +71,8 @@ export function LineArtDirectorOverlay({
 
   if (!visible || hud.phase === "MapOverview") return null;
 
-  const rig = RIG_META[hud.cameraRigMode] ?? RIG_META["director-follow"]!;
+  const defaultRig = { label: "DIRECTOR", fovDeg: 42, halfSpanDeg: 24 };
+  const rig = RIG_META[hud.cameraRigMode] ?? RIG_META["director-follow"] ?? defaultRig;
   // Animated stroke-dashoffset along a ~160px wavy beat ink spline
   const beatDashOffset = Number((160 - ((currentBeat % 4) / 4) * 160).toFixed(1));
 
@@ -87,22 +89,13 @@ export function LineArtDirectorOverlay({
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-20 hidden sm:block"
     >
-      {/* 1. Open-stroke hand-drawn framing viewfinder corners (clear of top & bottom HUD chrome) */}
-      <svg
-        viewBox="0 0 1000 562"
-        preserveAspectRatio="none"
-        className="h-full w-full"
-      >
+      {/* 1. Open-stroke hand-drawn framing viewfinder corners */}
+      <svg aria-hidden="true" viewBox="0 0 1000 562" preserveAspectRatio="none" className="h-full w-full">
         <g fill="none" stroke={ink} strokeWidth={1.35} strokeLinecap="round" strokeLinejoin="round" strokeOpacity={0.78}>
-          {/* Top-left curved frame bracket */}
           <path d="M 48 118 Q 47 94 74 92" />
-          {/* Top-right curved frame bracket */}
           <path d="M 926 92 Q 953 93 952 118" />
-          {/* Bottom-left curved frame bracket */}
           <path d="M 48 456 Q 49 480 74 481" />
-          {/* Bottom-right curved frame bracket */}
           <path d="M 926 481 Q 951 480 952 456" />
-          {/* Center cross-hair rule-of-thirds ticks */}
           <path d="M 492 92 Q 500 94 508 92" />
           <path d="M 48 274 Q 51 281 48 288" />
           <path d="M 952 274 Q 949 281 952 288" />
@@ -113,36 +106,13 @@ export function LineArtDirectorOverlay({
       <div
         data-testid="lineart-beat-cue-card"
         style={{ backgroundColor: paperBg, borderColor: paperBorder, color: ink }}
-        className="absolute bottom-20 left-3 flex max-w-[18.5rem] items-center gap-2.5 rounded-lg border px-2.5 py-1.5 backdrop-blur-sm transition-colors duration-200"
+        className="absolute bottom-24 left-3 flex max-w-[18.5rem] items-center gap-2.5 rounded-lg border px-2.5 py-1.5 backdrop-blur-sm transition-colors duration-200"
       >
-        <svg viewBox="0 0 132 32" className="h-7 w-24 shrink-0">
-          {/* Open ink baseline curve + beat ticks */}
-          <path
-            d="M 4 22 Q 36 8 66 20 T 128 16"
-            fill="none"
-            stroke={ink}
-            strokeOpacity={0.3}
-            strokeWidth={1.35}
-            strokeLinecap="round"
-          />
-          <path
-            d="M 4 22 Q 36 8 66 20 T 128 16"
-            fill="none"
-            stroke={accentInk}
-            strokeWidth={1.6}
-            strokeLinecap="round"
-            strokeDasharray="160"
-            strokeDashoffset={beatDashOffset}
-          />
+        <svg aria-hidden="true" viewBox="0 0 132 32" className="h-7 w-24 shrink-0">
+          <path d="M 4 22 Q 36 8 66 20 T 128 16" fill="none" stroke={ink} strokeOpacity={0.3} strokeWidth={1.35} strokeLinecap="round" />
+          <path d="M 4 22 Q 36 8 66 20 T 128 16" fill="none" stroke={accentInk} strokeWidth={1.6} strokeLinecap="round" strokeDasharray="160" strokeDashoffset={beatDashOffset} />
           {[16, 48, 82, 114].map((tx, idx) => (
-            <path
-              key={tx}
-              d={`M ${tx} 24 Q ${tx + 0.5} 18 ${tx} 12`}
-              fill="none"
-              stroke={idx === Math.floor(currentBeat) % 4 ? accentInk : ink}
-              strokeWidth={1.35}
-              strokeLinecap="round"
-            />
+            <path key={tx} d={`M ${tx} 24 Q ${tx + 0.5} 18 ${tx} 12`} fill="none" stroke={idx === Math.floor(currentBeat) % 4 ? accentInk : ink} strokeWidth={1.35} strokeLinecap="round" />
           ))}
         </svg>
         <div className="min-w-0 leading-tight">
@@ -161,9 +131,9 @@ export function LineArtDirectorOverlay({
       <div
         data-testid="lineart-frustum-miniplot"
         style={{ backgroundColor: paperBg, borderColor: paperBorder, color: ink }}
-        className="absolute right-3 bottom-20 rounded-lg border p-1.5 backdrop-blur-sm transition-colors duration-200"
+        className="absolute right-3 bottom-24 rounded-lg border p-1.5 backdrop-blur-sm transition-colors duration-200"
       >
-        <svg viewBox="0 0 116 76" className="h-[4.25rem] w-[6.5rem]">
+        <svg aria-hidden="true" viewBox="0 0 116 76" className="h-[4.25rem] w-[6.5rem]">
           {/* Outer stage boundary with slight organic ink bend */}
           <path
             d="M 10 10 Q 58 8 106 10 Q 108 38 106 66 Q 58 68 10 66 Q 8 38 10 10"

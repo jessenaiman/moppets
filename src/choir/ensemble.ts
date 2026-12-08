@@ -265,13 +265,14 @@ class Session {
   private onSinger(m: FromSinger): void {
     if (session !== this) return;
     const s = this.singers[m.voiceIndex];
+    if (!s) return;
     switch (m.type) {
       case "progress":
         s.rendered = m.rendered;
         s.rtf = m.rtf;
         this.onProgress();
         break;
-      case "telemetry":
+      case "telemetry": {
         if (!s.tele) {
           s.recordSize = m.recordSize;
           const head = m.records;
@@ -281,7 +282,9 @@ class Session {
           s.nScope = head[TELE.nScope];
           s.tele = new Float32Array(m.recordSize * Math.ceil(this.frames / this.hop));
         }
-        s.tele.set(m.records, m.from * m.recordSize);
+        const dstOffset = m.from * m.recordSize;
+        if (dstOffset < 0 || dstOffset + m.records.length > s.tele.length) break;
+        s.tele.set(m.records, dstOffset);
         if (s.nativeTele) {
           const buf = s.nativeTele;
           const count = m.records.length / m.recordSize;
@@ -304,6 +307,7 @@ class Session {
           }
         }
         break;
+      }
       case "error":
         fail(`${s.voice?.name ?? "Accompaniment"}: ${m.message}`);
         break;

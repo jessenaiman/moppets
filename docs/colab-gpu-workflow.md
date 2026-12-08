@@ -6,9 +6,15 @@
 
 ## Mandatory Guardrails (Every Agent, Every Run)
 
-1. **BARE-CHASSIS-FIRST RULE (No Clothing or Props on Base Rig)**:
-   - **Models MUST be generated, rigged, and animated WITHOUT clothing and props first.** Always feed a clean, symmetric **bare-chassis A-pose** plate (e.g. `02_watt_bare_chassis_joints_apose.jpg`, no vest/coat/jeans/hat/clapperboard/instruments) into Colab 3D + Auto-Rig so shoulders, hips, neck, and elbows deform cleanly without baked-in cloth stretching. Layer detachable clothing/wardrobe and props separately afterward in local Blender / AssetFurnace.
-2. **Always check & report compute units (`colab usage`)**:
+1. **LOCAL SPEEDY COMFYUI FIRST — ZERO BROWSER POPUPS & ZERO SINGLE-IMAGE FRONT-TO-BACK**:
+   - **ComfyUI is installed locally at `/run/media/jesse/Speedy/ComfyUI`** (`.venv/bin/python main.py --listen 127.0.0.1 --port 8188`). Saved workflows live in `/run/media/jesse/Speedy/ComfyUI/user/default/workflows/` — including `test04b_mic_pixal3d_multiview.json` (**4-view turnaround sheet** → `Pixal3DMultiViewConditioning` + `pixal3d_multiview_int8_convrot.safetensors`), `amp_02_ultratex_4k_pbr.json`, `trellis2_image_to_3d_5070ti.json`, and `lesson_02*lora*.json`.
+   - **NEVER skip ComfyUI**, **NEVER run unanchored single-image front-to-back 3D** (which hallucinates/melts backs), and **NEVER open a browser or call `colab-mcp/open_colab_browser_connection`**. Drive local Speedy ComfyUI headlessly via HTTP REST API (`POST http://127.0.0.1:8188/prompt` + `GET /history/<id>`) and drive remote Colab GPUs strictly via the `colab` CLI (`colab-operator` skill).
+   - Required character 3D order: **Character LoRA Lock (`comfyui-lora-training` skill) → 4-View Turnaround Sheet → ComfyUI `test04b_mic_pixal3d_multiview.json` + `amp_02_ultratex_4k_pbr.json` → `SkinTokens --use_transfer`**.
+2. **BARE-CHASSIS-FIRST RULE (No Clothing or Props on Base Rig)**:
+   - **Models MUST be generated, rigged, and animated WITHOUT clothing and props first.** Always feed a clean, symmetric **bare-chassis A-pose** plate (e.g. `02_watt_bare_chassis_joints_apose.jpg`, no vest/coat/jeans/hat/clapperboard/instruments) into 3D + Auto-Rig so shoulders, hips, neck, and elbows deform cleanly without baked-in cloth stretching. Layer detachable clothing/wardrobe and props separately afterward in local Blender / AssetFurnace.
+2. **HIGHEST-QUALITY FLOW 4-PACKS + UPSCALE-BEFORE-3D RULE (Never Skimp on Source Plates)**:
+   - Always generate Flow concept/orthographic plates with `gflow_generate_image` (`profile="mops-codex"`, `count=4`, `model="nano2"` = **Nano Banana 2.1** or `model="nano-pro"` = **Nano Banana Pro** — never `nano2-lite` and never `count=1`), visually inspect all 4 candidates, and **upscale the chosen hero plate via `gflow_upscale_image` (`scale="4k"` on Ultra or `"2k"` max supported) BEFORE sending into Colab A100 TRELLIS.2 3D reconstruction**.
+3. **Always check & report compute units (`colab usage`)**:
    - Check balance before/after heavy batches and post exact remaining compute units + estimated hours in `bd comments add <bead-id>` so Jesse always has a live GPU-hours ledger.
 2. **Always pass `--timeout 0` on long `colab exec` calls**:
    - `colab exec` defaults to a 30s silence timeout; print periodic progress or pass `--timeout 0` so long downloads/renders never spuriously disconnect.

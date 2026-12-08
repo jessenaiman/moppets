@@ -37,7 +37,7 @@
 - **Upstream CHIMERA vocal-tract engine:** https://github.com/jamesondh/chimera-vocal-synth/blob/main/README.md
 - **Authoring `.song` and `.mid` pieces:** [`docs/writing-songs.md`](docs/writing-songs.md)
 - **Colab-First GPU → Local Fine-Tune Workflow (All Agents · Epic `moppet-choir-1kt`):** [`docs/colab-gpu-workflow.md`](docs/colab-gpu-workflow.md)
-- **Character cues & stage notes:** `moppets/*/README.md`
+- **Character cues & real-meter specs:** Canonical `.designcraft` Bibles below (`1 DU = 2.54 mm` · Caretaker `690 DU = 1.753 m` · Tabby `100 DU = 0.254 m` at `1×` / `0.635 m` at `2.5×`)
 - **Canonical World & Character Bibles:**
   - `/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/`
   - `/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Old MacDonald World/`
@@ -50,7 +50,7 @@
 - **Upstream CHIMERA vocal-tract engine README:** https://github.com/jamesondh/chimera-vocal-synth/blob/main/README.md
 - **Authoring `.song` and `.mid` pieces:** [`docs/writing-songs.md`](docs/writing-songs.md)
 - **Colab-First GPU → Local Fine-Tune Workflow (All Agents · Epic `moppet-choir-1kt`):** [`docs/colab-gpu-workflow.md`](docs/colab-gpu-workflow.md)
-- **Character cues & stage notes:** `moppets/*/README.md`
+- **Character cues & real-meter specs:** Canonical `.designcraft` Bibles below (`1 DU = 2.54 mm` · Caretaker `690 DU = 1.753 m` · Tabby `100 DU = 0.254 m` at `1×` / `0.635 m` at `2.5×`)
 - **Canonical Studio 404 & World Bibles (DesignCraft is the single canonical source — open/render/update via headless `designcraft` MCP and export sibling `.pptx`/`.pdf` slides; never invent detached markdown/HTML/JSON substitutes):**
   - **World Bible:** `/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/Studio 404 World Bible.designcraft` (`Studio 404 World Bible.pdf`, `CREATIVE_GUIDELINES.md`, `img/Loc01`–`Loc11` & `img/Map*`)
   - **Old MacDonald World (strictly separate universe):** `/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Old MacDonald World/Old MacDonald World Bible.designcraft`

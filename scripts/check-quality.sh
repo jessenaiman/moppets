@@ -10,9 +10,14 @@ echo "=== 1. TypeScript (tsc --noEmit) ==="
 bunx tsc --noEmit
 
 mapfile -t V8_TS_FILES < <(find src/stage -type f -name 'v8*.ts' | sort)
+mapfile -t UI_PLAY_FILES < <(find src/ui/play -type f \( -name '*.ts' -o -name '*.tsx' \) | sort)
 TS_FILES=(
   src/stage/worlds/studio404V8RoomsStage3D.ts
   "${V8_TS_FILES[@]}"
+  src/ui/PlayStudioPage.tsx
+  "${UI_PLAY_FILES[@]}"
+  src/ui/studio/LineArtDirectorOverlay.tsx
+  src/audio/paperFoldSfx.ts
 )
 EXISTING_TS=()
 for f in "${TS_FILES[@]}"; do

@@ -127,8 +127,8 @@ export class BrowserEnsembleAudioAdapter implements EnsembleAudioPort {
   ): SingerWorkerHandle {
     const worker = idleSingerWorkers.pop() ?? createRawSingerWorker();
     let released = false;
-    worker.onmessage = (e: MessageEvent<FromSinger>) => {
-      if (released) return;
+    worker.onmessage = (e: MessageEvent<FromSinger | { type: "reset-ack" }>) => {
+      if (released || e.data?.type === "reset-ack") return;
       if (e.data.type === "progress" && e.data.rtf > 0.92) {
         audio.noteLoad(e.data.rtf);
       }
@@ -146,16 +146,21 @@ export class BrowserEnsembleAudioAdapter implements EnsembleAudioPort {
       terminate: () => {
         if (released) return;
         released = true;
-        worker.onmessage = null;
         worker.onerror = null;
-        if (idleSingerWorkers.length < MAX_POOLED_WORKERS) {
-          try {
-            worker.postMessage({ type: "reset" });
+        worker.onmessage = (ev: MessageEvent<{ type?: string }>) => {
+          if (ev.data?.type !== "reset-ack") return;
+          worker.onmessage = null;
+          if (idleSingerWorkers.length < MAX_POOLED_WORKERS) {
             idleSingerWorkers.push(worker);
-            return;
-          } catch {
-            // fall through to terminate
+          } else {
+            worker.terminate();
           }
+        };
+        try {
+          worker.postMessage({ type: "reset" });
+          return;
+        } catch {
+          worker.onmessage = null;
         }
         worker.terminate();
       },

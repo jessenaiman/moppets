@@ -345,15 +345,9 @@ export function PlayStageCanvas() {
         }
         if (e.repeat) return;
         if (e.code === "KeyM") playStudioController.dispatch({ type: "toggleMapOverview" });
-        else if (e.code === "KeyG") playStudioController.dispatch({ type: "toggleMoveSetMode" });
-        else if (e.code === "KeyC") playStudioController.dispatch({ type: "cycleCameraRigMode" });
-        else if (e.code === "KeyF") playStudioController.dispatch({ type: "rallyActors" });
-        else if (e.code === "KeyH") playStudioController.dispatch({ type: "holdActors" });
-        else if (e.code === "KeyP") {
+        else if (e.code === "KeyF") {
           const cur = playStudioController.getState();
-          playStudioController.dispatch({
-            type: cur.phase === "PlacePerformanceArea" ? "confirmPlaceStage" : "beginPlaceStage",
-          });
+          playStudioController.dispatch({ type: cur.followMode === "follow" ? "holdActors" : "rallyActors" });
         } else if (e.code === "KeyT") playStudioController.dispatch({ type: "toggleRigMode" });
         else if (e.code === "KeyQ") {
           const cur = playStudioController.getState();

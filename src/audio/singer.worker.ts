@@ -9,7 +9,7 @@ import type { FromSinger, MixerIn, ToSinger } from "../choir/audioPorts.ts";
 export type { FromSinger, ToSinger };
 
 const scope = self as unknown as {
-  postMessage(m: FromSinger, t?: Transferable[]): void;
+  postMessage(m: FromSinger | { type: "reset-ack" }, t?: Transferable[]): void;
   onmessage: ((e: MessageEvent<ToSinger>) => void) | null;
 };
 
@@ -154,6 +154,7 @@ scope.onmessage = (e: MessageEvent<ToSinger>) => {
     switch (m.type) {
       case "reset":
         resetState();
+        scope.postMessage({ type: "reset-ack" });
         break;
       case "init": {
         resetState();
