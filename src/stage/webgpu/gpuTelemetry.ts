@@ -230,9 +230,30 @@ export function summarizeRgbaPixels(
   };
 }
 
+export interface ThreeGameRendererStats {
+  readonly calls: number;
+  readonly triangles: number;
+  readonly geometries: number;
+  readonly textures: number;
+}
+
+export interface GpuDiagnosticsObject extends GpuDiagnosticsSnapshot {
+  readonly renderer: ThreeGameRendererStats;
+  readonly state?: Readonly<Record<string, unknown>>;
+}
+
+export interface ThreeGameTestHooks {
+  seed?: (seed: number) => unknown | Promise<unknown>;
+  setState?: (stateName: string) => { state: string } | Promise<{ state: string }>;
+  setPausedForScreenshot?: (paused: boolean) => unknown | Promise<unknown>;
+  setReducedMotion?: (enabled: boolean) => unknown | Promise<unknown>;
+  hideDebugUi?: (hidden: boolean) => unknown | Promise<unknown>;
+}
+
 declare global {
   interface Window {
-    __THREE_GAME_DIAGNOSTICS__?: () => GpuDiagnosticsSnapshot | null;
+    __THREE_GAME_DIAGNOSTICS__?: GpuDiagnosticsObject | (() => GpuDiagnosticsSnapshot | null);
+    __THREE_GAME_TEST_HOOKS__?: ThreeGameTestHooks;
     __CAPTURE_PLAY_FRAME_STATS__?: (width?: number, height?: number) => Promise<PlayFramePixelStats>;
     __PLAY_MOTION_TELEMETRY__?: () => Record<string, unknown>;
   }

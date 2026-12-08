@@ -6,7 +6,15 @@
  * shadow telemetry from `CinemaLightingRigController`, and plain-English
  * Learn Pillar 3 mini-cards explaining what each technique is doing on screen.
  */
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import {
+  ASSET_SLOT_ORDER,
+  STUDIO404_ASSET_SLOTS,
+  getAssetSlotSnapshot,
+  resetAllAssetSlots,
+  setSlotVariant,
+  subscribeAllAssetSlots,
+} from "../../stage/studio404AssetSlots.ts";
 import type {
   CinemaCameraRigMode,
   CinemaDebugMode,
@@ -388,6 +396,11 @@ export function StudioLearningDrawer({
   const [pillar5Open, setPillar5Open] = useState(true);
   const [duSectionOpen, setDuSectionOpen] = useState(true);
   const [filmMaskOpen, setFilmMaskOpen] = useState(true);
+  const slotSnapshot = useSyncExternalStore(
+    subscribeAllAssetSlots,
+    getAssetSlotSnapshot,
+    getAssetSlotSnapshot,
+  );
   if (!open) return null;
 
   const activePreset = telemetry?.preset ?? preset;
@@ -493,6 +506,59 @@ export function StudioLearningDrawer({
                     {opt.hint}
                   </div>
                 </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Live Swappable Asset Slots (non-locking Flow & isolated layer A/B preview) */}
+        <section
+          data-testid="asset-slot-switcher"
+          className="rounded-lg border border-[#3B362E] bg-[#161310] p-2.5"
+        >
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold tracking-wider text-[#FFE099] uppercase">
+              Swappable Asset Slots
+            </span>
+            <button
+              type="button"
+              data-testid="asset-slots-reset"
+              onClick={resetAllAssetSlots}
+              className="rounded border border-[#3B362E] bg-[#1D1915] px-1.5 py-0.5 text-[9px] text-[#C8BFB2] hover:border-[#FFB35C]/60 hover:text-[#FFE099] cursor-pointer"
+            >
+              Defaults
+            </button>
+          </div>
+          <div className="space-y-2">
+            {ASSET_SLOT_ORDER.map((slotId) => {
+              const slot = STUDIO404_ASSET_SLOTS[slotId];
+              const activeId = slotSnapshot[slotId];
+              return (
+                <div key={slotId} className="space-y-1">
+                  <div className="text-[10px] font-semibold text-[#D6CEC2]">{slot.label}</div>
+                  <div className="flex flex-wrap gap-1">
+                    {slot.variants.map((variant) => {
+                      const active = activeId === variant.id;
+                      return (
+                        <button
+                          key={variant.id}
+                          type="button"
+                          title={variant.hint}
+                          data-testid={`asset-slot-${slotId}-${variant.id}`}
+                          aria-pressed={active}
+                          onClick={() => setSlotVariant(slotId, variant.id)}
+                          className={`rounded border px-2 py-1 text-[10px] font-medium transition-colors cursor-pointer ${
+                            active
+                              ? "border-[#FFB35C] bg-[#2B1F11] text-[#FFE099] ring-1 ring-[#FFB35C]/40"
+                              : "border-[#2D2923] bg-[#1A1714] text-[#B8AFA2] hover:border-[#FFB35C]/50 hover:text-[#F4EFE6]"
+                          }`}
+                        >
+                          {variant.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               );
             })}
           </div>

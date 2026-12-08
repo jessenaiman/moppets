@@ -8,6 +8,19 @@
  * 1-click handoff into the **Stage Editor** for subtitled 1080p MP4 export (`D-19`).
  */
 import { useEffect, useState } from "react";
+import { seek } from "../choir/ensemble.ts";
+import { useEnsemble, useMoppet, type Lesson } from "./choirStores.ts";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isEnsembleSong } from "../choir/songCasting.ts";
 import { PlayStageCanvas } from "../play/PlayStageCanvas.tsx";
 import { playStudioController } from "../play/playStudioController.ts";
@@ -16,9 +29,16 @@ import {
   getLocationsForShow,
   getSongsForShow,
 } from "../play/playStudioSimulation.ts";
-import type { PlayHudSnapshot, StageFormationKind, StageShotPreset } from "../play/playStudioTypes.ts";
+import type {
+  CinemaCameraRigMode,
+  CinemaLightingPresetId,
+  PlayHudSnapshot,
+  StageFormationKind,
+  StageShotPreset,
+} from "../play/playStudioTypes.ts";
 import { getMapLocation } from "../stage/mapLocations.ts";
 import { isStageWorldId, type StageWorldId } from "../stage/stageWorlds.ts";
+import { captureStoryboardPack, storyboardRuntimeBridge } from "../stage/storyboardPackExporter.ts";
 import { resolveFarmZoneAt } from "../stage/worlds/winterFarmWalkField.ts";
 import {
   Farm16ZonesPanel,
@@ -27,6 +47,7 @@ import {
   Studio404MasterSpacesPanel,
 } from "./PlayMapRadarAndThumbstick.tsx";
 import { triggerSakugaDownbeat, triggerSakugaStageSlam } from "./sakuga/sakugaCore.ts";
+import { LineArtDirectorOverlay } from "./studio/LineArtDirectorOverlay.tsx";
 import { ResponsiveSheetMusic } from "./studio/ResponsiveSheetMusic.tsx";
 import {
   CAMERA_RIG_OPTIONS,
@@ -76,13 +97,29 @@ function playPaperFoldRustle(): void {
 export function PlayStudioPage() {
   const [hud, setHud] = useState<PlayHudSnapshot>(() => playStudioController.getHudSnapshot());
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [guidesVisible, setGuidesVisible] = useState(true);
+  const [hideHudForCapture, setHideHudForCapture] = useState(false);
+  const [storyboardBusy, setStoryboardBusy] = useState(false);
+  const [storyboardNotice, setStoryboardNotice] = useState<string | null>(null);
   const [learningDrawerOpen, setLearningDrawerOpen] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [devRoomsOpen, setDevRoomsOpen] = useState(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("devrooms") === "1",
+  );
+  const ensembleStatus = useEnsemble((s) => s.status);
+  const ensembleTime = useEnsemble((s) => s.time);
+  const ensembleDuration = useEnsemble((s) => s.duration);
+  const pieceTitle = useMoppet((s) => s.piece.title);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const qWorld = params.get("world");
     if (isStageWorldId(qWorld)) {
       playStudioController.dispatch({ type: "travelToLocation", locationId: qWorld });
+    }
+    const qSong = params.get("watch") || params.get("act") || params.get("song");
+    if (qSong) {
+      playStudioController.dispatch({ type: "setActiveSong", songId: qSong });
     }
     const qStage = params.get("stage");
     if (qStage) {
@@ -93,15 +130,31 @@ export function PlayStudioPage() {
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.repeat) return;
       if (e.code === "KeyL") {
         setLearningDrawerOpen((v) => !v);
+      } else if (e.code === "KeyN") {
+        setSheetOpen((v) => !v);
+      } else if (e.code === "KeyV") {
+        setGuidesVisible((v) => !v);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     const unsubscribe = playStudioController.subscribeHud(setHud);
+    storyboardRuntimeBridge.setHideHud = setHideHudForCapture;
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       unsubscribe();
+      if (storyboardRuntimeBridge.setHideHud === setHideHudForCapture) {
+        storyboardRuntimeBridge.setHideHud = undefined;
+      }
     };
   }, []);
+
+  // Keep sheet-music / lineart cue piece synced to active studio song
+  useEffect(() => {
+    const moppetState = useMoppet.getState();
+    if (moppetState.lesson !== hud.activeSongId) {
+      moppetState.setLesson(hud.activeSongId as Lesson);
+    }
+  }, [hud.activeSongId]);
 
   const loc = getMapLocation(hud.locationId);
   const showLocations = getLocationsForShow(hud.showId);
@@ -120,6 +173,7 @@ export function PlayStudioPage() {
       className="relative h-screen w-screen overflow-hidden bg-[#100b0e] text-[#F4EFE6] select-none touch-none"
     >
       <PlayStageCanvas />
+      <LineArtDirectorOverlay hud={hud} visible={guidesVisible && !hideHudForCapture} />
 
       {/* Only surface a renderer overlay if initialization actually throws */}
       {gpu?.ok === false && (
@@ -138,6 +192,8 @@ export function PlayStudioPage() {
         </div>
       )}
 
+      {!hideHudForCapture && (
+        <>
       {/* Top Edge Strip: Location + Quick Map + Time-of-Day Presets (left/center) & Bookmarks + Learn/Debug + GPU + Editor (right) */}
       <div className="pointer-events-none absolute top-2.5 right-2.5 left-2.5 z-30 flex flex-wrap items-start justify-between gap-2">
         <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-[#3B362E] bg-[#141210]/90 px-2.5 py-1.5 backdrop-blur-sm">
@@ -146,107 +202,129 @@ export function PlayStudioPage() {
             data-testid="active-space-badge"
             className="text-[11px] font-bold tracking-wider text-[#D9A75C]"
           >
-            {isStudio404Family && hud.activeSpaceId
+            {isStudio404Family && hud.locationId !== "s404-habitat-map" && hud.activeSpaceId
               ? hud.activeSpaceId
               : activeFarmZone
                 ? activeFarmZone.id
                 : loc.zoneCode}
           </span>
           <span className="max-w-[30vw] truncate text-xs font-semibold text-[#F4EFE6] sm:max-w-none">
-            {isStudio404Family && hud.activeSpaceName
+            {isStudio404Family && hud.locationId !== "s404-habitat-map" && hud.activeSpaceName
               ? hud.activeSpaceName
               : activeFarmZone
                 ? activeFarmZone.name
                 : loc.world.shortLabel}
           </span>
-          <div
+          <ToggleGroup
+            type="single"
+            value={isFarmFamily ? "macdonald-farm" : "studio-404"}
+            onValueChange={(value) => {
+              if (value === "studio-404" || value === "macdonald-farm") {
+                playStudioController.dispatch({ type: "switchShow", showId: value });
+              }
+            }}
             data-testid="quick-map-switcher"
-            className="flex items-center gap-0.5 rounded-md border border-[#2F2A24] bg-[#100E0C] p-0.5"
-            role="group"
             aria-label="Show Switcher"
+            variant="outline"
+            size="sm"
+            className={mobileToolsOpen ? "flex" : "hidden md:flex"}
           >
-            <button
-              type="button"
-              data-testid="quick-map-studio404"
-              aria-pressed={isStudio404Family}
-              onClick={() => playStudioController.dispatch({ type: "switchShow", showId: "studio-404" })}
-              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
-                isStudio404Family
-                  ? "bg-[#2B2216] text-[#FFE099]"
-                  : "text-[#9E9587] hover:text-[#F4EFE6]"
-              }`}
-            >
+            <ToggleGroupItem value="studio-404" data-testid="quick-map-studio404" aria-label="Studio 404 · Moppets & Misfits">
               Studio 404 · Moppets &amp; Misfits
-            </button>
-            <button
-              type="button"
-              data-testid="quick-map-farm"
-              aria-pressed={isFarmFamily}
-              onClick={() => playStudioController.dispatch({ type: "switchShow", showId: "macdonald-farm" })}
-              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
-                isFarmFamily
-                  ? "bg-[#133020] text-[#7EF0B1]"
-                  : "text-[#9E9587] hover:text-[#F4EFE6]"
-              }`}
-            >
+            </ToggleGroupItem>
+            <ToggleGroupItem value="macdonald-farm" data-testid="quick-map-farm" aria-label="Old MacDonald’s Farm">
               Old MacDonald’s Farm
-            </button>
-          </div>
-          <label className="flex items-center gap-1 text-[11px] text-[#B8AFA0]">
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
             <span className="hidden sm:inline">Dir:</span>
-            <select
-              data-testid="select-leader-cast"
-              aria-label="Select Director Character"
-              value={hud.leaderCastId}
-              onChange={(e) => {
-                playStudioController.dispatch({ type: "selectLeader", castId: e.target.value });
-                e.currentTarget.blur();
-              }}
-              className="rounded border border-[#3B362E] bg-[#1C1916] px-1.5 py-0.5 text-[11px] font-semibold text-[#FFE099] capitalize cursor-pointer"
-            >
-              {directorChoices.map((cid) => (
-                <option key={cid} value={cid}>
-                  {cid}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            data-testid="toggle-solo-subject"
-            aria-pressed={hud.soloSubject}
-            onClick={() => playStudioController.dispatch({ type: "toggleSoloSubject" })}
-            title="Toggle Single Hero Subject vs Full Cast"
-            className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
-              hud.soloSubject
-                ? "border-[#54D3D9] bg-[#142D30] text-[#9CF2F5]"
-                : "border-[#3B362E] bg-[#1C1916] text-[#B8AFA0] hover:text-[#F4EFE6]"
-            }`}
-          >
-            {hud.soloSubject ? "Solo" : "Cast"}
-          </button>
-          <label className="flex items-center gap-1 text-[11px] text-[#B8AFA0]">
+            <Select value={hud.leaderCastId} onValueChange={(castId) => playStudioController.dispatch({ type: "selectLeader", castId })}>
+              <SelectTrigger data-testid="select-leader-cast" aria-label="Select Director Character" size="sm" className="w-[8rem]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {directorChoices.map((cid) => (
+                    <SelectItem key={cid} value={cid} className="capitalize">
+                      {cid}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                data-testid="toggle-solo-subject"
+                aria-pressed={hud.soloSubject}
+                onClick={() => playStudioController.dispatch({ type: "toggleSoloSubject" })}
+                variant={hud.soloSubject ? "secondary" : "outline"}
+                size="sm"
+                className={mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"}
+              >
+                {hud.soloSubject ? "Solo" : "Cast"}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Toggle Single Hero Subject vs Full Cast</TooltipContent>
+          </Tooltip>
+          <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
             <span className="hidden sm:inline">Song:</span>
-            <select
-              data-testid="top-song-selector"
-              aria-label="Select Active Show Song"
-              value={hud.activeSongId}
-              onChange={(e) => {
-                playStudioController.dispatch({ type: "setActiveSong", songId: e.target.value });
-                e.currentTarget.blur();
-              }}
-              className="max-w-[9.5rem] truncate rounded border border-[#3B362E] bg-[#1C1916] px-1.5 py-0.5 text-[11px] font-semibold text-[#F4EFE6] cursor-pointer"
+            <Select value={hud.activeSongId} onValueChange={(songId) => playStudioController.dispatch({ type: "setActiveSong", songId })}>
+              <SelectTrigger data-testid="top-song-selector" aria-label="Select Active Show Song" size="sm" className="max-w-[7.5rem] sm:max-w-[9.5rem]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {showSongs.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.song.title}
+                      {isEnsembleSong({ id: s.id, title: s.song.title, tab: s.tab, stage: s.song.stage })
+                        ? " · Ensemble"
+                        : ""}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              data-testid="btn-toggle-sheet-drawer"
+              aria-expanded={sheetOpen}
+              onClick={() => setSheetOpen((v) => !v)}
+              variant={sheetOpen ? "secondary" : "outline"}
+              size="sm"
             >
-              {showSongs.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.song.title}
-                  {isEnsembleSong({ id: s.id, title: s.song.title, tab: s.tab, stage: s.song.stage })
-                    ? " · Ensemble"
-                    : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+              Score (N)
+            </Button>
+            <Button
+              type="button"
+              data-testid="btn-top-perform-toggle"
+              aria-pressed={hud.rehearsingSong}
+              onClick={(e) => {
+                triggerSakugaDownbeat(e.currentTarget, "#62F7FF");
+                playStudioController.dispatch({
+                  type: hud.rehearsingSong ? "stopStagePerformance" : "startStagePerformance",
+                });
+              }}
+              variant={hud.rehearsingSong ? "secondary" : "outline"}
+              size="sm"
+            >
+              {hud.rehearsingSong ? "Stop" : "Play"}
+            </Button>
+            <Button
+              type="button"
+              data-testid="mobile-tools-toggle"
+              aria-expanded={mobileToolsOpen}
+              onClick={() => setMobileToolsOpen((v) => !v)}
+              variant={mobileToolsOpen ? "secondary" : "outline"}
+              size="sm"
+              className="md:hidden"
+            >
+              {mobileToolsOpen ? "Hide Tools" : "Tools"}
+            </Button>
+          </div>
           <span className="hidden min-w-[9.5rem] text-right text-[10px] text-[#9E9587] tabular-nums xl:inline">
             ({hud.leaderX.toFixed(1)}, {hud.leaderZ.toFixed(1)}) · {hud.actorsOnMarksCount}/{hud.actorCount} marks
           </span>
@@ -255,103 +333,123 @@ export function PlayStudioPage() {
         {/* Compact Time-of-Day Cinema Lighting Preset Selector (`S-45`) */}
         <div
           data-testid="cinema-lighting-preset-bar"
-          role="group"
-          aria-label="Time-of-Day Lighting Presets"
-          className="pointer-events-auto flex items-center gap-1 rounded-lg border border-[#3B362E] bg-[#141210]/90 px-1.5 py-1 backdrop-blur-sm"
+          className={`pointer-events-auto max-w-full flex-wrap items-center gap-1 rounded-lg border border-[#3B362E] bg-[#141210]/90 px-1.5 py-1 backdrop-blur-sm ${mobileToolsOpen ? "flex" : "hidden md:flex"}`}
         >
           <span className="hidden px-1 text-[10px] font-bold tracking-wider text-[#9E9587] uppercase md:inline">
             Light
           </span>
-          {CINEMA_PRESET_OPTIONS.map((opt) => {
-            const active = hud.cinemaLightingPreset === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                data-testid={`cinema-preset-${opt.id}`}
-                aria-pressed={active}
-                onClick={() =>
-                  playStudioController.dispatch({ type: "setCinemaLightingPreset", preset: opt.id })
-                }
-                className={`flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? "border-[#D9A75C] bg-[#2B2216] text-[#FFE099]"
-                    : "border-transparent bg-[#1A1714]/80 text-[#C8BFB2] hover:border-[#3B362E] hover:text-[#F4EFE6]"
-                }`}
-              >
-                <span
-                  className="size-1.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: opt.dotColor }}
-                />
+          <ToggleGroup
+            type="single"
+            value={hud.cinemaLightingPreset}
+            onValueChange={(value) => {
+              if (value) {
+                playStudioController.dispatch({ type: "setCinemaLightingPreset", preset: value as CinemaLightingPresetId });
+              }
+            }}
+            aria-label="Time-of-Day Lighting Presets"
+            variant="outline"
+            size="sm"
+            className="flex-wrap justify-start"
+          >
+            {CINEMA_PRESET_OPTIONS.map((opt) => (
+              <ToggleGroupItem key={opt.id} value={opt.id} data-testid={`cinema-preset-${opt.id}`} aria-label={opt.label}>
+                <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: opt.dotColor }} />
                 <span>{opt.label}</span>
-              </button>
-            );
-          })}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         </div>
 
         {/* Compact Camera Rig Selector (`S-47` — C key) */}
         <div
           data-testid="camera-rig-bar"
-          role="group"
-          aria-label="Cinema Camera Rig"
-          className="pointer-events-auto flex items-center gap-1 rounded-lg border border-[#3B362E] bg-[#141210]/90 px-1.5 py-1 backdrop-blur-sm"
+          className={`pointer-events-auto max-w-full flex-wrap items-center gap-1 rounded-lg border border-[#3B362E] bg-[#141210]/90 px-1.5 py-1 backdrop-blur-sm ${mobileToolsOpen ? "flex" : "hidden md:flex"}`}
         >
           <span className="hidden px-1 text-[10px] font-bold tracking-wider text-[#9E9587] uppercase md:inline">
             Cam (C)
           </span>
-          {CAMERA_RIG_OPTIONS.map((opt) => {
-            const active = hud.cameraRigMode === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                data-testid={`cam-rig-${opt.id}`}
-                aria-pressed={active}
-                onClick={() =>
-                  playStudioController.dispatch({ type: "setCameraRigMode", mode: opt.id })
-                }
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? "border-[#62F7FF] bg-[#102630] text-[#62F7FF]"
-                    : "border-transparent bg-[#1A1714]/80 text-[#C8BFB2] hover:border-[#3B362E] hover:text-[#F4EFE6]"
-                }`}
-              >
+          <ToggleGroup
+            type="single"
+            value={hud.cameraRigMode}
+            onValueChange={(value) => {
+              if (value) {
+                playStudioController.dispatch({ type: "setCameraRigMode", mode: value as CinemaCameraRigMode });
+              }
+            }}
+            aria-label="Cinema Camera Rig"
+            variant="outline"
+            size="sm"
+            className="flex-wrap justify-start"
+          >
+            {CAMERA_RIG_OPTIONS.map((opt) => (
+              <ToggleGroupItem key={opt.id} value={opt.id} data-testid={`cam-rig-${opt.id}`} aria-label={opt.label}>
                 {opt.shortLabel}
-              </button>
-            );
-          })}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
           {isStudio404Family && (
             <>
-              <button
+              <ToggleGroup
+                type="single"
+                value={hud.castScaleMode}
+                onValueChange={(value) => {
+                  if (value) {
+                    playStudioController.dispatch({
+                      type: "setCastScaleMode",
+                      mode: value as "auto" | "1x" | "2.5x",
+                    });
+                  }
+                }}
+                aria-label="Cast Scale Double"
+                variant="outline"
+                size="sm"
+              >
+                <ToggleGroupItem value="auto" data-testid="scale-auto">Auto</ToggleGroupItem>
+                <ToggleGroupItem value="1x" data-testid="scale-1x">1×</ToggleGroupItem>
+                <ToggleGroupItem value="2.5x" data-testid="scale-25x">2.5×</ToggleGroupItem>
+              </ToggleGroup>
+              <Button
                 type="button"
                 data-testid="btn-full-map-tour"
                 aria-pressed={hud.fullMapTourEnabled}
                 onClick={() => playStudioController.dispatch({ type: "toggleFullMapTour" })}
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                  hud.fullMapTourEnabled
-                    ? "border-[#6BFF9C] bg-[#133020] text-[#6BFF9C]"
-                    : "border-[#3B362E] bg-[#1A1714]/80 text-[#FFE099] hover:border-[#6BFF9C]/60"
-                }`}
+                variant={hud.fullMapTourEnabled ? "secondary" : "outline"}
+                size="sm"
               >
                 Tour
-              </button>
-              <button
+              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    data-testid="btn-popup-fold"
+                    onClick={() => {
+                      playPaperFoldRustle();
+                      playStudioController.dispatch({ type: "triggerPopUpFold" });
+                    }}
+                    variant="outline"
+                    size="sm"
+                  >
+                    Pop-Up Fold
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Trigger xikhar/papercraft hinged pop-up unfold</TooltipContent>
+              </Tooltip>
+              <Button
                 type="button"
-                data-testid="btn-popup-fold"
-                onClick={() => {
-                  playPaperFoldRustle();
-                  playStudioController.dispatch({ type: "triggerPopUpFold" });
-                }}
-                title="Trigger xikhar/papercraft hinged pop-up unfold"
-                className="rounded-md border border-[#D9A75C]/60 bg-[#241D14]/90 px-2 py-0.5 text-[11px] font-semibold text-[#FFE099] hover:border-[#FFE099] cursor-pointer"
+                data-testid="btn-toggle-lineart-guides"
+                aria-pressed={guidesVisible}
+                onClick={() => setGuidesVisible((v) => !v)}
+                variant={guidesVisible ? "secondary" : "outline"}
+                size="sm"
               >
-                Pop-Up Fold
-              </button>
+                Guides (V)
+              </Button>
             </>
           )}
         </div>
 
-        <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-end gap-1.5">
+        <div className={`pointer-events-auto max-w-full flex-wrap items-center justify-end gap-1.5 ${mobileToolsOpen ? "flex" : "hidden md:flex"}`}>
           {hud.savedStagesForLocation.map((stg) => {
             const isAct = hud.activeStage?.id === stg.id;
             return (
@@ -508,24 +606,70 @@ export function PlayStudioPage() {
         }}
       />
 
-      {/* Collapsible Live Sheet Music Stand (`Q-15` / `S-30` Req 4) */}
-      {sheetOpen && hud.activeStage && (
-        <div
+      {/* Slide-Out Music, Score & DAW Drawer (N key or Score button — works anytime on MAP-404) */}
+      {sheetOpen && (
+        <aside
           data-testid="play-sheet-drawer"
-          className="pointer-events-auto absolute top-14 left-2.5 z-30 max-h-[42vh] w-[min(94vw,38rem)] overflow-y-auto rounded-xl border border-[#3B362E] bg-[#141210]/95 p-2 shadow-2xl backdrop-blur-md"
+          aria-label="Music, Score & DAW Drawer"
+          className="pointer-events-auto fixed top-16 left-2.5 bottom-16 z-40 flex w-[min(94vw,42rem)] flex-col overflow-hidden rounded-xl border border-[#3B362E] bg-[#141210]/96 p-3 shadow-2xl backdrop-blur-md"
         >
-          <div className="mb-1 flex items-center justify-between px-1">
-            <span className="text-xs font-semibold text-[#FFE099]">Live Stage Score</span>
-            <button
-              type="button"
-              onClick={() => setSheetOpen(false)}
-              className="rounded border border-[#3B362E] px-2 py-0.5 text-[11px] text-[#C8BFB2] cursor-pointer"
-            >
-              Close
-            </button>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-[#2E2A23] pb-2">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold tracking-wider text-[#FFE099] uppercase">
+                Music &amp; Score Stand
+              </span>
+              <span className="text-[11px] text-[#C8BFB2]">{pieceTitle}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="drawer-play-stop-btn"
+                onClick={() =>
+                  playStudioController.dispatch({
+                    type: hud.rehearsingSong || ensembleStatus === "playing" ? "stopStagePerformance" : "startStagePerformance",
+                  })
+                }
+                className={`rounded border px-2.5 py-0.5 text-xs font-semibold cursor-pointer ${
+                  hud.rehearsingSong || ensembleStatus === "playing"
+                    ? "border-[#FF9B42] bg-[#301D10] text-[#FFBE78]"
+                    : "border-[#62F7FF] bg-[#102630] text-[#62F7FF]"
+                }`}
+              >
+                {hud.rehearsingSong || ensembleStatus === "playing" ? "Stop" : "Play"}
+              </button>
+              <button
+                type="button"
+                data-testid="drawer-close-sheet-btn"
+                onClick={() => setSheetOpen(false)}
+                className="rounded border border-[#3B362E] px-2 py-0.5 text-[11px] text-[#C8BFB2] cursor-pointer"
+              >
+                Close (N)
+              </button>
+            </div>
           </div>
-          <ResponsiveSheetMusic />
-        </div>
+
+          {/* Scrub & single-AudioContext transport readout */}
+          <div className="mb-2 flex items-center gap-2 rounded-lg border border-[#2B2722] bg-[#191613] px-2.5 py-1.5 text-[11px] text-[#D8CFC2]">
+            <span className="tabular-nums text-[#7EF0B1]">
+              {ensembleTime.toFixed(1)}s / {Math.max(0.1, ensembleDuration).toFixed(1)}s
+            </span>
+            <input
+              type="range"
+              aria-label="Seek Score Time"
+              min={0}
+              max={Math.max(0.1, ensembleDuration)}
+              step={0.1}
+              value={Math.min(ensembleTime, Math.max(0.1, ensembleDuration))}
+              onChange={(e) => seek(Number(e.target.value))}
+              className="h-1.5 flex-1 accent-[#D9A75C] cursor-pointer"
+            />
+            <span className="text-[10px] tracking-wider text-[#9E9587] uppercase">{ensembleStatus}</span>
+          </div>
+
+          <div className="flex min-h-0 flex-1 overflow-y-auto rounded-lg border border-[#2B2722]">
+            <ResponsiveSheetMusic />
+          </div>
+        </aside>
       )}
 
       {/* Contextual Stage Placement Inspector Bar (`PlacePerformanceArea`) */}
@@ -866,7 +1010,7 @@ export function PlayStudioPage() {
       {/* Slim Film-Scout Console Bar (`D-18`) */}
       <div
         data-testid="slim-film-scout-bar"
-        className="pointer-events-auto absolute bottom-2.5 left-1/2 z-30 flex max-w-[96vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-xl border border-[#3B362E] bg-[#141210]/92 px-2.5 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-md"
+        className="pointer-events-auto absolute bottom-2 left-1/2 z-30 flex max-w-[96vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-xl border border-[#3B362E] bg-[#141210]/92 px-2 py-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-md"
       >
         <button
           type="button"
@@ -936,21 +1080,72 @@ export function PlayStudioPage() {
           {hud.followMode === "follow" ? "Actors: Follow (F)" : "Actors: Hold (H)"}
         </button>
 
-        <button
-          type="button"
-          data-testid="btn-cue-actors"
-          onClick={(e) => {
-            triggerSakugaDownbeat(e.currentTarget, "#7EF0B1");
-            playStudioController.dispatch({ type: "triggerActorCue" });
-          }}
-          className="min-h-8 rounded-lg border border-[#3B362E] bg-[#1C1916] px-2.5 py-1 text-xs font-semibold text-[#7EF0B1] hover:border-[#7EF0B1] cursor-pointer"
-        >
-          Cue (E)
-        </button>
+          <span
+            data-testid="studio-workflow-steps"
+            className="hidden items-center gap-1 border-r border-[#3B362E] pr-2 text-[10px] font-semibold text-[#C8BFB2] md:flex"
+          >
+            <span className={hud.phase === "Performing" ? "text-[#9E9587]" : "text-[#7EF0B1]"}>1. Block</span>
+            <span>→</span>
+            <span className={hud.rehearsingSong || hud.phase === "Performing" ? "text-[#62F7FF]" : "text-[#C8BFB2]"}>2. Perform</span>
+            <span>→</span>
+            <span className="text-[#FFE099]">3. Storyboard</span>
+          </span>
+          <button
+            type="button"
+            data-testid="btn-capture-storyboard-pack"
+            disabled={storyboardBusy}
+            onClick={(e) => {
+              triggerSakugaDownbeat(e.currentTarget, "#FFE099");
+              setStoryboardBusy(true);
+              setStoryboardNotice(null);
+              void captureStoryboardPack({ triggerDownloads: true })
+                .then((pack) => {
+                  setStoryboardNotice(
+                    `${pack.frames.length} PNGs + ${pack.storyboard.songId}-storyboard.json`,
+                  );
+                })
+                .catch((err) => {
+                  setStoryboardNotice(
+                    err instanceof Error ? `Capture failed: ${err.message}` : "Capture failed",
+                  );
+                })
+                .finally(() => {
+                  setStoryboardBusy(false);
+                });
+            }}
+            className={`min-h-8 rounded-lg border px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+              storyboardBusy
+                ? "border-[#FFE099] bg-[#332712] text-[#FFE099]"
+                : "border-[#D9A75C]/70 bg-[#261E14] text-[#FFE099] hover:border-[#FFE099]"
+            }`}
+            title="Capture HUD-free 16:9 & 9:16 PNG frames + storyboard.json for Flow 0e7f077e, EffectCraft & HyperFrames"
+          >
+            {storyboardBusy ? "Capturing..." : "Capture Pack"}
+          </button>
+          <button
+            type="button"
+            data-testid="btn-cue-actors"
+            onClick={(e) => {
+              triggerSakugaDownbeat(e.currentTarget, "#7EF0B1");
+              playStudioController.dispatch({ type: "triggerActorCue" });
+            }}
+            className="min-h-8 rounded-lg border border-[#3B362E] bg-[#1C1916] px-2.5 py-1 text-xs font-semibold text-[#7EF0B1] hover:border-[#7EF0B1] cursor-pointer"
+          >
+            Cue (E)
+          </button>
 
-        <span className="hidden pl-1 text-[10px] text-[#9E9587] lg:inline">
-          WASD Walk · Drag Orbit · Click Ground/Beacon
-        </span>
+          {storyboardNotice && (
+            <span
+              data-testid="storyboard-capture-status"
+              className="rounded border border-[#6BFF9C]/50 bg-[#112A1C] px-2 py-0.5 text-[10px] font-semibold text-[#6BFF9C]"
+            >
+              {storyboardNotice}
+            </span>
+          )}
+
+          <span className="hidden pl-1 text-[10px] text-[#9E9587] lg:inline">
+            WASD Walk · Drag Orbit · Click Floor
+          </span>
       </div>
 
       {/* Interactive Map Overlay (`M`) with Live 2D Blueprint Radar + Zone Warp Directory */}
@@ -974,41 +1169,60 @@ export function PlayStudioPage() {
 
           <PlayZoneRadarSvg loc={loc} hud={hud} />
 
-          <Studio404MasterSpacesPanel hud={hud} />
           <Farm16ZonesPanel hud={hud} />
 
-          <div className="flex flex-col gap-1">
-            {showLocations.map((item) => {
-              const active = item.id === hud.locationId;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-testid={`map-warp-${item.id}`}
-                  onClick={() =>
-                    playStudioController.dispatch({
-                      type: "travelToLocation",
-                      locationId: item.id as StageWorldId,
-                    })
-                  }
-                  className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs cursor-pointer ${
-                    active
-                      ? "border-[#62F7FF] bg-[#102630] text-[#62F7FF]"
-                      : "border-[#2B2722] bg-[#1A1714] text-[#F4EFE6] hover:border-[#D9A75C]"
-                  }`}
-                >
-                  <span className="truncate">
-                    <span className="mr-1.5 text-[10px] font-bold text-[#D9A75C]">{item.zoneCode}</span>
-                    {item.world.shortLabel}
-                  </span>
-                  <span className="text-[10px] text-[#9E9587]">
-                    {item.scene3dReady ? "3D" : "Default"}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="border-t border-[#2B2722] pt-2">
+            <button
+              type="button"
+              data-testid="toggle-dev-rooms"
+              aria-expanded={devRoomsOpen}
+              onClick={() => setDevRoomsOpen((v) => !v)}
+              className="flex w-full items-center justify-between rounded-lg border border-[#2F2A24] bg-[#191613] px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-[#9E9587] uppercase hover:border-[#D9A75C] hover:text-[#FFE099] cursor-pointer"
+            >
+              <span>Dev Rooms (CAD / Presets)</span>
+              <span>{devRoomsOpen ? "Hide" : `Show (${showLocations.length})`}</span>
+            </button>
+
+            {devRoomsOpen && (
+              <div data-testid="dev-rooms-list" className="mt-2 space-y-2">
+                <Studio404MasterSpacesPanel hud={hud} />
+                <div className="flex flex-col gap-1">
+                {showLocations.map((item) => {
+                  const active = item.id === hud.locationId;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-testid={`map-warp-${item.id}`}
+                      onClick={() =>
+                        playStudioController.dispatch({
+                          type: "travelToLocation",
+                          locationId: item.id as StageWorldId,
+                        })
+                      }
+                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-xs cursor-pointer ${
+                        active
+                          ? "border-[#62F7FF] bg-[#102630] text-[#62F7FF]"
+                          : "border-[#2B2722] bg-[#1A1714] text-[#F4EFE6] hover:border-[#D9A75C]"
+                      }`}
+                    >
+                      <span className="truncate">
+                        <span className="mr-1.5 text-[10px] font-bold text-[#D9A75C]">{item.zoneCode}</span>
+                        {item.world.shortLabel}
+                      </span>
+                      <span className="text-[10px] text-[#9E9587]">
+                        {item.scene3dReady ? "3D" : "Default"}
+                      </span>
+                    </button>
+                  );
+                })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

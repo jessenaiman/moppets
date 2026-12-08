@@ -1058,7 +1058,10 @@ export class Studio404FullMap3D implements Studio404FullMapController {
   }
 
   private syncVisibility(): void {
-    this.group.visible = getShowWorldForStage(this.activeWorldId) === "studio-404";
+    this.group.visible =
+      getShowWorldForStage(this.activeWorldId) === "studio-404" &&
+      this.activeWorldId !== "s404-habitat-map" &&
+      this.activeWorldId !== "farm-world-map";
   }
 
   /** Replace all fold-sync targets with one (kept for the existing `studioWorlds3D.ts` call). */

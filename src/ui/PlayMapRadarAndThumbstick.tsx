@@ -154,30 +154,39 @@ export function PlayZoneRadarSvg({
         );
       })}
 
-      {/* Clickable corridor / beacon portals */}
-      {loc.portals.map((p) => (
-        <g
-          key={p.id}
-          data-testid={`radar-portal-${p.id}`}
-          className="cursor-pointer"
-          onClick={() =>
-            playStudioController.dispatch({
-              type: "travelToLocation",
-              locationId: p.targetWorldId,
-              spawn: p.targetSpawn,
-            })
-          }
-        >
-          <circle
-            cx={p.x}
-            cy={p.z}
-            r={0.36}
-            fill="#112932"
-            stroke={p.colorHex}
-            strokeWidth={0.09}
-          />
-        </g>
-      ))}
+      {/* Clickable wing landmarks / corridor portals */}
+      {loc.portals.map((p) => {
+        const stayOnMap404 = loc.id === "s404-habitat-map";
+        return (
+          <g
+            key={p.id}
+            data-testid={`radar-portal-${p.id}`}
+            className="cursor-pointer"
+            onClick={() => {
+              if (stayOnMap404) {
+                playStudioController.dispatch({ type: "setWaypoint", x: p.x, z: p.z });
+                playStudioController.dispatch({ type: "toggleMapOverview" });
+              } else {
+                playStudioController.dispatch({
+                  type: "travelToLocation",
+                  locationId: p.targetWorldId,
+                  spawn: p.targetSpawn,
+                });
+              }
+            }}
+          >
+            <title>{p.label}</title>
+            <circle
+              cx={p.x}
+              cy={p.z}
+              r={0.36}
+              fill="#112932"
+              stroke={p.colorHex}
+              strokeWidth={0.09}
+            />
+          </g>
+        );
+      })}
 
       {/* Live NPC Actors */}
       {hud.actorPositions.map((a) => (
@@ -371,7 +380,7 @@ export function MobileVirtualThumbstick() {
       }}
       onPointerCancel={resetStick}
       onLostPointerCapture={resetStick}
-      className="pointer-events-auto absolute bottom-18 left-3 z-30 flex size-22 touch-none items-center justify-center rounded-full border border-[#3B362E] bg-[#141210]/82 shadow-lg backdrop-blur-sm md:hidden"
+      className="pointer-events-auto absolute bottom-28 left-2.5 z-30 flex size-20 touch-none items-center justify-center rounded-full border border-[#3B362E] bg-[#141210]/82 shadow-lg backdrop-blur-sm md:hidden"
       aria-label="Move Director"
     >
       <div

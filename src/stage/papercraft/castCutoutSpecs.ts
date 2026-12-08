@@ -13,6 +13,7 @@
  *   (`(rightEyeX - leftEyeX) / width`, so eyes sit near `mouthCenter[0] ± eyeSpanX * 0.5`).
  */
 import { canonicalCastId } from "../../choir/castManifest.ts";
+import { getSlotActiveAspect, getSlotActiveUrl } from "../studio404AssetSlots.ts";
 import {
   DU_TO_METERS,
   STAGE_WORLD_VISUAL_SCALE_MULTIPLIER,
@@ -571,6 +572,10 @@ export const CAST_RIG_CONTRACTS: Record<string, CastRigContract> = {
     armsBaked: false,
     duHeight: 94,
     heroFrontUrl: "/cast/fuzz/layers/hero_front.png",
+    tCardFrontUrl: "/cast/fuzz/layers/tcard_front.png",
+    tCardProfileUrl: "/cast/fuzz/layers/tcard_profile.png",
+    tCardBackUrl: "/cast/fuzz/layers/tcard_back.png",
+    glowMaskUrl: "/cast/fuzz/layers/glow_mask.png",
     zeroHalo: true,
     tCardCrossed: true,
     stepLength: 0.58,
@@ -756,7 +761,17 @@ export function getInstrumentSpecForCast(
 ): InstrumentCutoutSpec | undefined {
   const canon = canonicalCastId(castId);
   const bucket: InstrumentBucket = worldId === "macdonald-farm" ? "farm" : "studio404";
-  return INSTRUMENT_CUTOUT_SPECS.find(
-    (spec) => spec.bucket === bucket && spec.characters.includes(canon),
+  const spec = INSTRUMENT_CUTOUT_SPECS.find(
+    (entry) => entry.bucket === bucket && entry.characters.includes(canon),
   );
+  if (!spec) return undefined;
+  if (spec.id === "s404-overdrive-guitar" || spec.id === "s404-upright-synth-bass") {
+    const slotId = `instrument:${spec.id}` as const;
+    return {
+      ...spec,
+      file: getSlotActiveUrl(slotId),
+      aspect: getSlotActiveAspect(slotId, spec.aspect),
+    };
+  }
+  return spec;
 }

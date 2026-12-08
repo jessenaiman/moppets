@@ -136,7 +136,7 @@ export class CutoutExtruder {
     const useTrans = fadeable || opacity < 0.99;
     const alphaTest = useTrans ? 0.32 : 0.4;
 
-    const useBackMesh = thickness > 0.06;
+    const useFiveLayer = thickness > 0.02;
     const frontMat = new THREE.MeshStandardMaterial({
       map: texture,
       alphaTest,
@@ -144,11 +144,11 @@ export class CutoutExtruder {
       opacity,
       roughness: 1.0,
       metalness: 0.0,
-      ...(this.paperBump ? { bumpMap: this.paperBump, bumpScale: 0.009 } : {}),
+      ...(this.paperBump ? { bumpMap: this.paperBump, bumpScale: 0.011 } : {}),
       emissive: new THREE.Color(emissiveColor),
       ...(emissiveIntensity > 0 ? { emissiveMap: emissiveMap ?? texture } : {}),
       emissiveIntensity,
-      side: useBackMesh ? THREE.FrontSide : THREE.DoubleSide,
+      side: useFiveLayer ? THREE.FrontSide : THREE.DoubleSide,
     });
 
     const depthMat = new THREE.MeshDepthMaterial({
@@ -159,40 +159,71 @@ export class CutoutExtruder {
     });
 
     const frontMesh = new THREE.Mesh(geo, frontMat);
-    frontMesh.position.z = useBackMesh ? thickness * 0.35 : 0;
+    frontMesh.position.z = useFiveLayer ? thickness * 0.44 : 0;
     frontMesh.castShadow = castShadow;
     frontMesh.receiveShadow = receiveShadow;
     frontMesh.customDepthMaterial = depthMat;
     group.add(frontMesh);
 
+    let rimMat = frontMat;
+    let coreMat = frontMat;
     let backMat = frontMat;
     const fadeMaterials = [frontMat];
-    if (useBackMesh) {
-      backMat = new THREE.MeshStandardMaterial({
+    if (useFiveLayer) {
+      // 5-layer cardstock sandwich (`look.md` Law 3): darkened brown kraft layers, zero pale overhang halo
+      rimMat = new THREE.MeshStandardMaterial({
         map: texture,
-        color: new THREE.Color(0xd8b88c),
-        alphaTest: 0.36,
+        color: new THREE.Color(0x6b4e38),
+        alphaTest,
         transparent: useTrans,
         opacity,
-        roughness: 0.96,
+        roughness: 1.0,
         metalness: 0.0,
         side: THREE.DoubleSide,
       });
-      const backMesh = new THREE.Mesh(geo, backMat);
-      backMesh.position.z = -thickness * 0.35;
-      backMesh.scale.set(1.008, 1.008, 1);
-      backMesh.receiveShadow = false;
-      backMesh.castShadow = false;
-      group.add(backMesh);
-      fadeMaterials.push(backMat);
+      coreMat = new THREE.MeshStandardMaterial({
+        map: texture,
+        color: new THREE.Color(0x4a3525),
+        alphaTest,
+        transparent: useTrans,
+        opacity,
+        roughness: 1.0,
+        metalness: 0.0,
+        side: THREE.DoubleSide,
+      });
+      backMat = new THREE.MeshStandardMaterial({
+        map: texture,
+        color: new THREE.Color(0x362519),
+        alphaTest,
+        transparent: useTrans,
+        opacity,
+        roughness: 1.0,
+        metalness: 0.0,
+        side: THREE.DoubleSide,
+      });
+
+      const layerSpecs: ReadonlyArray<{ z: number; mat: THREE.MeshStandardMaterial }> = [
+        { z: thickness * 0.22, mat: rimMat },
+        { z: 0, mat: coreMat },
+        { z: -thickness * 0.22, mat: rimMat },
+        { z: -thickness * 0.44, mat: backMat },
+      ];
+      for (const l of layerSpecs) {
+        const layerMesh = new THREE.Mesh(geo, l.mat);
+        layerMesh.position.z = l.z;
+        layerMesh.castShadow = false;
+        layerMesh.receiveShadow = l.z < 0;
+        group.add(layerMesh);
+      }
+      fadeMaterials.push(rimMat, coreMat, backMat);
     }
 
     group.userData = {
       cardSize: { width, height, thickness },
       frontMesh,
       frontMat,
-      rimMat: backMat,
-      coreMat: backMat,
+      rimMat,
+      coreMat,
       backMat,
       depthMat,
       fadeMaterials,

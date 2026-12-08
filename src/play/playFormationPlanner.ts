@@ -51,7 +51,7 @@ export const DEFAULT_STUDIO_ACTOR_ROSTER: readonly PlayRosterEntry[] = [
 
 export const DEFAULT_DIRECTOR_CAST_ID = "tabby";
 
-const INTRO_ENSEMBLE_PRIORITY = ["neon", "cue", "clank", "watt", "tracker", "hertz", "gruff", "click"];
+const INTRO_ENSEMBLE_PRIORITY = ["watt", "zap", "click", "neon", "cue", "clank", "tracker", "hertz", "gruff"];
 const OVERDRIVE_ENSEMBLE_PRIORITY = ["fuzz", "neon", "click", "clacker", "gruff"];
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -146,7 +146,22 @@ export const resolvePlayRosterForSong = (
       if (prioritized.length > 0) return prioritized.slice(0, 6);
     }
 
+    // On default landing piece ("intro" / "tabby-solo"), greet with the 3-hero trio (Tabby + Watt + Zap)
+    if (songId === "intro" || songId === "tabby-solo") {
+      const heroIds = ["watt", "zap", "click", "neon"].filter((id) => id !== canonLeader && Boolean(getCastCharacter(id)));
+      return heroIds.slice(0, 2).map((id) => buildRosterEntry(id, id));
+    }
+
     if (song.arrangement === "introduction" || resolved.length > 8) {
+      if (songId === "intro") {
+        // Ensure hero duo (`watt`, `zap`) greet alongside `tabby` upfront on MAP-404
+        for (const heroId of ["watt", "zap"]) {
+          if (heroId !== canonLeader && !seenCast.has(heroId) && getCastCharacter(heroId)) {
+            seenCast.add(heroId);
+            resolved.push(buildRosterEntry(heroId, heroId));
+          }
+        }
+      }
       const prioritized: PlayRosterEntry[] = [];
       const used = new Set<string>();
       for (const pid of INTRO_ENSEMBLE_PRIORITY) {
@@ -163,7 +178,7 @@ export const resolvePlayRosterForSong = (
           prioritized.push(r);
         }
       }
-      if (prioritized.length > 0) return prioritized.slice(0, 6);
+      if (prioritized.length > 0) return prioritized.slice(0, songId === "intro" ? 2 : 6);
     }
   } else if (entry?.kind === "skit") {
     for (const scene of entry.skit.scenes) {

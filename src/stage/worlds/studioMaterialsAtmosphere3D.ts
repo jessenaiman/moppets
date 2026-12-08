@@ -42,6 +42,7 @@ import { getShowWorldForStage, type ShowWorldId } from "../mapLocations.ts";
 import { PopupHinge } from "../papercraft/popupMechanisms.ts";
 import type { StageWorldId } from "../stageWorlds.ts";
 import { createSoftGlowTexture } from "../stageTextures.ts";
+import { isStudio404V8Location } from "./v8RoomRegistry.ts";
 
 export type MaterialDebugMode = "normal" | "pom-height" | "roughness";
 
@@ -635,10 +636,12 @@ export class StudioMaterialsAtmosphere3D implements StudioMaterialsAtmosphereCon
 
   private syncVisibilityAndUniforms(): void {
     const activeShow = getShowWorldForStage(this.activeWorldId);
-    this.roughGroup.visible = this.roughOverlayEnabled;
+    const hideLegacyFlats = isStudio404V8Location(this.activeWorldId);
+    this.roughGroup.visible = !hideLegacyFlats && this.roughOverlayEnabled;
     for (const [showId, grp] of this.roughShowGroups) {
       grp.visible = showId === activeShow;
     }
+    this.pomGroup.visible = !hideLegacyFlats;
     for (const [showId, grp] of this.pomShowGroups) {
       grp.visible = showId === activeShow;
     }
@@ -650,7 +653,7 @@ export class StudioMaterialsAtmosphere3D implements StudioMaterialsAtmosphereCon
       u.uDebugMode.value = debugIdx;
     }
 
-    this.hazeGroup.visible = this.hazeIntensity > 0.01;
+    this.hazeGroup.visible = !hideLegacyFlats && this.hazeIntensity > 0.01;
     for (let i = 0; i < this.hazeMaterials.length; i++) {
       const baseOp = i === 0 ? 0.075 : 0.125;
       this.hazeMaterials[i]!.opacity = baseOp * this.hazeIntensity;

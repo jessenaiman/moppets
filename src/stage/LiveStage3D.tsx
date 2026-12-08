@@ -1507,6 +1507,14 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         }
       }
 
+      let liveCaptionText = "";
+      for (const b of s.project.bubbles) {
+        if (scoreTimeSec >= b.startSec - 0.08 && scoreTimeSec <= b.startSec + Math.max(0.8, b.durationSec) + 0.12) {
+          liveCaptionText = b.speaker ? `${b.speaker.toUpperCase()}: ${b.text}` : b.text;
+          break;
+        }
+      }
+
       worldRig.update(camera, {
         worldId: effectiveWorldId,
         lightingMood: effectiveMood,
@@ -1539,6 +1547,7 @@ export const LiveStage3D: React.FC<LiveStage3DProps> = ({
         songTitle: s.piece.title,
         sceneIndex: activeScene.sceneIndex,
         sectionName: activeScene.sectionName,
+        captionText: liveCaptionText,
         setpiecesPreSynced: true,
         foldFlat: s.foldFlat,
         broadcastMicOverride: localStaging?.broadcastMic,

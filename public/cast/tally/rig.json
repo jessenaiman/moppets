@@ -1,0 +1,166 @@
+{
+  "schema": "studio404.rig",
+  "id": "tally",
+  "name": "Tally",
+  "world": "studio-404",
+  "canonId": "Tally_112DU",
+  "duHeight": 112,
+  "mmHeight": 284,
+  "footOriginY": 0.0,
+  "armsBaked": false,
+  "pcraftSource": "public/cast/tally/tally-parts.pcraft",
+  "characterDoc": "public/cast/tally/character-tally.md",
+  "tiers": {
+    "tier1Cardboard": {
+      "status": "ready-papercraft-tcard",
+      "front": "public/cast/tally/layers/tcard_front.png",
+      "profile": "public/cast/tally/layers/tcard_profile.png",
+      "back": "public/cast/tally/layers/tcard_back.png",
+      "glow": "public/cast/tally/layers/glow_mask.png",
+      "cutEdgeRule": "papercraft-law5-zero-sticker-halo",
+      "tCardCrossed": true,
+      "gaitDrive": "distance-moved-over-step-length"
+    },
+    "tier2HqCutout": {
+      "heroFront": "public/cast/tally/layers/tcard_front.png",
+      "alpha": "straight-defringed-photocraft"
+    },
+    "tier3Model3d": {
+      "glb": "public/cast/tally/tally-3d.glb"
+    }
+  },
+  "layers": {
+    "torso_ribcage": {
+      "src": "public/cast/tally/layers/torso_ribcage.png",
+      "parent": "root",
+      "zIndex": 10,
+      "pivot": [0.5, 0.82],
+      "constraints": { "rotDeg": [-25, 35] }
+    },
+    "cloak_closed": {
+      "src": "public/cast/tally/layers/cloak_closed.png",
+      "parent": "torso_ribcage",
+      "zIndex": 18,
+      "pivot": [0.5, 0.12],
+      "constraints": { "rotDeg": [-15, 15] }
+    },
+    "wing_l": {
+      "src": "public/cast/tally/layers/wing_l.png",
+      "parent": "torso_ribcage",
+      "zIndex": 16,
+      "pivot": [0.94, 0.28],
+      "constraints": { "rotDeg": [-75, 45] }
+    },
+    "wing_r": {
+      "src": "public/cast/tally/layers/wing_r.png",
+      "parent": "torso_ribcage",
+      "zIndex": 16,
+      "pivot": [0.06, 0.28],
+      "constraints": { "rotDeg": [-45, 75] }
+    },
+    "leg_l": {
+      "src": "public/cast/tally/layers/leg_l.png",
+      "parent": "root",
+      "zIndex": 8,
+      "pivot": [0.5, 0.08],
+      "constraints": { "rotDeg": [-35, 40] }
+    },
+    "leg_r": {
+      "src": "public/cast/tally/layers/leg_r.png",
+      "parent": "root",
+      "zIndex": 9,
+      "pivot": [0.5, 0.08],
+      "constraints": { "rotDeg": [-40, 35] }
+    },
+    "head": {
+      "src": "public/cast/tally/layers/head.png",
+      "parent": "torso_ribcage",
+      "zIndex": 22,
+      "pivot": [0.5, 0.92],
+      "constraints": { "rotDeg": [-22, 22] },
+      "states": {
+        "neutral": "public/cast/tally/layers/head_neutral.png",
+        "squint": "public/cast/tally/layers/head_squint.png",
+        "hoot_wide": "public/cast/tally/layers/head_hoot_wide.png"
+      },
+      "visemes": {
+        "closed": "public/cast/tally/layers/viseme_closed.png",
+        "small_o": "public/cast/tally/layers/viseme_small_o.png",
+        "mid_eh": "public/cast/tally/layers/viseme_mid_eh.png",
+        "wide_ah": "public/cast/tally/layers/viseme_wide_ah.png"
+      }
+    },
+    "dome_red": {
+      "src": "public/cast/tally/layers/dome_red.png",
+      "parent": "head",
+      "zIndex": 24,
+      "pivot": [0.5, 0.92],
+      "emissiveHex": "#DC2626"
+    },
+    "antenna_long": {
+      "src": "public/cast/tally/layers/antenna_long.png",
+      "parent": "head",
+      "zIndex": 20,
+      "pivot": [0.95, 0.85],
+      "constraints": { "rotDeg": [-14, 14], "followThroughLagFrames": 2 }
+    },
+    "antenna_stub": {
+      "src": "public/cast/tally/layers/antenna_stub.png",
+      "parent": "head",
+      "zIndex": 20,
+      "pivot": [0.85, 0.85],
+      "constraints": { "rotDeg": [-8, 8] }
+    },
+    "clothespin_c47": {
+      "src": "public/cast/tally/layers/clothespin_c47.png",
+      "parent": "head",
+      "zIndex": 21,
+      "pivot": [0.15, 0.5],
+      "constraints": { "rotDeg": [-10, 10], "followThroughLagFrames": 1 }
+    },
+    "ticker_strip": {
+      "src": "public/cast/tally/layers/ticker_strip.png",
+      "parent": "head",
+      "zIndex": 23,
+      "pivot": [0.02, 0.5],
+      "constraints": { "rotDeg": [-18, 18], "followThroughLagFrames": 3 }
+    }
+  },
+  "actionSheets": {
+    "breathingIdle": {
+      "src": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/exemplar/Tally_112DU_BreathingIdle_12fps_Take2.jpg",
+      "fps": 12,
+      "frames": 12
+    },
+    "walkCycle": {
+      "src": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/exemplar/Tally_112DU_WalkCycle_12fps_Take2.jpg",
+      "fps": 12,
+      "frames": 12
+    },
+    "singBigChorus": {
+      "src": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/exemplar/Tally_112DU_SingBigChorus_12fps_4x3_CANON.jpg",
+      "fps": 12,
+      "frames": 12
+    },
+    "curtainCallBow": {
+      "src": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/exemplar/Tally_112DU_CurtainCallBow_12fps_4x3_CANON.jpg",
+      "fps": 12,
+      "frames": 12
+    }
+  },
+  "props": {
+    "clapperboard_take404": {
+      "src": "public/cast/tally/layers/prop_slate_front.png",
+      "layer": "B",
+      "parent": "torso_ribcage",
+      "zIndex": 25,
+      "pivot": [0.15, 0.85],
+      "constraints": { "zeroHands": true }
+    }
+  },
+  "sockets": {
+    "on_air_dome": { "layer": "dome_red", "emissiveHex": "#DC2626", "drive": "chimera-rms" },
+    "speaker_viseme": { "layer": "head", "drive": "chimera-phoneme" },
+    "ticker_feed": { "layer": "ticker_strip", "text": "HOOT. · TAKE 404" }
+  }
+}

@@ -21,6 +21,8 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { attachInkEdges, INK_CHARCOAL_NUM } from "../papercraft/cardstockInkEdge.ts";
+import { getSharedPaperGrainTexture } from "../papercraft/cutoutExtruder.ts";
 
 export type WorldMapDioramaKind = "s404-map" | "farm-map";
 
@@ -196,6 +198,35 @@ export class WorldMapDiorama3D {
     return tex;
   }
 
+  private addInkOutline<T extends THREE.Mesh>(mesh: T, thresholdAngle = 24, opacity = 0.82): T {
+    attachInkEdges(mesh, { color: INK_CHARCOAL_NUM, thresholdAngle, opacity });
+    return mesh;
+  }
+
+  private addFoldedCardstockCurtain(
+    x: number,
+    zStart: number,
+    zEnd: number,
+    height: number,
+    mat: THREE.Material,
+  ): void {
+    const span = Math.abs(zEnd - zStart);
+    const pleats = Math.max(4, Math.round(span / 0.24));
+    const stepZ = (zEnd - zStart) / pleats;
+    const pleatGeo = this.trackGeo(new THREE.BoxGeometry(0.036, height, Math.abs(stepZ) * 1.28));
+    for (let i = 0; i < pleats; i++) {
+      const panel = new THREE.Mesh(pleatGeo, mat);
+      const cz = zStart + (i + 0.5) * stepZ;
+      const tilt = i % 2 === 0 ? 0.48 : -0.48;
+      panel.position.set(x + (i % 2 === 0 ? 0.05 : -0.05), height * 0.5, cz);
+      panel.rotation.y = tilt;
+      panel.castShadow = true;
+      panel.receiveShadow = true;
+      this.addInkOutline(panel, 28, 0.78);
+      this.group.add(panel);
+    }
+  }
+
   private createCanvasTexture(
     width: number,
     height: number,
@@ -330,62 +361,71 @@ export class WorldMapDiorama3D {
   private buildStudio404Diorama(): void {
     const walnutTex = this.makeWoodGrainTexture("#4c3222", "rgba(20, 10, 5, 0.55)", 6);
     const oakTex = this.makeWoodGrainTexture("#7b5538", "rgba(38, 22, 12, 0.45)", 8);
+    const paperGrain = getSharedPaperGrainTexture(256);
 
+    // Dead-matte cardstock & brushed-matte painted timber contract (`look.md` Law 2: roughness 1.0, metalness 0.0)
     const walnutMat = this.trackMat(
       new THREE.MeshStandardMaterial({
         color: "#573927",
-        ...(walnutTex ? { map: walnutTex, bumpMap: walnutTex, bumpScale: 0.008 } : {}),
-        roughness: 0.68,
-        metalness: 0.04,
+        ...(walnutTex ? { map: walnutTex } : {}),
+        ...(paperGrain ? { bumpMap: paperGrain, bumpScale: 0.011 } : {}),
+        roughness: 1.0,
+        metalness: 0.0,
       }),
     );
     const darkWalnutTrimMat = this.trackMat(
       new THREE.MeshStandardMaterial({
         color: "#3a2417",
-        roughness: 0.62,
-        metalness: 0.06,
+        ...(paperGrain ? { bumpMap: paperGrain, bumpScale: 0.01 } : {}),
+        roughness: 1.0,
+        metalness: 0.0,
       }),
     );
     const oakMat = this.trackMat(
       new THREE.MeshStandardMaterial({
         color: "#8a603f",
-        ...(oakTex ? { map: oakTex, bumpMap: oakTex, bumpScale: 0.006 } : {}),
-        roughness: 0.72,
-        metalness: 0.03,
+        ...(oakTex ? { map: oakTex } : {}),
+        ...(paperGrain ? { bumpMap: paperGrain, bumpScale: 0.011 } : {}),
+        roughness: 1.0,
+        metalness: 0.0,
       }),
     );
     const steelMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: "#434952",
-        roughness: 0.44,
-        metalness: 0.72,
+        color: "#585f69",
+        ...(paperGrain ? { bumpMap: paperGrain, bumpScale: 0.009 } : {}),
+        roughness: 1.0,
+        metalness: 0.0,
       }),
     );
     const darkSteelMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: "#20242a",
-        roughness: 0.5,
-        metalness: 0.64,
+        color: "#282c33",
+        ...(paperGrain ? { bumpMap: paperGrain, bumpScale: 0.01 } : {}),
+        roughness: 1.0,
+        metalness: 0.0,
       }),
     );
     const brassMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: "#d4a44e",
-        roughness: 0.3,
-        metalness: 0.82,
+        color: "#c99b49",
+        ...(paperGrain ? { bumpMap: paperGrain, bumpScale: 0.009 } : {}),
+        roughness: 0.94,
+        metalness: 0.0,
       }),
     );
     const crimsonVelvetMat = this.trackMat(
       new THREE.MeshStandardMaterial({
-        color: "#6e1b22",
-        roughness: 0.88,
-        metalness: 0.02,
+        color: "#7a232a",
+        ...(paperGrain ? { bumpMap: paperGrain, bumpScale: 0.012 } : {}),
+        roughness: 1.0,
+        metalness: 0.0,
       }),
     );
 
     // 1. Solid walnut tabletop base plinth + horizontal playable studio floor (ZERO rugs!)
     const plinthGeo = this.trackGeo(new RoundedBoxGeometry(14.3, 0.24, 10.35, 3, 0.04));
-    const plinth = new THREE.Mesh(plinthGeo, darkWalnutTrimMat);
+    const plinth = this.addInkOutline(new THREE.Mesh(plinthGeo, darkWalnutTrimMat), 26, 0.72);
     plinth.position.set(0, -0.122, -0.04);
     plinth.receiveShadow = true;
     this.group.add(plinth);
@@ -443,8 +483,9 @@ export class WorldMapDiorama3D {
       new THREE.MeshStandardMaterial({
         color: "#ffffff",
         ...(floorFallbackTex ? { map: floorFallbackTex } : { color: "#3b2c22" }),
-        roughness: 0.78,
-        metalness: 0.04,
+        ...(paperGrain ? { bumpMap: paperGrain, bumpScale: 0.008 } : {}),
+        roughness: 1.0,
+        metalness: 0.0,
       }),
     );
     this.loadTextureIntoMaterial("/cast/sets/bible-worlds/s404-tabletop-floor.webp", studioFloorMat);
@@ -491,14 +532,14 @@ export class WorldMapDiorama3D {
   ): void {
     // North rear wall (full 1.6m height along z = -5.1)
     const northWallGeo = this.trackGeo(new RoundedBoxGeometry(14.18, 1.6, 0.28, 3, 0.03));
-    const northWall = new THREE.Mesh(northWallGeo, walnutMat);
+    const northWall = this.addInkOutline(new THREE.Mesh(northWallGeo, walnutMat), 24, 0.78);
     northWall.position.set(0, 0.8, -5.1);
     northWall.castShadow = true;
     northWall.receiveShadow = true;
     this.group.add(northWall);
 
     const northCapGeo = this.trackGeo(new RoundedBoxGeometry(14.3, 0.09, 0.36, 3, 0.025));
-    const northCap = new THREE.Mesh(northCapGeo, trimMat);
+    const northCap = this.addInkOutline(new THREE.Mesh(northCapGeo, trimMat), 24, 0.8);
     northCap.position.set(0, 1.62, -5.1);
     northCap.castShadow = true;
     this.group.add(northCap);
@@ -527,7 +568,7 @@ export class WorldMapDiorama3D {
     sideWallGeo.rotateY(-Math.PI / 2);
 
     for (const side of [-1, 1] as const) {
-      const wall = new THREE.Mesh(sideWallGeo, walnutMat);
+      const wall = this.addInkOutline(new THREE.Mesh(sideWallGeo, walnutMat), 22, 0.78);
       wall.position.set(side * 6.95 + 0.13, 0, 0);
       wall.castShadow = true;
       wall.receiveShadow = true;
@@ -562,7 +603,7 @@ export class WorldMapDiorama3D {
 
     // Low 0.18m front apron threshold on +Z (keeps grounded & overview camera sightlines completely open)
     const frontApronGeo = this.trackGeo(new RoundedBoxGeometry(14.16, 0.18, 0.24, 3, 0.025));
-    const frontApron = new THREE.Mesh(frontApronGeo, trimMat);
+    const frontApron = this.addInkOutline(new THREE.Mesh(frontApronGeo, trimMat), 24, 0.78);
     frontApron.position.set(0, 0.09, 5.0);
     frontApron.castShadow = true;
     frontApron.receiveShadow = true;
@@ -625,7 +666,7 @@ export class WorldMapDiorama3D {
 
     // Upstage Oak Riser + 6-CRT glow wall tucked cleanly behind LOC-11 (-0.12, -3.35) at z = -4.60
     const riserGeo = this.trackGeo(new RoundedBoxGeometry(3.35, 0.22, 0.62, 3, 0.025));
-    const riser = new THREE.Mesh(riserGeo, oakMat);
+    const riser = this.addInkOutline(new THREE.Mesh(riserGeo, oakMat), 24, 0.8);
     riser.position.set(0, 0.11, -4.6);
     riser.castShadow = true;
     riser.receiveShadow = true;
@@ -633,7 +674,7 @@ export class WorldMapDiorama3D {
 
     // Steel 6-CRT monitor rack cabinet sitting on top of the upstage oak riser
     const rackGeo = this.trackGeo(new RoundedBoxGeometry(2.96, 1.06, 0.44, 2, 0.02));
-    const rack = new THREE.Mesh(rackGeo, darkSteelMat);
+    const rack = this.addInkOutline(new THREE.Mesh(rackGeo, darkSteelMat), 24, 0.82);
     rack.position.set(0, 0.75, -4.66);
     rack.castShadow = true;
     rack.receiveShadow = true;
@@ -651,7 +692,7 @@ export class WorldMapDiorama3D {
         const cy = 0.52 + row * 0.48;
         const cz = -4.43;
 
-        const bezel = new THREE.Mesh(bezelGeo, steelMat);
+        const bezel = this.addInkOutline(new THREE.Mesh(bezelGeo, steelMat), 24, 0.75);
         bezel.position.set(cx, cy, cz);
         this.group.add(bezel);
 
@@ -703,7 +744,7 @@ export class WorldMapDiorama3D {
       const bx = side * 2.58;
       const bz = -4.64;
 
-      const frame = new THREE.Mesh(shelfUnitGeo, darkSteelMat);
+      const frame = this.addInkOutline(new THREE.Mesh(shelfUnitGeo, darkSteelMat), 24, 0.8);
       frame.position.set(bx, 0.69, bz);
       frame.castShadow = true;
       frame.receiveShadow = true;
@@ -805,13 +846,13 @@ export class WorldMapDiorama3D {
 
     // Low carved Auditorium Double Doors integrated into the 0.18m south apron at x = 0, z = +5.0
     const doorFrameGeo = this.trackGeo(new RoundedBoxGeometry(1.56, 0.21, 0.28, 2, 0.02));
-    const doorFrame = new THREE.Mesh(doorFrameGeo, walnutMat);
+    const doorFrame = this.addInkOutline(new THREE.Mesh(doorFrameGeo, walnutMat), 24, 0.82);
     doorFrame.position.set(0, 0.105, 5.0);
     this.group.add(doorFrame);
 
     const doorLeafGeo = this.trackGeo(new RoundedBoxGeometry(0.66, 0.17, 0.05, 2, 0.01));
     for (const side of [-1, 1] as const) {
-      const leaf = new THREE.Mesh(doorLeafGeo, trimMat);
+      const leaf = this.addInkOutline(new THREE.Mesh(doorLeafGeo, trimMat), 24, 0.82);
       leaf.position.set(side * 0.36, 0.1, 4.88);
       this.group.add(leaf);
     }
@@ -854,24 +895,24 @@ export class WorldMapDiorama3D {
     const h = 1.24;
 
     // Thick quilted acoustic walls (North, West, East — open South doorway facing LOC-09)
-    const backWall = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(w, h, 0.16, 2, 0.03)), navyQuiltMat);
+    const backWall = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(w, h, 0.16, 2, 0.03)), navyQuiltMat), 24, 0.8);
     backWall.position.set(cx, h * 0.5, cz - d * 0.5 + 0.08);
     backWall.castShadow = true;
     backWall.receiveShadow = true;
 
-    const westWall = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.16, h, d, 2, 0.03)), navyQuiltMat);
+    const westWall = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.16, h, d, 2, 0.03)), navyQuiltMat), 24, 0.8);
     westWall.position.set(cx - w * 0.5 + 0.08, h * 0.5, cz);
     westWall.castShadow = true;
     westWall.receiveShadow = true;
 
-    const eastWall = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.16, h, d, 2, 0.03)), navyQuiltMat);
+    const eastWall = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.16, h, d, 2, 0.03)), navyQuiltMat), 24, 0.8);
     eastWall.position.set(cx + w * 0.5 - 0.08, h * 0.5, cz);
     eastWall.castShadow = true;
     eastWall.receiveShadow = true;
 
     // Steel rim frame around top opening
     const rimGeo = this.trackGeo(new THREE.BoxGeometry(w + 0.08, 0.05, 0.08));
-    const frontHeader = new THREE.Mesh(rimGeo, darkSteelMat);
+    const frontHeader = this.addInkOutline(new THREE.Mesh(rimGeo, darkSteelMat), 24, 0.8);
     frontHeader.position.set(cx, h, cz + d * 0.5 - 0.04);
     this.group.add(backWall, westWall, eastWall, frontHeader);
 
@@ -917,30 +958,30 @@ export class WorldMapDiorama3D {
   ): void {
     // Raised Control Booth deck along West wall: x = [-6.78, -5.18], z = [-1.05, +2.35] -> >1.2m from LOC-02 (-3.96, +0.67)
     const deckGeo = this.trackGeo(new RoundedBoxGeometry(1.62, 0.22, 3.4, 2, 0.02));
-    const deck = new THREE.Mesh(deckGeo, oakMat);
+    const deck = this.addInkOutline(new THREE.Mesh(deckGeo, oakMat), 24, 0.8);
     deck.position.set(-5.98, 0.11, 0.65);
     deck.castShadow = true;
     deck.receiveShadow = true;
     this.group.add(deck);
 
-    // Partition studio glass wall along x = -2.65 with open walk-through doorway aligned at z = +0.67
+    // Partition matte cardstock glass frame wall along x = -2.65
     const glassMat = this.trackMat(
-      new THREE.MeshPhysicalMaterial({
+      new THREE.MeshStandardMaterial({
         color: "#b8d6e8",
         transparent: true,
-        opacity: 0.24,
-        roughness: 0.08,
-        metalness: 0.05,
+        opacity: 0.22,
+        roughness: 0.9,
+        metalness: 0.0,
         depthWrite: false,
       }),
     );
 
     const buildWindowSegment = (cz: number, len: number) => {
-      const kneeWall = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.14, 0.42, len, 2, 0.015)), walnutMat);
+      const kneeWall = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.14, 0.42, len, 2, 0.015)), walnutMat), 24, 0.8);
       kneeWall.position.set(-2.65, 0.21, cz);
       kneeWall.castShadow = true;
 
-      const topFrame = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.14, 0.08, len, 2, 0.01)), walnutMat);
+      const topFrame = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.14, 0.08, len, 2, 0.01)), walnutMat), 24, 0.8);
       topFrame.position.set(-2.65, 1.06, cz);
 
       const pane = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(0.03, 0.56, len - 0.1)), glassMat);
@@ -952,7 +993,7 @@ export class WorldMapDiorama3D {
     buildWindowSegment(1.94, 0.92);
 
     // Header beam spanning the open doorway
-    const doorHeader = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.16, 0.14, 1.72, 2, 0.015)), walnutMat);
+    const doorHeader = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.16, 0.14, 1.72, 2, 0.015)), walnutMat), 24, 0.8);
     doorHeader.position.set(-2.65, 1.09, 0.67);
     this.group.add(doorHeader);
 
@@ -966,10 +1007,10 @@ export class WorldMapDiorama3D {
     this.group.add(onAirHousing, onAirFace);
 
     // Mixing console desk on raised West deck
-    const consoleDesk = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.86, 0.34, 1.48, 2, 0.02)), darkSteelMat);
+    const consoleDesk = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.86, 0.34, 1.48, 2, 0.02)), darkSteelMat), 24, 0.8);
     consoleDesk.position.set(-5.88, 0.39, 0.65);
     consoleDesk.castShadow = true;
-    const consoleFace = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.68, 0.08, 1.38, 2, 0.01)), steelMat);
+    const consoleFace = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.68, 0.08, 1.38, 2, 0.01)), steelMat), 24, 0.8);
     consoleFace.position.set(-5.8, 0.58, 0.65);
     consoleFace.rotation.z = -0.22;
     this.group.add(consoleDesk, consoleFace);
@@ -1012,17 +1053,17 @@ export class WorldMapDiorama3D {
     darkSteelMat: THREE.Material,
     brassMat: THREE.Material,
   ): void {
-    // Overhead steel truss catwalk at y = 1.58m spanning across stage & east Makers Bridge bay
+    // Overhead truss catwalk at y = 1.58m spanning across stage & east Makers Bridge bay
     const deckY = 1.58;
-    const mainGirder = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(5.6, 0.08, 0.54)), darkSteelMat);
+    const mainGirder = this.addInkOutline(new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(5.6, 0.08, 0.54)), darkSteelMat), 22, 0.85);
     mainGirder.position.set(0, deckY, -2.75);
     mainGirder.castShadow = true;
 
-    const eastArm = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(2.9, 0.08, 0.52)), darkSteelMat);
+    const eastArm = this.addInkOutline(new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(2.9, 0.08, 0.52)), darkSteelMat), 22, 0.85);
     eastArm.position.set(4.05, deckY, -3.72);
     eastArm.castShadow = true;
 
-    const connectorArm = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(0.52, 0.08, 1.35)), darkSteelMat);
+    const connectorArm = this.addInkOutline(new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(0.52, 0.08, 1.35)), darkSteelMat), 22, 0.85);
     connectorArm.position.set(2.65, deckY, -3.22);
     connectorArm.castShadow = true;
     this.group.add(mainGirder, eastArm, connectorArm);
@@ -1101,23 +1142,17 @@ export class WorldMapDiorama3D {
     brassMat: THREE.Material,
     crimsonVelvetMat: THREE.Material,
   ): void {
-    // Stage-right crimson velvet wing curtain at x = +2.68 (clear of LOC-07 at (+4.08, -1.26))
-    const curtainGeo = this.trackGeo(new THREE.CylinderGeometry(0.16, 0.2, 1.42, 12));
-    for (let cz = -2.05; cz <= -0.45; cz += 0.36) {
-      const fold = new THREE.Mesh(curtainGeo, crimsonVelvetMat);
-      fold.position.set(2.68, 0.71, cz);
-      fold.castShadow = true;
-      this.group.add(fold);
-    }
+    // Stage-right accordion-folded crimson cardstock wing curtain at x = +2.68 (replaces cylinder pipes!)
+    this.addFoldedCardstockCurtain(2.68, -2.18, -0.32, 1.42, crimsonVelvetMat);
 
     // Stacked anvil road cases & club chairs tucked along east wall x = +5.45..+6.55, z = -2.2..-0.2
-    const caseA = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.76, 0.56, 0.54, 2, 0.02)), darkSteelMat);
+    const caseA = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.76, 0.56, 0.54, 2, 0.02)), darkSteelMat), 24, 0.82);
     caseA.position.set(6.05, 0.28, -1.9);
     caseA.castShadow = true;
     const trimA = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(0.79, 0.04, 0.57)), steelMat);
     trimA.position.set(6.05, 0.56, -1.9);
 
-    const caseB = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.62, 0.44, 0.48, 2, 0.02)), darkSteelMat);
+    const caseB = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.62, 0.44, 0.48, 2, 0.02)), darkSteelMat), 24, 0.82);
     caseB.position.set(5.98, 0.22, -0.52);
     caseB.castShadow = true;
     const trimB = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(0.65, 0.035, 0.51)), brassMat);
@@ -1130,7 +1165,7 @@ export class WorldMapDiorama3D {
       [5.72, -1.22, -1.25],
       [6.18, -1.08, -1.85],
     ] as const) {
-      const chair = new THREE.Mesh(chairGeo, crimsonVelvetMat);
+      const chair = this.addInkOutline(new THREE.Mesh(chairGeo, crimsonVelvetMat), 26, 0.78);
       chair.position.set(cx, 0.19, cz);
       chair.rotation.y = ry;
       chair.castShadow = true;
@@ -1169,22 +1204,17 @@ export class WorldMapDiorama3D {
     steelMat: THREE.Material,
     brassMat: THREE.Material,
   ): void {
-    // East wing workbench & Spark Pit nook: x = +5.52..+6.65, z = +0.25..+2.65 (>= 1.2m from LOC-08 & LOC-04, > 1.0m from farm-hub)
-    const oliveMat = this.trackMat(new THREE.MeshStandardMaterial({ color: "#4e5e3f", roughness: 0.92 }));
+    // East wing workbench & Spark Pit nook
+    const oliveMat = this.trackMat(new THREE.MeshStandardMaterial({ color: "#4e5e3f", roughness: 1.0, metalness: 0.0 }));
 
-    // Spark Pit parted olive drop cloth & emerald Tektronix oscilloscope (LOC-08)
-    for (const dz of [0.22, 1.26]) {
-      const drape = new THREE.Mesh(this.trackGeo(new THREE.CylinderGeometry(0.14, 0.19, 1.18, 10)), oliveMat);
-      drape.position.set(5.68, 0.59, dz);
-      drape.castShadow = true;
-      this.group.add(drape);
-    }
+    // Spark Pit parted accordion-folded olive cardstock drape (`addFoldedCardstockCurtain`)
+    this.addFoldedCardstockCurtain(5.68, 0.12, 1.38, 1.18, oliveMat);
 
-    const scopeBench = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.84, 0.54, 0.98, 2, 0.02)), oakMat);
+    const scopeBench = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.84, 0.54, 0.98, 2, 0.02)), oakMat), 24, 0.8);
     scopeBench.position.set(6.22, 0.27, 0.76);
     scopeBench.castShadow = true;
 
-    const scopeBody = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.48, 0.34, 0.42, 2, 0.02)), darkSteelMat);
+    const scopeBody = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.48, 0.34, 0.42, 2, 0.02)), darkSteelMat), 24, 0.8);
     scopeBody.position.set(6.14, 0.71, 0.76);
     scopeBody.castShadow = true;
 
@@ -1204,8 +1234,8 @@ export class WorldMapDiorama3D {
     this.animatedLights.push({ light: scopePt, base: 0.85, phase: 1.7 });
     this.group.add(scopeBench, scopeBody, crtFace, wave, scopePt);
 
-    // LOC-04 Caretaker Workbench & steel rolling AV cart (z = +1.55..+2.62)
-    const benchTop = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.86, 0.08, 1.05, 2, 0.015)), oakMat);
+    // LOC-04 Caretaker Workbench & rolling AV cart (z = +1.55..+2.62)
+    const benchTop = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.86, 0.08, 1.05, 2, 0.015)), oakMat), 24, 0.8);
     benchTop.position.set(6.2, 0.56, 2.08);
     benchTop.castShadow = true;
     const legGeo = this.trackGeo(new THREE.BoxGeometry(0.06, 0.52, 0.06));
@@ -1217,7 +1247,7 @@ export class WorldMapDiorama3D {
       }
     }
 
-    const avCart = new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.46, 0.68, 0.42, 2, 0.02)), steelMat);
+    const avCart = this.addInkOutline(new THREE.Mesh(this.trackGeo(new RoundedBoxGeometry(0.46, 0.68, 0.42, 2, 0.02)), steelMat), 24, 0.8);
     avCart.position.set(5.68, 0.34, 2.38);
     avCart.castShadow = true;
 

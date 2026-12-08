@@ -3,6 +3,7 @@
  * Reads 100% of all 20 Studio 404 characters, portraits, roles, CHIMERA voice parameters,
  * solo showcases, and verified Character Bible WebP clips from the single unified Bible manifest.
  */
+import { useSyncExternalStore } from "react";
 import { BIBLE_SOLO_ORDER } from "../choir/bibleSolos.ts";
 import { CAST_MANIFEST } from "../choir/castManifest.ts";
 import { FARM_CAST_CHARACTERS } from "../choir/farmCastManifest.ts";
@@ -13,6 +14,11 @@ import { resolveSongCastId } from "../choir/songCasting.ts";
 import { CAST } from "../choir/voices.ts";
 import { listProceduralProps } from "../stage/proceduralRegistry.ts";
 import { REAL_SETPIECE_GLBS } from "../stage/stageWorlds.ts";
+import {
+  getAssetSlotSnapshot,
+  resolveCastPortraitUrl,
+  subscribeAllAssetSlots,
+} from "../stage/studio404AssetSlots.ts";
 
 function findFeaturedActForCast(castId: string): {
   readonly songId?: string;
@@ -44,6 +50,7 @@ function findFeaturedActForCast(castId: string): {
 }
 
 export function CastGallery() {
+  useSyncExternalStore(subscribeAllAssetSlots, getAssetSlotSnapshot, getAssetSlotSnapshot);
   return (
     <main className="min-h-screen bg-[#17110f] px-4 py-5 text-[#fff4df] sm:px-8" data-testid="cast-gallery">
       <div className="mx-auto max-w-6xl">
@@ -71,7 +78,7 @@ export function CastGallery() {
             const act = findFeaturedActForCast(entry.castId);
             const featuredId = act.songId ?? entry.lessonId;
             const featuredTitle = act.songTitle ?? entry.songTitle;
-            const heroUrl = ch.portraitUrl;
+            const heroUrl = resolveCastPortraitUrl(ch.id, ch.portraitUrl);
             const regText = voice
               ? `${noteName(voice.register[0])}–${noteName(voice.register[1])} · ${(voice.size ?? 1).toFixed(2)}× airway`
               : `${ch.heightDu} DU`;
@@ -176,7 +183,7 @@ export function CastGallery() {
                 >
                   <div className="flex aspect-square w-full items-center justify-center rounded-lg bg-black/35 p-2">
                     <img
-                      src={ch.portraitUrl}
+                      src={resolveCastPortraitUrl(ch.id, ch.portraitUrl)}
                       alt={ch.displayName}
                       loading="lazy"
                       className="max-h-full max-w-full object-contain"

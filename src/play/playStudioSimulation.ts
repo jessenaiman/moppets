@@ -2,6 +2,7 @@
  * Pure 60 Hz Simulation Reducer & Locomotion Stepper (`S-24` / `S-26`).
  * Zero React, DOM, or Three.js imports; excludes all vehicle/driving physics.
  */
+import { resolveCanonicalRoomForSong } from "../stage/worlds/v8RoomRegistry.ts";
 import { SONGBOOK } from "../choir/songbook.ts";
 import { getSongCastSpec, isEnsembleSong, MAX_NON_ENSEMBLE_CAST } from "../choir/songCasting.ts";
 import { SONG_FILES } from "../choir/songs.ts";
@@ -40,7 +41,7 @@ const capActorsForSong = (
   actors: PlayActorRuntimeState[],
   songId: string,
 ): PlayActorRuntimeState[] => {
-  if (isEnsembleSong(songId)) return actors;
+  if (isEnsembleSong(songId)) return actors.slice(0, 5);
   const maxBackingActors = Math.max(0, MAX_NON_ENSEMBLE_CAST - 1);
   return actors.slice(0, maxBackingActors);
 };
@@ -127,7 +128,7 @@ const lerpAngle = (from: number, to: number, alpha: number): number =>
 
 export const createInitialPlayStudioState = (
   locationId: StageWorldId = "theater",
-  activeSongId = "intro",
+  activeSongId = "tabby-solo",
 ): PlayStudioState => {
   const loc = getMapLocation(locationId);
   const spawn = resolveMapWalkPosition(locationId, loc.spawnPoint.x, loc.spawnPoint.z);
@@ -183,6 +184,7 @@ export const createInitialPlayStudioState = (
     materialDebugMode: "normal",
     materialsTelemetry: null,
     cameraRigMode: "director-follow",
+    castScaleMode: "auto",
     postEnabled: false,
     bloomIntensity: 0.35,
     dofEnabled: false,
@@ -201,7 +203,7 @@ export const createInitialPlayStudioState = (
     activeSpaceName: null,
     fullMapTourEnabled: false,
     fullMapTelemetry: null,
-    soloSubject: true,
+    soloSubject: false,
   };
 };
 
@@ -528,11 +530,10 @@ export const applyPlayStudioCommand = (state: PlayStudioState, cmd: PlayStudioCo
       return;
     }
     case "startStagePerformance": {
-      if (!state.activeStageId) return;
       state.phase = "Performing";
       state.rehearsingSong = true;
       for (const actor of state.actors) {
-        if (actor.assignedMark) actor.actorState = "PerformScene";
+        actor.actorState = "PerformScene";
       }
       return;
     }
@@ -548,11 +549,17 @@ export const applyPlayStudioCommand = (state: PlayStudioState, cmd: PlayStudioCo
       if (getSongShowId(cmd.songId) !== currentShow) return;
       if (state.activeSongId === cmd.songId) return;
       state.activeSongId = cmd.songId;
+      if (currentShow === "studio-404") {
+        const homeRoom = resolveCanonicalRoomForSong(cmd.songId);
+        if (homeRoom && homeRoom !== state.locationId) {
+          applyPlayStudioCommand(state, { type: "travelToLocation", locationId: homeRoom });
+        }
+      }
       syncActorsToSongCast(state);
       return;
     }
     case "switchShow": {
-      const targetWorld: StageWorldId = cmd.showId === "macdonald-farm" ? "winter-farm" : "theater";
+      const targetWorld: StageWorldId = cmd.showId === "macdonald-farm" ? "winter-farm" : "s404-habitat-map";
       applyPlayStudioCommand(state, { type: "travelToLocation", locationId: targetWorld });
       return;
     }
@@ -704,6 +711,10 @@ export const applyPlayStudioCommand = (state: PlayStudioState, cmd: PlayStudioCo
       if (cmd.mode !== "cinema-dolly") {
         state.fullMapTourEnabled = false;
       }
+      return;
+    }
+    case "setCastScaleMode": {
+      state.castScaleMode = cmd.mode;
       return;
     }
     case "cycleCameraRigMode": {
@@ -889,9 +900,10 @@ export const stepPlayStudioSimulation = (state: PlayStudioState, rawDt: number):
     state.placementDraft.invalidReason = check.reason;
   }
 
-  // Check walkable corridor doorways for legacy standalone wings — NEVER teleport off the unified 15-space `"theater"` map!
+  // Check walkable corridor doorways for legacy standalone wings — NEVER teleport off unified Studio 404 hubs!
   if (
     state.locationId !== "theater" &&
+    state.locationId !== "s404-habitat-map" &&
     state.portalCooldownSec <= 0 &&
     planarDist > 0.0005 &&
     state.phase !== "PlacePerformanceArea"
@@ -961,6 +973,7 @@ export const buildPlayHudSnapshot = (state: PlayStudioState): PlayHudSnapshot =>
     materialDebugMode: state.materialDebugMode,
     materialsTelemetry: state.materialsTelemetry,
     cameraRigMode: state.cameraRigMode,
+    castScaleMode: state.castScaleMode,
     postEnabled: state.postEnabled,
     bloomIntensity: state.bloomIntensity,
     dofEnabled: state.dofEnabled,

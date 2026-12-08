@@ -21,6 +21,12 @@ import {
   type StageActor3D,
 } from "../actors/actorShared.ts";
 import {
+  getSlotActiveAspect,
+  getSlotActiveUrl,
+  subscribeAssetSlot,
+  type AssetSlotId,
+} from "../studio404AssetSlots.ts";
+import {
   getCastLandmarkRig,
   getCastRigContract,
   getInstrumentSpecForCast,
@@ -187,6 +193,8 @@ export class PapercraftPerformer3D implements StageActor3D {
   private armOverlayTex: THREE.CanvasTexture | null = null;
   private armOverlayMesh: THREE.Mesh | null = null;
   private lastArmKey = "";
+  private subscribedInstrumentSlot: AssetSlotId | null = null;
+  private readonly slotUnsubs: Array<() => void> = [];
   private readonly hinge: PopupHinge;
 
   private readonly walkGait: LineArtGait;
@@ -392,32 +400,32 @@ export class PapercraftPerformer3D implements StageActor3D {
       leg_r: { w: 0.12, h: 0.34, x: 0.075, y: 0.34, z: 0.01 },
       torso: { w: 0.3, h: 0.38, x: 0, y: 0.34, z: 0.02 },
       head: { w: 0.32, h: 0.3, x: 0, y: 0.68, z: 0.032 },
-      cords: { w: 0.44, h: 0.22, x: 0, y: 0.92, z: -0.022 },
-      upper_arm_l: { w: 0.13, h: 0.2, x: -0.19, y: 0.62, z: 0.044 },
-      forearm_l: { w: 0.08, h: 0.22, x: -0.22, y: 0.46, z: 0.056 },
-      hand_l: { w: 0.12, h: 0.1, x: -0.22, y: 0.27, z: 0.068 },
-      upper_arm_r: { w: 0.13, h: 0.2, x: 0.19, y: 0.62, z: 0.044 },
-      forearm_r: { w: 0.08, h: 0.22, x: 0.22, y: 0.46, z: 0.056 },
-      hand_r: { w: 0.12, h: 0.1, x: 0.22, y: 0.27, z: 0.068 },
-      guitar_stringless: { w: 0.22, h: 0.58, x: 0.02, y: 0.44, z: 0.08, rotZ: 0.52 },
+      cords: { w: 0.44, h: 0.22, x: -0.01, y: 0.8, z: -0.022 },
+      upper_arm_l: { w: 0.13, h: 0.2, x: -0.105, y: 0.58, z: 0.008 },
+      forearm_l: { w: 0.064, h: 0.21, x: -0.141, y: 0.462, z: 0.044 },
+      hand_l: { w: 0.105, h: 0.08, x: -0.141, y: 0.292, z: 0.032, rotZ: -Math.PI / 2 },
+      upper_arm_r: { w: 0.13, h: 0.2, x: 0.105, y: 0.58, z: 0.008 },
+      forearm_r: { w: 0.064, h: 0.21, x: 0.141, y: 0.462, z: 0.092 },
+      hand_r: { w: 0.11, h: 0.075, x: 0.141, y: 0.292, z: 0.08, rotZ: -Math.PI / 2 - 0.25 },
+      guitar_stringless: { w: 0.22, h: 0.58, x: 0.02, y: 0.44, z: 0.068, rotZ: 0.52 },
     };
 
     const tallyPartLayout: Record<
       string,
       { w: number; h: number; x: number; y: number; z: number; rotZ?: number }
     > = {
-      cloak_closed: { w: 0.44, h: 0.34, x: 0, y: 0.5, z: 0.018 },
-      torso_ribcage: { w: 0.2, h: 0.26, x: 0, y: 0.46, z: 0.015 },
-      head: { w: 0.32, h: 0.24, x: 0, y: 0.72, z: 0.032 },
-      dome_red: { w: 0.09, h: 0.11, x: 0, y: 0.87, z: 0.036 },
-      antenna_long: { w: 0.24, h: 0.04, x: -0.18, y: 0.89, z: 0.024, rotZ: -0.72 },
-      antenna_stub: { w: 0.07, h: 0.1, x: 0.1, y: 0.86, z: 0.024 },
-      clothespin_c47: { w: 0.12, h: 0.045, x: 0.12, y: 0.86, z: 0.034, rotZ: 0.78 },
-      ticker_strip: { w: 0.34, h: 0.06, x: 0.24, y: 0.68, z: 0.03 },
-      wing_l: { w: 0.24, h: 0.16, x: -0.11, y: 0.56, z: 0.022 },
-      wing_r: { w: 0.24, h: 0.16, x: 0.11, y: 0.56, z: 0.022 },
-      leg_l: { w: 0.085, h: 0.24, x: -0.06, y: 0.25, z: 0.004 },
-      leg_r: { w: 0.085, h: 0.24, x: 0.06, y: 0.25, z: 0.004 },
+      leg_l: { w: 0.095, h: 0.26, x: -0.062, y: 0.24, z: 0.0 },
+      leg_r: { w: 0.095, h: 0.26, x: 0.062, y: 0.24, z: 0.01 },
+      torso_ribcage: { w: 0.3, h: 0.4, x: 0, y: 0.262, z: 0.02 },
+      wing_l: { w: 0.275, h: 0.16, x: -0.118, y: 0.515, z: 0.03 },
+      wing_r: { w: 0.275, h: 0.16, x: 0.118, y: 0.515, z: 0.04 },
+      cloak_closed: { w: 0.49, h: 0.366, x: 0, y: 0.54, z: 0.05 },
+      antenna_stub: { w: 0.095, h: 0.018, x: 0.072, y: 0.778, z: 0.052, rotZ: -1.95 },
+      antenna_long: { w: 0.23, h: 0.027, x: -0.14, y: 0.766, z: 0.062, rotZ: -0.82 },
+      clothespin_c47: { w: 0.115, h: 0.038, x: 0.115, y: 0.764, z: 0.062, rotZ: 0.88 },
+      ticker_strip: { w: 0.34, h: 0.046, x: 0.138, y: 0.61, z: 0.062 },
+      head: { w: 0.31, h: 0.225, x: 0, y: 0.578, z: 0.072 },
+      dome_red: { w: 0.08, h: 0.098, x: -0.005, y: 0.786, z: 0.082 },
     };
 
     const tabbyPartLayout: Record<
@@ -454,7 +462,7 @@ export class PapercraftPerformer3D implements StageActor3D {
       pivot.name = `${schema.id}:${name}:pivot`;
       pivot.position.set(layout.x, layout.y, layout.z);
       if (layout.rotZ !== undefined) pivot.rotation.z = layout.rotZ;
-      const isHead = name === "head";
+      const isHeadGlow = name === "head" && schema.id === "fuzz";
       const isDome = name === "dome_red";
       const { mesh, mat } = createZeroHaloRigPlane(
         `${schema.id}:${name}`,
@@ -462,8 +470,8 @@ export class PapercraftPerformer3D implements StageActor3D {
         layout.h,
         layer.pivot,
         {
-          emissiveColor: isDome ? 0xdc2626 : isHead ? 0xf59e0b : 0x000000,
-          emissiveIntensity: isDome ? 0.55 : isHead ? 0.35 : 0,
+          emissiveColor: isDome ? 0xdc2626 : isHeadGlow ? 0xf59e0b : 0x000000,
+          emissiveIntensity: isDome ? 0.55 : isHeadGlow ? 0.35 : 0,
         },
       );
       mesh.userData.pickActorCastId = this.castId;
@@ -485,7 +493,7 @@ export class PapercraftPerformer3D implements StageActor3D {
 
       loadTex(layer.src, (tex) => {
         mat.map = tex;
-        if (isHead || isDome) mat.emissiveMap = tex;
+        if (isHeadGlow || isDome) mat.emissiveMap = tex;
         mat.needsUpdate = true;
       });
 
@@ -540,16 +548,69 @@ export class PapercraftPerformer3D implements StageActor3D {
         baseY: gl.y,
         baseZ: gl.z,
       });
-      loadTex(guitarSpec.src, (tex) => {
-        mat.map = tex;
-        mat.needsUpdate = true;
-      });
+      const baseGuitarAspect = gl.w / gl.h;
+      const applyGuitarVariant = (url: string, aspect?: number): void => {
+        loadTex(url, (tex) => {
+          mat.map = tex;
+          mat.needsUpdate = true;
+          mesh.scale.x = (aspect ?? baseGuitarAspect) / baseGuitarAspect;
+        });
+      };
+      applyGuitarVariant(
+        getSlotActiveUrl("instrument:s404-overdrive-guitar"),
+        getSlotActiveAspect("instrument:s404-overdrive-guitar", baseGuitarAspect),
+      );
+      this.slotUnsubs.push(
+        subscribeAssetSlot("instrument:s404-overdrive-guitar", (_slotId, variant) => {
+          applyGuitarVariant(variant.url, variant.aspect);
+        }),
+      );
     }
 
-    // Tier-1 T-crossed profile card wholly behind modular rig (`z = -0.14`)
+    // Attach hierarchical rig chains while preserving world base coordinates on each ModularRigPart for `clips()`.
+    const parentChainsByCast: Record<string, ReadonlyArray<readonly [string, string]>> = {
+      fuzz: [
+        ["head", "torso"],
+        ["cords", "head"],
+        ["upper_arm_l", "torso"],
+        ["forearm_l", "upper_arm_l"],
+        ["hand_l", "forearm_l"],
+        ["upper_arm_r", "torso"],
+        ["forearm_r", "upper_arm_r"],
+        ["hand_r", "forearm_r"],
+        ["guitar_stringless", "torso"],
+      ],
+      tally: [
+        ["cloak_closed", "torso_ribcage"],
+        ["wing_l", "torso_ribcage"],
+        ["wing_r", "torso_ribcage"],
+        ["head", "torso_ribcage"],
+        ["dome_red", "head"],
+        ["antenna_long", "head"],
+        ["antenna_stub", "head"],
+        ["clothespin_c47", "head"],
+        ["ticker_strip", "head"],
+      ],
+    };
+    const parentChain = parentChainsByCast[schema.id];
+    if (parentChain) {
+      for (const [childName, parentName] of parentChain) {
+        const child = parts.get(childName);
+        const parent = parts.get(parentName);
+        if (!child || !parent) continue;
+        child.pivot.position.set(
+          child.baseX - parent.baseX,
+          child.baseY - parent.baseY,
+          child.baseZ - parent.baseZ,
+        );
+        parent.pivot.add(child.pivot);
+      }
+    }
+
+    // Tier-1 T-crossed profile card wholly behind modular rig (`z <= -0.03`)
     if (this.rigContract.tCardCrossed) {
-      const profDepth = 0.22;
-      const profH = 0.86;
+      const profDepth = schema.id === "tally" ? 0.3 : 0.22;
+      const profH = schema.id === "tally" ? 0.84 : 0.86;
       const pivot = new THREE.Group();
       pivot.name = `${schema.id}:profile:pivot`;
       pivot.position.set(0, 0, -(0.03 + profDepth * 0.5));
@@ -565,6 +626,12 @@ export class PapercraftPerformer3D implements StageActor3D {
       if (this.comic) {
         mat.map = this.comic.bodyTexture;
         mat.needsUpdate = true;
+      }
+      if (this.rigContract.tCardProfileUrl) {
+        loadTex(this.rigContract.tCardProfileUrl, (tex) => {
+          mat.map = tex;
+          mat.needsUpdate = true;
+        });
       }
       pivot.add(mesh);
       root.add(pivot);
@@ -593,7 +660,7 @@ export class PapercraftPerformer3D implements StageActor3D {
       const headCenterY = headLayer ? (headLayer.pivot[1] - 0.5) * headPart.height : 0;
       const patch =
         schema.id === "tally"
-          ? { w: 0.075, h: 0.078, x: 0.0, y: -0.078 }
+          ? { w: 0.088, h: 0.076, x: 0.0, y: -0.061 }
           : { w: 0.14, h: 0.062, x: 0.0, y: -0.085 };
       const { mesh: vMesh, mat: vMat } = createZeroHaloRigPlane(
         `${schema.id}:viseme-overlay`,
@@ -617,14 +684,14 @@ export class PapercraftPerformer3D implements StageActor3D {
 
     const setGlow = (v: number): void => {
       const clamped = Math.max(0, v);
-      if (headPart) {
+      if (headPart && schema.id === "fuzz") {
         headPart.mat.emissiveIntensity = clamped;
       }
       if (domePart) {
         domePart.mat.emissiveIntensity = 0.4 + clamped * 0.95;
       }
     };
-    if (headPart) {
+    if (headPart && schema.id === "fuzz") {
       headPart.mesh.userData.setGlow = setGlow;
     }
 
@@ -748,9 +815,19 @@ export class PapercraftPerformer3D implements StageActor3D {
       torso.pivot.rotation.z = gaitPose.torsoLagRad;
     }
 
+    const singGroove = inp.singing
+      ? Math.sin(inp.beat * Math.PI * 2) * clamp(inp.level, 0.25, 1) * 0.045
+      : 0;
+    const gestureClip = (inp.actionClip ?? "").toLowerCase();
+    const isGestureActive = Boolean(gestureClip && gestureClip !== "idle" && gestureClip !== "stand");
+    const gestureHeadTilt = isGestureActive ? Math.sin(inp.timeSec * 5.2) * 0.08 : 0;
+
     const head = rig.parts.get("head");
     if (head) {
-      head.pivot.rotation.z = gaitPose.headNodRad + (inp.headRoll ?? 0) * 0.5;
+      head.pivot.rotation.z =
+        gaitPose.headNodRad +
+        (inp.headRoll ?? 0) * 0.5 +
+        (rig.schemaId === "tally" ? singGroove * 0.9 + gestureHeadTilt : 0);
       head.pivot.rotation.y = (inp.headYaw ?? 0) * 0.4;
 
       const headState = this.flowPlayer.resolveHeadState(
@@ -810,16 +887,19 @@ export class PapercraftPerformer3D implements StageActor3D {
     const wingL = rig.parts.get("wing_l");
     const wingR = rig.parts.get("wing_r");
     const wingsSpread = inp.singing && inp.level >= 0.35;
-    if (cloakClosed) {
-      // Prevent double-cloak / double-wing: show closed cloak at rest, swap to ribcage + wings when singing loudly.
-      cloakClosed.pivot.visible = !wingsSpread;
-      cloakClosed.pivot.rotation.z = gaitPose.torsoLagRad * 0.85;
-    }
     if (torsoRibcage) {
-      torsoRibcage.pivot.visible = wingsSpread || !cloakClosed;
-      torsoRibcage.pivot.rotation.z = gaitPose.torsoLagRad;
+      // Keep torso_ribcage pivot always visible so child head/cloak/wings stay mounted;
+      // keep mesh visible too so steel neck post & lower cable loops connect head to legs at rest & spread.
+      torsoRibcage.pivot.visible = true;
+      torsoRibcage.mesh.visible = true;
+      torsoRibcage.pivot.rotation.z = gaitPose.torsoLagRad + singGroove * 0.55;
     }
-    const flapAngle = wingsSpread ? 0.24 + Math.sin(inp.beat * Math.PI * 2) * 0.18 : 0;
+    if (cloakClosed) {
+      // Show closed cloak at rest; swap to spread wings over ribcage when singing loudly.
+      cloakClosed.pivot.visible = !wingsSpread;
+      cloakClosed.pivot.rotation.z = -gaitPose.torsoLagRad * 0.15;
+    }
+    const flapAngle = wingsSpread ? 0.3 + Math.sin(inp.beat * Math.PI * 2) * 0.16 : 0;
     if (wingL) {
       wingL.pivot.visible = wingsSpread;
       wingL.pivot.rotation.z = -flapAngle;
@@ -832,17 +912,17 @@ export class PapercraftPerformer3D implements StageActor3D {
     const antennaLong = rig.parts.get("antenna_long");
     if (antennaLong) {
       antennaLong.pivot.rotation.z =
-        -0.72 - gaitPose.headNodRad * 1.4 + wobble(inp.timeSec * 2.1, 0.7) * 0.08;
+        -0.82 - gaitPose.headNodRad * 0.6 + wobble(inp.timeSec * 2.1, 0.7) * 0.08;
     }
     const clothespin = rig.parts.get("clothespin_c47");
     if (clothespin) {
-      clothespin.pivot.rotation.z = 0.78 + gaitPose.headNodRad * 0.9;
+      clothespin.pivot.rotation.z = 0.88 + gaitPose.headNodRad * 0.45 + singGroove * 0.8;
     }
     const tickerStrip = rig.parts.get("ticker_strip");
     if (tickerStrip) {
       tickerStrip.pivot.rotation.z =
-        -gaitPose.torsoLagRad * 1.4 +
-        (inp.singing ? Math.sin(inp.beat * Math.PI * 2) * 0.14 : 0);
+        -gaitPose.torsoLagRad * 0.6 +
+        (inp.singing || isGestureActive ? Math.sin(inp.beat * Math.PI * 2) * 0.14 : 0);
     }
 
     // 3-frame follow-through lag on Fuzz's head cords (`followThroughLagFrames: 3`)
@@ -862,10 +942,18 @@ export class PapercraftPerformer3D implements StageActor3D {
     const forearmR = rig.parts.get("forearm_r");
     const handR = rig.parts.get("hand_r");
 
-    if (upperL) upperL.pivot.rotation.z = gaitPose.armLAngle + 0.12;
-    if (forearmL) forearmL.pivot.rotation.z = -0.35 + strum * 0.25;
-    if (upperR) upperR.pivot.rotation.z = gaitPose.armRAngle - 0.12;
-    if (forearmR) forearmR.pivot.rotation.z = 0.42 + strum * 0.7;
+    const hasGuitar = Boolean(rig.parts.get("guitar_stringless"));
+    if (hasGuitar) {
+      if (upperL) upperL.pivot.rotation.z = gaitPose.armLAngle - 0.04;
+      if (forearmL) forearmL.pivot.rotation.z = 0.55 + strum * 0.18;
+      if (upperR) upperR.pivot.rotation.z = gaitPose.armRAngle + 0.04;
+      if (forearmR) forearmR.pivot.rotation.z = -0.82 - strum * 0.55;
+    } else {
+      if (upperL) upperL.pivot.rotation.z = gaitPose.armLAngle + 0.12;
+      if (forearmL) forearmL.pivot.rotation.z = -0.35 + strum * 0.25;
+      if (upperR) upperR.pivot.rotation.z = gaitPose.armRAngle - 0.12;
+      if (forearmR) forearmR.pivot.rotation.z = 0.42 + strum * 0.7;
+    }
 
     const handPoses = this.flowPlayer.resolveHandPoses(
       inp.performing,
@@ -905,6 +993,30 @@ export class PapercraftPerformer3D implements StageActor3D {
     this.secondarySpring.kick(3.2);
   }
 
+  private mountInstrumentCard(spec: InstrumentCutoutSpec, worldId: string): void {
+    const extruder = getExtruder();
+    getOrLoadInstrumentTexture(spec.file, (tex) => {
+      if (this.resolvedInstrumentWorldId !== worldId) return;
+      if (this.instrumentCard) {
+        this.propPivot.remove(this.instrumentCard);
+        extruder.disposeCard(this.instrumentCard);
+      }
+      this.instrumentCard = extruder.createCard({
+        texture: tex,
+        aspect: spec.aspect,
+        height: spec.mount.heightScale,
+        thickness: 0.026,
+        anchor: "bottom",
+        castShadow: false,
+        receiveShadow: false,
+      });
+      this.instrumentCard.userData.frontMesh.userData.pickActorCastId = this.castId;
+      this.propPivot.position.set(spec.mount.offsetX, spec.mount.offsetY, spec.mount.offsetZ);
+      this.propPivot.rotation.z = spec.mount.tiltRad;
+      this.propPivot.add(this.instrumentCard);
+    });
+  }
+
   private ensureInstrumentRig(worldId: string): void {
     if (this.resolvedInstrumentWorldId === worldId) return;
     this.resolvedInstrumentWorldId = worldId;
@@ -929,26 +1041,24 @@ export class PapercraftPerformer3D implements StageActor3D {
       this.instrumentCard = null;
     }
 
-    getOrLoadInstrumentTexture(spec.file, (tex) => {
-      if (this.resolvedInstrumentWorldId !== worldId) return;
-      if (this.instrumentCard) {
-        this.propPivot.remove(this.instrumentCard);
-        extruder.disposeCard(this.instrumentCard);
-      }
-      this.instrumentCard = extruder.createCard({
-        texture: tex,
-        aspect: spec.aspect,
-        height: spec.mount.heightScale,
-        thickness: 0.026,
-        anchor: "bottom",
-        castShadow: false,
-        receiveShadow: false,
-      });
-      this.instrumentCard.userData.frontMesh.userData.pickActorCastId = this.castId;
-      this.propPivot.position.set(spec.mount.offsetX, spec.mount.offsetY, spec.mount.offsetZ);
-      this.propPivot.rotation.z = spec.mount.tiltRad;
-      this.propPivot.add(this.instrumentCard);
-    });
+    this.mountInstrumentCard(spec, worldId);
+
+    if (
+      (spec.id === "s404-overdrive-guitar" || spec.id === "s404-upright-synth-bass") &&
+      !this.subscribedInstrumentSlot
+    ) {
+      const slotId: AssetSlotId = `instrument:${spec.id}`;
+      this.subscribedInstrumentSlot = slotId;
+      this.slotUnsubs.push(
+        subscribeAssetSlot(slotId, () => {
+          const updated = getInstrumentSpecForCast(this.castId, this.resolvedInstrumentWorldId);
+          if (updated && this.resolvedInstrumentWorldId) {
+            this.instrumentSpec = updated;
+            this.mountInstrumentCard(updated, this.resolvedInstrumentWorldId);
+          }
+        }),
+      );
+    }
 
     if (spec.showIkArmOverlay && !this.armOverlayMesh && typeof document !== "undefined") {
       const canvas = document.createElement("canvas");
@@ -1078,7 +1188,44 @@ export class PapercraftPerformer3D implements StageActor3D {
     if (inp.staticCutout) {
       this.hinge.foldLayer = inp.phaseIndex;
       this.hinge.setBaseY(0);
-      this.hinge.setState(wantUp, foldFlat, true);
+      this.hinge.setState(wantUp, foldFlat, false);
+      if (this.modularRig) {
+        this.modularRig.root.visible = this.hinge.isUp && !foldFlat;
+        if (this.bodyCard) {
+          this.bodyCard.visible = !this.hinge.isUp || foldFlat;
+        }
+        this.syncModularRigPose(
+          {
+            ...inp,
+            singing: false,
+            performing: false,
+            level: 0,
+            mouthOpen: false,
+            gagActive: false,
+            actionClip: null,
+            headYaw: 0,
+            headRoll: 0,
+            artic: undefined,
+          },
+          {
+            phase: 0,
+            gait: 0,
+            hopY: 0,
+            rollRad: 0,
+            yawRad: 0,
+            legLAngle: 0,
+            legLLift: 0,
+            legRAngle: 0,
+            legRLift: 0,
+            armLAngle: 0,
+            armRAngle: 0,
+            torsoLagRad: 0,
+            headNodRad: 0,
+            footfallCrossed: false,
+          },
+          1 / 60,
+        );
+      }
       if (!this.staticFaceSynced) {
         this.staticFaceSynced = true;
         this.comic?.syncFace({
@@ -1269,6 +1416,9 @@ export class PapercraftPerformer3D implements StageActor3D {
     this.syncModularRigPose(inp, distancePose, dt);
     if (this.modularRig) {
       this.modularRig.root.visible = this.hinge.isUp && !foldFlat;
+      if (this.bodyCard) {
+        this.bodyCard.visible = !this.hinge.isUp || foldFlat;
+      }
     }
     if (this.instrumentSpec) {
       this.propPivot.rotation.z = this.hinge.isUp
@@ -1299,6 +1449,8 @@ export class PapercraftPerformer3D implements StageActor3D {
   }
 
   dispose(): void {
+    for (const unsub of this.slotUnsubs) unsub();
+    this.slotUnsubs.length = 0;
     this.hinge.dispose();
     const extruder = getExtruder();
     if (this.tCrossBackMesh) {

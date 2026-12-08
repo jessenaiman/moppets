@@ -16,15 +16,24 @@ import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";
 import { resolveStageVoiceColor } from "../choir/voiceColors.ts";
 import { StageActorsManager, type PerformerUpdateInput } from "../stage/actors3D.ts";
 import { findTriggeredMapPortal, getShowWorldForStage } from "../stage/mapLocations.ts";
+import { STAGE_WORLDS } from "../stage/stageWorlds.ts";
 import { TiltShiftPost } from "../stage/papercraft/tiltShiftPost.ts";
 import { poseToVocalArtic } from "../stage/stageGrooveAndFormation.ts";
 import { StudioWorldRig, type StudioWorldUpdateParams } from "../stage/studioWorlds3D.ts";
+import type { Studio404CadShell3D, Studio404CadShellTelemetry } from "../stage/worlds/studio404CadShell3D.ts";
+import { stageCanvasRegistry, stageRenderFrameRegistry } from "../stage/recordClip.ts";
+import { storyboardRuntimeBridge } from "../stage/storyboardPackExporter.ts";
 import {
   captureGpuDiagnosticsSnapshot,
   disposeObject3DHierarchy,
   summarizeRgbaPixels,
   type RendererBackendSummary,
+  type ThreeGameRendererStats,
 } from "../stage/webgpu/gpuTelemetry.ts";
+import {
+  isStudio404V8Location,
+  resolveDualScaleBaseHeight,
+} from "../stage/worlds/v8RoomRegistry.ts";
 import { PlayCameraRig, resolveDisplayYawForRigMode } from "./playCameraRig.ts";
 import { computeStageFormationMarks, resolveLeaderVoiceId } from "./playFormationPlanner.ts";
 import { resolveMapWalkPosition } from "../stage/stageSurface.ts";
@@ -156,7 +165,10 @@ type StudioWorldRigWithCinema = StudioWorldRig & {
   readonly duMaquette?: Studio404DuMaquetteControllerLike;
   readonly filmMask?: FilmMaskCompositorControllerLike;
   readonly fullMap?: Studio404FullMapControllerLike;
+  readonly cadShell?: Studio404CadShell3D;
 };
+
+type CadCameraPreset = "proscenium" | "auditorium" | "closeup" | "free";
 
 type StudioWorldUpdateParamsWithCinema = StudioWorldUpdateParams & {
   readonly cinemaPreset?: CinemaLightingPresetId;
@@ -222,6 +234,7 @@ export function PlayStageCanvas() {
       playStudioController.setGpuStatus(backendSummary);
 
       container.appendChild(renderer.domElement);
+      stageCanvasRegistry.current = renderer.domElement;
 
       const scene = new THREE.Scene();
       scene.name = "PlayStudioScene";
@@ -264,7 +277,12 @@ export function PlayStageCanvas() {
             },
             syncModules: (worldId) => dedupeMovableModules(ms.listModules(worldId)),
             triggerPopUpFold: () => {
-              worldRig.fullMap?.triggerPopUpFold?.();
+              const curLoc = playStudioController.getState().locationId;
+              if (curLoc === "s404-habitat-map" || curLoc === "farm-world-map") {
+                worldRig.mapKit.triggerPopUpFold();
+              } else {
+                worldRig.fullMap?.triggerPopUpFold?.();
+              }
             },
           },
         });
@@ -493,7 +511,11 @@ export function PlayStageCanvas() {
             });
             return;
           }
-          const portal = findTriggeredMapPortal(st.locationId, hitPt.x, hitPt.z);
+          const devPortals = window.location.search.includes("devrooms=1");
+          const portal =
+            st.locationId === "s404-habitat-map" && !devPortals
+              ? null
+              : findTriggeredMapPortal(st.locationId, hitPt.x, hitPt.z);
           if (portal) {
             playStudioController.dispatch({
               type: "travelToLocation",
@@ -524,10 +546,231 @@ export function PlayStageCanvas() {
       dom.addEventListener("wheel", onWheel, { passive: false });
 
       let qaCaptureRT: THREE.RenderTarget | null = null;
+      let cadCameraPreset: CadCameraPreset = "proscenium";
+      const debugFixedClock =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).has("debug");
+      let pausedForScreenshot = false;
+      let pausedForCapture = false;
+      let overrideCaptureSize: { width: number; height: number } | null = null;
+      let stepAndRenderFrame: (stepSec: number, renderNow: boolean) => void = () => {};
+
+      const readRendererStats = (): ThreeGameRendererStats => {
+        const info = renderer.info as unknown as {
+          render?: { drawCalls?: number; calls?: number; triangles?: number };
+          memory?: { geometries?: number; textures?: number };
+        };
+        return {
+          calls: info.render?.drawCalls ?? info.render?.calls ?? 0,
+          triangles: info.render?.triangles ?? 0,
+          geometries: info.memory?.geometries ?? 0,
+          textures: info.memory?.textures ?? 0,
+        };
+      };
+
+      const publishDiagnosticsObject = () => {
+        if (typeof window === "undefined") return;
+        const st = playStudioController.getState();
+        const base = captureGpuDiagnosticsSnapshot(
+          renderer,
+          backendSummary,
+          tiltShift?.getDebugTap() ?? "final",
+        );
+        const rendererStats = readRendererStats();
+        window.__THREE_GAME_DIAGNOSTICS__ = {
+          ...base,
+          renderer: rendererStats,
+          state: {
+            phase: st.phase,
+            locationId: st.locationId,
+            songId: st.activeSongId,
+            cameraRigMode: st.cameraRigMode,
+            lightingPreset: st.cinemaLightingPreset,
+            simTimeSec: Number(st.simTimeSec.toFixed(3)),
+            rehearsingSong: st.rehearsingSong,
+            foldFlat: Boolean(worldRig.mapKit.isFolded() || worldRig.fullMap?.isFolded?.()),
+            actorCount: st.actors.length + 1,
+            leader: {
+              castId: st.leader.castId,
+              position: {
+                x: Number(st.leader.x.toFixed(3)),
+                y: Number(st.leader.y.toFixed(3)),
+                z: Number(st.leader.z.toFixed(3)),
+              },
+            },
+          },
+        };
+      };
 
       if (typeof window !== "undefined") {
-        window.__THREE_GAME_DIAGNOSTICS__ = () =>
-          captureGpuDiagnosticsSnapshot(renderer, backendSummary, tiltShift?.getDebugTap() ?? "final");
+        (
+          window as unknown as {
+            __studio404Cad?: {
+              getTelemetry: () => Studio404CadShellTelemetry | null;
+              triggerBow: (durationSec?: number) => void;
+              setBowProgress: (p: number | null) => void;
+              setCameraView: (preset: CadCameraPreset) => void;
+            };
+          }
+        ).__studio404Cad = {
+          getTelemetry: () => worldRig.cadShell?.getTelemetry() ?? null,
+          triggerBow: (durationSec?: number) => worldRig.cadShell?.triggerBow(durationSec),
+          setBowProgress: (p: number | null) => worldRig.cadShell?.setBowProgress(p),
+          setCameraView: (preset: CadCameraPreset) => {
+            cadCameraPreset = preset;
+          },
+        };
+
+        publishDiagnosticsObject();
+        stageRenderFrameRegistry.current = () => {
+          stepAndRenderFrame(0, true);
+        };
+
+        window.__step = (seconds = 1) => {
+          const clampedSec = Math.max(0, Math.min(30, Number(seconds) || 0));
+          const steps = Math.max(1, Math.round(clampedSec * 60));
+          for (let i = 0; i < steps; i++) {
+            stepAndRenderFrame(1 / 60, i === steps - 1);
+          }
+          return Number(playStudioController.getState().simTimeSec.toFixed(4));
+        };
+
+        const syncMapFoldState = (folded: boolean, immediate = false) => {
+          const locId = playStudioController.getState().locationId;
+          if (locId === "s404-habitat-map" || locId === "farm-world-map") {
+            worldRig.mapKit.setFolded(folded, immediate);
+          } else {
+            worldRig.fullMap?.setFolded?.(folded);
+          }
+        };
+
+        const applyNamedTestState = async (name: string): Promise<{ state: string }> => {
+          const allowed = new Set([
+            "active-play",
+            "tabletop-overview",
+            "moppet-eye",
+            "night-stage",
+            "popup-folded",
+            "capture-hud-free",
+          ]);
+          if (!allowed.has(name)) {
+            throw new Error(`Unknown test state "${name}"`);
+          }
+
+          playStudioController.reset("s404-habitat-map", "intro");
+          storyboardRuntimeBridge.setHideHud?.(name === "capture-hud-free");
+          cameraRig.snapNextFrame();
+
+          if (name === "active-play" || name === "capture-hud-free") {
+            syncMapFoldState(false, true);
+            playStudioController.dispatch({ type: "setCinemaLightingPreset", preset: "golden-hour" });
+            playStudioController.dispatch({ type: "setCameraRigMode", mode: "director-follow" });
+            playStudioController.dispatch({ type: "startStagePerformance" });
+            cameraRig.snapNextFrame();
+            window.__step?.(0.65);
+          } else if (name === "tabletop-overview") {
+            syncMapFoldState(false, true);
+            playStudioController.dispatch({ type: "setCinemaLightingPreset", preset: "daylight" });
+            playStudioController.dispatch({ type: "setCameraRigMode", mode: "tabletop-overview" });
+            cameraRig.snapNextFrame();
+            window.__step?.(0.25);
+          } else if (name === "moppet-eye") {
+            syncMapFoldState(false, true);
+            playStudioController.dispatch({ type: "setCinemaLightingPreset", preset: "daylight" });
+            playStudioController.dispatch({ type: "setCameraRigMode", mode: "moppet-eye" });
+            cameraRig.snapNextFrame();
+            window.__step?.(0.25);
+          } else if (name === "night-stage") {
+            syncMapFoldState(false, true);
+            playStudioController.dispatch({ type: "setCinemaLightingPreset", preset: "night-stage" });
+            playStudioController.dispatch({ type: "setCameraRigMode", mode: "cinema-dolly" });
+            playStudioController.dispatch({ type: "startStagePerformance" });
+            cameraRig.snapNextFrame();
+            window.__step?.(0.8);
+          } else if (name === "popup-folded") {
+            playStudioController.dispatch({ type: "setCinemaLightingPreset", preset: "daylight" });
+            playStudioController.dispatch({ type: "setCameraRigMode", mode: "tabletop-overview" });
+            cameraRig.snapNextFrame();
+            stepAndRenderFrame(0.05, false);
+            syncMapFoldState(true, false);
+            stepAndRenderFrame(0.05, true);
+          }
+
+          // Allow asynchronous cutout textures (180ms) or full GSAP Pop-Up Fold spring (680ms) to settle cleanly.
+          await new Promise((resolve) => setTimeout(resolve, name === "popup-folded" ? 680 : 180));
+          cameraRig.snapNextFrame();
+          stepAndRenderFrame(0, true);
+          return { state: name };
+        };
+
+        window.__THREE_GAME_TEST_HOOKS__ = {
+          seed: () => {
+            pausedForScreenshot = false;
+            playStudioController.reset("s404-habitat-map", "intro");
+            syncMapFoldState(false, true);
+            cameraRig.snapNextFrame();
+            window.__step?.(0.15);
+            return { seed: 42 };
+          },
+          setState: applyNamedTestState,
+          setPausedForScreenshot: (paused: boolean) => {
+            pausedForScreenshot = Boolean(paused);
+            if (pausedForScreenshot) {
+              simAccumSec = 0;
+              stepAndRenderFrame(0, true);
+            }
+            return { paused: pausedForScreenshot };
+          },
+          setReducedMotion: (_enabled: boolean) => ({ ok: true }),
+          hideDebugUi: (hidden: boolean) => {
+            storyboardRuntimeBridge.setHideHud?.(Boolean(hidden));
+          },
+        };
+
+        storyboardRuntimeBridge.setPausedForCapture = (paused: boolean) => {
+          pausedForCapture = Boolean(paused);
+          if (pausedForCapture) {
+            simAccumSec = 0;
+            stepAndRenderFrame(0, true);
+          }
+        };
+        storyboardRuntimeBridge.stepFixed = (seconds: number) => {
+          cameraRig.snapNextFrame();
+          return window.__step ? window.__step(seconds) : 0;
+        };
+        storyboardRuntimeBridge.captureFrame = async (targetW: number, targetH: number) => {
+          const prevDpr = renderer.getPixelRatio();
+          overrideCaptureSize = { width: targetW, height: targetH };
+          renderer.setPixelRatio(1);
+          renderer.setSize(targetW, targetH, false);
+          tiltShift?.resize(targetW, targetH, 1);
+          cameraRig.snapNextFrame();
+          stepAndRenderFrame(0, true);
+          const dataUrl = renderer.domElement.toDataURL("image/png");
+          const commaIdx = dataUrl.indexOf(",");
+          const b64Len = commaIdx >= 0 ? dataUrl.length - commaIdx - 1 : dataUrl.length;
+          const byteLength = Math.floor((b64Len * 3) / 4);
+          const pose = {
+            dataUrl,
+            byteLength,
+            cameraPosition: {
+              x: camera.position.x,
+              y: camera.position.y,
+              z: camera.position.z,
+            },
+            lookAt: cameraRig.getLookTarget(),
+            fovDeg: camera.fov,
+            foldFlat: Boolean(worldRig.mapKit.isFolded() || worldRig.fullMap?.isFolded?.()),
+          };
+          overrideCaptureSize = null;
+          renderer.setPixelRatio(prevDpr);
+          renderer.setSize(width, height, false);
+          tiltShift?.resize(width, height, prevDpr);
+          cameraRig.snapNextFrame();
+          stepAndRenderFrame(0, true);
+          return pose;
+        };
+
         (window as unknown as { __SET_PIPELINE_TAP__?: (tap: "albedo" | "pre-tonemap" | "final") => void }).__SET_PIPELINE_TAP__ =
           (tap) => ensureTiltShift().setDebugTap(tap);
 
@@ -656,25 +899,16 @@ export function PlayStageCanvas() {
       let perfRenderedFrames = 0;
       let currentFps = 30;
 
-      renderer.setAnimationLoop((now: number) => {
-        timer.update(now);
-        const rawDt = Math.min(0.1, Math.max(0, timer.getDelta()));
-        renderAccumSec += rawDt;
-        simAccumSec += rawDt;
-        if (renderAccumSec < TACTILE_FRAME_BUDGET_SEC - 0.0055) {
-          return;
-        }
-        const frameElapsedSec = renderAccumSec;
-        renderAccumSec = 0;
-        const stepTotalSec = Math.min(0.1, Math.max(0.001, simAccumSec));
-        simAccumSec = 0;
-        let remStep = stepTotalSec;
+      const stepAndRenderImpl = (stepTotalSec: number, renderNow: boolean, frameElapsedSec = 1 / 30) => {
+        let remStep = Math.max(0, stepTotalSec);
         while (remStep > 0) {
           const chunk = Math.min(0.05, remStep);
           playStudioController.step(chunk);
           remStep -= chunk;
         }
-        const dt = Math.min(0.05, stepTotalSec);
+        const dt = Math.min(0.05, Math.max(0, stepTotalSec));
+        const activeW = overrideCaptureSize?.width ?? width;
+        const activeH = overrideCaptureSize?.height ?? height;
         const st = playStudioController.getState();
 
         if (st.locationId !== prevLocation) {
@@ -700,22 +934,46 @@ export function PlayStageCanvas() {
             : st.simTimeSec * ((activePiece.bpm || 108) / 60);
 
         const actorTotal = st.actors.length + 1;
-        const baseHeight = actorTotal <= 1 ? 1.88 : actorTotal === 2 ? 1.8 : actorTotal === 3 ? 1.78 : 1.72;
+        const v8Active = isStudio404V8Location(st.locationId);
+        const dualScale = resolveDualScaleBaseHeight(st.castScaleMode, st.cameraRigMode);
+        const baseHeight = v8Active
+          ? dualScale.baseHeightM
+          : actorTotal <= 1 ? 1.88 : actorTotal === 2 ? 1.8 : actorTotal === 3 ? 1.78 : 1.72;
         const leaderManifest = getCastCharacter(st.leader.castId);
         // Farm cast keep their true World Bible heights (Pip 0.14H .. Woolly 0.56H); Studio 404 keeps the 0.65 floor
         const minCastScale = getShowWorldForStage(st.locationId) === "macdonald-farm" ? 0.14 : 0.65;
         const leaderWorldHeight =
           baseHeight * Math.max(minCastScale, Math.min(2.2, leaderManifest?.scaleFactor ?? 1));
-        cameraRig.update(
-          camera,
-          st,
-          dt,
-          width / height,
-          leaderWorldHeight,
-          st.cameraRigMode,
-          st.simTimeSec,
-          st.fullMapTourEnabled,
-        );
+        const cadShellActive = false;
+
+        if (cadShellActive && cadCameraPreset !== "free") {
+          const nextAspect = activeW / activeH;
+          if (Math.abs(camera.aspect - nextAspect) > 1e-4) {
+            camera.aspect = nextAspect;
+            camera.updateProjectionMatrix();
+          }
+          if (cadCameraPreset === "proscenium") {
+            camera.position.set(0.05, 0.92, 1.85);
+            camera.lookAt(3.75, 0.2, 0.18);
+          } else if (cadCameraPreset === "auditorium") {
+            camera.position.set(-6.2, 2.45, 2.55);
+            camera.lookAt(3.6, 0.75, 0.0);
+          } else if (cadCameraPreset === "closeup") {
+            camera.position.set(2.15, 0.36, 0.35);
+            camera.lookAt(3.45, 0.22, -0.15);
+          }
+        } else {
+          cameraRig.update(
+            camera,
+            st,
+            dt,
+            activeW / activeH,
+            leaderWorldHeight,
+            st.cameraRigMode,
+            st.simTimeSec,
+            st.fullMapTourEnabled,
+          );
+        }
 
         camera.getWorldDirection(camForward);
         camUp.set(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
@@ -783,7 +1041,7 @@ export function PlayStageCanvas() {
           showRiser: st.locationId === "theater" || st.locationId === "s404-crt-riser",
           riserWidth: 4.8,
           riserTopY: 0.28,
-          aspectRatio: width / height,
+          aspectRatio: activeW / activeH,
           props: [],
           orbit: { azimuth: 0, polar: 0, zoom: 1 },
           mapScouting: true,
@@ -793,7 +1051,8 @@ export function PlayStageCanvas() {
           cinemaDebugMode: st.cinemaDebugMode,
           cinemaStageAnchor,
           songTitle: st.activeSongId,
-        };
+          dollhouseCutaway: st.cameraRigMode === "tabletop-overview",
+        } as StudioWorldUpdateParamsWithCinema;
         worldRig.update(camera, worldUpdateParams);
 
         cinemaTelemetryAccumSec += dt;
@@ -895,9 +1154,10 @@ export function PlayStageCanvas() {
         if (worldRig.duMaquette) {
           const dm = worldRig.duMaquette;
           let dmChanged = false;
-          if (st.duMaquetteVisible !== prevDuMaquetteVisible) {
-            dm.setVisible(st.duMaquetteVisible);
-            prevDuMaquetteVisible = st.duMaquetteVisible;
+          const showDuMaquette = st.duMaquetteVisible && !isStudio404V8Location(st.locationId);
+          if (showDuMaquette !== prevDuMaquetteVisible) {
+            dm.setVisible(showDuMaquette);
+            prevDuMaquetteVisible = showDuMaquette;
             dmChanged = true;
           }
           if (st.duFitDebugVisible !== prevDuFitDebugVisible) {
@@ -926,7 +1186,17 @@ export function PlayStageCanvas() {
           fullMapTelemetryAccumSec += dt;
           if (mapChanged || fullMapTelemetryAccumSec >= 0.14) {
             fullMapTelemetryAccumSec = 0;
-            playStudioController.setFullMapTelemetry(fmMap.getTelemetry());
+            const fmTelemetry = fmMap.getTelemetry();
+            if (isStudio404V8Location(st.locationId)) {
+              const worldMeta = STAGE_WORLDS[st.locationId];
+              playStudioController.setFullMapTelemetry({
+                ...fmTelemetry,
+                activeSpaceId: worldMeta.shortLabel,
+                activeSpaceName: worldMeta.label,
+              });
+            } else {
+              playStudioController.setFullMapTelemetry(fmTelemetry);
+            }
           }
         }
 
@@ -1077,7 +1347,7 @@ export function PlayStageCanvas() {
             artic,
             rigPreference: isStaticCutout ? "papercraft" : rigPreference,
             popupActive: true,
-            foldFlat: Boolean(worldRig.fullMap?.isFolded?.()),
+            foldFlat: Boolean(worldRig.mapKit.isFolded() || worldRig.fullMap?.isFolded?.()),
             allowFullYaw: true,
             staticCutout: isStaticCutout,
           };
@@ -1172,42 +1442,64 @@ export function PlayStageCanvas() {
           ...castInputs,
         ];
 
-        actorsMgr.syncAll(inputs);
-        renderer.info.reset();
-        if (st.postEnabled) {
-          ensureTiltShift().render(st.simTimeSec);
-        } else {
-          renderer.render(scene, camera);
-        }
-
-        perfRenderedFrames++;
-        perfWindowSec += frameElapsedSec;
-        if (perfWindowSec >= 0.5) {
-          currentFps = Number((perfRenderedFrames / perfWindowSec).toFixed(1));
-          perfRenderedFrames = 0;
-          perfWindowSec = 0;
-        }
-        if (typeof window !== "undefined") {
-          const info = renderer.info as unknown as {
-            render?: { drawCalls?: number; calls?: number; triangles?: number };
-            memory?: { textures?: number };
-          };
-          (
-            window as unknown as {
-              __moppetPlayPerf?: { fps: number; drawCalls: number; triangles: number; textures: number };
-            }
-          ).__moppetPlayPerf = {
-            fps: currentFps,
-            drawCalls: info.render?.drawCalls ?? info.render?.calls ?? 0,
-            triangles: info.render?.triangles ?? 0,
-            textures: info.memory?.textures ?? 0,
-          };
+        actorsMgr.syncAll(cadShellActive ? [] : inputs);
+        if (renderNow) {
+          renderer.info.reset();
+          if (st.postEnabled) {
+            ensureTiltShift().render(st.simTimeSec);
+          } else {
+            renderer.render(scene, camera);
+          }
+          publishDiagnosticsObject();
+          perfRenderedFrames++;
+          perfWindowSec += frameElapsedSec;
+          if (perfWindowSec >= 0.5) {
+            currentFps = Number((perfRenderedFrames / perfWindowSec).toFixed(1));
+            perfRenderedFrames = 0;
+            perfWindowSec = 0;
+          }
+          if (typeof window !== "undefined") {
+            const stats = readRendererStats();
+            (
+              window as unknown as {
+                __moppetPlayPerf?: { fps: number; drawCalls: number; triangles: number; textures: number };
+              }
+            ).__moppetPlayPerf = {
+              fps: currentFps,
+              drawCalls: stats.calls,
+              triangles: stats.triangles,
+              textures: stats.textures,
+            };
+          }
         }
 
         if (!markedReady && typeof window !== "undefined") {
           markedReady = true;
           (window as unknown as { __PLAY_STUDIO_READY__?: boolean }).__PLAY_STUDIO_READY__ = true;
         }
+      };
+
+      stepAndRenderFrame = (stepSec: number, renderNow: boolean) => stepAndRenderImpl(stepSec, renderNow, 1 / 30);
+
+      renderer.setAnimationLoop((now: number) => {
+        timer.update(now);
+        const rawDt = Math.min(0.1, Math.max(0, timer.getDelta()));
+        renderAccumSec += rawDt;
+        simAccumSec += rawDt;
+        if (renderAccumSec < TACTILE_FRAME_BUDGET_SEC - 0.0055) {
+          return;
+        }
+        const frameElapsedSec = renderAccumSec;
+        renderAccumSec = 0;
+        const frozen = debugFixedClock || pausedForScreenshot || pausedForCapture;
+        if (frozen) {
+          simAccumSec = 0;
+          stepAndRenderImpl(0, true, frameElapsedSec);
+          return;
+        }
+        const stepTotalSec = Math.min(0.1, Math.max(0.001, simAccumSec));
+        simAccumSec = 0;
+        stepAndRenderImpl(stepTotalSec, true, frameElapsedSec);
       });
 
       cleanup = () => {
@@ -1220,8 +1512,19 @@ export function PlayStageCanvas() {
         dom.removeEventListener("pointermove", onPointerMove);
         dom.removeEventListener("pointerup", onPointerUp);
         dom.removeEventListener("wheel", onWheel);
+        if (stageRenderFrameRegistry.current) {
+          stageRenderFrameRegistry.current = null;
+        }
+        if (stageCanvasRegistry.current === renderer.domElement) {
+          stageCanvasRegistry.current = null;
+        }
+        storyboardRuntimeBridge.captureFrame = undefined;
+        storyboardRuntimeBridge.stepFixed = undefined;
+        storyboardRuntimeBridge.setPausedForCapture = undefined;
         if (typeof window !== "undefined") {
           window.__THREE_GAME_DIAGNOSTICS__ = undefined;
+          window.__THREE_GAME_TEST_HOOKS__ = undefined;
+          window.__step = undefined;
           window.__CAPTURE_PLAY_FRAME_STATS__ = undefined;
           window.__PLAY_MOTION_TELEMETRY__ = undefined;
           (window as unknown as { __CINEMA_LIGHTING_TELEMETRY__?: unknown }).__CINEMA_LIGHTING_TELEMETRY__ = undefined;
@@ -1230,6 +1533,7 @@ export function PlayStageCanvas() {
           (window as unknown as { __STUDIO404_DU_MAQUETTE_TELEMETRY__?: unknown }).__STUDIO404_DU_MAQUETTE_TELEMETRY__ = undefined;
           (window as unknown as { __FILM_MASK_TELEMETRY__?: unknown }).__FILM_MASK_TELEMETRY__ = undefined;
           (window as unknown as { __STUDIO404_FULL_MAP_TELEMETRY__?: unknown }).__STUDIO404_FULL_MAP_TELEMETRY__ = undefined;
+          (window as unknown as { __studio404Cad?: unknown }).__studio404Cad = undefined;
           (window as unknown as { __moppetPlayPerf?: unknown }).__moppetPlayPerf = undefined;
           (window as unknown as { __PLAY_STUDIO_READY__?: boolean }).__PLAY_STUDIO_READY__ = false;
         }

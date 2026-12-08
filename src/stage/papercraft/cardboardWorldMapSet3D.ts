@@ -14,7 +14,9 @@ import rough from "roughjs";
 import * as THREE from "three";
 import type { StageWorldId } from "../stageWorlds.ts";
 import { CutoutExtruder, type ExtrudedCardGroup } from "./cutoutExtruder.ts";
-import { INK_SEPIA, PAPER_CREAM_RIM } from "./lineArtRig.ts";
+import { loadProcessedCutoutTexturesAsync } from "./cardstockInkEdge.ts";
+import { INK_SEPIA } from "./lineArtRig.ts";
+import { PopupHinge } from "./popupMechanisms.ts";
 
 interface LandmarkAssetSpec {
   readonly diffuseUrl: string;
@@ -211,17 +213,17 @@ function buildProceduralLandmarkTextures(
   ectx.fillStyle = "#000000";
   ectx.fillRect(0, 0, W, H);
 
-  // Scissor-cut cream cardstock silhouette backing + sepia ink border
+  // Matte cardstock plate with thin dark-brown cut line (`#221712`) — ZERO white sticker halo
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.roundRect(26, 28, W - 52, H - 36, 18);
-  ctx.lineWidth = 22;
-  ctx.strokeStyle = PAPER_CREAM_RIM;
-  ctx.stroke();
-  ctx.fillStyle = PAPER_CREAM_RIM;
+  ctx.roundRect(30, 34, W - 60, H - 46, 16);
+  ctx.fillStyle = "#5D4532";
   ctx.fill();
+  ctx.lineWidth = 4.5;
+  ctx.strokeStyle = INK_SEPIA;
+  ctx.stroke();
   ctx.restore();
 
   const seedBase = targetWorldId.split("").reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7);
@@ -321,7 +323,7 @@ function buildProceduralLandmarkTextures(
   ctx.roundRect(42, H - 42, W - 84, 26, 6);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = PAPER_CREAM_RIM;
+  ctx.fillStyle = "#E8D6B8";
   ctx.font = "bold 13px monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -343,6 +345,7 @@ function getLandmarkExtruder(): CutoutExtruder {
 export interface MountedMapLandmark {
   readonly group: THREE.Group;
   readonly card: ExtrudedCardGroup;
+  readonly hinge: PopupHinge;
   readonly ownedTextures: readonly THREE.Texture[];
 }
 
@@ -353,6 +356,7 @@ export function createMapPortalCardboardLandmark(params: {
   readonly colorHex: string;
   readonly x: number;
   readonly z: number;
+  readonly foldLayer?: number;
 }): MountedMapLandmark | null {
   if (typeof window === "undefined" || typeof document === "undefined") return null;
 
@@ -362,16 +366,34 @@ export function createMapPortalCardboardLandmark(params: {
   let card: ExtrudedCardGroup;
 
   if (vcSpec) {
-    const loader = new THREE.TextureLoader();
-    const diffTex = loader.load(vcSpec.diffuseUrl);
-    diffTex.colorSpace = THREE.SRGBColorSpace;
-    const emisTex = loader.load(vcSpec.emissiveUrl);
-    emisTex.colorSpace = THREE.SRGBColorSpace;
-    ownedTextures.push(diffTex, emisTex);
+    const owned = ownedTextures;
+    let placeholderTex: THREE.CanvasTexture | null = null;
+    placeholderTex = loadProcessedCutoutTexturesAsync(
+      vcSpec.diffuseUrl,
+      vcSpec.emissiveUrl,
+      ({ diffuse, emissive }) => {
+        if (!card.parent) {
+          diffuse.dispose();
+          emissive?.dispose();
+          return;
+        }
+        extruder.updateCardTexture(card, diffuse);
+        if (emissive) {
+          card.userData.frontMat.emissiveMap = emissive;
+          card.userData.frontMat.needsUpdate = true;
+        }
+        card.visible = true;
+        owned.push(diffuse);
+        if (emissive) owned.push(emissive);
+        placeholderTex?.dispose();
+        placeholderTex = null;
+      },
+      { maxPeelPx: 26, lumaMin: 160, chromaMax: 60, addCutEdge: true },
+    );
 
     card = extruder.createCard({
-      texture: diffTex,
-      emissiveMap: emisTex,
+      texture: placeholderTex,
+      emissiveMap: null,
       emissiveIntensity: 1.75,
       aspect: vcSpec.aspect,
       height: vcSpec.heightM,
@@ -380,6 +402,7 @@ export function createMapPortalCardboardLandmark(params: {
       castShadow: true,
       receiveShadow: true,
     });
+    card.visible = false;
   } else {
     const built = buildProceduralLandmarkTextures(params.targetWorldId, params.label, params.colorHex);
     if (!built) return null;
@@ -402,11 +425,24 @@ export function createMapPortalCardboardLandmark(params: {
 
   const holder = new THREE.Group();
   holder.name = `MapCardboardLandmark:${params.portalId}`;
+  holder.rotation.order = "YXZ";
   // Stand slightly upstage (`z - 0.56m`) of the walkable portal ring so actors step onto the ring cleanly
   holder.position.set(params.x, 0, params.z - 0.56);
   // Subtle inward yaw toward center aisle for miniature diorama staging
   holder.rotation.y = Math.max(-0.28, Math.min(0.28, -params.x * 0.045));
-  holder.add(card);
 
-  return { group: holder, card, ownedTextures };
+  const hingeNode = new THREE.Group();
+  hingeNode.name = `MapCardboardHinge:${params.portalId}`;
+  hingeNode.rotation.order = "YXZ";
+  hingeNode.add(card);
+  holder.add(hingeNode);
+
+  const hinge = new PopupHinge(hingeNode, {
+    foldLayer: params.foldLayer ?? 0,
+    baseY: 0,
+    restAngle: 0,
+    initiallyUp: true,
+  });
+
+  return { group: holder, card, hinge, ownedTextures };
 }

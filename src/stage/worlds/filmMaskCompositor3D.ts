@@ -30,6 +30,7 @@ import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
 import socketsManifestJson from "../../../public/worlds/studio-404/sockets.json" with { type: "json" };
 import { getShowWorldForStage } from "../mapLocations.ts";
 import { PaperFoldRig } from "../papercraft/studio404PapercraftSet3D.ts";
+import { LiveCrtMonitorTexture } from "../papercraft/liveCrtMonitorTexture.ts";
 import type { StageWorldId } from "../stageWorlds.ts";
 
 export type FilmMaskDebugMode =
@@ -187,6 +188,7 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
   private lastTimeSec = Number.NaN;
   private foldSnapPending = true;
   private readonly foldRig = new PaperFoldRig();
+  private readonly liveCrt = new LiveCrtMonitorTexture();
 
   private readonly uDebugMode = uniform(0);
   private readonly uChromaMode = uniform(0);
@@ -194,6 +196,7 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
   private readonly uDespill = uniform(0.85);
   private readonly uAudioRms = uniform(0.25);
   private readonly uTime = uniform(0);
+  private readonly uBeatFlash = uniform(0);
 
   private readonly textures: THREE.Texture[] = [];
   private readonly geometries: THREE.BufferGeometry[] = [];
@@ -213,6 +216,7 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
 
       const plateTex = makeSocketPlateTexture(spec.kind);
       if (plateTex) this.textures.push(plateTex);
+      const liveCrtTex = spec.kind === "crt_screen" ? this.liveCrt.texture : null;
 
       const accent = new THREE.Color(spec.colorHex);
       const kindId =
@@ -275,8 +279,8 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
           );
           patternVal = float(0.22).add(step(v.y, barH).mul(0.95));
         } else if (kindId === 2) {
-          // on_air_box: crimson broadcast pulse
-          patternVal = float(0.72).add(float(0.28).mul(sin(this.uTime.mul(5.2))).mul(drive));
+          // on_air_box: crisp beat-synced crimson broadcast strobe
+          patternVal = float(0.42).add(float(0.65).mul(this.uBeatFlash).add(this.uAudioRms.mul(0.35)));
         } else if (kindId === 3) {
           // vu_meter: 4-channel VU meter bars
           const colIdx = floor(v.x.mul(4.0));
@@ -285,10 +289,10 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
           );
           patternVal = float(0.2).add(step(v.y, barH).mul(0.95));
         } else if (kindId === 4) {
-          // led_7seg: alternating crimson STANDBY (left) / emerald GO (right) strip
+          // led_7seg: alternating crimson STANDBY / emerald GO beat-chase strip
           const half = step(0.5, v.x);
-          const pulse = float(0.5).add(float(0.5).mul(sin(this.uTime.mul(3.6).add(half.mul(3.14159)))));
-          patternVal = float(0.45).add(pulse.mul(0.85));
+          const pulse = mix(float(1.0).sub(this.uBeatFlash), this.uBeatFlash, half);
+          patternVal = float(0.42).add(pulse.mul(0.92));
         } else {
           // footlight_filament: warm 2700K tungsten filament embers
           const ember = float(0.65).add(float(0.35).mul(sin(this.uTime.mul(3.2).add(v.x.mul(12.0)))));
@@ -297,7 +301,11 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
 
         const effectiveAccent =
           kindId === 4 ? mix(vec3(0.95, 0.24, 0.24), baseAccent, step(0.5, v.x)) : baseAccent;
-        const socketCol = effectiveAccent.mul(patternVal).mul(scan).mul(drive).mul(this.uSocketGlow);
+        const rawSocketCol = effectiveAccent.mul(patternVal).mul(scan).mul(drive).mul(this.uSocketGlow);
+        const socketCol =
+          kindId === 0 && liveCrtTex
+            ? texture(liveCrtTex, v).rgb.mul(scan).mul(float(1.08).add(this.uAudioRms.mul(0.55))).mul(this.uSocketGlow)
+            : rawSocketCol;
 
         // Debug 0 (composite): clean housing + animated emissive sockets
         const compositeCol = mix(cleanHousing, socketCol, magentaMask);
@@ -360,10 +368,20 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
     }
   }
 
+  setActiveWorld(worldId: StageWorldId): void {
+    if (this.activeWorldId !== worldId) {
+      this.activeWorldId = worldId;
+      this.syncVisibilityAndUniforms();
+    }
+  }
+
   private syncVisibilityAndUniforms(): void {
-    const isStudio404 = getShowWorldForStage(this.activeWorldId) === "studio-404";
-    // Visible in composite mode AND all debug views on Studio 404; hidden on Farm
-    this.group.visible = isStudio404;
+    const isStudio404Room =
+      getShowWorldForStage(this.activeWorldId) === "studio-404" &&
+      this.activeWorldId !== "s404-habitat-map" &&
+      this.activeWorldId !== "farm-world-map";
+    // Visible on Studio 404 interior rooms; hidden on tabletop world maps (`MAP-404` / `MAP-FARM`) & Farm
+    this.group.visible = isStudio404Room;
 
     this.uDebugMode.value =
       this.debugMode === "chroma-key"
@@ -382,12 +400,27 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
   update(params: {
     readonly worldId: StageWorldId;
     readonly timeSec: number;
+    readonly beat?: number;
     readonly audioRms?: number;
+    readonly songTitle?: string;
+    readonly sectionName?: string;
+    readonly captionText?: string;
   }): void {
     if (this.activeWorldId !== params.worldId) {
       this.activeWorldId = params.worldId;
       this.syncVisibilityAndUniforms();
     }
+    const beat = params.beat ?? params.timeSec * 1.85;
+    const beatFrac = ((beat % 1) + 1) % 1;
+    this.uBeatFlash.value = Math.pow(Math.max(0, Math.cos(beatFrac * Math.PI * 2)), 2.8);
+    this.liveCrt.update({
+      timeSec: params.timeSec,
+      beat,
+      voiceEnergy: params.audioRms ?? this.audioRms,
+      songTitle: params.songTitle,
+      sectionName: params.sectionName,
+      captionText: params.captionText,
+    });
     this.uTime.value = params.timeSec;
     const dt = Number.isFinite(this.lastTimeSec) ? Math.min(0.05, Math.max(0, params.timeSec - this.lastTimeSec)) : 0;
     this.lastTimeSec = params.timeSec;
@@ -473,6 +506,7 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
   }
 
   dispose(): void {
+    this.liveCrt.dispose();
     this.group.removeFromParent();
     for (const g of this.geometries) g.dispose();
     for (const m of this.materials) m.dispose();

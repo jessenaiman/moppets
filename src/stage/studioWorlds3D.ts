@@ -106,6 +106,14 @@ import {
   type Studio404FullMapTelemetry,
   type Studio404MapSpaceSummary,
 } from "./worlds/studio404FullMap3D.ts";
+import {
+  isStudio404V8Location,
+} from "./worlds/v8RoomRegistry.ts";
+import { Studio404V8RoomsStage3D } from "./worlds/studio404V8RoomsStage3D.ts";
+import {
+  Studio404CadShell3D,
+  type Studio404CadShellTelemetry,
+} from "./worlds/studio404CadShell3D.ts";
 
 export {
   STUDIO_RISER_CENTER_Z,
@@ -165,6 +173,8 @@ export type {
   Studio404FullMapController,
   Studio404FullMapTelemetry,
   Studio404MapSpaceSummary,
+  Studio404CadShell3D,
+  Studio404CadShellTelemetry,
 };
 
 export class StudioWorldRig {
@@ -183,6 +193,8 @@ export class StudioWorldRig {
   readonly filmMask: FilmMaskCompositorController;
   private readonly fullMapRig: Studio404FullMap3D;
   readonly fullMap: Studio404FullMapController;
+  readonly cadShell?: Studio404CadShell3D;
+  readonly v8RoomsStage: Studio404V8RoomsStage3D;
   private lastContactAoWorldId: StageWorldId | null = null;
   private readonly theaterWorld: TheaterWorld3D;
   private bridge?: MakersBridgeWorld3D;
@@ -228,6 +240,8 @@ export class StudioWorldRig {
     this.fullMapRig.addFoldSyncTarget(this.filmMaskRig);
     this.fullMap = this.fullMapRig;
     this.movableSetRig.bindDuWagonModules(this.fullMapRig.getMovableWagonMounts());
+    this.v8RoomsStage = new Studio404V8RoomsStage3D(this.root);
+    this.v8RoomsStage.setVisible(false);
     this.propsMgr = new WorldPropsManager(this.softGlowTex);
 
     this.root.add(
@@ -261,7 +275,7 @@ export class StudioWorldRig {
   getCustomSurfaceSampler(worldId: StageWorldId): ((x: number, z: number) => SurfaceSample | null) | undefined {
     if (worldId === "canopy") return canopySurface;
     if (worldId === "winter-farm") return winterFarmSurface;
-    if (isBibleWorldId(worldId)) return (x, z) => bibleAtlasSurface(worldId, x, z);
+    if (!isStudio404V8Location(worldId) && isBibleWorldId(worldId)) return (x, z) => bibleAtlasSurface(worldId, x, z);
     if (worldId === "caravan") return (x, z) => this.ensureCaravan().getSurfaceAt(x, z);
     if (worldId === "storybook") return (x, z) => this.ensureStorybook().getSurfaceAt(x, z);
     return undefined;
@@ -331,14 +345,27 @@ export class StudioWorldRig {
       this.lightRig.keyLight.position.y,
       this.lightRig.keyLight.position.z,
     );
-    this.mapKit.update(worldId, mapEnvironmentActive, timeSec, Boolean(params.hideMapFloorGuides));
+    const v8Active = isStudio404V8Location(worldId);
+    const cadShellActive = false;
+    const isMapHubWorld = worldId === "farm-world-map";
+    this.cadShell?.setVisible(false);
+    this.v8RoomsStage.setVisible(v8Active);
+    if (v8Active) {
+      const dollhouseCutaway = Boolean(
+        (params as { readonly dollhouseCutaway?: boolean }).dollhouseCutaway,
+      );
+      this.v8RoomsStage.update(worldId, dollhouseCutaway);
+    }
 
-    if (worldId === "makers-bridge" && !this.bridge) {
+    this.mapKit.update(worldId, mapEnvironmentActive && !v8Active, timeSec, Boolean(params.hideMapFloorGuides));
+    this.mapKit.group.visible = !v8Active;
+
+    if (!v8Active && worldId === "makers-bridge" && !this.bridge) {
       this.bridge = new MakersBridgeWorld3D();
       this.root.add(this.bridge.group);
     }
     if (this.bridge) {
-      this.bridge.group.visible = worldId === "makers-bridge";
+      this.bridge.group.visible = !v8Active && worldId === "makers-bridge";
       if (this.bridge.group.visible) this.bridge.update(params.pressElapsedSec);
     }
     if (worldId === "canopy" && !this.canopy) {
@@ -358,21 +385,30 @@ export class StudioWorldRig {
     this.movableSetRig.update(dt);
     this.cinemaPostRig.setActiveWorld(worldId);
     this.duMaquetteRig.setActiveWorld(worldId);
-    this.filmMaskRig.update({
-      worldId,
-      timeSec,
-      audioRms: voiceEnergy,
-    });
-    this.fullMapRig.update({
-      worldId,
-      dt,
-      actorX,
-      actorY,
-      actorZ,
-      cameraX: camera.position.x,
-      cameraY: camera.position.y,
-      cameraZ: camera.position.z,
-    });
+    this.filmMaskRig.setActiveWorld?.(worldId);
+    if (v8Active || cadShellActive || isMapHubWorld) {
+      this.duMaquetteRig.group.visible = false;
+      this.fullMapRig.group.visible = false;
+      this.filmMaskRig.group.visible = false;
+    } else {
+      this.fullMapRig.group.visible = true;
+      this.filmMaskRig.group.visible = true;
+      this.filmMaskRig.update({
+        worldId,
+        timeSec,
+        audioRms: voiceEnergy,
+      });
+      this.fullMapRig.update({
+        worldId,
+        dt,
+        actorX,
+        actorY,
+        actorZ,
+        cameraX: camera.position.x,
+        cameraY: camera.position.y,
+        cameraZ: camera.position.z,
+      });
+    }
     this.materialsAtmosphereRig.update({
       worldId,
       timeSec,
@@ -383,13 +419,13 @@ export class StudioWorldRig {
       this.winterFarm.setVisible(worldId === "winter-farm");
       if (this.winterFarm.group.visible) this.winterFarm.update(timeSec, voiceEnergy, beat);
     }
-    if (isBibleWorldId(worldId) && !this.bibleWorlds.has(worldId)) {
+    if (!v8Active && isBibleWorldId(worldId) && !this.bibleWorlds.has(worldId)) {
       const world = new BibleAtlasWorld3D(worldId);
       this.bibleWorlds.set(worldId, world);
       this.root.add(world.group);
     }
     for (const [id, world] of this.bibleWorlds) {
-      const active = id === worldId;
+      const active = !v8Active && id === worldId;
       world.setVisible(active);
       if (active) world.update(timeSec, voiceEnergy, beat);
     }
@@ -404,7 +440,7 @@ export class StudioWorldRig {
     if (worldId === "caravan") this.ensureCaravan();
     if (worldId === "storybook") this.ensureStorybook();
 
-    this.theaterWorld.group.visible = worldId === "theater";
+    this.theaterWorld.group.visible = false;
     if (this.caravanSetpiece) this.caravanSetpiece.group.visible = worldId === "caravan";
     if (this.storybookSetpiece) this.storybookSetpiece.group.visible = worldId === "storybook";
     if (this.cosmicWorld) this.cosmicWorld.group.visible = worldId === "cosmic";
@@ -412,7 +448,7 @@ export class StudioWorldRig {
 
     const beatPulse = 1 + 0.035 * Math.sin(beat * Math.PI * 2) * (0.4 + voiceEnergy * 0.6);
 
-    if (worldId === "theater") {
+    if (worldId === "theater" && !cadShellActive) {
       const pullTabX = params.pullTabStopOverride ?? getSongCastSpec(songTitle)?.pullTabStopX ?? actorX;
       this.theaterWorld.update({
         broadcastMic: params.broadcastMicOverride ?? getSongCastSpec(songTitle)?.broadcastMic,
@@ -463,6 +499,8 @@ export class StudioWorldRig {
     this.duMaquetteRig.dispose();
     this.filmMaskRig.dispose();
     this.fullMapRig.dispose();
+    this.cadShell?.dispose();
+    this.v8RoomsStage.dispose();
     this.lightRig.dispose();
     this.spotPoolTex?.dispose();
     this.softGlowTex?.dispose();

@@ -191,6 +191,7 @@ export class TheaterWorld3D {
     downstageCount?: number;
     leftmostActorX?: number;
     timeSec: number;
+    beat?: number;
     voiceEnergy: number;
     lightingMood: Exclude<StageLightingMood, "auto">;
     lightingEnabled: boolean;
@@ -199,6 +200,8 @@ export class TheaterWorld3D {
     actorY?: number;
     actorZ: number;
     mood: WorldMoodLightingCurve;
+    songTitle?: string;
+    sectionName?: string;
     foldFlat?: boolean;
     cinemaPreset?: CinemaLightingPresetId;
     showHootCinemaBackdrop?: boolean;
@@ -241,8 +244,11 @@ export class TheaterWorld3D {
       actorY: params.actorY,
       foldFlat: effectiveFold,
       timeSec: params.timeSec,
+      beat: params.beat,
       voiceEnergy,
       beatPulse,
+      songTitle: params.songTitle,
+      sectionName: params.sectionName,
       showHootCinemaBackdrop: params.showHootCinemaBackdrop,
     });
 

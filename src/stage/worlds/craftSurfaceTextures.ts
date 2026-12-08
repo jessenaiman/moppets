@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { getSlotActiveUrl, subscribeAssetSlot } from "../studio404AssetSlots.ts";
 
 export type CraftTextureId =
   | "crimson-barn-planks"
@@ -171,6 +172,28 @@ function buildPixels(id: CraftTextureId): Uint8ClampedArray {
 
 const cache = new Map<string, THREE.Texture>();
 const pixelCache = new Map<CraftTextureId, Uint8ClampedArray>();
+const kraftTextures = new Set<THREE.Texture>();
+let kraftSubscribed = false;
+const craftTexLoader = typeof THREE !== "undefined" ? new THREE.TextureLoader() : null;
+
+function loadCraftSurfaceImage(tex: THREE.Texture, url: string): void {
+  if (!craftTexLoader || typeof window === "undefined" || typeof Image === "undefined") return;
+  craftTexLoader.load(
+    url,
+    (loaded) => {
+      tex.image = loaded.image;
+      tex.flipY = true;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+    },
+    undefined,
+    () => {
+      /* keep procedural fallback */
+    },
+  );
+}
 
 function makeProcedural(id: CraftTextureId): THREE.Texture {
   let px = pixelCache.get(id);
@@ -206,23 +229,22 @@ export function getCraftSurfaceTexture(id: CraftTextureId, repeatX = 1, repeatY 
   tex.repeat.set(repeatX, repeatY);
   tex.needsUpdate = true;
   cache.set(key, tex);
-  if (typeof window !== "undefined" && typeof Image !== "undefined") {
-    new THREE.TextureLoader().load(
-      `/worlds/shared-materials/${id}.webp`,
-      (loaded) => {
-        tex.image = loaded.image;
-        tex.flipY = true;
-        tex.generateMipmaps = true;
-        tex.minFilter = THREE.LinearMipmapLinearFilter;
-        tex.magFilter = THREE.LinearFilter;
-        tex.needsUpdate = true;
-      },
-      undefined,
-      () => {
-        /* keep procedural fallback */
-      },
-    );
+  if (id === "corrugated-kraft") {
+    kraftTextures.add(tex);
+    if (!kraftSubscribed) {
+      kraftSubscribed = true;
+      subscribeAssetSlot("craftSurface:corrugated-kraft", (_slotId, variant) => {
+        for (const target of kraftTextures) {
+          loadCraftSurfaceImage(target, variant.url);
+        }
+      });
+    }
   }
+  const url =
+    id === "corrugated-kraft"
+      ? getSlotActiveUrl("craftSurface:corrugated-kraft")
+      : `/worlds/shared-materials/${id}.webp`;
+  loadCraftSurfaceImage(tex, url);
   return tex;
 }
 

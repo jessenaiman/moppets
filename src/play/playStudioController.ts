@@ -77,7 +77,7 @@ export type PlaySpatialAudioPort = PlayActorVocalCuePort;
 const HUD_THROTTLE_SEC = 0.1;
 
 export class PlayStudioController {
-  private state: PlayStudioState = createInitialPlayStudioState("theater", "intro");
+  private state: PlayStudioState = createInitialPlayStudioState("theater", "tabby-solo");
   private latestSnapshot: PlayHudSnapshot = buildPlayHudSnapshot(this.state);
   private hudAccumSec = 0;
   private readonly hudListeners = new Set<(snapshot: PlayHudSnapshot) => void>();

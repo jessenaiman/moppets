@@ -19,7 +19,11 @@ import {
   type MapPortalBeacon,
 } from "../mapLocations.ts";
 import type { StageWorldId } from "../stageWorlds.ts";
-import { createMapPortalCardboardLandmark } from "../papercraft/cardboardWorldMapSet3D.ts";
+import {
+  createMapPortalCardboardLandmark,
+  type MountedMapLandmark,
+} from "../papercraft/cardboardWorldMapSet3D.ts";
+import type { PopupHinge } from "../papercraft/popupMechanisms.ts";
 import { disposeObject3DHierarchy } from "../webgpu/gpuTelemetry.ts";
 import { createContactGroundingDecal } from "./cinemaLightingRig3D.ts";
 
@@ -111,12 +115,14 @@ interface CachedLocationKit {
   readonly root: THREE.Group;
   readonly dynamicGroup: THREE.Group;
   readonly beaconVisuals: readonly DynamicBeaconVisual[];
+  readonly landmarkHinges: readonly PopupHinge[];
 }
 
 export class StudioMapKit3D {
   readonly group = new THREE.Group();
   private activeWorldId: StageWorldId | null = null;
   private scoutingVisible = false;
+  private foldedState = false;
   private readonly cache = new Map<StageWorldId, CachedLocationKit>();
   private splatObject: THREE.Object3D | null = null;
   private readonly sunDirection = new THREE.Vector3(-0.38, 0.52, 0.76).normalize();
@@ -126,12 +132,33 @@ export class StudioMapKit3D {
     this.group.visible = false;
   }
 
+  isFolded(): boolean {
+    return this.foldedState;
+  }
+
+  setFolded(folded: boolean, immediate = false): void {
+    this.foldedState = Boolean(folded);
+    const activeKit = this.activeWorldId ? this.cache.get(this.activeWorldId) : null;
+    if (activeKit) {
+      for (const h of activeKit.landmarkHinges) {
+        h.setState(!this.foldedState, this.foldedState, immediate);
+        if (!this.foldedState && !immediate) h.impulse(1.0);
+      }
+    }
+  }
+
+  triggerPopUpFold(): boolean {
+    this.setFolded(!this.foldedState, false);
+    return this.foldedState;
+  }
+
   setSunDirection(x: number, y: number, z: number): void {
     this.sunDirection.set(x, y, z).normalize();
   }
 
   private disposeAllCachedLocations(): void {
     for (const entry of this.cache.values()) {
+      for (const h of entry.landmarkHinges) h.dispose();
       this.group.remove(entry.root);
       disposeObject3DHierarchy(entry.root);
     }
@@ -153,6 +180,7 @@ export class StudioMapKit3D {
     const plan = planMapLocationKit(worldId);
     const { location } = plan;
     const beaconVisuals: DynamicBeaconVisual[] = [];
+    const landmarkHinges: PopupHinge[] = [];
 
     // 1. GPU-resident static architecture in a `BundleGroup` (`BatchedMesh` + `InstancedMesh`)
     const bundle = new BundleGroup();
@@ -160,14 +188,14 @@ export class StudioMapKit3D {
 
     const curbMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color("#2a2520"),
-      roughness: 0.84,
-      metalness: 0.14,
+      roughness: 1.0,
+      metalness: 0.0,
       aoMapIntensity: 0.85,
     });
-    const archMat = new THREE.MeshPhysicalMaterial({
+    const archMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(location.world.lighting.accentColorHex),
-      roughness: 0.62,
-      metalness: 0.28,
+      roughness: 1.0,
+      metalness: 0.0,
       aoMapIntensity: 0.85,
     });
 
@@ -328,15 +356,20 @@ export class StudioMapKit3D {
 
         // Mount standing 2.5D Cardboard Pop-Up Architectural Miniature on overworld map hubs (`S-37`)!
         if (location.family === "map-hub") {
-          const lm = createMapPortalCardboardLandmark({
+          const lm: MountedMapLandmark | null = createMapPortalCardboardLandmark({
             portalId: p.portal.id,
             targetWorldId: p.portal.targetWorldId,
             label: p.portal.label,
             colorHex: p.portal.colorHex,
             x: p.portal.x,
             z: p.portal.z,
+            foldLayer: landmarkHinges.length,
           });
           if (lm) {
+            if (this.foldedState) {
+              lm.hinge.setState(false, true, true);
+            }
+            landmarkHinges.push(lm.hinge);
             // Subtle contact-grounding floor AO under each 2.5D cardboard cutout landmark (`S-45`)
             lm.group.add(
               createContactGroundingDecal({
@@ -393,7 +426,7 @@ export class StudioMapKit3D {
     }
 
     this.group.add(locRoot);
-    const built: CachedLocationKit = { root: locRoot, dynamicGroup: dyn, beaconVisuals };
+    const built: CachedLocationKit = { root: locRoot, dynamicGroup: dyn, beaconVisuals, landmarkHinges };
     this.cache.set(worldId, built);
     return built;
   }

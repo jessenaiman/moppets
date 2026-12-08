@@ -893,21 +893,41 @@ export class Studio404PapercraftSet3D {
     readonly actorY?: number;
     readonly foldFlat: boolean;
     readonly timeSec?: number;
+    readonly beat?: number;
     readonly voiceEnergy?: number;
     readonly beatPulse?: number;
+    readonly songTitle?: string;
+    readonly sectionName?: string;
     readonly showHootCinemaBackdrop?: boolean;
   }): void {
-    const { showRiser, riserWidth, riserTopY, micX, micZ, micScale, leadActorX, foldFlat, timeSec = 0, voiceEnergy = 0 } = params;
+    const {
+      showRiser,
+      riserWidth,
+      riserTopY,
+      micX,
+      micZ,
+      micScale,
+      leadActorX,
+      foldFlat,
+      timeSec = 0,
+      beat = timeSec * 1.85,
+      voiceEnergy = 0,
+      songTitle,
+      sectionName,
+    } = params;
 
     const globalFold = Boolean(foldFlat) || this.folded;
     const dt = Number.isFinite(this.lastTimeSec) ? Math.min(0.05, Math.max(0, timeSec - this.lastTimeSec)) : 0;
     this.lastTimeSec = timeSec;
 
+    const beatFrac = ((beat % 1) + 1) % 1;
+    const beatHit = Math.pow(Math.max(0, Math.cos(beatFrac * Math.PI * 2)), 3);
+
     if (this.onAirFrontMat) {
-      this.onAirFrontMat.emissiveIntensity = 0.42 + 0.35 * (0.5 + 0.5 * Math.sin(timeSec * 3.8)) + voiceEnergy * 0.35;
+      this.onAirFrontMat.emissiveIntensity = 0.35 + beatHit * 0.65 + voiceEnergy * 0.4;
     }
     if (this.crtScopeFrontMat) {
-      this.crtScopeFrontMat.emissiveIntensity = 0.36 + voiceEnergy * 0.45;
+      this.crtScopeFrontMat.emissiveIntensity = 0.36 + beatHit * 0.2 + voiceEnergy * 0.45;
     }
 
     const liveActorX = this.roomsDriven ? this.occupancy.x : leadActorX;

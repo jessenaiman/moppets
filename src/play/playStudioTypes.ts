@@ -325,6 +325,7 @@ export interface PlayStudioState {
   materialDebugMode: MaterialDebugMode;
   materialsTelemetry: StudioMaterialsAtmosphereTelemetry | null;
   cameraRigMode: CinemaCameraRigMode;
+  castScaleMode: "auto" | "1x" | "2.5x";
   postEnabled: boolean;
   bloomIntensity: number;
   dofEnabled: boolean;
@@ -390,6 +391,7 @@ export interface PlayHudSnapshot {
   readonly materialDebugMode: MaterialDebugMode;
   readonly materialsTelemetry: StudioMaterialsAtmosphereTelemetry | null;
   readonly cameraRigMode: CinemaCameraRigMode;
+  readonly castScaleMode: "auto" | "1x" | "2.5x";
   readonly postEnabled: boolean;
   readonly bloomIntensity: number;
   readonly dofEnabled: boolean;
@@ -465,6 +467,7 @@ export type PlayStudioCommand =
   | { readonly type: "setSmokeIntensity"; readonly intensity: number }
   | { readonly type: "setMaterialDebugMode"; readonly mode: MaterialDebugMode }
   | { readonly type: "setCameraRigMode"; readonly mode: CinemaCameraRigMode }
+  | { readonly type: "setCastScaleMode"; readonly mode: "auto" | "1x" | "2.5x" }
   | { readonly type: "cycleCameraRigMode" }
   | { readonly type: "setPostEnabled"; readonly enabled: boolean }
   | { readonly type: "setBloomIntensity"; readonly intensity: number }

@@ -114,14 +114,6 @@
   }
 }
 
-@utility no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
 /* Studio 404 Console & 16:9 Stage Surface */
 .mode-moppet {
   min-height: 100dvh;

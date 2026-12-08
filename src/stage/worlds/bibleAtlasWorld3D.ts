@@ -669,12 +669,17 @@ export class BibleAtlasWorld3D {
 
   private buildInteractiveMapStage(): void {
     const isFarm = this.cfg.feature === "farm-map";
-    // Deep matte surround backdrop so distant horizon edges never clip to bare void
-    const surround = new THREE.Mesh(
-      new THREE.PlaneGeometry(42, 24),
-      new THREE.MeshBasicMaterial({ color: isFarm ? "#5b89b8" : "#0e0c0d", fog: false, toneMapped: false }),
-    );
-    surround.position.set(0, 3.2, -14.5);
+    // Seamless 360-degree cyclorama drum so diagonal eye-level / dolly orbits never clip off a flat edge
+    const surround = isFarm
+      ? new THREE.Mesh(
+          new THREE.PlaneGeometry(42, 24),
+          new THREE.MeshBasicMaterial({ color: "#5b89b8", fog: false, toneMapped: false }),
+        )
+      : new THREE.Mesh(
+          new THREE.CylinderGeometry(26, 26, 22, 36, 1, true),
+          new THREE.MeshBasicMaterial({ color: "#0e0c0d", side: THREE.BackSide, fog: false, toneMapped: false }),
+        );
+    surround.position.set(0, isFarm ? 3.2 : 5.5, isFarm ? -14.5 : 0);
     this.group.add(surround);
 
     // Genuine horizontal 3D tabletop World Map Diorama (`MAP-404` / `MAP-FARM`, `S-40`)

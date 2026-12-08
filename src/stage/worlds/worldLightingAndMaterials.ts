@@ -56,6 +56,7 @@ export interface StudioWorldUpdateParams {
   readonly canopyTake?: ReturnType<typeof canopyPerformance>;
   readonly pressElapsedSec?: number;
   readonly sectionName?: string;
+  readonly captionText?: string;
   readonly setpiecesPreSynced?: boolean;
   readonly foldFlat?: boolean;
   readonly broadcastMicOverride?: { readonly x: number; readonly z: number; readonly scale: number };

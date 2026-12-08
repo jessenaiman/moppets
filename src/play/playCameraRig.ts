@@ -69,6 +69,14 @@ export class PlayCameraRig {
     this.initialized = false;
   }
 
+  getLookTarget(): { readonly x: number; readonly y: number; readonly z: number } {
+    return {
+      x: this.lookTarget.x,
+      y: this.lookTarget.y,
+      z: this.lookTarget.z,
+    };
+  }
+
   update(
     camera: THREE.PerspectiveCamera,
     state: PlayStudioState,
@@ -140,31 +148,38 @@ export class PlayCameraRig {
       const cx = (loc.walkBounds.minX + loc.walkBounds.maxX) * 0.5;
       const cz = (loc.walkBounds.minZ + loc.walkBounds.maxZ) * 0.5;
       const orbitYaw = state.cameraOrbitYaw * 0.45;
-      this.lookTarget.set(cx, 0.35, cz - 0.65);
+      const isMapHub = state.locationId === "s404-habitat-map";
+      this.lookTarget.set(cx, isMapHub ? 0.25 : 0.35, cz - (isMapHub ? 0.45 : 0.65));
       this.desiredPos.set(
-        cx + Math.sin(orbitYaw) * 2.4 * state.cameraZoom,
-        clamp(6.2 * state.cameraZoom, 3.8, 10.5),
-        cz + Math.cos(orbitYaw) * 5.6 * state.cameraZoom,
+        cx + Math.sin(orbitYaw) * (isMapHub ? 2.6 : 2.4) * state.cameraZoom,
+        clamp((isMapHub ? 7.6 : 6.2) * state.cameraZoom, 3.8, 12.0),
+        cz + Math.cos(orbitYaw) * (isMapHub ? 7.2 : 5.6) * state.cameraZoom,
       );
-      targetFov = 38;
+      targetFov = isMapHub ? 36 : 38;
     } else if (rigMode === "cinema-dolly") {
-      if (fullMapTourEnabled && getShowWorldForStage(state.locationId) === "studio-404") {
+      if (fullMapTourEnabled && state.locationId === "theater") {
         // S-52 / S-54 Full-Map 15-Space Travelling Tour across B1 / 1F / 2F (zero pillar clipping!)
         const tourPose = getStudio404TourPose((timeSec * 0.045) % 1);
         this.lookTarget.set(tourPose.lookAt[0], tourPose.lookAt[1], tourPose.lookAt[2]);
         this.desiredPos.set(tourPose.pos[0], tourPose.pos[1], tourPose.pos[2]);
         targetFov = 40;
       } else {
-        const dollyT = timeSec * 0.24;
-        const dollyX = Math.sin(dollyT) * 3.1;
-        const dollyZ = 2.65 + Math.cos(dollyT * 0.7) * 0.65;
-        const dollyY = 0.92 + Math.sin(dollyT * 1.3) * 0.14;
-        this.lookTarget.set(dollyX * 0.25, 1.05, -1.35);
+        const dollySpeed = fullMapTourEnabled ? 0.38 : 0.24;
+        const dollyT = timeSec * dollySpeed + state.cameraOrbitYaw * 0.5;
+        const isMapHub = state.locationId === "s404-habitat-map";
+        const dollyX = isMapHub ? Math.sin(dollyT) * 2.35 : Math.sin(dollyT) * 3.1;
+        const dollyZ = (isMapHub ? Math.max(2.35, state.leader.z + 1.85) : 2.65) + Math.cos(dollyT * 0.7) * 0.45;
+        const dollyY = (isMapHub ? 1.25 : 0.92) + Math.sin(dollyT * 1.3) * 0.14;
+        this.lookTarget.set(
+          isMapHub ? state.leader.x * 0.65 : dollyX * 0.22,
+          isMapHub ? 1.05 : 1.05,
+          isMapHub ? Math.min(0.65, state.leader.z * 0.55) : -1.35,
+        );
         this.desiredPos.set(dollyX, dollyY, dollyZ);
-        targetFov = 36;
+        targetFov = aspect < 1 ? 50 : 36;
       }
     } else if (rigMode === "moppet-eye") {
-      // Proof_05_MoppetEye: 60 DU (6.0 inches) off active floor deck (`B1` / `1F` / Riser / `2F`), 50mm lens (~27 deg FOV)
+      // Proof_05_MoppetEye: 60 DU (6.0 inches) off active floor deck, 50mm lens (~27 deg FOV)
       const eyeBaseY = Number.isFinite(state.leader.y) ? state.leader.y : 0;
       const inB1Moppet = isStudio404 && eyeBaseY < -0.35 && state.leader.z < 2.45;
       if (inB1Moppet) {
@@ -173,6 +188,13 @@ export class PlayCameraRig {
         const camZ = clamp(state.leader.z + 1.45, -2.5, 2.2);
         this.lookTarget.set(state.leader.x, eyeBaseY + 0.38, state.leader.z - 0.25);
         this.desiredPos.set(camX, Math.max(eyeBaseY + duToMeters(60), 0.45), camZ);
+      } else if (state.locationId === "s404-habitat-map") {
+        // Close-up Moppet eye-level framing inside stage apron (eyes at ~1.32m height, clear of South Doors at z=2.46)
+        const camX = clamp(state.leader.x - 0.78 + Math.sin(state.cameraOrbitYaw * 0.45) * 0.4, -2.75, 2.75);
+        const camZ = clamp(state.leader.z + 1.65 * state.cameraZoom, 0.2, 2.38);
+        this.lookTarget.set(state.leader.x, eyeBaseY + 1.15, state.leader.z - 0.08);
+        this.desiredPos.set(camX, eyeBaseY + 1.32, camZ);
+        targetFov = aspect < 1 ? 56 : 42;
       } else {
         const rawCamX = state.leader.x - 1.15 + Math.sin(state.cameraOrbitYaw * 0.35) * 0.25;
         const rawCamZ = Math.max(duToMeters(520), state.leader.z + 1.25);
@@ -181,7 +203,7 @@ export class PlayCameraRig {
         this.lookTarget.set(0.05, eyeBaseY + duToMeters(110), duToMeters(-240));
         this.desiredPos.set(camX, eyeBaseY + duToMeters(60), camZ);
       }
-      targetFov = 27;
+      targetFov = state.locationId === "s404-habitat-map" ? 42 : 27;
     } else {
       // Multi-floor scale-aware Director follow camera (`B1 -0.86m`, `1F 0m`, Riser `0.28m`, `2F 3.48m`)
       const leaderY = Number.isFinite(state.leader.y) ? state.leader.y : 0;
@@ -245,6 +267,10 @@ export class PlayCameraRig {
 
       this.desiredPos.set(clampedCamX, camY, clampedCamZ);
       targetFov = inB1 ? 44 : 42;
+    }
+
+    if (aspect < 0.85) {
+      targetFov = clamp(targetFov * 1.25, targetFov, 60);
     }
 
     this.lookMatrix.lookAt(this.desiredPos, this.lookTarget, THREE.Object3D.DEFAULT_UP);

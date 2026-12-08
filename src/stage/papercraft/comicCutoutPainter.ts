@@ -30,14 +30,14 @@ import {
   drawTentacleWave,
   drawTurnedWoodLeg,
   INK_SEPIA,
-  PAPER_CREAM_RIM,
   solveTwoBoneIk,
   type LineArtGaitPose,
   type Vec,
 } from "./lineArtRig.ts";
+import { stripStickerHaloToInkEdge } from "./cardstockInkEdge.ts";
 
 const INK = INK_SEPIA;
-const PAPER_RIM = PAPER_CREAM_RIM;
+const CUT_EDGE_LIT = "#E2D0B4";
 
 export interface ComicFaceInput {
   readonly artic?: VocalArticSample;
@@ -180,17 +180,14 @@ function paintPlaceholderCard(
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  roundRectPath(ctx, w * 0.18, h * 0.12, w * 0.64, h * 0.84, 28);
-  ctx.lineWidth = 20;
-  ctx.strokeStyle = PAPER_RIM;
-  ctx.stroke();
+  roundRectPath(ctx, w * 0.2, h * 0.14, w * 0.6, h * 0.8, 22);
   ctx.fillStyle = accentHex || "#7E6551";
   ctx.fill();
-  ctx.lineWidth = 7;
+  ctx.lineWidth = 4.5;
   ctx.strokeStyle = INK;
   ctx.stroke();
 
-  ctx.fillStyle = PAPER_RIM;
+  ctx.fillStyle = CUT_EDGE_LIT;
   ctx.font = "bold 16px monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -200,7 +197,7 @@ function paintPlaceholderCard(
 
 function paintFallbackHeroCutout(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
+  img: HTMLImageElement | HTMLCanvasElement,
   w: number,
   h: number,
 ): void {
@@ -208,29 +205,27 @@ function paintFallbackHeroCutout(
   const pad = 18;
   const availW = w - pad * 2;
   const availH = h - pad - 6;
-  const scale = Math.min(availW / Math.max(1, img.naturalWidth), availH / Math.max(1, img.naturalHeight));
-  const dw = img.naturalWidth * scale;
-  const dh = img.naturalHeight * scale;
+  const nw = img instanceof HTMLImageElement ? img.naturalWidth : img.width;
+  const nh = img instanceof HTMLImageElement ? img.naturalHeight : img.height;
+  const scale = Math.min(availW / Math.max(1, nw), availH / Math.max(1, nh));
+  const dw = nw * scale;
+  const dh = nh * scale;
   const dx = (w - dw) * 0.5;
   const dy = h - 6 - dh;
 
-  // Multi-offset silhouette dilation for cream scissor-cut rim + sepia contour on guest/farm cutouts
+  // Thin dark sepia cut silhouette ONLY (`look.md` Law 3, zero cream sticker halo)
   ctx.save();
-  for (const [radius, col] of [
-    [10, PAPER_RIM],
-    [4, INK],
-  ] as const) {
-    const tmp = document.createElement("canvas");
-    tmp.width = w;
-    tmp.height = h;
-    const tctx = tmp.getContext("2d");
-    if (!tctx) continue;
-    for (let a = 0; a < 12; a++) {
-      const ang = (a / 12) * Math.PI * 2;
-      tctx.drawImage(img, dx + Math.cos(ang) * radius, dy + Math.sin(ang) * radius, dw, dh);
+  const tmp = document.createElement("canvas");
+  tmp.width = w;
+  tmp.height = h;
+  const tctx = tmp.getContext("2d");
+  if (tctx) {
+    for (let a = 0; a < 10; a++) {
+      const ang = (a / 10) * Math.PI * 2;
+      tctx.drawImage(img, dx + Math.cos(ang) * 2.5, dy + Math.sin(ang) * 2.5, dw, dh);
     }
     tctx.globalCompositeOperation = "source-in";
-    tctx.fillStyle = col;
+    tctx.fillStyle = INK;
     tctx.fillRect(0, 0, w, h);
     ctx.drawImage(tmp, 0, 0);
   }
@@ -264,18 +259,14 @@ function paintPropCard(
         penWidth: 5.5,
         fillColor: "#D49B4B",
         inkColor: INK,
-        paperRim: true,
-        paperRimWidth: 9,
+        paperRim: false,
         endGap: [0.2, 0.3],
       },
     );
     roundRectPath(pctx, 56, 138, 80, 86, 22);
-    pctx.lineWidth = 16;
-    pctx.strokeStyle = PAPER_RIM;
-    pctx.stroke();
     pctx.fillStyle = propKind === "guitar" ? "#5B7FA6" : "#7F8892";
     pctx.fill();
-    pctx.lineWidth = 5.5;
+    pctx.lineWidth = 5;
     pctx.strokeStyle = INK;
     pctx.stroke();
     if (propKind === "bass") {
@@ -299,16 +290,12 @@ function paintPropCard(
         penWidth: 4.8,
         fillColor: propKind === "wand" ? "#3A3E47" : "#E0B462",
         inkColor: INK,
-        paperRim: true,
-        paperRimWidth: 8,
+        paperRim: false,
         endGap: [0.2, 0.4],
       },
     );
     pctx.beginPath();
     pctx.arc(128, 44, 15, 0, Math.PI * 2);
-    pctx.lineWidth = 13;
-    pctx.strokeStyle = PAPER_RIM;
-    pctx.stroke();
     pctx.fillStyle = propKind === "wand" ? "#FF5C5C" : accentHex || "#FFE082";
     pctx.fill();
     pctx.lineWidth = 4.8;
@@ -317,9 +304,6 @@ function paintPropCard(
   } else if (propKind === "clapper") {
     // Mini Studio 404 clapper slate tab
     roundRectPath(pctx, 42, 118, 108, 86, 10);
-    pctx.lineWidth = 15;
-    pctx.strokeStyle = PAPER_RIM;
-    pctx.stroke();
     pctx.fillStyle = "#23262E";
     pctx.fill();
     pctx.lineWidth = 5;
@@ -349,15 +333,11 @@ function paintPropCard(
         penWidth: 5,
         fillColor: "#5C636E",
         inkColor: INK,
-        paperRim: true,
-        paperRimWidth: 8,
+        paperRim: false,
       },
     );
     pctx.beginPath();
     pctx.arc(108, 76, 22, 0, Math.PI * 2);
-    pctx.lineWidth = 14;
-    pctx.strokeStyle = PAPER_RIM;
-    pctx.stroke();
     pctx.fillStyle = "#D4CEC3";
     pctx.fill();
     pctx.lineWidth = 5;
@@ -365,15 +345,6 @@ function paintPropCard(
     pctx.stroke();
   } else {
     // Musical eighth-note / rhythm card charm on spring tab (keeps canon arms completely unobstructed!)
-    pctx.beginPath();
-    pctx.arc(82, 168, 18, 0, Math.PI * 2);
-    pctx.moveTo(96, 168);
-    pctx.lineTo(96, 92);
-    pctx.quadraticCurveTo(126, 102, 124, 128);
-    pctx.lineWidth = 15;
-    pctx.strokeStyle = PAPER_RIM;
-    pctx.stroke();
-
     pctx.beginPath();
     pctx.arc(82, 168, 16, 0, Math.PI * 2);
     pctx.fillStyle = accentHex || "#F4C44E";
@@ -474,7 +445,7 @@ export function createComicPerformerTextures(
 
   let disposed = false;
   let hasBaseArt = false;
-  let sheetAtlasImg: HTMLImageElement | null = null;
+  let sheetAtlasImg: HTMLImageElement | HTMLCanvasElement | null = null;
   let sheetCels: readonly CardboardCelMeta[] | null = null;
   let sheetCellW = 416;
   let sheetCellH = 576;
@@ -489,7 +460,12 @@ export function createComicPerformerTextures(
       loadCachedSheetMeta(withDevRev(effectiveSheet.metaUrl, canonId)),
     ]).then(([atlas, meta]) => {
       if (disposed || !atlas || !meta || !Array.isArray(meta.cels) || meta.cels.length < 8) return;
-      sheetAtlasImg = atlas;
+      sheetAtlasImg = stripStickerHaloToInkEdge(atlas, undefined, {
+        maxPeelPx: 20,
+        lumaMin: 165,
+        chromaMax: 56,
+        addCutEdge: true,
+      });
       sheetCels = meta.cels;
       sheetCellW = meta.cellWidth || 416;
       sheetCellH = meta.cellHeight || 576;
@@ -504,11 +480,17 @@ export function createComicPerformerTextures(
   if (targetUrl) {
     void loadCachedCutoutImage(withDevRev(targetUrl, canonId)).then((img) => {
       if (disposed || !img) return;
+      const stripped = stripStickerHaloToInkEdge(img, undefined, {
+        maxPeelPx: 22,
+        lumaMin: 162,
+        chromaMax: 58,
+        addCutEdge: true,
+      });
       if (spec) {
         bctx.clearRect(0, 0, W, H);
-        bctx.drawImage(img, 0, 0, W, H);
+        bctx.drawImage(stripped, 0, 0, W, H);
       } else {
-        paintFallbackHeroCutout(bctx, img, W, H);
+        paintFallbackHeroCutout(bctx, stripped, W, H);
       }
       hasBaseArt = true;
       lastKey = "";
@@ -593,7 +575,7 @@ export function createComicPerformerTextures(
           const ox = W * (0.33 + tIdx * 0.113);
           drawTentacleWave(ctx, [ox, hemY], (H - 18 - hemY) * (0.85 + 0.15 * gaitGo), inp.timeSec, tIdx * 1.35, colors[tIdx], {
             amplitude: 9 * gaitGo,
-            paperRim: true,
+            paperRim: false,
           });
         }
       } else {
@@ -614,14 +596,14 @@ export function createComicPerformerTextures(
             if (!fo.stance || gaitGo > 0.22) {
               drawCasterWheelLeg(ctx, hipPt, anklePt, inp.wheelSpinRad ?? inp.timeSec * 6, {
                 scale: 2.15,
-                paperRim: true,
+                paperRim: false,
               });
             }
           } else if (legKind === "wood") {
             if (!fo.stance || gaitGo > 0.22) {
               drawTurnedWoodLeg(ctx, hipPt, kneePt, anklePt, {
                 scale: 2.05,
-                paperRim: true,
+                paperRim: false,
               });
             }
           } else if (!fo.stance && Math.abs(fo.pitch) > 2) {
@@ -629,11 +611,11 @@ export function createComicPerformerTextures(
               width: 8.5 * gaitGo,
               penWidth: 2.8,
               fillColor: "#4A382D",
-              paperRim: true,
+              paperRim: false,
             });
-            drawInkBoot(ctx, anklePt, fo.pitch * 0.65 * gaitGo, "#3A281E", PAPER_RIM, {
+            drawInkBoot(ctx, anklePt, fo.pitch * 0.65 * gaitGo, "#3A281E", INK, {
               scale: 2.35 * gaitGo,
-              paperRim: true,
+              paperRim: false,
             });
           }
         }
@@ -665,7 +647,7 @@ export function createComicPerformerTextures(
         width: 9.5,
         penWidth: 3.0,
         fillColor: mouthCol,
-        paperRim: true,
+        paperRim: false,
       });
       ctx.restore();
     }
@@ -1013,7 +995,7 @@ export function createComicPerformerTextures(
         ctx.moveTo(-halfW, 3);
         ctx.quadraticCurveTo(0, 11, halfW, 3);
         ctx.stroke();
-        ctx.strokeStyle = PAPER_RIM;
+        ctx.strokeStyle = CUT_EDGE_LIT;
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(-halfW * 0.65, -2);

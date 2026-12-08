@@ -25,8 +25,9 @@ interface RouteState {
 
 function resolveRoute(): RouteState {
   const params = new URLSearchParams(window.location.search);
-  if (params.has("play")) {
-    return { surface: "play", lessonParam: params.get("watch") || params.get("act") };
+  const lessonParam = params.get("watch") || params.get("act");
+  if (params.has("editor")) {
+    return { surface: "live", lessonParam };
   }
   if (params.has("chimera") || params.has("show")) {
     return { surface: "chimera", lessonParam: null };
@@ -40,7 +41,7 @@ function resolveRoute(): RouteState {
   if (params.has("cast")) {
     return { surface: "cast", lessonParam: null };
   }
-  return { surface: "live", lessonParam: params.get("watch") || params.get("act") };
+  return { surface: "play", lessonParam };
 }
 
 export function App() {
