@@ -1,0 +1,50 @@
+{
+  "z11_02_archive_rack_inventory_tag": {
+    "src": "/worlds/studio-404/set-dressing/08_Z11_Deep_Archive_Vault/plates/z11_02_archive_rack_inventory_tag.webp",
+    "width": 765,
+    "height": 1024,
+    "aspect": 0.7471,
+    "bytes": 185874,
+    "quality": "copied"
+  },
+  "z11_01_archive_ledger_index_card": {
+    "src": "/worlds/studio-404/set-dressing/08_Z11_Deep_Archive_Vault/plates/z11_01_archive_ledger_index_card.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 205838,
+    "quality": 90
+  },
+  "z11_humidity_climate_log": {
+    "src": "/worlds/studio-404/set-dressing/08_Z11_Deep_Archive_Vault/plates/z11_humidity_climate_log.webp",
+    "width": 896,
+    "height": 1200,
+    "aspect": 0.7467,
+    "bytes": 197096,
+    "quality": 75
+  },
+  "z11_no_magnet_warning_enamel": {
+    "src": "/worlds/studio-404/set-dressing/08_Z11_Deep_Archive_Vault/plates/z11_no_magnet_warning_enamel.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 111344,
+    "quality": 90
+  },
+  "z11_vault_fire_suppression_sign": {
+    "src": "/worlds/studio-404/set-dressing/08_Z11_Deep_Archive_Vault/plates/z11_vault_fire_suppression_sign.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 122558,
+    "quality": 90
+  },
+  "z11_vault_master_reel_index": {
+    "src": "/worlds/studio-404/set-dressing/08_Z11_Deep_Archive_Vault/plates/z11_vault_master_reel_index.webp",
+    "width": 896,
+    "height": 1200,
+    "aspect": 0.7467,
+    "bytes": 181860,
+    "quality": 90
+  }
+}

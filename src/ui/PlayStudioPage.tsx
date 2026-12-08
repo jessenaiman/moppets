@@ -39,6 +39,18 @@ import type {
 import { getMapLocation } from "../stage/mapLocations.ts";
 import { isStageWorldId, type StageWorldId } from "../stage/stageWorlds.ts";
 import { captureStoryboardPack, storyboardRuntimeBridge } from "../stage/storyboardPackExporter.ts";
+import {
+  dropV8SetStageMarker,
+  getV8DirectorSnapshot,
+  mountV8DirectorMarkerHook,
+  selectV8DirectorPreset,
+  subscribeV8DirectorRig,
+  V8_DIRECTOR_PRESET_ORDER,
+  V8_DIRECTOR_PRESETS,
+  type V8DirectorPresetId,
+  type V8DirectorRigSnapshot,
+} from "../stage/v8DirectorCameraAndMarker.ts";
+import { captureV8FlowPrevisShot, mountV8FlowPrevisShutter } from "../stage/v8FlowPrevisShutter.ts";
 import { resolveFarmZoneAt } from "../stage/worlds/winterFarmWalkField.ts";
 import {
   Farm16ZonesPanel,
@@ -101,6 +113,7 @@ export function PlayStudioPage() {
   const [hideHudForCapture, setHideHudForCapture] = useState(false);
   const [storyboardBusy, setStoryboardBusy] = useState(false);
   const [storyboardNotice, setStoryboardNotice] = useState<string | null>(null);
+  const [directorRig, setDirectorRig] = useState<V8DirectorRigSnapshot>(() => getV8DirectorSnapshot());
   const [learningDrawerOpen, setLearningDrawerOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [devRoomsOpen, setDevRoomsOpen] = useState(() =>
@@ -138,10 +151,31 @@ export function PlayStudioPage() {
     };
     window.addEventListener("keydown", onKeyDown);
     const unsubscribe = playStudioController.subscribeHud(setHud);
+    const unsubDirector = subscribeV8DirectorRig(setDirectorRig);
+    const disposeMarkerHook = mountV8DirectorMarkerHook((marker) => {
+      setStoryboardNotice(`Stage mark: ${marker.zoneId} (${marker.position[0]}, ${marker.position[2]})`);
+    });
+    const disposeShutterHook = mountV8FlowPrevisShutter({
+      onStart: () => {
+        setStoryboardBusy(true);
+        setStoryboardNotice(null);
+      },
+      onComplete: (res) => {
+        setStoryboardNotice(`${res.sidecar.zone.zoneId} 16:9 + 9:16 + Flow 0e7f077e JSON`);
+        setStoryboardBusy(false);
+      },
+      onError: (err) => {
+        setStoryboardNotice(err instanceof Error ? `Pre-Vis failed: ${err.message}` : "Pre-Vis failed");
+        setStoryboardBusy(false);
+      },
+    });
     storyboardRuntimeBridge.setHideHud = setHideHudForCapture;
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       unsubscribe();
+      unsubDirector();
+      disposeMarkerHook();
+      disposeShutterHook();
       if (storyboardRuntimeBridge.setHideHud === setHideHudForCapture) {
         storyboardRuntimeBridge.setHideHud = undefined;
       }
@@ -389,6 +423,35 @@ export function PlayStudioPage() {
           </ToggleGroup>
           {isStudio404Family && (
             <>
+              <ToggleGroup
+                type="single"
+                value={directorRig.presetId}
+                onValueChange={(value) => {
+                  if (value) selectV8DirectorPreset(value as V8DirectorPresetId);
+                }}
+                data-testid="v8-director-preset-group"
+                aria-label="Director Lens Calibration"
+                variant="outline"
+                size="sm"
+              >
+                {V8_DIRECTOR_PRESET_ORDER.map((pid) => (
+                  <ToggleGroupItem key={pid} value={pid} data-testid={`v8-preset-${pid}`}>
+                    {V8_DIRECTOR_PRESETS[pid].shortLabel}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <Button
+                type="button"
+                data-testid="btn-drop-stage-marker"
+                onClick={() => {
+                  const marker = dropV8SetStageMarker();
+                  setStoryboardNotice(`Stage mark: ${marker.zoneId} (${marker.position[0]}, ${marker.position[2]})`);
+                }}
+                variant={directorRig.marker ? "secondary" : "outline"}
+                size="sm"
+              >
+                {directorRig.marker ? `Mark ${directorRig.marker.zoneId} (G)` : "Mark (G)"}
+              </Button>
               <ToggleGroup
                 type="single"
                 value={hud.castScaleMode}
@@ -1040,7 +1103,7 @@ export function PlayStudioPage() {
               : "border-[#D9A75C]/70 bg-[#261E14] text-[#FFE099] hover:border-[#FFE099]"
           }`}
         >
-          Set Stage (P)
+          Set Stage
         </button>
 
         <button
@@ -1054,7 +1117,7 @@ export function PlayStudioPage() {
               : "border-[#3B362E] bg-[#1C1916] text-[#F4EFE6] hover:border-[#7EF0B1]"
           }`}
         >
-          Move Set (G)
+          Move Set
         </button>
 
         <button
@@ -1121,6 +1184,28 @@ export function PlayStudioPage() {
             title="Capture HUD-free 16:9 & 9:16 PNG frames + storyboard.json for Flow 0e7f077e, EffectCraft & HyperFrames"
           >
             {storyboardBusy ? "Capturing..." : "Capture Pack"}
+          </button>
+          <button
+            type="button"
+            data-testid="btn-flow-previs-shutter"
+            disabled={storyboardBusy}
+            onClick={(e) => {
+              triggerSakugaDownbeat(e.currentTarget, "#62F7FF");
+              setStoryboardBusy(true);
+              setStoryboardNotice(null);
+              void captureV8FlowPrevisShot({ triggerDownloads: true })
+                .then((res) => {
+                  setStoryboardNotice(`${res.sidecar.zone.zoneId} 16:9 + 9:16 + Flow 0e7f077e JSON`);
+                })
+                .catch((err) => {
+                  setStoryboardNotice(err instanceof Error ? `Pre-Vis failed: ${err.message}` : "Pre-Vis failed");
+                })
+                .finally(() => setStoryboardBusy(false));
+            }}
+            className="min-h-8 rounded-lg border border-[#62F7FF]/70 bg-[#102630] px-2.5 py-1 text-xs font-semibold text-[#62F7FF] hover:border-[#62F7FF] cursor-pointer"
+            title="Capture HUD-free 16:9 & 9:16 Pre-Vis PNGs + Flow 0e7f077e sidecar JSON (P)"
+          >
+            Pre-Vis (P)
           </button>
           <button
             type="button"

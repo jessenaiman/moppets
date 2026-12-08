@@ -1,0 +1,110 @@
+{
+  "size": 2048,
+  "cols": 3,
+  "count": 6,
+  "atlas_webp": "Z11_Deep_Archive_Vault_SetDressing_Atlas.webp",
+  "entries": [
+    {
+      "id": "z11_01_archive_ledger_index_card",
+      "file": "z11_01_archive_ledger_index_card.webp",
+      "px": [
+        4,
+        89,
+        674,
+        503
+      ],
+      "uv": {
+        "u0": 0.001953,
+        "v0": 0.710938,
+        "u1": 0.331055,
+        "v1": 0.956543
+      },
+      "aspect_w_over_h": 1.3393
+    },
+    {
+      "id": "z11_02_archive_rack_inventory_tag",
+      "file": "z11_02_archive_rack_inventory_tag.webp",
+      "px": [
+        771,
+        4,
+        504,
+        674
+      ],
+      "uv": {
+        "u0": 0.376465,
+        "v0": 0.668945,
+        "u1": 0.622559,
+        "v1": 0.998047
+      },
+      "aspect_w_over_h": 0.7471
+    },
+    {
+      "id": "z11_humidity_climate_log",
+      "file": "z11_humidity_climate_log.webp",
+      "px": [
+        1453,
+        4,
+        503,
+        674
+      ],
+      "uv": {
+        "u0": 0.709473,
+        "v0": 0.668945,
+        "u1": 0.955078,
+        "v1": 0.998047
+      },
+      "aspect_w_over_h": 0.7467
+    },
+    {
+      "id": "z11_no_magnet_warning_enamel",
+      "file": "z11_no_magnet_warning_enamel.webp",
+      "px": [
+        4,
+        771,
+        674,
+        503
+      ],
+      "uv": {
+        "u0": 0.001953,
+        "v0": 0.37793,
+        "u1": 0.331055,
+        "v1": 0.623535
+      },
+      "aspect_w_over_h": 1.3393
+    },
+    {
+      "id": "z11_vault_fire_suppression_sign",
+      "file": "z11_vault_fire_suppression_sign.webp",
+      "px": [
+        686,
+        771,
+        674,
+        503
+      ],
+      "uv": {
+        "u0": 0.334961,
+        "v0": 0.37793,
+        "u1": 0.664062,
+        "v1": 0.623535
+      },
+      "aspect_w_over_h": 1.3393
+    },
+    {
+      "id": "z11_vault_master_reel_index",
+      "file": "z11_vault_master_reel_index.webp",
+      "px": [
+        1453,
+        686,
+        503,
+        674
+      ],
+      "uv": {
+        "u0": 0.709473,
+        "v0": 0.335938,
+        "u1": 0.955078,
+        "v1": 0.665039
+      },
+      "aspect_w_over_h": 0.7467
+    }
+  ]
+}

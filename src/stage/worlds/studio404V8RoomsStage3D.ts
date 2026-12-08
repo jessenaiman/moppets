@@ -4,7 +4,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { StageWorldId } from "../stageWorlds.ts";
-import { prepareRoomVisualsAndInk, type PreparedRoomAssets } from "./v8RoomMaterialAndInk.ts";
+import { V8HouseBandStandIn3D } from "./v8HouseBandStandIn3D.ts";
+import { V8LiveSocketsAndAnchorsController } from "./v8LiveSocketsAndAnchors.ts";
+import { ensureV8NavmeshLoaded } from "./v8NavmeshCollision.ts";
+import { disposeObjectResources, prepareRoomVisualsAndInk, type PreparedRoomAssets } from "./v8RoomMaterialAndInk.ts";
 import {
   getStudio404V8RoomSpec,
   V8_STAGE_ORIGIN_BLENDER,
@@ -16,29 +19,17 @@ interface CachedRoomEntry {
   readonly prepared: PreparedRoomAssets;
 }
 
-const TEXTURE_KEYS = ["map", "emissiveMap", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "alphaMap"] as const;
-
-function disposeObjectResources(root: THREE.Object3D): void {
-  root.traverse((obj) => {
-    const m = obj as THREE.Mesh;
-    if (m.geometry) m.geometry.dispose();
-    const mats = Array.isArray(m.material) ? m.material : [m.material];
-    for (const mat of mats) {
-      if (!mat) continue;
-      const rec = mat as unknown as Record<string, unknown>;
-      for (const k of TEXTURE_KEYS) {
-        const tex = rec[k];
-        if (tex && typeof (tex as THREE.Texture).dispose === "function") {
-          (tex as THREE.Texture).dispose();
-        }
-      }
-      mat.dispose();
-    }
-  });
+export interface V8StageUpdateOptions {
+  readonly timeSec?: number;
+  readonly voiceEnergy?: number;
+  readonly scaleMode?: "1x" | "2.5x";
+  readonly activeSongCastIds?: readonly string[];
 }
 
 export class Studio404V8RoomsStage3D {
   readonly group = new THREE.Group();
+  readonly liveSocketsAndAnchors: V8LiveSocketsAndAnchorsController;
+  readonly houseBandStandIn: V8HouseBandStandIn3D;
   private readonly pivot = new THREE.Group();
   private readonly offset = new THREE.Group();
   private readonly lightsGroup = new THREE.Group();
@@ -71,6 +62,9 @@ export class Studio404V8RoomsStage3D {
 
     this.lightsGroup.add(hemi, this.roomKeyLight, this.roomKeyLight.target, this.roomFillLight);
     this.group.add(this.lightsGroup, this.pivot);
+    this.liveSocketsAndAnchors = new V8LiveSocketsAndAnchorsController(this.group);
+    this.houseBandStandIn = new V8HouseBandStandIn3D(this.group);
+    void ensureV8NavmeshLoaded();
     parentRoot.add(this.group);
   }
 
@@ -128,7 +122,11 @@ export class Studio404V8RoomsStage3D {
     this.group.visible = visible;
   }
 
-  update(worldId: StageWorldId, dollhouseCutaway: boolean): void {
+  setSocketMaskMode(enabled: boolean): void {
+    this.liveSocketsAndAnchors.setMaskMode(enabled);
+  }
+
+  update(worldId: StageWorldId, dollhouseCutaway: boolean, opts: V8StageUpdateOptions = {}): void {
     if (this.disposed) return;
     const spec = getStudio404V8RoomSpec(worldId);
     if (!spec) return;
@@ -141,10 +139,16 @@ export class Studio404V8RoomsStage3D {
       this.roomKeyLight.target.position.set(spec.centerX, spec.floorY, spec.centerZ);
       this.roomFillLight.position.set(spec.centerX + 1.8, spec.floorY + 2.4, spec.centerZ - 1.5);
     }
+    const t = opts.timeSec ?? (typeof performance !== "undefined" ? performance.now() * 0.001 : 0);
+    const energy = opts.voiceEnergy ?? 0;
+    this.liveSocketsAndAnchors.update(worldId, t, energy);
+    this.houseBandStandIn.update(worldId, opts.scaleMode ?? "2.5x", opts.activeSongCastIds ?? [], t, energy);
   }
 
   dispose(): void {
     this.disposed = true;
+    this.liveSocketsAndAnchors.dispose();
+    this.houseBandStandIn.dispose();
     this.roomKeyLight.shadow.map?.dispose();
     for (const entry of this.cache.values()) {
       disposeObjectResources(entry.group);

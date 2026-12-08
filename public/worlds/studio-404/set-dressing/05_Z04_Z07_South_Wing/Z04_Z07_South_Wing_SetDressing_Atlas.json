@@ -1,0 +1,178 @@
+{
+  "size": 2048,
+  "cols": 4,
+  "count": 10,
+  "atlas_webp": "Z04_Z07_South_Wing_SetDressing_Atlas.webp",
+  "entries": [
+    {
+      "id": "z04_basement_stairs_warning",
+      "file": "z04_basement_stairs_warning.webp",
+      "px": [
+        4,
+        67,
+        504,
+        378
+      ],
+      "uv": {
+        "u0": 0.001953,
+        "v0": 0.782715,
+        "u1": 0.248047,
+        "v1": 0.967285
+      },
+      "aspect_w_over_h": 1.3333
+    },
+    {
+      "id": "z04_caretaker_stop_buffering_notes",
+      "file": "z04_caretaker_stop_buffering_notes.webp",
+      "px": [
+        516,
+        4,
+        504,
+        504
+      ],
+      "uv": {
+        "u0": 0.251953,
+        "v0": 0.751953,
+        "u1": 0.498047,
+        "v1": 0.998047
+      },
+      "aspect_w_over_h": 1.0
+    },
+    {
+      "id": "z04_gaffer_roll_rack_labels",
+      "file": "z04_gaffer_roll_rack_labels.webp",
+      "px": [
+        1028,
+        67,
+        504,
+        378
+      ],
+      "uv": {
+        "u0": 0.501953,
+        "v0": 0.782715,
+        "u1": 0.748047,
+        "v1": 0.967285
+      },
+      "aspect_w_over_h": 1.3333
+    },
+    {
+      "id": "z04_scene_dock_safety_sign",
+      "file": "z04_scene_dock_safety_sign.webp",
+      "px": [
+        1540,
+        67,
+        504,
+        378
+      ],
+      "uv": {
+        "u0": 0.751953,
+        "v0": 0.782715,
+        "u1": 0.998047,
+        "v1": 0.967285
+      },
+      "aspect_w_over_h": 1.3333
+    },
+    {
+      "id": "z04_splice_tape_trim_chart",
+      "file": "z04_splice_tape_trim_chart.webp",
+      "px": [
+        67,
+        516,
+        378,
+        504
+      ],
+      "uv": {
+        "u0": 0.032715,
+        "v0": 0.501953,
+        "u1": 0.217285,
+        "v1": 0.748047
+      },
+      "aspect_w_over_h": 0.75
+    },
+    {
+      "id": "z04_tool_shadow_board_gaffer_cables",
+      "file": "z04_tool_shadow_board_gaffer_cables.webp",
+      "px": [
+        516,
+        579,
+        504,
+        377
+      ],
+      "uv": {
+        "u0": 0.251953,
+        "v0": 0.533203,
+        "u1": 0.498047,
+        "v1": 0.717285
+      },
+      "aspect_w_over_h": 1.3386
+    },
+    {
+      "id": "z04_tool_shadow_board_soldering",
+      "file": "z04_tool_shadow_board_soldering.webp",
+      "px": [
+        1028,
+        579,
+        504,
+        377
+      ],
+      "uv": {
+        "u0": 0.501953,
+        "v0": 0.533203,
+        "u1": 0.748047,
+        "v1": 0.717285
+      },
+      "aspect_w_over_h": 1.3386
+    },
+    {
+      "id": "z04_volt_bench_schematic",
+      "file": "z04_volt_bench_schematic.webp",
+      "px": [
+        1603,
+        516,
+        378,
+        504
+      ],
+      "uv": {
+        "u0": 0.782715,
+        "v0": 0.501953,
+        "u1": 0.967285,
+        "v1": 0.748047
+      },
+      "aspect_w_over_h": 0.75
+    },
+    {
+      "id": "z07_club_404_setlist_poster",
+      "file": "z07_club_404_setlist_poster.webp",
+      "px": [
+        67,
+        1028,
+        378,
+        504
+      ],
+      "uv": {
+        "u0": 0.032715,
+        "v0": 0.251953,
+        "u1": 0.217285,
+        "v1": 0.498047
+      },
+      "aspect_w_over_h": 0.75
+    },
+    {
+      "id": "z07_club_404_vintage_banner",
+      "file": "z07_club_404_vintage_banner.webp",
+      "px": [
+        516,
+        1138,
+        504,
+        284
+      ],
+      "uv": {
+        "u0": 0.251953,
+        "v0": 0.305664,
+        "u1": 0.498047,
+        "v1": 0.444336
+      },
+      "aspect_w_over_h": 1.7778
+    }
+  ]
+}

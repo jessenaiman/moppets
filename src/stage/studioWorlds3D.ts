@@ -351,10 +351,17 @@ export class StudioWorldRig {
     this.cadShell?.setVisible(false);
     this.v8RoomsStage.setVisible(v8Active);
     if (v8Active) {
-      const dollhouseCutaway = Boolean(
-        (params as { readonly dollhouseCutaway?: boolean }).dollhouseCutaway,
-      );
-      this.v8RoomsStage.update(worldId, dollhouseCutaway);
+      const v8Extra = params as {
+        readonly dollhouseCutaway?: boolean;
+        readonly v8CastScaleMode?: "1x" | "2.5x";
+        readonly activeSongCastIds?: readonly string[];
+      };
+      this.v8RoomsStage.update(worldId, Boolean(v8Extra.dollhouseCutaway), {
+        timeSec,
+        voiceEnergy,
+        scaleMode: v8Extra.v8CastScaleMode,
+        activeSongCastIds: v8Extra.activeSongCastIds,
+      });
     }
 
     this.mapKit.update(worldId, mapEnvironmentActive && !v8Active, timeSec, Boolean(params.hideMapFloorGuides));

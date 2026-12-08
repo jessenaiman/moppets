@@ -7,6 +7,7 @@
  *    the oak riser, clamps riser band members cleanly within the riser footprint, keeps actors clear
  *    of the broadcast mic stand & CRT studio racks, and gently resolves inter-actor XZ overlaps.
  */
+import { resolveV8NavmeshWalkPosition } from "./worlds/v8NavmeshCollision.ts";
 import { getStudio404V8RoomSpec } from "./worlds/v8RoomRegistry.ts";
 import {
   getDynamicLocationObstacles,
@@ -399,6 +400,21 @@ export function resolveMapWalkPosition(
 } {
   const v8Spec = getStudio404V8RoomSpec(worldId);
   if (v8Spec) {
+    const navHit = resolveV8NavmeshWalkPosition(worldId, x, z, surfaceCtx?.currentY ?? v8Spec.floorY);
+    if (navHit) {
+      return {
+        x: navHit.x,
+        y: navHit.y,
+        z: navHit.z,
+        surface: {
+          y: navHit.y,
+          normalX: navHit.normalX,
+          normalY: navHit.normalY,
+          normalZ: navHit.normalZ,
+          surfaceId: navHit.surfaceId === "riser" ? "riser" : "floor",
+        },
+      };
+    }
     const cx = clamp(Number.isFinite(x) ? x : v8Spec.centerX, v8Spec.walkBounds.minX, v8Spec.walkBounds.maxX);
     const cz = clamp(Number.isFinite(z) ? z : v8Spec.centerZ, v8Spec.walkBounds.minZ, v8Spec.walkBounds.maxZ);
     const fy = v8Spec.floorY;

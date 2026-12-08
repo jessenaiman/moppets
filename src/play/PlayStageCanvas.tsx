@@ -1052,6 +1052,8 @@ export function PlayStageCanvas() {
           cinemaStageAnchor,
           songTitle: st.activeSongId,
           dollhouseCutaway: st.cameraRigMode === "tabletop-overview",
+          v8CastScaleMode: dualScale.use1x ? "1x" : "2.5x",
+          activeSongCastIds: [st.leader.castId, ...st.actors.map((a) => a.castId)],
         } as StudioWorldUpdateParamsWithCinema;
         worldRig.update(camera, worldUpdateParams);
 

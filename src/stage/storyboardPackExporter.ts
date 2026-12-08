@@ -19,6 +19,12 @@ import type {
 } from "../play/playStudioTypes.ts";
 import { playStudioController } from "../play/playStudioController.ts";
 import { cameraTransition } from "./cameraTransitions.js";
+import {
+  getV8DirectorSnapshot,
+  type V8DirectorPresetId,
+  type V8SetStageMarker,
+} from "./v8DirectorCameraAndMarker.ts";
+import { getV8ZoneIdForWorld } from "./worlds/v8RoomRegistry.ts";
 
 export type StoryboardAspect = "16:9" | "9:16";
 
@@ -101,6 +107,9 @@ export interface Studio404StoryboardJson {
     readonly pipeline: "previs-to-fmv";
     readonly zoneId: string;
     readonly lightingPreset: CinemaLightingPresetId;
+    readonly directorPresetId: V8DirectorPresetId;
+    readonly directorEyeHeightM: number;
+    readonly setStageMarker: V8SetStageMarker | null;
     readonly castRoster: readonly string[];
     readonly shotCount: number;
     readonly shots: readonly {
@@ -110,7 +119,7 @@ export interface Studio404StoryboardJson {
       readonly zoneId: string;
       readonly lensFovDeg: number;
       readonly cameraRigMode: CinemaCameraRigMode;
-  readonly castScaleMode?: "auto" | "1x" | "2.5x";
+      readonly castScaleMode?: "auto" | "1x" | "2.5x";
       readonly shotPreset: CinemaShotPreset;
       readonly plates: { readonly "16:9": string; readonly "9:16": string };
     }[];
@@ -188,7 +197,7 @@ declare global {
   }
 }
 
-const ASPECT_DIMENSIONS = {
+export const ASPECT_DIMENSIONS = {
   "16:9": { width: 1280, height: 720 },
   "9:16": { width: 540, height: 960 },
 } as const;
@@ -266,6 +275,8 @@ export function buildStoryboardJson(params: {
     Math.max(pieceSeconds(piece), cuts.reduce((acc, c) => Math.max(acc, c.timestampSec + c.durationSec), 0)),
   );
   const castRoster = [state.leader.castId, ...state.actors.map((a) => a.castId)];
+  const directorRig = getV8DirectorSnapshot();
+  const zoneId = getV8ZoneIdForWorld(state.locationId) ?? state.activeSpaceId ?? state.locationId;
 
   return {
     version: "studio404.storyboard.v1",
@@ -291,17 +302,21 @@ export function buildStoryboardJson(params: {
     flow0e7f077e: {
       target: "flow-0e7f077e",
       pipeline: "previs-to-fmv",
-      zoneId: state.activeSpaceId || state.locationId,
+      zoneId,
       lightingPreset: state.cinemaLightingPreset,
+      directorPresetId: directorRig.presetId,
+      directorEyeHeightM: directorRig.preset.eyeHeightM,
+      setStageMarker: directorRig.marker,
       castRoster,
       shotCount: cuts.length,
       shots: cuts.map((cut) => ({
         shotId: cut.shotId,
         startSec: cut.timestampSec,
         durationSec: cut.durationSec,
-        zoneId: state.activeSpaceId || state.locationId,
+        zoneId,
         lensFovDeg: cut.fovDeg,
         cameraRigMode: cut.cameraRigMode,
+        castScaleMode: cut.castScaleMode,
         shotPreset: cut.shotPreset,
         plates: cut.frames,
       })),
@@ -391,7 +406,7 @@ const SHOT_RECIPES: readonly ShotBeatRecipe[] = [
   },
 ];
 
-function triggerBlobDownload(blob: Blob, fileName: string): void {
+export function triggerBlobDownload(blob: Blob, fileName: string): void {
   if (typeof document === "undefined" || typeof URL === "undefined") return;
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -404,7 +419,7 @@ function triggerBlobDownload(blob: Blob, fileName: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-function dataUrlToBlob(dataUrl: string): Blob {
+export function dataUrlToBlob(dataUrl: string): Blob {
   const commaIdx = dataUrl.indexOf(",");
   const b64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
   const binary = atob(b64);

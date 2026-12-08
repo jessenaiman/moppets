@@ -62,6 +62,26 @@ export const STUDIO_404_V8_ROOMS = {
   "s404-deep-stacks": buildSpec("s404-deep-stacks", v8RoomsIndex.locations["s404-deep-stacks"]),
 } as const satisfies Partial<Record<StageWorldId, V8RoomLocationSpec>>;
 
+export const MAX_ACTIVE_V8_SINGERS = 5;
+
+const WORLD_TO_ZONE: Partial<Record<StageWorldId, string>> = {
+  theater: "Z-01",
+  "s404-control-booth": "Z-02",
+  "s404-crt-riser": "Z-03",
+  "s404-workbench": "Z-04",
+  "s404-auditorium": "Z-05",
+  "s404-habitat-map": "Z-06",
+  "s404-club": "Z-07",
+  "s404-spark-pit": "Z-08",
+  "s404-quiet-box": "Z-09",
+  "makers-bridge": "Z-10",
+  "s404-deep-stacks": "Z-11",
+};
+
+export function getV8ZoneIdForWorld(worldId: StageWorldId): string | null {
+  return WORLD_TO_ZONE[worldId] ?? null;
+}
+
 export function isStudio404V8Location(worldId: StageWorldId): boolean {
   return Object.hasOwn(STUDIO_404_V8_ROOMS, worldId);
 }

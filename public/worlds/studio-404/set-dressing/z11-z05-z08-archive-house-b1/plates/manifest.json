@@ -1,0 +1,112 @@
+{
+  "pack": "z11-z05-z08-archive-house-b1",
+  "rooms": [
+    "08_Z11_Deep_Archive_Vault",
+    "02_Z05_Auditorium",
+    "07_Z08_B1_SparkPit_Subway"
+  ],
+  "plates": [
+    {
+      "id": "z05_01_auditorium_box404_brass_plaque",
+      "room": "02_Z05_Auditorium",
+      "aspect": "4:3",
+      "webp": "z05_01_auditorium_box404_brass_plaque.webp",
+      "original": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z11-z05-z08-archive-house-b1/plates/z05_01_auditorium_box404_brass_plaque.jpg",
+      "status": "staged"
+    },
+    {
+      "id": "z05_02_auditorium_opening_day_playbill",
+      "room": "02_Z05_Auditorium",
+      "aspect": "3:4",
+      "webp": "z05_02_auditorium_opening_day_playbill.webp",
+      "original": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z11-z05-z08-archive-house-b1/plates/z05_02_auditorium_opening_day_playbill.jpg",
+      "status": "staged"
+    },
+    {
+      "id": "z05_03_auditorium_house_notice_placard",
+      "room": "02_Z05_Auditorium",
+      "aspect": "3:4",
+      "webp": "z05_03_auditorium_house_notice_placard.webp",
+      "original": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z11-z05-z08-archive-house-b1/plates/z05_03_auditorium_house_notice_placard.jpg",
+      "status": "staged"
+    },
+    {
+      "id": "z11_02_archive_rack_inventory_tag",
+      "room": "08_Z11_Deep_Archive_Vault",
+      "aspect": "3:4",
+      "webp": "z11_02_archive_rack_inventory_tag.webp",
+      "original": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z11-z05-z08-archive-house-b1/plates/z11_02_archive_rack_inventory_tag.jpg",
+      "status": "staged"
+    },
+    {
+      "id": "z11_01_archive_ledger_index_card",
+      "room": "08_Z11_Deep_Archive_Vault",
+      "aspect": "4:3",
+      "webp": "z11_01_archive_ledger_index_card.webp",
+      "status": "pending_503_recovery"
+    },
+    {
+      "id": "z11_vault_master_reel_index",
+      "room": "08_Z11_Deep_Archive_Vault",
+      "aspect": "3:4",
+      "webp": "z11_vault_master_reel_index.webp",
+      "status": "pending_503_recovery"
+    },
+    {
+      "id": "z11_no_magnet_warning_enamel",
+      "room": "08_Z11_Deep_Archive_Vault",
+      "aspect": "4:3",
+      "webp": "z11_no_magnet_warning_enamel.webp",
+      "status": "pending_503_recovery"
+    },
+    {
+      "id": "z11_humidity_climate_log",
+      "room": "08_Z11_Deep_Archive_Vault",
+      "aspect": "3:4",
+      "webp": "z11_humidity_climate_log.webp",
+      "status": "pending_503_recovery"
+    },
+    {
+      "id": "z11_vault_fire_suppression_sign",
+      "room": "08_Z11_Deep_Archive_Vault",
+      "aspect": "4:3",
+      "webp": "z11_vault_fire_suppression_sign.webp",
+      "status": "pending_503_recovery"
+    },
+    {
+      "id": "z08_01_b1_high_voltage_main_bus_enamel",
+      "room": "07_Z08_B1_SparkPit_Subway",
+      "aspect": "4:3",
+      "webp": "z08_01_b1_high_voltage_main_bus_enamel.webp",
+      "status": "pending_503_recovery"
+    },
+    {
+      "id": "z08_02_b1_breaker_schedule_plate",
+      "room": "07_Z08_B1_SparkPit_Subway",
+      "aspect": "3:4",
+      "webp": "z08_02_b1_breaker_schedule_plate.webp",
+      "status": "pending_503_recovery"
+    },
+    {
+      "id": "z08_03_b1_club404_tour_stickers",
+      "room": "07_Z08_B1_SparkPit_Subway",
+      "aspect": "1:1",
+      "webp": "z08_03_b1_club404_tour_stickers.webp",
+      "status": "pending_503_recovery"
+    },
+    {
+      "id": "z08_cable_subway_map",
+      "room": "07_Z08_B1_SparkPit_Subway",
+      "aspect": "4:3",
+      "webp": "z08_cable_subway_map.webp",
+      "status": "pending_503_recovery"
+    },
+    {
+      "id": "z08_no_water_pump_notice",
+      "room": "07_Z08_B1_SparkPit_Subway",
+      "aspect": "3:4",
+      "webp": "z08_no_water_pump_notice.webp",
+      "status": "pending_503_recovery"
+    }
+  ]
+}

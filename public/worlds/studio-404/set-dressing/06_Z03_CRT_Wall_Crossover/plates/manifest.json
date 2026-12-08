@@ -1,0 +1,98 @@
+{
+  "plate_01_cue_sheet_opening_day": {
+    "src": "/worlds/studio-404/set-dressing/06_Z03_CRT_Wall_Crossover/plates/plate_01_cue_sheet_opening_day.webp",
+    "width": 765,
+    "height": 1024,
+    "aspect": 0.7471,
+    "bytes": 101578,
+    "quality": "copied"
+  },
+  "plate_02_gaffer_labels_sheet": {
+    "src": "/worlds/studio-404/set-dressing/06_Z03_CRT_Wall_Crossover/plates/plate_02_gaffer_labels_sheet.webp",
+    "width": 1024,
+    "height": 765,
+    "aspect": 1.3386,
+    "bytes": 206318,
+    "quality": "copied"
+  },
+  "plate_03_vu_meter_dial": {
+    "src": "/worlds/studio-404/set-dressing/06_Z03_CRT_Wall_Crossover/plates/plate_03_vu_meter_dial.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 162056,
+    "quality": "copied"
+  },
+  "plate_04_crt_test_card_phosphor": {
+    "src": "/worlds/studio-404/set-dressing/06_Z03_CRT_Wall_Crossover/plates/plate_04_crt_test_card_phosphor.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 183472,
+    "quality": "copied"
+  },
+  "plate_05_crt_color_bars_test": {
+    "src": "/worlds/studio-404/set-dressing/06_Z03_CRT_Wall_Crossover/plates/plate_05_crt_color_bars_test.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 147432,
+    "quality": "copied"
+  },
+  "plate_06_on_air_lightbox": {
+    "src": "/worlds/studio-404/set-dressing/06_Z03_CRT_Wall_Crossover/plates/plate_06_on_air_lightbox.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 151264,
+    "quality": "copied"
+  },
+  "plate_08_caution_stage_rigging_plate": {
+    "src": "/worlds/studio-404/set-dressing/06_Z03_CRT_Wall_Crossover/plates/plate_08_caution_stage_rigging_plate.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 211542,
+    "quality": "copied"
+  },
+  "z03_archive_vault_this_way": {
+    "src": "/worlds/studio-404/set-dressing/06_Z03_CRT_Wall_Crossover/plates/z03_archive_vault_this_way.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 152768,
+    "quality": 90
+  },
+  "z03_crossover_exit_arrow": {
+    "src": "/worlds/studio-404/set-dressing/06_Z03_CRT_Wall_Crossover/plates/z03_crossover_exit_arrow.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 102546,
+    "quality": 90
+  },
+  "z03_crt_matrix_diagram": {
+    "src": "/worlds/studio-404/set-dressing/06_Z03_CRT_Wall_Crossover/plates/z03_crt_matrix_diagram.webp",
+    "width": 896,
+    "height": 1200,
+    "aspect": 0.7467,
+    "bytes": 224376,
+    "quality": 85
+  },
+  "z03_high_voltage_crt_bus": {
+    "src": "/worlds/studio-404/set-dressing/06_Z03_CRT_Wall_Crossover/plates/z03_high_voltage_crt_bus.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 228432,
+    "quality": 90
+  },
+  "z03_roadcase_stencil_404": {
+    "src": "/worlds/studio-404/set-dressing/06_Z03_CRT_Wall_Crossover/plates/z03_roadcase_stencil_404.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 235282,
+    "quality": 70
+  }
+}

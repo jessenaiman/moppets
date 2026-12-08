@@ -1,0 +1,42 @@
+{
+  "z08_01_b1_high_voltage_main_bus_enamel": {
+    "src": "/worlds/studio-404/set-dressing/07_Z08_B1_SparkPit_Subway/plates/z08_01_b1_high_voltage_main_bus_enamel.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 202526,
+    "quality": 90
+  },
+  "z08_02_b1_breaker_schedule_plate": {
+    "src": "/worlds/studio-404/set-dressing/07_Z08_B1_SparkPit_Subway/plates/z08_02_b1_breaker_schedule_plate.webp",
+    "width": 896,
+    "height": 1200,
+    "aspect": 0.7467,
+    "bytes": 224664,
+    "quality": 85
+  },
+  "z08_03_b1_club404_tour_stickers": {
+    "src": "/worlds/studio-404/set-dressing/07_Z08_B1_SparkPit_Subway/plates/z08_03_b1_club404_tour_stickers.webp",
+    "width": 1024,
+    "height": 1024,
+    "aspect": 1.0,
+    "bytes": 239544,
+    "quality": 80
+  },
+  "z08_cable_subway_map": {
+    "src": "/worlds/studio-404/set-dressing/07_Z08_B1_SparkPit_Subway/plates/z08_cable_subway_map.webp",
+    "width": 1200,
+    "height": 896,
+    "aspect": 1.3393,
+    "bytes": 141724,
+    "quality": 90
+  },
+  "z08_no_water_pump_notice": {
+    "src": "/worlds/studio-404/set-dressing/07_Z08_B1_SparkPit_Subway/plates/z08_no_water_pump_notice.webp",
+    "width": 896,
+    "height": 1200,
+    "aspect": 0.7467,
+    "bytes": 187274,
+    "quality": 90
+  }
+}

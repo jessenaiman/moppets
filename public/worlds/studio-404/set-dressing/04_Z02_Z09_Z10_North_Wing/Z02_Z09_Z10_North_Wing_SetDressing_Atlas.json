@@ -1,0 +1,195 @@
+{
+  "size": 2048,
+  "cols": 4,
+  "count": 11,
+  "atlas_webp": "Z02_Z09_Z10_North_Wing_SetDressing_Atlas.webp",
+  "entries": [
+    {
+      "id": "z02_booth_bus_assignment_chart",
+      "file": "z02_booth_bus_assignment_chart.webp",
+      "px": [
+        67,
+        4,
+        377,
+        504
+      ],
+      "uv": {
+        "u0": 0.032715,
+        "v0": 0.751953,
+        "u1": 0.216797,
+        "v1": 0.998047
+      },
+      "aspect_w_over_h": 0.7471
+    },
+    {
+      "id": "z02_console_scribble_ch01_12",
+      "file": "z02_console_scribble_ch01_12.webp",
+      "px": [
+        516,
+        115,
+        504,
+        282
+      ],
+      "uv": {
+        "u0": 0.251953,
+        "v0": 0.806152,
+        "u1": 0.498047,
+        "v1": 0.943848
+      },
+      "aspect_w_over_h": 1.7902
+    },
+    {
+      "id": "z02_console_scribble_ch13_24",
+      "file": "z02_console_scribble_ch13_24.webp",
+      "px": [
+        1028,
+        114,
+        504,
+        284
+      ],
+      "uv": {
+        "u0": 0.501953,
+        "v0": 0.805664,
+        "u1": 0.748047,
+        "v1": 0.944336
+      },
+      "aspect_w_over_h": 1.7778
+    },
+    {
+      "id": "z02_patchbay_strip_mic_lines",
+      "file": "z02_patchbay_strip_mic_lines.webp",
+      "px": [
+        1540,
+        114,
+        504,
+        284
+      ],
+      "uv": {
+        "u0": 0.751953,
+        "v0": 0.805664,
+        "u1": 0.998047,
+        "v1": 0.944336
+      },
+      "aspect_w_over_h": 1.7778
+    },
+    {
+      "id": "z02_patchbay_strip_tape_echo",
+      "file": "z02_patchbay_strip_tape_echo.webp",
+      "px": [
+        4,
+        627,
+        504,
+        282
+      ],
+      "uv": {
+        "u0": 0.001953,
+        "v0": 0.556152,
+        "u1": 0.248047,
+        "v1": 0.693848
+      },
+      "aspect_w_over_h": 1.7902
+    },
+    {
+      "id": "z02_tape_op_log_sheet",
+      "file": "z02_tape_op_log_sheet.webp",
+      "px": [
+        579,
+        516,
+        378,
+        504
+      ],
+      "uv": {
+        "u0": 0.282715,
+        "v0": 0.501953,
+        "u1": 0.467285,
+        "v1": 0.748047
+      },
+      "aspect_w_over_h": 0.75
+    },
+    {
+      "id": "z04_tool_shadow_board_gaffer_cables",
+      "file": "z04_tool_shadow_board_gaffer_cables.webp",
+      "px": [
+        1028,
+        579,
+        504,
+        377
+      ],
+      "uv": {
+        "u0": 0.501953,
+        "v0": 0.533203,
+        "u1": 0.748047,
+        "v1": 0.717285
+      },
+      "aspect_w_over_h": 1.3386
+    },
+    {
+      "id": "z04_tool_shadow_board_soldering",
+      "file": "z04_tool_shadow_board_soldering.webp",
+      "px": [
+        1540,
+        579,
+        504,
+        377
+      ],
+      "uv": {
+        "u0": 0.751953,
+        "v0": 0.533203,
+        "u1": 0.998047,
+        "v1": 0.717285
+      },
+      "aspect_w_over_h": 1.3386
+    },
+    {
+      "id": "z09_quiet_box_etiquette",
+      "file": "z09_quiet_box_etiquette.webp",
+      "px": [
+        67,
+        1028,
+        378,
+        504
+      ],
+      "uv": {
+        "u0": 0.032715,
+        "v0": 0.251953,
+        "u1": 0.217285,
+        "v1": 0.498047
+      },
+      "aspect_w_over_h": 0.75
+    },
+    {
+      "id": "z09_silence_pocket_notice",
+      "file": "z09_silence_pocket_notice.webp",
+      "px": [
+        516,
+        1091,
+        504,
+        378
+      ],
+      "uv": {
+        "u0": 0.251953,
+        "v0": 0.282715,
+        "u1": 0.498047,
+        "v1": 0.467285
+      },
+      "aspect_w_over_h": 1.3333
+    },
+    {
+      "id": "z09_vocal_lyric_sheet",
+      "file": "z09_vocal_lyric_sheet.webp",
+      "px": [
+        1091,
+        1028,
+        378,
+        504
+      ],
+      "uv": {
+        "u0": 0.532715,
+        "v0": 0.251953,
+        "u1": 0.717285,
+        "v1": 0.498047
+      },
+      "aspect_w_over_h": 0.75
+    }
+  ]
+}

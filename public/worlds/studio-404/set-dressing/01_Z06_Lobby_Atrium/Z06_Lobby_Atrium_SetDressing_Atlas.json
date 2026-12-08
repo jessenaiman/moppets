@@ -1,0 +1,144 @@
+{
+  "size": 2048,
+  "cols": 3,
+  "count": 8,
+  "atlas_webp": "Z06_Lobby_Atrium_SetDressing_Atlas.webp",
+  "entries": [
+    {
+      "id": "plate_01_poster_opening_day",
+      "file": "plate_01_poster_opening_day.webp",
+      "px": [
+        89,
+        4,
+        504,
+        674
+      ],
+      "uv": {
+        "u0": 0.043457,
+        "v0": 0.668945,
+        "u1": 0.289551,
+        "v1": 0.998047
+      },
+      "aspect_w_over_h": 0.7471
+    },
+    {
+      "id": "plate_02_poster_echo_revue",
+      "file": "plate_02_poster_echo_revue.webp",
+      "px": [
+        771,
+        4,
+        504,
+        674
+      ],
+      "uv": {
+        "u0": 0.376465,
+        "v0": 0.668945,
+        "u1": 0.622559,
+        "v1": 0.998047
+      },
+      "aspect_w_over_h": 0.7471
+    },
+    {
+      "id": "plate_03_poster_spare_parts_matinee",
+      "file": "plate_03_poster_spare_parts_matinee.webp",
+      "px": [
+        1453,
+        4,
+        504,
+        674
+      ],
+      "uv": {
+        "u0": 0.709473,
+        "v0": 0.668945,
+        "u1": 0.955566,
+        "v1": 0.998047
+      },
+      "aspect_w_over_h": 0.7471
+    },
+    {
+      "id": "plate_04_poster_midnight_signal",
+      "file": "plate_04_poster_midnight_signal.webp",
+      "px": [
+        88,
+        686,
+        506,
+        674
+      ],
+      "uv": {
+        "u0": 0.042969,
+        "v0": 0.335938,
+        "u1": 0.290039,
+        "v1": 0.665039
+      },
+      "aspect_w_over_h": 0.75
+    },
+    {
+      "id": "plate_05_corkboard_mimeo_flyers",
+      "file": "plate_05_corkboard_mimeo_flyers.webp",
+      "px": [
+        686,
+        770,
+        674,
+        506
+      ],
+      "uv": {
+        "u0": 0.334961,
+        "v0": 0.376953,
+        "u1": 0.664062,
+        "v1": 0.624023
+      },
+      "aspect_w_over_h": 1.3333
+    },
+    {
+      "id": "plate_06_corkboard_call_sheet_flyer",
+      "file": "plate_06_corkboard_call_sheet_flyer.webp",
+      "px": [
+        1368,
+        770,
+        674,
+        506
+      ],
+      "uv": {
+        "u0": 0.667969,
+        "v0": 0.376953,
+        "u1": 0.99707,
+        "v1": 0.624023
+      },
+      "aspect_w_over_h": 1.3333
+    },
+    {
+      "id": "plate_07_admit_one_ticket_roll",
+      "file": "plate_07_admit_one_ticket_roll.webp",
+      "px": [
+        4,
+        1368,
+        674,
+        674
+      ],
+      "uv": {
+        "u0": 0.001953,
+        "v0": 0.00293,
+        "u1": 0.331055,
+        "v1": 0.332031
+      },
+      "aspect_w_over_h": 1.0
+    },
+    {
+      "id": "plate_08_marquee_opening_day_plate",
+      "file": "plate_08_marquee_opening_day_plate.webp",
+      "px": [
+        686,
+        1515,
+        674,
+        380
+      ],
+      "uv": {
+        "u0": 0.334961,
+        "v0": 0.074707,
+        "u1": 0.664062,
+        "v1": 0.260254
+      },
+      "aspect_w_over_h": 1.7755
+    }
+  ]
+}

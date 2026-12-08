@@ -3,6 +3,13 @@ import { isPadOnlyText } from "../choir/bubbles.ts";
 import { shownWords } from "../choir/captions.ts";
 import { canonicalCastId } from "../choir/castManifest.ts";
 import type { CinemaShotPreset, Piece } from "../choir/music.ts";
+import {
+  getV8DirectorPreset,
+  getV8DirectorSnapshot,
+  type V8DirectorCameraPreset,
+  type V8DirectorPresetId,
+  type V8SetStageMarker,
+} from "./v8DirectorCameraAndMarker.ts";
 
 export const MIN_SHOT_BEATS = 8;
 export const FINALE_MIN_SHOT_BEATS = 6;
@@ -768,4 +775,22 @@ export function evaluateCinemaDirector(
 ): CinemaCameraState {
   const plan = planCompleteSongCamera(piece, stageIds, voiceIds);
   return evaluatePlannedCamera(plan, actorXNorms, beat, cameraAutoFollow, reducedMotion);
+}
+
+export interface V8DirectorFramingMetadata {
+  readonly preset: V8DirectorCameraPreset;
+  readonly marker: V8SetStageMarker | null;
+  readonly zoomMultiplier: number;
+}
+
+/** Resolve calibrated Caretaker 690 DU vs Moppet 1x/2.5x framing + active Set-Stage marker. */
+export function resolveV8DirectorCameraFraming(presetId?: V8DirectorPresetId): V8DirectorFramingMetadata {
+  const snap = getV8DirectorSnapshot();
+  const preset = presetId ? getV8DirectorPreset(presetId) : snap.preset;
+  const caretakerFov = getV8DirectorPreset("caretaker-pov").fovDeg;
+  return {
+    preset,
+    marker: snap.marker,
+    zoomMultiplier: Number((caretakerFov / preset.fovDeg).toFixed(3)),
+  };
 }

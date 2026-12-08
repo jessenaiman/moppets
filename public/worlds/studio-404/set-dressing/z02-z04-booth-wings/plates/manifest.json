@@ -1,0 +1,46 @@
+{
+  "pack": "z02-z04-booth-wings",
+  "originals_dir": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z02-z04-booth-wings/plates",
+  "plates": [
+    {
+      "id": "z02_booth_bus_assignment_chart",
+      "file": "z02_booth_bus_assignment_chart.webp",
+      "original": "z02_booth_bus_assignment_chart.jpg",
+      "width": 765,
+      "height": 1024,
+      "bytes": 158562
+    },
+    {
+      "id": "z02_console_scribble_ch01_12",
+      "file": "z02_console_scribble_ch01_12.webp",
+      "original": "z02_console_scribble_ch01_12.jpg",
+      "width": 1024,
+      "height": 572,
+      "bytes": 103568
+    },
+    {
+      "id": "z02_patchbay_strip_tape_echo",
+      "file": "z02_patchbay_strip_tape_echo.webp",
+      "original": "z02_patchbay_strip_tape_echo.jpg",
+      "width": 1024,
+      "height": 572,
+      "bytes": 89428
+    },
+    {
+      "id": "z04_tool_shadow_board_gaffer_cables",
+      "file": "z04_tool_shadow_board_gaffer_cables.webp",
+      "original": "z04_tool_shadow_board_gaffer_cables.jpg",
+      "width": 1024,
+      "height": 765,
+      "bytes": 140254
+    },
+    {
+      "id": "z04_tool_shadow_board_soldering",
+      "file": "z04_tool_shadow_board_soldering.webp",
+      "original": "z04_tool_shadow_board_soldering.jpg",
+      "width": 1024,
+      "height": 765,
+      "bytes": 92022
+    }
+  ]
+}

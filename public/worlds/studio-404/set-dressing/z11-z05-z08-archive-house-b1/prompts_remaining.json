@@ -1,0 +1,62 @@
+[
+  {
+    "id": "z11_01_archive_ledger_index_card",
+    "filename": "z11_01_archive_ledger_index_card.png",
+    "aspect": "4:3",
+    "prompt": "Real-world physical studio photograph, 50mm lens, flat orthographic straight-on top-down view filling the frame of a 1979 archival cream ruled cotton index card, crisp IBM Selectric typewriter courier lettering reading 'DEEP ARCHIVE Z-11', 'TAPE VAULT LOG - SHELF B-04', 'REEL 404-A: OPENING DAY OVERHAUL', and 'DO NOT DISCARD', bold red rubber ink stamp 'FILED STUDIO 404', faint coffee ring stain, worn edges and real paper fiber grain, 2900K warm tungsten lighting, zero perspective distortion, no faces, no modern UI."
+  },
+  {
+    "id": "z11_vault_master_reel_index",
+    "filename": "z11_vault_master_reel_index.png",
+    "aspect": "3:4",
+    "prompt": "Real-world physical studio photograph, 50mm lens, 2900K warm tungsten lighting, flat orthographic straight-on 1979 master magnetic tape vault index directory chart on aged cream heavy ledger stock pinned with masking tape, crisp black ruled table and typewriter headers 'STUDIO 404 / DEEP ARCHIVE Z-11 DIRECTORY / SHELVES 1-4 / 1969-1979 REELS / ARCHIVIST: CARBON & SPLICE', zero perspective distortion, zero faces."
+  },
+  {
+    "id": "z11_no_magnet_warning_enamel",
+    "filename": "z11_no_magnet_warning_enamel.png",
+    "aspect": "4:3",
+    "prompt": "Real-world physical studio photograph, 50mm lens, 2900K warm tungsten lighting, flat orthographic straight-on 1979 porcelain baked-enamel steel vault safety plaque in crimson-red and aged cream with four brass corner grommets, bold vintage industrial typography reading 'WARNING · MAGNETIC TAPE VAULT / NO BULK ERASERS OR MAGNETS BEYOND THIS LINE / Z-11 ARCHIVE', subtle chipped enamel edge wear, zero perspective distortion, zero faces."
+  },
+  {
+    "id": "z11_humidity_climate_log",
+    "filename": "z11_humidity_climate_log.png",
+    "aspect": "3:4",
+    "prompt": "Real-world physical studio photograph, 50mm lens, 2900K warm tungsten lighting, flat orthographic straight-on 1979 circular paper chart recorder log and vault temperature/humidity clipboard sheet on yellowed graph stock pinned with masking tape, crisp black ink grid lines and headers 'VAULT Z-11 CLIMATE LOG / 65F · 45% RH / TAPE PRESERVATION 1979', red grease-pencil checkmarks, zero perspective distortion, zero faces."
+  },
+  {
+    "id": "z11_vault_fire_suppression_sign",
+    "filename": "z11_vault_fire_suppression_sign.png",
+    "aspect": "4:3",
+    "prompt": "Real-world physical studio photograph, 50mm lens, 2900K warm tungsten lighting, flat orthographic straight-on 1979 baked-enamel steel institutional safety plaque in matte charcoal and amber-yellow with brass corner grommets, bold 1970s condensed sans-serif lettering reading 'CAUTION / ARCHIVE VAULT Z-11 / HALON-FREE CO2 SYSTEM / KEEP AISLES CLEAR', subtle surface scuffs, zero perspective distortion, zero faces."
+  },
+  {
+    "id": "z08_01_b1_high_voltage_main_bus_enamel",
+    "filename": "z08_01_b1_high_voltage_main_bus_enamel.png",
+    "aspect": "4:3",
+    "prompt": "Real-world physical studio photograph, 50mm lens, flat orthographic straight-on front view filling the frame of a 1979 heavy porcelain-enameled steel industrial safety sign, classic bold yellow-and-black hazard header 'DANGER · HIGH VOLTAGE', bold centered industrial block typography '404 MAIN BUS — 480V FEED', geometric lightning bolt icon, four corner mounting grommets with rust rings, chipped porcelain enamel edges and authentic basement grime, 2900K warm tungsten studio lighting, zero perspective distortion, no faces."
+  },
+  {
+    "id": "z08_02_b1_breaker_schedule_plate",
+    "filename": "z08_02_b1_breaker_schedule_plate.png",
+    "aspect": "3:4",
+    "prompt": "Real-world physical studio photograph, 50mm lens, flat orthographic straight-on front view filling the frame of a 1979 riveted anodized black-and-brushed-aluminum electrical substation directory plate, crisp stamped metal typography reading 'B1 SPARK PIT · MAIN BREAKER SCHEDULE', ruled rows 'CKT 1: STAGE GRID 2900K', 'CKT 2: CRT WALL', 'CKT 3: AMP RACK', 'CKT 4: TAPE ECHO', and 'BUS 404: ALWAYS LIVE', corner steel rivets, fine machine scuffs and light oil smudge, 2900K warm tungsten lighting, zero perspective distortion, no faces."
+  },
+  {
+    "id": "z08_03_b1_club404_tour_stickers",
+    "filename": "z08_03_b1_club404_tour_stickers.png",
+    "aspect": "1:1",
+    "prompt": "Real-world physical studio photograph, 50mm lens, flat orthographic straight-on view filling the frame of a 1979 weathered dark charcoal road-case panel covered neatly with four crisp silk-screened vinyl tour stickers, bold retro typography decals reading 'CLUB 404 · LIVE ON AIR', 'STUDIO 404 SOUND CREW', '404 VOLTS · BACKSTAGE PASS', and 'TAKE 404 WORLD TOUR 79', geometric starbursts, lightning bolts, and tape reel emblems only, real matte vinyl sticker edges and slight peel wear, 2900K warm tungsten lighting, zero perspective distortion, no faces, no characters."
+  },
+  {
+    "id": "z08_cable_subway_map",
+    "filename": "z08_cable_subway_map.png",
+    "aspect": "4:3",
+    "prompt": "Real-world physical studio photograph, 50mm lens, 2900K warm tungsten lighting, flat orthographic straight-on 1979 subterranean studio cable-tray and power-conduit blueprint schematic on yellowed diazo blueprint paper taped with tan masking tape, crisp white-on-indigo technical routing lines labeled 'B1 CABLE SUBWAY Z-08 / UNDER-STAGE TRUNK TO Z-01 FLOOR POCKETS & Z-03 CRT WALL / 1979', zero perspective distortion, zero faces."
+  },
+  {
+    "id": "z08_no_water_pump_notice",
+    "filename": "z08_no_water_pump_notice.png",
+    "aspect": "3:4",
+    "prompt": "Real-world physical studio photograph, 50mm lens, 2900K warm tungsten lighting, flat orthographic straight-on 1979 laminated industrial basement inspection clipboard sheet taped with aged gaffer strips, crisp typewriter and red rubber-stamp text reading 'B1 SPARK PIT LOG / SUMP & HUMIDITY CHECK / GROUND FAULT ZERO / WATT 404 POWER BUS OK', zero perspective distortion, zero faces."
+  }
+]

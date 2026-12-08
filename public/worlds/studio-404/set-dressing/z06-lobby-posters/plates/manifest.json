@@ -1,0 +1,38 @@
+{
+  "pack": "z06-lobby-posters",
+  "bead": "moppet-choir-kyi",
+  "status": "verified_3_of_8_waiting_on_503_for_5_remaining",
+  "count": 3,
+  "plates": [
+    {
+      "id": "plate_01_poster_opening_day",
+      "webp": "plate_01_poster_opening_day.webp",
+      "bytes": 139474,
+      "width": 765,
+      "height": 1024,
+      "aspect": "3:4",
+      "original": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z06-lobby-posters/plates/plate_01_poster_opening_day.jpg",
+      "verified": true
+    },
+    {
+      "id": "plate_02_poster_echo_revue",
+      "webp": "plate_02_poster_echo_revue.webp",
+      "bytes": 156020,
+      "width": 765,
+      "height": 1024,
+      "aspect": "3:4",
+      "original": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z06-lobby-posters/plates/plate_02_poster_echo_revue.jpg",
+      "verified": true
+    },
+    {
+      "id": "plate_03_poster_spare_parts_matinee",
+      "webp": "plate_03_poster_spare_parts_matinee.webp",
+      "bytes": 155674,
+      "width": 765,
+      "height": 1024,
+      "aspect": "3:4",
+      "original": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z06-lobby-posters/plates/plate_03_poster_spare_parts_matinee.jpg",
+      "verified": true
+    }
+  ]
+}

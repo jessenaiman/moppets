@@ -1,0 +1,1261 @@
+{
+  "schemaVersion": "8.0.0",
+  "coordinateFrame": "v8-rooms Three.js (+X South, +Y Up [0=StagePad], +Z West)",
+  "scaleContract": {
+    "maxSimultaneousSingers": 5,
+    "unit100Du1xMeters": 0.254,
+    "unit100Du25xMeters": 0.635
+  },
+  "excludedExternalFoils": [
+    "remi",
+    "hype"
+  ],
+  "perches1x": [
+    {
+      "id": "PERCH_1X_Z01_MilkCrate",
+      "zoneId": "Z-01",
+      "worldId": "theater",
+      "scaleMode": "1x",
+      "unit100DuMeters": 0.254,
+      "position": [
+        0.67,
+        0.322,
+        3.74
+      ],
+      "label": "Tabby milk crate stage perch"
+    },
+    {
+      "id": "PERCH_1X_Z02_Console",
+      "zoneId": "Z-02",
+      "worldId": "s404-control-booth",
+      "scaleMode": "1x",
+      "unit100DuMeters": 0.254,
+      "position": [
+        -6.55,
+        0.812,
+        1.45
+      ],
+      "label": "Control booth mixing console top"
+    },
+    {
+      "id": "PERCH_1X_Z03_RoadCase",
+      "zoneId": "Z-03",
+      "worldId": "s404-crt-riser",
+      "scaleMode": "1x",
+      "unit100DuMeters": 0.254,
+      "position": [
+        2.44,
+        0.952,
+        -6.37
+      ],
+      "label": "Z-03 CRT bay-2 road case top"
+    },
+    {
+      "id": "PERCH_1X_Z04_Workbench",
+      "zoneId": "Z-04",
+      "worldId": "s404-workbench",
+      "scaleMode": "1x",
+      "unit100DuMeters": 0.254,
+      "position": [
+        10.38,
+        0.932,
+        3.6
+      ],
+      "label": "South wing oak workbench top"
+    },
+    {
+      "id": "PERCH_1X_Z05_OperaBox",
+      "zoneId": "Z-05",
+      "worldId": "s404-auditorium",
+      "scaleMode": "1x",
+      "unit100DuMeters": 0.254,
+      "position": [
+        7.22,
+        2.342,
+        9.3
+      ],
+      "label": "Auditorium south opera box ledge"
+    },
+    {
+      "id": "PERCH_1X_Z06_BoxOffice",
+      "zoneId": "Z-06",
+      "worldId": "s404-habitat-map",
+      "scaleMode": "1x",
+      "unit100DuMeters": 0.254,
+      "position": [
+        4.6,
+        0.712,
+        27.55
+      ],
+      "label": "Lobby box office ticket counter"
+    },
+    {
+      "id": "PERCH_1X_Z07_RoadLounge",
+      "zoneId": "Z-07",
+      "worldId": "s404-club",
+      "scaleMode": "1x",
+      "unit100DuMeters": 0.254,
+      "position": [
+        9.8,
+        5.002,
+        -1.15
+      ],
+      "label": "L2 Club 404 Spy CRT cabinet top"
+    },
+    {
+      "id": "PERCH_1X_Z08_TekBench",
+      "zoneId": "Z-08",
+      "worldId": "s404-spark-pit",
+      "scaleMode": "1x",
+      "unit100DuMeters": 0.254,
+      "position": [
+        10.15,
+        -1.998,
+        -0.05
+      ],
+      "label": "B1 Spark Pit oscilloscope bench"
+    },
+    {
+      "id": "PERCH_1X_Z09_MusicStand",
+      "zoneId": "Z-09",
+      "worldId": "s404-quiet-box",
+      "scaleMode": "1x",
+      "unit100DuMeters": 0.254,
+      "position": [
+        -9.35,
+        1.422,
+        -3.65
+      ],
+      "label": "Quiet Box music stand tray"
+    },
+    {
+      "id": "PERCH_1X_Z10_SpoolTop",
+      "zoneId": "Z-10",
+      "worldId": "makers-bridge",
+      "scaleMode": "1x",
+      "unit100DuMeters": 0.254,
+      "position": [
+        -8.2,
+        5.142,
+        -1.15
+      ],
+      "label": "L2 Makers' Bridge cable spool top"
+    },
+    {
+      "id": "PERCH_1X_Z11_ArchiveTable",
+      "zoneId": "Z-11",
+      "worldId": "s404-deep-stacks",
+      "scaleMode": "1x",
+      "unit100DuMeters": 0.254,
+      "position": [
+        -0.0,
+        0.842,
+        -11.85
+      ],
+      "label": "Deep Archive center ledger pedestal"
+    }
+  ],
+  "floorMarks25x": [
+    {
+      "id": "STAGE_MARK_Z01_1",
+      "zoneId": "Z-01",
+      "worldId": "theater",
+      "slot": 1,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        1.6,
+        0.0,
+        3.75
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z01_2",
+      "zoneId": "Z-01",
+      "worldId": "theater",
+      "slot": 2,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -1.6,
+        0.0,
+        3.75
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z01_3",
+      "zoneId": "Z-01",
+      "worldId": "theater",
+      "slot": 3,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -0.0,
+        0.0,
+        2.55
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z01_4",
+      "zoneId": "Z-01",
+      "worldId": "theater",
+      "slot": 4,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -0.0,
+        0.0,
+        0.85
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z01_5",
+      "zoneId": "Z-01",
+      "worldId": "theater",
+      "slot": 5,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        1.9,
+        0.0,
+        -0.85
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z02_1",
+      "zoneId": "Z-02",
+      "worldId": "s404-control-booth",
+      "slot": 1,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -7.6,
+        0.0,
+        2.85
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z02_2",
+      "zoneId": "Z-02",
+      "worldId": "s404-control-booth",
+      "slot": 2,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -7.8,
+        0.0,
+        1.95
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z02_3",
+      "zoneId": "Z-02",
+      "worldId": "s404-control-booth",
+      "slot": 3,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -7.8,
+        0.0,
+        1.05
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z02_4",
+      "zoneId": "Z-02",
+      "worldId": "s404-control-booth",
+      "slot": 4,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -7.6,
+        0.0,
+        0.15
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z02_5",
+      "zoneId": "Z-02",
+      "worldId": "s404-control-booth",
+      "slot": 5,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -8.8,
+        0.0,
+        1.45
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z03_1",
+      "zoneId": "Z-03",
+      "worldId": "s404-crt-riser",
+      "slot": 1,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -0.0,
+        0.297,
+        -3.25
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z03_2",
+      "zoneId": "Z-03",
+      "worldId": "s404-crt-riser",
+      "slot": 2,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        0.7,
+        0.297,
+        -3.05
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z03_3",
+      "zoneId": "Z-03",
+      "worldId": "s404-crt-riser",
+      "slot": 3,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -0.7,
+        0.297,
+        -3.05
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z03_4",
+      "zoneId": "Z-03",
+      "worldId": "s404-crt-riser",
+      "slot": 4,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        1.2,
+        0.0,
+        -7.45
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z03_5",
+      "zoneId": "Z-03",
+      "worldId": "s404-crt-riser",
+      "slot": 5,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -1.2,
+        0.0,
+        -7.45
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z04_1",
+      "zoneId": "Z-04",
+      "worldId": "s404-workbench",
+      "slot": 1,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        8.8,
+        0.0,
+        3.55
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z04_2",
+      "zoneId": "Z-04",
+      "worldId": "s404-workbench",
+      "slot": 2,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        8.5,
+        0.0,
+        2.15
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z04_3",
+      "zoneId": "Z-04",
+      "worldId": "s404-workbench",
+      "slot": 3,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        8.2,
+        0.0,
+        0.75
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z04_4",
+      "zoneId": "Z-04",
+      "worldId": "s404-workbench",
+      "slot": 4,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        8.2,
+        0.0,
+        -0.65
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z04_5",
+      "zoneId": "Z-04",
+      "worldId": "s404-workbench",
+      "slot": 5,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        7.2,
+        0.0,
+        -1.85
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z05_1",
+      "zoneId": "Z-05",
+      "worldId": "s404-auditorium",
+      "slot": 1,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        2.2,
+        -0.008,
+        6.35
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z05_2",
+      "zoneId": "Z-05",
+      "worldId": "s404-auditorium",
+      "slot": 2,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        1.1,
+        -0.008,
+        6.35
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z05_3",
+      "zoneId": "Z-05",
+      "worldId": "s404-auditorium",
+      "slot": 3,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -0.0,
+        -0.008,
+        6.35
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z05_4",
+      "zoneId": "Z-05",
+      "worldId": "s404-auditorium",
+      "slot": 4,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -1.1,
+        -0.008,
+        6.35
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z05_5",
+      "zoneId": "Z-05",
+      "worldId": "s404-auditorium",
+      "slot": 5,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -2.2,
+        -0.008,
+        6.35
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z06_1",
+      "zoneId": "Z-06",
+      "worldId": "s404-habitat-map",
+      "slot": 1,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        2.0,
+        -0.408,
+        28.15
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z06_2",
+      "zoneId": "Z-06",
+      "worldId": "s404-habitat-map",
+      "slot": 2,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        1.0,
+        -0.408,
+        26.95
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z06_3",
+      "zoneId": "Z-06",
+      "worldId": "s404-habitat-map",
+      "slot": 3,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -0.0,
+        -0.408,
+        26.55
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z06_4",
+      "zoneId": "Z-06",
+      "worldId": "s404-habitat-map",
+      "slot": 4,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -1.0,
+        -0.408,
+        26.95
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z06_5",
+      "zoneId": "Z-06",
+      "worldId": "s404-habitat-map",
+      "slot": 5,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -2.0,
+        -0.408,
+        28.15
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z07_1",
+      "zoneId": "Z-07",
+      "worldId": "s404-club",
+      "slot": 1,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        8.0,
+        4.292,
+        2.85
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z07_2",
+      "zoneId": "Z-07",
+      "worldId": "s404-club",
+      "slot": 2,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        8.2,
+        4.292,
+        1.55
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z07_3",
+      "zoneId": "Z-07",
+      "worldId": "s404-club",
+      "slot": 3,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        7.8,
+        4.292,
+        0.35
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z07_4",
+      "zoneId": "Z-07",
+      "worldId": "s404-club",
+      "slot": 4,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        8.2,
+        4.292,
+        -0.85
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z07_5",
+      "zoneId": "Z-07",
+      "worldId": "s404-club",
+      "slot": 5,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        7.8,
+        4.292,
+        -2.15
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z08_1",
+      "zoneId": "Z-08",
+      "worldId": "s404-spark-pit",
+      "slot": 1,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        7.8,
+        -3.208,
+        1.55
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z08_2",
+      "zoneId": "Z-08",
+      "worldId": "s404-spark-pit",
+      "slot": 2,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        8.2,
+        -3.208,
+        0.55
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z08_3",
+      "zoneId": "Z-08",
+      "worldId": "s404-spark-pit",
+      "slot": 3,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        7.6,
+        -3.208,
+        -0.45
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z08_4",
+      "zoneId": "Z-08",
+      "worldId": "s404-spark-pit",
+      "slot": 4,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        8.2,
+        -3.208,
+        -1.45
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z08_5",
+      "zoneId": "Z-08",
+      "worldId": "s404-spark-pit",
+      "slot": 5,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        7.8,
+        -3.208,
+        -2.45
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z09_1",
+      "zoneId": "Z-09",
+      "worldId": "s404-quiet-box",
+      "slot": 1,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -8.4,
+        0.0,
+        -2.85
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z09_2",
+      "zoneId": "Z-09",
+      "worldId": "s404-quiet-box",
+      "slot": 2,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -8.6,
+        0.0,
+        -3.65
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z09_3",
+      "zoneId": "Z-09",
+      "worldId": "s404-quiet-box",
+      "slot": 3,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -8.4,
+        0.0,
+        -4.45
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z09_4",
+      "zoneId": "Z-09",
+      "worldId": "s404-quiet-box",
+      "slot": 4,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -9.5,
+        0.0,
+        -3.15
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z09_5",
+      "zoneId": "Z-09",
+      "worldId": "s404-quiet-box",
+      "slot": 5,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -9.5,
+        0.0,
+        -4.15
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z10_1",
+      "zoneId": "Z-10",
+      "worldId": "makers-bridge",
+      "slot": 1,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -8.2,
+        4.292,
+        1.85
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z10_2",
+      "zoneId": "Z-10",
+      "worldId": "makers-bridge",
+      "slot": 2,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -8.2,
+        4.292,
+        0.55
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z10_3",
+      "zoneId": "Z-10",
+      "worldId": "makers-bridge",
+      "slot": 3,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -0.0,
+        8.392,
+        -2.15
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z10_4",
+      "zoneId": "Z-10",
+      "worldId": "makers-bridge",
+      "slot": 4,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -8.2,
+        4.292,
+        -0.65
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z10_5",
+      "zoneId": "Z-10",
+      "worldId": "makers-bridge",
+      "slot": 5,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -7.6,
+        4.292,
+        -2.85
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z11_1",
+      "zoneId": "Z-11",
+      "worldId": "s404-deep-stacks",
+      "slot": 1,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        0.8,
+        0.0,
+        -11.05
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z11_2",
+      "zoneId": "Z-11",
+      "worldId": "s404-deep-stacks",
+      "slot": 2,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -0.0,
+        0.0,
+        -12.65
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z11_3",
+      "zoneId": "Z-11",
+      "worldId": "s404-deep-stacks",
+      "slot": 3,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -0.8,
+        0.0,
+        -14.25
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z11_4",
+      "zoneId": "Z-11",
+      "worldId": "s404-deep-stacks",
+      "slot": 4,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        -0.0,
+        0.0,
+        -15.85
+      ]
+    },
+    {
+      "id": "STAGE_MARK_Z11_5",
+      "zoneId": "Z-11",
+      "worldId": "s404-deep-stacks",
+      "slot": 5,
+      "scaleMode": "2.5x",
+      "unit100DuMeters": 0.635,
+      "position": [
+        0.8,
+        0.0,
+        -17.45
+      ]
+    }
+  ],
+  "anchors": [
+    {
+      "id": "moonbell",
+      "name": "Moonbell",
+      "group": "resident",
+      "zoneId": "Z-10",
+      "worldId": "makers-bridge",
+      "heightDu": 70,
+      "height1xMeters": 0.1778,
+      "height25xMeters": 0.4445,
+      "position": [
+        -0.0,
+        8.392,
+        -2.15
+      ],
+      "modelAssetPath": "/cast/moonbell/moonbell-3d.glb"
+    },
+    {
+      "id": "tracker",
+      "name": "Tracker",
+      "group": "companion",
+      "zoneId": "Z-04",
+      "worldId": "s404-workbench",
+      "heightDu": 75,
+      "height1xMeters": 0.1905,
+      "height25xMeters": 0.4763,
+      "position": [
+        7.2,
+        0.0,
+        -2.45
+      ],
+      "modelAssetPath": "/cast/tracker/tracker-3d.glb"
+    },
+    {
+      "id": "click",
+      "name": "Click",
+      "group": "houseBand",
+      "zoneId": "Z-03",
+      "worldId": "s404-crt-riser",
+      "heightDu": 82,
+      "height1xMeters": 0.2083,
+      "height25xMeters": 0.5207,
+      "position": [
+        -0.0,
+        0.297,
+        -3.25
+      ],
+      "modelAssetPath": "/cast/click/click-3d.glb"
+    },
+    {
+      "id": "chip",
+      "name": "Chip",
+      "group": "resident",
+      "zoneId": "Z-08",
+      "worldId": "s404-spark-pit",
+      "heightDu": 84,
+      "height1xMeters": 0.2134,
+      "height25xMeters": 0.5334,
+      "position": [
+        7.8,
+        -3.208,
+        -0.45
+      ],
+      "modelAssetPath": "/cast/chip/chip-3d.glb"
+    },
+    {
+      "id": "latch",
+      "name": "Latch",
+      "group": "resident",
+      "zoneId": "Z-09",
+      "worldId": "s404-quiet-box",
+      "heightDu": 84,
+      "height1xMeters": 0.2134,
+      "height25xMeters": 0.5334,
+      "position": [
+        -8.8,
+        0.0,
+        -3.65
+      ],
+      "modelAssetPath": "/cast/latch/latch-3d.glb"
+    },
+    {
+      "id": "splice",
+      "name": "Splice",
+      "group": "resident",
+      "zoneId": "Z-10",
+      "worldId": "makers-bridge",
+      "heightDu": 88,
+      "height1xMeters": 0.2235,
+      "height25xMeters": 0.5588,
+      "position": [
+        -8.2,
+        4.292,
+        0.85
+      ],
+      "modelAssetPath": "/cast/splice/splice-3d.glb"
+    },
+    {
+      "id": "zap",
+      "name": "Zap",
+      "group": "resident",
+      "zoneId": "Z-08",
+      "worldId": "s404-spark-pit",
+      "heightDu": 92,
+      "height1xMeters": 0.2337,
+      "height25xMeters": 0.5842,
+      "position": [
+        7.8,
+        -3.208,
+        -0.45
+      ],
+      "modelAssetPath": "/cast/zap/zap-3d.glb"
+    },
+    {
+      "id": "fuzz",
+      "name": "Fuzz",
+      "group": "houseBand",
+      "zoneId": "Z-01",
+      "worldId": "theater",
+      "heightDu": 94,
+      "height1xMeters": 0.2388,
+      "height25xMeters": 0.5969,
+      "position": [
+        1.8,
+        0.0,
+        1.55
+      ],
+      "modelAssetPath": "/cast/fuzz/fuzz-3d.glb"
+    },
+    {
+      "id": "watt",
+      "name": "Watt",
+      "group": "resident",
+      "zoneId": "Z-08",
+      "worldId": "s404-spark-pit",
+      "heightDu": 95,
+      "height1xMeters": 0.2413,
+      "height25xMeters": 0.6032,
+      "position": [
+        7.8,
+        -3.208,
+        -0.45
+      ],
+      "modelAssetPath": "/cast/watt/watt-3d.glb"
+    },
+    {
+      "id": "cue",
+      "name": "Cue",
+      "group": "resident",
+      "zoneId": "Z-10",
+      "worldId": "makers-bridge",
+      "heightDu": 96,
+      "height1xMeters": 0.2438,
+      "height25xMeters": 0.6096,
+      "position": [
+        -8.2,
+        4.292,
+        0.85
+      ],
+      "modelAssetPath": "/cast/cue/cue-3d.glb"
+    },
+    {
+      "id": "folio",
+      "name": "Folio",
+      "group": "resident",
+      "zoneId": "Z-11",
+      "worldId": "s404-deep-stacks",
+      "heightDu": 96,
+      "height1xMeters": 0.2438,
+      "height25xMeters": 0.6096,
+      "position": [
+        -0.0,
+        0.0,
+        -14.45
+      ],
+      "modelAssetPath": "/cast/folio/folio-3d.glb"
+    },
+    {
+      "id": "clacker",
+      "name": "Clacker",
+      "group": "houseBand",
+      "zoneId": "Z-01",
+      "worldId": "theater",
+      "heightDu": 98,
+      "height1xMeters": 0.2489,
+      "height25xMeters": 0.6223,
+      "position": [
+        3.55,
+        0.0,
+        2.8
+      ],
+      "modelAssetPath": "/cast/clacker/clacker-3d.glb"
+    },
+    {
+      "id": "deck",
+      "name": "Deck",
+      "group": "resident",
+      "zoneId": "Z-11",
+      "worldId": "s404-deep-stacks",
+      "heightDu": 98,
+      "height1xMeters": 0.2489,
+      "height25xMeters": 0.6223,
+      "position": [
+        -0.0,
+        0.0,
+        -14.45
+      ],
+      "modelAssetPath": "/cast/deck/deck-3d.glb"
+    },
+    {
+      "id": "tabby",
+      "name": "Tabby",
+      "group": "resident",
+      "zoneId": "Z-01",
+      "worldId": "theater",
+      "heightDu": 100,
+      "height1xMeters": 0.254,
+      "height25xMeters": 0.635,
+      "position": [
+        0.67,
+        0.322,
+        3.74
+      ],
+      "modelAssetPath": "/cast/tabby/tabby-3d.glb"
+    },
+    {
+      "id": "leadsinger",
+      "name": "LeadSinger",
+      "group": "houseBand",
+      "zoneId": "Z-01",
+      "worldId": "theater",
+      "heightDu": 102,
+      "height1xMeters": 0.2591,
+      "height25xMeters": 0.6477,
+      "position": [
+        -0.0,
+        0.0,
+        2.55
+      ],
+      "modelAssetPath": "/cast/leadsinger/leadsinger-3d.glb"
+    },
+    {
+      "id": "thrum",
+      "name": "Thrum",
+      "group": "houseBand",
+      "zoneId": "Z-01",
+      "worldId": "theater",
+      "heightDu": 106,
+      "height1xMeters": 0.2692,
+      "height25xMeters": 0.6731,
+      "position": [
+        -2.2,
+        0.0,
+        -1.05
+      ],
+      "modelAssetPath": "/cast/thrum/thrum-3d.glb"
+    },
+    {
+      "id": "clank",
+      "name": "Clank",
+      "group": "resident",
+      "zoneId": "Z-07",
+      "worldId": "s404-club",
+      "heightDu": 108,
+      "height1xMeters": 0.2743,
+      "height25xMeters": 0.6858,
+      "position": [
+        8.0,
+        4.292,
+        0.85
+      ],
+      "modelAssetPath": "/cast/clank/clank-3d.glb"
+    },
+    {
+      "id": "ozzi",
+      "name": "Ozzi",
+      "group": "resident",
+      "zoneId": "Z-08",
+      "worldId": "s404-spark-pit",
+      "heightDu": 108,
+      "height1xMeters": 0.2743,
+      "height25xMeters": 0.6858,
+      "position": [
+        7.8,
+        -3.208,
+        -0.45
+      ],
+      "modelAssetPath": "/cast/ozzi/ozzi-3d.glb"
+    },
+    {
+      "id": "neon",
+      "name": "Neon",
+      "group": "resident",
+      "zoneId": "Z-07",
+      "worldId": "s404-club",
+      "heightDu": 112,
+      "height1xMeters": 0.2845,
+      "height25xMeters": 0.7112,
+      "position": [
+        8.0,
+        4.292,
+        0.85
+      ],
+      "modelAssetPath": "/cast/neon/neon-3d.glb"
+    },
+    {
+      "id": "tally",
+      "name": "Tally",
+      "group": "resident",
+      "zoneId": "Z-03",
+      "worldId": "s404-crt-riser",
+      "heightDu": 112,
+      "height1xMeters": 0.2845,
+      "height25xMeters": 0.7112,
+      "position": [
+        -0.0,
+        0.297,
+        -3.25
+      ],
+      "modelAssetPath": "/cast/tally/tally-3d.glb"
+    },
+    {
+      "id": "carbon",
+      "name": "Carbon",
+      "group": "resident",
+      "zoneId": "Z-11",
+      "worldId": "s404-deep-stacks",
+      "heightDu": 124,
+      "height1xMeters": 0.315,
+      "height25xMeters": 0.7874,
+      "position": [
+        -0.0,
+        0.0,
+        -14.45
+      ],
+      "modelAssetPath": "/cast/carbon/carbon-3d.glb"
+    },
+    {
+      "id": "hertz",
+      "name": "Hertz",
+      "group": "resident",
+      "zoneId": "Z-04",
+      "worldId": "s404-workbench",
+      "heightDu": 150,
+      "height1xMeters": 0.381,
+      "height25xMeters": 0.9525,
+      "position": [
+        7.2,
+        0.0,
+        -3.15
+      ],
+      "modelAssetPath": "/cast/hertz/hertz-3d.glb"
+    },
+    {
+      "id": "gruff",
+      "name": "Gruff",
+      "group": "houseBand",
+      "zoneId": "Z-01",
+      "worldId": "theater",
+      "heightDu": 200,
+      "height1xMeters": 0.508,
+      "height25xMeters": 1.27,
+      "position": [
+        -2.55,
+        0.0,
+        1.15
+      ],
+      "modelAssetPath": "/cast/gruff/gruff-3d.glb"
+    },
+    {
+      "id": "caretaker",
+      "name": "Caretaker",
+      "group": "caretaker",
+      "zoneId": "Z-04",
+      "worldId": "s404-workbench",
+      "heightDu": 690,
+      "height1xMeters": 1.7526,
+      "height25xMeters": 4.3815,
+      "position": [
+        8.2,
+        0.0,
+        0.85
+      ],
+      "modelAssetPath": "/cast/caretaker/caretaker-3d.glb"
+    }
+  ]
+}

@@ -3,6 +3,7 @@
  * (using root-relative transforms for both main and cutaway walls), and `CUTAWAY_*` tracking (`<120 LOC`).
  */
 import * as THREE from "three";
+import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 export interface PreparedRoomAssets {
   readonly cutawayMeshes: readonly THREE.Object3D[];
@@ -39,6 +40,57 @@ function buildInkSegments(edgePositions: number[], name: string): THREE.LineSegm
   const lines = new THREE.LineSegments(mergedGeo, inkMat);
   lines.name = name;
   return lines;
+}
+
+const TEX_KEYS = ["map", "emissiveMap", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "alphaMap"] as const;
+
+export function disposeObjectResources(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    const m = obj as THREE.Mesh;
+    if (m.geometry) m.geometry.dispose();
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    for (const mat of mats) {
+      if (!mat) continue;
+      const rec = mat as unknown as Record<string, unknown>;
+      for (const k of TEX_KEYS) {
+        const tex = rec[k];
+        if (tex && typeof (tex as THREE.Texture).dispose === "function") (tex as THREE.Texture).dispose();
+      }
+      mat.dispose();
+    }
+  });
+}
+
+export async function loadShadowedGlb(
+  url: string,
+  loader: GLTFLoader,
+  isDisposed: () => boolean,
+  onReady: (model: THREE.Group, box: THREE.Box3) => void,
+): Promise<void> {
+  if (isDisposed() || typeof fetch !== "function") return;
+  try {
+    const res = await fetch(url);
+    if (!res.ok || (res.headers.get("content-type") ?? "").includes("text/html")) return;
+    const buf = await res.arrayBuffer();
+    if (isDisposed()) return;
+    loader.parse(buf, "", (gltf) => {
+      if (isDisposed()) {
+        disposeObjectResources(gltf.scene);
+        return;
+      }
+      const model = gltf.scene;
+      model.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+      model.updateMatrixWorld(true);
+      onReady(model, new THREE.Box3().setFromObject(model));
+    }, () => {});
+  } catch {
+    // Missing/optional GLB skipped gracefully.
+  }
 }
 
 export function prepareRoomVisualsAndInk(root: THREE.Object3D): PreparedRoomAssets {

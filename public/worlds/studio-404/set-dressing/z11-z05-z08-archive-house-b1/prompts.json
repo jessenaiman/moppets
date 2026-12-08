@@ -1,0 +1,50 @@
+[
+  {
+    "id": "z11_01_archive_ledger_index_card",
+    "filename": "z11_01_archive_ledger_index_card.png",
+    "aspect": "4:3",
+    "prompt": "Real-world physical studio photograph, flat orthographic straight-on top-down view filling the frame of a 1979 archival cream ruled cotton index card, crisp IBM Selectric typewriter courier lettering reading 'DEEP ARCHIVE Z-11', 'TAPE VAULT LOG - SHELF B-04', 'REEL 404-A: OPENING DAY OVERHAUL', and 'DO NOT DISCARD', bold red rubber ink stamp 'FILED STUDIO 404', faint coffee ring stain, worn edges and real paper fiber grain, 2900K warm tungsten lighting, zero perspective distortion, no faces, no modern UI."
+  },
+  {
+    "id": "z11_02_archive_rack_inventory_tag",
+    "filename": "z11_02_archive_rack_inventory_tag.png",
+    "aspect": "3:4",
+    "prompt": "Real-world physical studio photograph, flat orthographic straight-on view filling the frame of a 1979 heavy buff manila archival rack inventory card with a brass-reinforced top grommet eyelet, bold black stenciled header 'VAULT RACK 11-C / MASTER REELS', ruled ink ledger rows with neat handwritten 1979 grease-pencil entries 'TAKE 404 - KEEP', 'BIAS CHECK OK', and 'REEL B-11', minor masking-tape corner patch, real cardstock grain, 2900K warm tungsten lighting, zero perspective distortion, no faces."
+  },
+  {
+    "id": "z05_01_auditorium_box404_brass_plaque",
+    "filename": "z05_01_auditorium_box404_brass_plaque.png",
+    "aspect": "4:3",
+    "prompt": "Real-world physical studio photograph, flat orthographic straight-on front view filling the frame of a 1979 tarnished brushed-brass engraved theatre box plaque mounted on dark walnut wood with four slotted brass corner screws, crisp deeply etched black-filled serif lettering reading 'BOX 404' large across center and 'RESERVED · HOUSE RIGHT · STUDIO 404' below, subtle natural brass patina and fine hairline scratches, 2900K warm tungsten studio lighting, zero perspective distortion, no faces."
+  },
+  {
+    "id": "z05_02_auditorium_opening_day_playbill",
+    "filename": "z05_02_auditorium_opening_day_playbill.png",
+    "aspect": "3:4",
+    "prompt": "Real-world physical studio photograph, flat orthographic straight-on top-down scan filling the frame of a 1979 cream letterpress theatre playbill program cover, vintage 1970s Art Deco geometric border in deep crimson and charcoal ink, crisp bold serif and slab-serif typography reading 'STUDIO 404 THEATRE', 'OPENING DAY VARIETY REVUE', and 'SEATING FOR 404 GUESTS · ADMIT ONE', minimalist geometric spotlight beam and acoustic soundwave line art only, subtle fold crease and heavy rag paper grain, 2900K warm tungsten lighting, zero perspective distortion, no faces, no people."
+  },
+  {
+    "id": "z05_03_auditorium_house_notice_placard",
+    "filename": "z05_03_auditorium_house_notice_placard.png",
+    "aspect": "3:4",
+    "prompt": "Real-world physical studio photograph, flat orthographic straight-on front view filling the frame of a 1979 printed ivory-and-burgundy theatre house notice placard with thin gilt border, crisp legible vintage serif typography reading 'HOUSE NOTICE · AUDITORIUM Z-05', '1. KEEP AISLES CLEAR FOR CABLES', '2. NO FLASH DURING TAKE 404', and '3. SILENCE WHEN ON-AIR LAMP IS LIT', authentic aged cardstock surface grain and slight corner wear, 2900K warm tungsten lighting, zero perspective distortion, no faces."
+  },
+  {
+    "id": "z08_01_b1_high_voltage_main_bus_enamel",
+    "filename": "z08_01_b1_high_voltage_main_bus_enamel.png",
+    "aspect": "4:3",
+    "prompt": "Real-world physical studio photograph, flat orthographic straight-on front view filling the frame of a 1979 heavy porcelain-enameled steel industrial safety sign, classic bold yellow-and-black hazard header 'DANGER · HIGH VOLTAGE', bold centered industrial block typography '404 MAIN BUS — 480V FEED', geometric lightning bolt icon, four corner mounting grommets with rust rings, chipped porcelain enamel edges and authentic basement grime, 2900K warm tungsten studio lighting, zero perspective distortion, no faces."
+  },
+  {
+    "id": "z08_02_b1_breaker_schedule_plate",
+    "filename": "z08_02_b1_breaker_schedule_plate.png",
+    "aspect": "3:4",
+    "prompt": "Real-world physical studio photograph, flat orthographic straight-on front view filling the frame of a 1979 riveted anodized black-and-brushed-aluminum electrical substation directory plate, crisp stamped metal typography reading 'B1 SPARK PIT · MAIN BREAKER SCHEDULE', ruled rows 'CKT 1: STAGE GRID 2900K', 'CKT 2: CRT WALL', 'CKT 3: AMP RACK', 'CKT 4: TAPE ECHO', and 'BUS 404: ALWAYS LIVE', corner steel rivets, fine machine scuffs and light oil smudge, 2900K warm tungsten lighting, zero perspective distortion, no faces."
+  },
+  {
+    "id": "z08_03_b1_club404_tour_stickers",
+    "filename": "z08_03_b1_club404_tour_stickers.png",
+    "aspect": "1:1",
+    "prompt": "Real-world physical studio photograph, flat orthographic straight-on view filling the frame of a 1979 weathered dark charcoal road-case panel covered neatly with four crisp silk-screened vinyl tour stickers, bold retro typography decals reading 'CLUB 404 · LIVE ON AIR', 'STUDIO 404 SOUND CREW', '404 VOLTS · BACKSTAGE PASS', and 'TAKE 404 WORLD TOUR 79', geometric starbursts, lightning bolts, and tape reel emblems only, real matte vinyl sticker edges and slight peel wear, 2900K warm tungsten lighting, zero perspective distortion, no faces, no characters."
+  }
+]

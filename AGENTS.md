@@ -36,6 +36,7 @@
 - **Task tracking & live board (`bd` + Scotty UI):** Use [`beads` skill](.agents/skills/beads/SKILL.md) and `bd` CLI exclusively (`scotty --port 34111` -> `http://localhost:34111/p/moppet-choir`). Ignore `.spill/` and do not start Spill servers.
 - **Upstream CHIMERA vocal-tract engine:** https://github.com/jamesondh/chimera-vocal-synth/blob/main/README.md
 - **Authoring `.song` and `.mid` pieces:** [`docs/writing-songs.md`](docs/writing-songs.md)
+- **Colab-First GPU → Local Fine-Tune Workflow (All Agents · Epic `moppet-choir-1kt`):** [`docs/colab-gpu-workflow.md`](docs/colab-gpu-workflow.md)
 - **Character cues & stage notes:** `moppets/*/README.md`
 - **Canonical World & Character Bibles:**
   - `/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/`
@@ -48,6 +49,7 @@
 - **Project setup, run, test, and CHIMERA commands:** [`README.md`](README.md)
 - **Upstream CHIMERA vocal-tract engine README:** https://github.com/jamesondh/chimera-vocal-synth/blob/main/README.md
 - **Authoring `.song` and `.mid` pieces:** [`docs/writing-songs.md`](docs/writing-songs.md)
+- **Colab-First GPU → Local Fine-Tune Workflow (All Agents · Epic `moppet-choir-1kt`):** [`docs/colab-gpu-workflow.md`](docs/colab-gpu-workflow.md)
 - **Character cues & stage notes:** `moppets/*/README.md`
 - **Canonical Studio 404 & World Bibles (DesignCraft is the single canonical source — open/render/update via headless `designcraft` MCP and export sibling `.pptx`/`.pdf` slides; never invent detached markdown/HTML/JSON substitutes):**
   - **World Bible:** `/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/Studio 404 World Bible.designcraft` (`Studio 404 World Bible.pdf`, `CREATIVE_GUIDELINES.md`, `img/Loc01`–`Loc11` & `img/Map*`)

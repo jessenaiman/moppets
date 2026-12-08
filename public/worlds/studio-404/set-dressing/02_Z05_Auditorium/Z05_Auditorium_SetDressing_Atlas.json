@@ -1,0 +1,59 @@
+{
+  "size": 2048,
+  "cols": 2,
+  "count": 3,
+  "atlas_webp": "Z05_Auditorium_SetDressing_Atlas.webp",
+  "entries": [
+    {
+      "id": "z05_01_auditorium_box404_brass_plaque",
+      "file": "z05_01_auditorium_box404_brass_plaque.webp",
+      "px": [
+        4,
+        132,
+        1016,
+        759
+      ],
+      "uv": {
+        "u0": 0.001953,
+        "v0": 0.564941,
+        "u1": 0.498047,
+        "v1": 0.935547
+      },
+      "aspect_w_over_h": 1.3386
+    },
+    {
+      "id": "z05_02_auditorium_opening_day_playbill",
+      "file": "z05_02_auditorium_opening_day_playbill.webp",
+      "px": [
+        1156,
+        4,
+        759,
+        1016
+      ],
+      "uv": {
+        "u0": 0.564453,
+        "v0": 0.501953,
+        "u1": 0.935059,
+        "v1": 0.998047
+      },
+      "aspect_w_over_h": 0.7471
+    },
+    {
+      "id": "z05_03_auditorium_house_notice_placard",
+      "file": "z05_03_auditorium_house_notice_placard.webp",
+      "px": [
+        132,
+        1028,
+        759,
+        1016
+      ],
+      "uv": {
+        "u0": 0.064453,
+        "v0": 0.001953,
+        "u1": 0.435059,
+        "v1": 0.498047
+      },
+      "aspect_w_over_h": 0.7471
+    }
+  ]
+}

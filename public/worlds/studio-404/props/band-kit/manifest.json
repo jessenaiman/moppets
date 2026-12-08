@@ -1,0 +1,247 @@
+{
+  "kit": "studio-404-band-kit",
+  "version": "1.0.0",
+  "scaleConvention": "1x regular meters (1 glTF unit = 1 meter; centered X/Z, grounded min-Y = 0.0)",
+  "budget": {
+    "maxBytesPerGlb": 350000,
+    "imageFormat": "WEBP",
+    "textureSize": 512
+  },
+  "props": {
+    "fuzz-yardstick-guitar": {
+      "name": "Fuzz Stringless Yardstick Guitar",
+      "glb": "worlds/studio-404/props/band-kit/fuzz-yardstick-guitar.glb",
+      "sourceRawGlb": "04_fuzz_yardstick_guitar_trellis2_2k.glb",
+      "notes": "Stringless yardstick-neck electric guitar with strap and 1/4-inch cable tail (~1.00 m tall at 1x regular meters).",
+      "scaleUnit": "1x_regular_meters",
+      "gltfUnits": "meters",
+      "scaleAppliedFromTrellis": 1.0356,
+      "rawTrellisMeters": {
+        "width": 0.4335,
+        "depth": 0.1468,
+        "height": 0.9656
+      },
+      "dimensionsMeters1x": {
+        "widthX": 0.4524,
+        "depthZ": 0.1541,
+        "heightY": 1.0029
+      },
+      "pivotGltf": {
+        "centerXZ": [
+          0.0,
+          -0.0
+        ],
+        "minY": 0.0
+      },
+      "triangles": 3800,
+      "bytes": 269100,
+      "textures": [
+        {
+          "name": "fuzz-yardstick-guitar_bc",
+          "size": [
+            512,
+            512
+          ],
+          "format": "WEBP"
+        },
+        {
+          "name": "fuzz-yardstick-guitar_orm",
+          "size": [
+            512,
+            512
+          ],
+          "format": "WEBP"
+        }
+      ],
+      "webpQuality": 78
+    },
+    "fuzz-tube-amp": {
+      "name": "Fuzz Overdriven Valve Tube Amp",
+      "glb": "worlds/studio-404/props/band-kit/fuzz-tube-amp.glb",
+      "sourceRawGlb": "05_fuzz_tube_amp_trellis2_2k.glb",
+      "notes": "Rusted 1980s valve guitar amp combo with exposed twin top vacuum tubes (~0.68 m wide, ~0.62 m tall at 1x regular meters).",
+      "scaleUnit": "1x_regular_meters",
+      "gltfUnits": "meters",
+      "scaleAppliedFromTrellis": 0.689,
+      "rawTrellisMeters": {
+        "width": 0.9847,
+        "depth": 0.8226,
+        "height": 0.8998
+      },
+      "dimensionsMeters1x": {
+        "widthX": 0.6721,
+        "depthZ": 0.5693,
+        "heightY": 0.6246
+      },
+      "pivotGltf": {
+        "centerXZ": [
+          0.0,
+          -0.0
+        ],
+        "minY": 0.0
+      },
+      "triangles": 3700,
+      "bytes": 329484,
+      "textures": [
+        {
+          "name": "fuzz-tube-amp_bc",
+          "size": [
+            512,
+            512
+          ],
+          "format": "WEBP"
+        },
+        {
+          "name": "fuzz-tube-amp_orm",
+          "size": [
+            512,
+            512
+          ],
+          "format": "WEBP"
+        }
+      ],
+      "webpQuality": 78
+    },
+    "milk-crate-smashed": {
+      "name": "Fuzz Smashed Milk Crate",
+      "glb": "worlds/studio-404/props/band-kit/milk-crate-smashed.glb",
+      "sourceRawGlb": "12_fuzz_crate_smashed_trellis2_2k.glb",
+      "notes": "Splintered slatted studio step milk crate matching canonical 13-inch Studio 404 0.33 m crate scale (~0.33 m at 1x regular meters).",
+      "scaleUnit": "1x_regular_meters",
+      "gltfUnits": "meters",
+      "scaleAppliedFromTrellis": 0.3424,
+      "rawTrellisMeters": {
+        "width": 0.9595,
+        "depth": 0.993,
+        "height": 0.9274
+      },
+      "dimensionsMeters1x": {
+        "widthX": 0.3276,
+        "depthZ": 0.3389,
+        "heightY": 0.316
+      },
+      "pivotGltf": {
+        "centerXZ": [
+          0.0,
+          -0.0
+        ],
+        "minY": 0.0
+      },
+      "triangles": 3600,
+      "bytes": 333972,
+      "textures": [
+        {
+          "name": "milk-crate-smashed_bc",
+          "size": [
+            512,
+            512
+          ],
+          "format": "WEBP"
+        },
+        {
+          "name": "milk-crate-smashed_orm",
+          "size": [
+            512,
+            512
+          ],
+          "format": "WEBP"
+        }
+      ],
+      "webpQuality": 78
+    },
+    "click-suitcase-drumkit": {
+      "name": "Click Suitcase Kick Drumkit",
+      "glb": "worlds/studio-404/props/band-kit/click-suitcase-drumkit.glb",
+      "sourceRawGlb": "06_click_suitcase_drumkit_trellis2_2k.glb",
+      "notes": "Busker suitcase kick, rack drums, tripod cymbal stand, and drumsticks (~0.98 m wide, ~0.81 m cymbal height at 1x regular meters).",
+      "scaleUnit": "1x_regular_meters",
+      "gltfUnits": "meters",
+      "scaleAppliedFromTrellis": 1.0,
+      "rawTrellisMeters": {
+        "width": 0.9867,
+        "depth": 0.5782,
+        "height": 0.8038
+      },
+      "dimensionsMeters1x": {
+        "widthX": 0.9874,
+        "depthZ": 0.5831,
+        "heightY": 0.8074
+      },
+      "pivotGltf": {
+        "centerXZ": [
+          0.0,
+          -0.0
+        ],
+        "minY": 0.0
+      },
+      "triangles": 3900,
+      "bytes": 265312,
+      "textures": [
+        {
+          "name": "click-suitcase-drumkit_bc",
+          "size": [
+            512,
+            512
+          ],
+          "format": "WEBP"
+        },
+        {
+          "name": "click-suitcase-drumkit_orm",
+          "size": [
+            512,
+            512
+          ],
+          "format": "WEBP"
+        }
+      ],
+      "webpQuality": 78
+    },
+    "clacker-bench-clavinet": {
+      "name": "Clacker Bench Clavinet & Sustain Cable",
+      "glb": "worlds/studio-404/props/band-kit/clacker-bench-clavinet.glb",
+      "sourceRawGlb": "07_clacker_bench_clavinet_trellis2_2k.glb",
+      "notes": "Bench-mounted wooden clavinet matching Z01 stage Prop_Z01_ClavinetBody 1.18 m length with sustain cable (~1.18 m long at 1x regular meters).",
+      "scaleUnit": "1x_regular_meters",
+      "gltfUnits": "meters",
+      "scaleAppliedFromTrellis": 1.18,
+      "rawTrellisMeters": {
+        "width": 0.4481,
+        "depth": 0.9999,
+        "height": 0.1501
+      },
+      "dimensionsMeters1x": {
+        "widthX": 0.5339,
+        "depthZ": 1.187,
+        "heightY": 0.1819
+      },
+      "pivotGltf": {
+        "centerXZ": [
+          0.0,
+          -0.0
+        ],
+        "minY": 0.0
+      },
+      "triangles": 3900,
+      "bytes": 252464,
+      "textures": [
+        {
+          "name": "clacker-bench-clavinet_bc",
+          "size": [
+            512,
+            512
+          ],
+          "format": "WEBP"
+        },
+        {
+          "name": "clacker-bench-clavinet_orm",
+          "size": [
+            512,
+            512
+          ],
+          "format": "WEBP"
+        }
+      ],
+      "webpQuality": 78
+    }
+  }
+}

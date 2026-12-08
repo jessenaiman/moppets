@@ -1,0 +1,50 @@
+[
+  {
+    "id": "plate_01_cue_sheet_opening_day",
+    "filename": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z01-z03-stage-crt/plates/plate_01_cue_sheet_opening_day.png",
+    "aspect": "3:4",
+    "prompt": "Create a flat orthographic straight-on studio photograph of an authentic 1979 backstage theatre production cue sheet on aged yellowed mimeographed ledger paper, filling the frame edge-to-edge. Warm 2900K tungsten studio lighting reveals fine paper fibers, faint coffee ring stain, and torn tan masking tape at the top corners. Crisp black typewritten Courier text reads: \"STUDIO 404\", \"OPENING DAY CUE SHEET\", \"STAGE Z-01 - TAKE 404\", and a ruled table with rows \"CUE 01  STANDBY  00:00\", \"CUE 02  HOUSE DIM  00:15\", \"CUE 03  CRT SYNC  00:30\", \"CUE 04  CURTAIN GO  01:00\", with two bold red grease-pencil checkmarks on the right margin. Straight-on flat document surface with zero perspective tilt and zero faces."
+  },
+  {
+    "id": "plate_02_gaffer_labels_sheet",
+    "filename": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z01-z03-stage-crt/plates/plate_02_gaffer_labels_sheet.png",
+    "aspect": "4:3",
+    "prompt": "Create a flat orthographic straight-on studio photograph of six torn strips of 1979 matte cloth gaffer tape and cream masking tape stuck horizontally across a dark charcoal painted stage panel, filling the frame. Warm 2900K tungsten lighting highlights realistic woven cloth tape grain, frayed ripped edges, and bold hand-lettered black permanent marker text on each strip reading: \"STAGE MIC 1\", \"GRUFF BASS DI\", \"CRT BAY 3\", \"FLOOR POCKET B\", \"HOT 120V\", and \"SPIKE MARK A\". Crisp legible lettering, authentic 1979 physical tape surface, zero perspective distortion, zero faces."
+  },
+  {
+    "id": "plate_03_vu_meter_dial",
+    "filename": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z01-z03-stage-crt/plates/plate_03_vu_meter_dial.png",
+    "aspect": "4:3",
+    "prompt": "Create a flat orthographic straight-on close-up studio photograph of an authentic 1979 broadcast analog VU meter faceplate mounted in a scuffed matte-black metal bezel with four corner slot screws, filling the frame. Warm 2900K tungsten backlit cream-amber scale face with crisp black arc markings \"-20  -10  -7  -5  -3  0\" and red overload zone \"+1  +2  +3\", bold black centered text \"VU\", fine graduated tick marks, and a thin black mechanical pointer needle resting at -3 dB behind lightly dusted real glass. Zero perspective tilt, zero digital UI glow, zero faces."
+  },
+  {
+    "id": "plate_04_crt_test_card_phosphor",
+    "filename": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z01-z03-stage-crt/plates/plate_04_crt_test_card_phosphor.png",
+    "aspect": "4:3",
+    "prompt": "Create a flat orthographic straight-on photograph of a 1979 monochrome P31 emerald-green phosphor CRT calibration test card inside a dark charcoal molded CRT bezel, filling the frame. Glowing crisp green vector grid lines, concentric alignment circles, crosshairs, corner frequency bars, and crisp phosphor bitmap text reading \"STUDIO 404 SYNC\", \"Z-03 BAY MASTER\", \"60HZ\". Subtle analog raster scanlines, real curved glass phosphor bloom, and warm 2900K studio ambient reflection along the dark bezel edge. Zero faces, zero modern UI icons."
+  },
+  {
+    "id": "plate_05_crt_color_bars_test",
+    "filename": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z01-z03-stage-crt/plates/plate_05_crt_color_bars_test.png",
+    "aspect": "4:3",
+    "prompt": "Create a flat orthographic straight-on photograph of a 1979 analog NTSC broadcast color-bars test pattern displayed on a recessed cathode-ray tube monitor inside a dark steel frame, filling the frame. Vertical muted 1970s analog color bars in warm cream-white, mustard yellow, cyan, emerald green, magenta, brick red, and deep blue, with bottom sync reference blocks and crisp phosphor text \"STUDIO 404\" and \"CH-404\" inside a central dark title bar. Visible phosphor shadow-mask grain, soft analog scanlines, and real glass surface sheen. Zero faces."
+  },
+  {
+    "id": "plate_06_on_air_lightbox",
+    "filename": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z01-z03-stage-crt/plates/plate_06_on_air_lightbox.png",
+    "aspect": "4:3",
+    "prompt": "Create a flat orthographic straight-on studio photograph of a 1979 backstage illuminated \"ON AIR\" lightbox sign inside a heavy scuffed black wrinkle-enamel steel housing with four brass corner rivets, filling the frame. Glowing warm ruby-red translucent acrylic face lit from behind by warm 2900K tungsten bulbs creating subtle hot-spot warmth at center, with bold cream-white heavy sans-serif lettering reading \"ON AIR\" across the center and smaller crisp lettering \"STUDIO 404\" on a lower dark strip. Authentic aged metal paint scratches, zero perspective tilt, zero faces."
+  },
+  {
+    "id": "plate_07_z01_patch_routing_card",
+    "filename": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z01-z03-stage-crt/plates/plate_07_z01_patch_routing_card.png",
+    "aspect": "3:4",
+    "prompt": "Create a flat orthographic straight-on studio photograph of a 1979 stage audio snake patch routing card printed on heavy cream index cardstock, pinned flat with small pieces of aged masking tape at top and bottom, filling the frame. Warm 2900K tungsten studio light reveals cardstock fiber texture and faint crease lines. Crisp black 1970s industrial typography and ruled grid boxes read: \"STAGE Z-01 SNAKE PATCH\", \"CH 01 - CH 06\", \"01  LEAD VOCAL\", \"02  CO-LEAD MIC\", \"03  BASS TUB DI\", \"04  CLAVINET L/R\", \"05  DRUM RISER\", \"06  CRT BAY FEED\", plus a faded red ink rubber stamp reading \"VERIFIED 1979\". Zero faces."
+  },
+  {
+    "id": "plate_08_caution_stage_rigging_plate",
+    "filename": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/set-dressing/z01-z03-stage-crt/plates/plate_08_caution_stage_rigging_plate.png",
+    "aspect": "4:3",
+    "prompt": "Create a flat orthographic straight-on studio photograph of a 1979 industrial backstage baked-enamel steel safety sign, weathered mustard-yellow with a thick matte-black border, chipped corner enamel showing dark rust, and four brass corner grommets, filling the frame. Warm 2900K tungsten lighting shows real glossy porcelain enamel reflection and light surface scuffs. Bold black 1970s stencil and condensed sans-serif typography reads: \"CAUTION\", \"FLY TOWER & PIPE GRID\", \"KEEP STAGE CLEAR\", \"STUDIO 404 - Z-01\". Straight-on flat plate, zero perspective, zero faces."
+  }
+]

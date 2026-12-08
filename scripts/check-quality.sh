@@ -9,10 +9,10 @@ cd "$REPO"
 echo "=== 1. TypeScript (tsc --noEmit) ==="
 bunx tsc --noEmit
 
+mapfile -t V8_TS_FILES < <(find src/stage -type f -name 'v8*.ts' | sort)
 TS_FILES=(
-  src/stage/worlds/v8RoomRegistry.ts
-  src/stage/worlds/v8RoomMaterialAndInk.ts
   src/stage/worlds/studio404V8RoomsStage3D.ts
+  "${V8_TS_FILES[@]}"
 )
 EXISTING_TS=()
 for f in "${TS_FILES[@]}"; do

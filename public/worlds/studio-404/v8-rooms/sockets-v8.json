@@ -1,0 +1,623 @@
+{
+  "schemaVersion": "8.0.0",
+  "coordinateFrame": "v8-rooms Three.js (+X South, +Y Up [0=StagePad], +Z West)",
+  "emissiveMaskConvention": "#FFFFFF white-on-black isolation mask for live WebGL feed replacement",
+  "sockets": [
+    {
+      "id": "z03-crt-scr-1-1",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_CRT_Scr1_1",
+      "kind": "crt_screen",
+      "position": [
+        4.27,
+        1.412,
+        -6.1
+      ],
+      "positionDU": [
+        1681.1,
+        555.9,
+        -2401.6
+      ],
+      "size": [
+        0.42,
+        0.38
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z03-crt-scr-1-2",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_CRT_Scr1_2",
+      "kind": "smpte_bars",
+      "position": [
+        2.76,
+        1.412,
+        -6.1
+      ],
+      "positionDU": [
+        1086.6,
+        555.9,
+        -2401.6
+      ],
+      "size": [
+        0.42,
+        0.38
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#38BDF8"
+    },
+    {
+      "id": "z03-crt-scr-1-3",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_CRT_Scr1_3",
+      "kind": "crt_screen",
+      "position": [
+        -2.12,
+        1.412,
+        -6.1
+      ],
+      "positionDU": [
+        -834.6,
+        555.9,
+        -2401.6
+      ],
+      "size": [
+        0.42,
+        0.38
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z03-crt-scr-1-4",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_CRT_Scr1_4",
+      "kind": "crt_screen",
+      "position": [
+        -3.63,
+        1.412,
+        -6.1
+      ],
+      "positionDU": [
+        -1429.1,
+        555.9,
+        -2401.6
+      ],
+      "size": [
+        0.42,
+        0.38
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z03-crt-scr-m2-1",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_CRT_M2_1",
+      "kind": "crt_screen",
+      "position": [
+        3.61,
+        1.392,
+        -6.1
+      ],
+      "positionDU": [
+        1421.3,
+        548.0,
+        -2401.6
+      ],
+      "size": [
+        0.4,
+        0.36
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z03-crt-scr-m2-2",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_CRT_M2_2",
+      "kind": "crt_screen",
+      "position": [
+        2.1,
+        1.392,
+        -6.1
+      ],
+      "positionDU": [
+        826.8,
+        548.0,
+        -2401.6
+      ],
+      "size": [
+        0.4,
+        0.36
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z03-crt-scr-m2-3",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_CRT_M2_3",
+      "kind": "crt_screen",
+      "position": [
+        -2.78,
+        1.392,
+        -6.1
+      ],
+      "positionDU": [
+        -1094.5,
+        548.0,
+        -2401.6
+      ],
+      "size": [
+        0.4,
+        0.36
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z03-crt-scr-m2-4",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_CRT_M2_4",
+      "kind": "crt_screen",
+      "position": [
+        -4.29,
+        1.392,
+        -6.1
+      ],
+      "positionDU": [
+        -1689.0,
+        548.0,
+        -2401.6
+      ],
+      "size": [
+        0.4,
+        0.36
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z03-crt-uscr-1",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_CRT_UScr_1",
+      "kind": "crt_screen",
+      "position": [
+        3.95,
+        2.452,
+        -6.11
+      ],
+      "positionDU": [
+        1555.1,
+        965.4,
+        -2405.5
+      ],
+      "size": [
+        0.48,
+        0.42
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z03-crt-uscr-2",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_CRT_UScr_2",
+      "kind": "crt_screen",
+      "position": [
+        2.44,
+        2.452,
+        -6.11
+      ],
+      "positionDU": [
+        960.6,
+        965.4,
+        -2405.5
+      ],
+      "size": [
+        0.48,
+        0.42
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z03-crt-uscr-3",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_CRT_UScr_3",
+      "kind": "crt_screen",
+      "position": [
+        -2.44,
+        2.452,
+        -6.11
+      ],
+      "positionDU": [
+        -960.6,
+        965.4,
+        -2405.5
+      ],
+      "size": [
+        0.48,
+        0.42
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z03-bridge-scr-s",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_BridgeScr_-0.95",
+      "kind": "crt_screen",
+      "position": [
+        0.95,
+        3.272,
+        -6.1
+      ],
+      "positionDU": [
+        374.0,
+        1288.2,
+        -2401.6
+      ],
+      "size": [
+        0.5,
+        0.42
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z03-bridge-scr-c",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_BridgeScr_0.00",
+      "kind": "amber_program",
+      "position": [
+        -0.0,
+        3.272,
+        -6.1
+      ],
+      "positionDU": [
+        -0.0,
+        1288.2,
+        -2401.6
+      ],
+      "size": [
+        0.5,
+        0.42
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#F59E0B"
+    },
+    {
+      "id": "z03-bridge-scr-n",
+      "zoneId": "Z-03",
+      "nodeName": "Prop_Z03_BridgeScr_0.95",
+      "kind": "crt_screen",
+      "position": [
+        -0.95,
+        3.272,
+        -6.1
+      ],
+      "positionDU": [
+        -374.0,
+        1288.2,
+        -2401.6
+      ],
+      "size": [
+        0.5,
+        0.42
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z02-on-air",
+      "zoneId": "Z-02",
+      "nodeName": "Prop_Z02_OnAirBox",
+      "kind": "on_air_box",
+      "position": [
+        -5.38,
+        2.642,
+        2.05
+      ],
+      "positionDU": [
+        -2118.1,
+        1040.2,
+        807.1
+      ],
+      "size": [
+        0.82,
+        0.28
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#EF4444"
+    },
+    {
+      "id": "z02-standby",
+      "zoneId": "Z-02",
+      "nodeName": "Prop_Z02_StandbyBox",
+      "kind": "standby_box",
+      "position": [
+        -5.38,
+        2.642,
+        0.9
+      ],
+      "positionDU": [
+        -2118.1,
+        1040.2,
+        354.3
+      ],
+      "size": [
+        0.76,
+        0.28
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#F59E0B"
+    },
+    {
+      "id": "z02-vu-bridge",
+      "zoneId": "Z-02",
+      "nodeName": "Prop_Z02_VUBridge",
+      "kind": "vu_meter",
+      "position": [
+        -6.22,
+        0.932,
+        1.45
+      ],
+      "positionDU": [
+        -2448.8,
+        366.9,
+        570.9
+      ],
+      "size": [
+        2.2,
+        0.22
+      ],
+      "normal": [
+        -0.9285,
+        0.3714,
+        0.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#F59E0B"
+    },
+    {
+      "id": "z02-booth-mon-l",
+      "zoneId": "Z-02",
+      "nodeName": "Prop_Z02_BoothMonitor_L",
+      "kind": "crt_screen",
+      "position": [
+        -6.28,
+        1.212,
+        2.2
+      ],
+      "positionDU": [
+        -2472.4,
+        477.2,
+        866.1
+      ],
+      "size": [
+        0.38,
+        0.3
+      ],
+      "normal": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z02-booth-mon-r",
+      "zoneId": "Z-02",
+      "nodeName": "Prop_Z02_BoothMonitor_R",
+      "kind": "smpte_bars",
+      "position": [
+        -6.28,
+        1.212,
+        0.7
+      ],
+      "positionDU": [
+        -2472.4,
+        477.2,
+        275.6
+      ],
+      "size": [
+        0.38,
+        0.3
+      ],
+      "normal": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#38BDF8"
+    },
+    {
+      "id": "z04-hertz-cart",
+      "zoneId": "Z-04",
+      "nodeName": "Prop_Z04_HertzCRTScreen",
+      "kind": "hertz_crt",
+      "position": [
+        7.2,
+        1.512,
+        -2.8
+      ],
+      "positionDU": [
+        2834.6,
+        595.3,
+        -1102.4
+      ],
+      "size": [
+        0.44,
+        0.4
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#F59E0B"
+    },
+    {
+      "id": "z07-spy-crt",
+      "zoneId": "Z-07",
+      "nodeName": "Prop_Z07_SpyCRTScreen",
+      "kind": "crt_screen",
+      "position": [
+        9.5,
+        4.742,
+        -1.15
+      ],
+      "positionDU": [
+        3740.2,
+        1866.9,
+        -452.8
+      ],
+      "size": [
+        0.48,
+        0.4
+      ],
+      "normal": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "z08-tek-scope",
+      "zoneId": "Z-08",
+      "nodeName": "Prop_Z08_TekScreen",
+      "kind": "oscilloscope",
+      "position": [
+        9.88,
+        -2.188,
+        -0.05
+      ],
+      "positionDU": [
+        3889.8,
+        -861.4,
+        -19.7
+      ],
+      "size": [
+        0.28,
+        0.22
+      ],
+      "normal": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "emissiveMaskHex": "#FFFFFF",
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#10B981"
+    }
+  ]
+}

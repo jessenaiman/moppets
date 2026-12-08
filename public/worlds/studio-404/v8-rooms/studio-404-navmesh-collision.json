@@ -1,0 +1,1836 @@
+{
+  "schemaVersion": "8.0.0",
+  "coordinateFrame": "v8-rooms Three.js (+X South, +Y Up [0=StagePad], +Z West/Downstage)",
+  "originBlender": [
+    29.35,
+    0.0,
+    0.408
+  ],
+  "levels": {
+    "B1": -3.208,
+    "L1_lobby": -0.408,
+    "L1_stage": 0.0,
+    "L1_riser": 0.297,
+    "L2": 4.292,
+    "L3": 8.392
+  },
+  "v8Locations": {
+    "theater": {
+      "center_three": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "walk_bounds": {
+        "minX": -4.5,
+        "maxX": 4.5,
+        "minZ": -4.5,
+        "maxZ": 4.5
+      },
+      "primary_glb": "Z01_Center_Soundstage.glb",
+      "neighbors": [
+        "Z03_CRT_Wall_Crossover.glb",
+        "Z02_Z09_Z10_North_Wing.glb",
+        "Z04_Z07_South_Wing.glb",
+        "Z05_Auditorium.glb"
+      ]
+    },
+    "s404-control-booth": {
+      "center_three": [
+        -7.8,
+        0.0,
+        0.6
+      ],
+      "walk_bounds": {
+        "minX": -10.4,
+        "maxX": -5.8,
+        "minZ": -0.8,
+        "maxZ": 4.5
+      },
+      "primary_glb": "Z02_Z09_Z10_North_Wing.glb",
+      "neighbors": [
+        "Z01_Center_Soundstage.glb"
+      ]
+    },
+    "s404-crt-riser": {
+      "center_three": [
+        -0.0,
+        0.297,
+        -3.45
+      ],
+      "walk_bounds": {
+        "minX": -4.5,
+        "maxX": 4.5,
+        "minZ": -6.0,
+        "maxZ": -1.0
+      },
+      "primary_glb": "Z03_CRT_Wall_Crossover.glb",
+      "neighbors": [
+        "Z01_Center_Soundstage.glb",
+        "Z11_Deep_Archive_Vault.glb"
+      ]
+    },
+    "s404-workbench": {
+      "center_three": [
+        8.3,
+        0.0,
+        -1.2
+      ],
+      "walk_bounds": {
+        "minX": 5.8,
+        "maxX": 10.4,
+        "minZ": -4.8,
+        "maxZ": 4.8
+      },
+      "primary_glb": "Z04_Z07_South_Wing.glb",
+      "neighbors": [
+        "Z01_Center_Soundstage.glb"
+      ]
+    },
+    "s404-auditorium": {
+      "center_three": [
+        -0.0,
+        -0.758,
+        9.85
+      ],
+      "walk_bounds": {
+        "minX": -6.8,
+        "maxX": 6.8,
+        "minZ": 5.6,
+        "maxZ": 21.0
+      },
+      "primary_glb": "Z05_Auditorium.glb",
+      "neighbors": [
+        "Z01_Center_Soundstage.glb",
+        "Z06_Lobby_Atrium.glb"
+      ]
+    },
+    "s404-habitat-map": {
+      "center_three": [
+        -0.0,
+        -0.408,
+        26.55
+      ],
+      "walk_bounds": {
+        "minX": -7.4,
+        "maxX": 7.4,
+        "minZ": 22.2,
+        "maxZ": 32.0
+      },
+      "primary_glb": "Z06_Lobby_Atrium.glb",
+      "neighbors": [
+        "Z05_Auditorium.glb"
+      ]
+    },
+    "s404-club": {
+      "center_three": [
+        8.0,
+        4.292,
+        0.85
+      ],
+      "walk_bounds": {
+        "minX": 5.8,
+        "maxX": 10.4,
+        "minZ": -4.8,
+        "maxZ": 4.8
+      },
+      "primary_glb": "Z04_Z07_South_Wing.glb",
+      "neighbors": [
+        "Z01_Center_Soundstage.glb"
+      ]
+    },
+    "s404-spark-pit": {
+      "center_three": [
+        7.8,
+        -3.208,
+        -0.45
+      ],
+      "walk_bounds": {
+        "minX": 4.4,
+        "maxX": 10.2,
+        "minZ": -6.5,
+        "maxZ": 4.2
+      },
+      "primary_glb": "Z08_B1_SparkPit_Subway.glb",
+      "neighbors": [
+        "Z04_Z07_South_Wing.glb"
+      ]
+    },
+    "s404-quiet-box": {
+      "center_three": [
+        -8.8,
+        0.0,
+        -3.65
+      ],
+      "walk_bounds": {
+        "minX": -10.4,
+        "maxX": -5.8,
+        "minZ": -5.6,
+        "maxZ": -1.5
+      },
+      "primary_glb": "Z02_Z09_Z10_North_Wing.glb",
+      "neighbors": [
+        "Z01_Center_Soundstage.glb"
+      ]
+    },
+    "makers-bridge": {
+      "center_three": [
+        -8.2,
+        4.292,
+        0.85
+      ],
+      "walk_bounds": {
+        "minX": -10.4,
+        "maxX": -5.8,
+        "minZ": -4.8,
+        "maxZ": 4.8
+      },
+      "primary_glb": "Z02_Z09_Z10_North_Wing.glb",
+      "neighbors": [
+        "Z01_Center_Soundstage.glb"
+      ]
+    },
+    "s404-deep-stacks": {
+      "center_three": [
+        -0.0,
+        0.0,
+        -14.45
+      ],
+      "walk_bounds": {
+        "minX": -4.5,
+        "maxX": 4.5,
+        "minZ": -18.8,
+        "maxZ": -10.2
+      },
+      "primary_glb": "Z11_Deep_Archive_Vault.glb",
+      "neighbors": [
+        "Z03_CRT_Wall_Crossover.glb"
+      ]
+    }
+  },
+  "walkableRegions": [
+    {
+      "regionId": "NAV-B1-SPARKPIT",
+      "zoneId": "Z-08",
+      "level": "B1",
+      "worldId": "s404-spark-pit",
+      "surfaceType": "FLAT_SLAB",
+      "floorY": -3.208,
+      "overheadClearanceMeters": 2.45,
+      "walkBounds": {
+        "minX": 4.4,
+        "maxX": 10.2,
+        "minZ": -6.5,
+        "maxZ": 4.2
+      },
+      "polygonXZ": [
+        [
+          4.4,
+          -6.5
+        ],
+        [
+          10.2,
+          -6.5
+        ],
+        [
+          10.2,
+          4.2
+        ],
+        [
+          4.4,
+          4.2
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-B1-SUBWAY",
+      "zoneId": "Z-08",
+      "level": "B1",
+      "worldId": "s404-spark-pit",
+      "surfaceType": "LOW_HEADROOM_TUNNEL",
+      "floorY": -3.208,
+      "overheadClearanceMeters": 1.65,
+      "walkBounds": {
+        "minX": -0.6,
+        "maxX": 0.6,
+        "minZ": 0.0,
+        "maxZ": 11.6
+      },
+      "polygonXZ": [
+        [
+          -0.6,
+          0.0
+        ],
+        [
+          0.6,
+          0.0
+        ],
+        [
+          0.6,
+          11.6
+        ],
+        [
+          -0.6,
+          11.6
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-B1-CONNECTOR",
+      "zoneId": "Z-08",
+      "level": "B1",
+      "worldId": "s404-spark-pit",
+      "surfaceType": "LOW_HEADROOM_TUNNEL",
+      "floorY": -3.208,
+      "overheadClearanceMeters": 1.65,
+      "walkBounds": {
+        "minX": 0.6,
+        "maxX": 4.4,
+        "minZ": 0.0,
+        "maxZ": 2.0
+      },
+      "polygonXZ": [
+        [
+          0.6,
+          0.0
+        ],
+        [
+          4.4,
+          0.0
+        ],
+        [
+          4.4,
+          2.0
+        ],
+        [
+          0.6,
+          2.0
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L1-Z06-LOBBY",
+      "zoneId": "Z-06",
+      "level": "L1",
+      "worldId": "s404-habitat-map",
+      "surfaceType": "FLAT_SLAB",
+      "floorY": -0.408,
+      "overheadClearanceMeters": 7.6,
+      "walkBounds": {
+        "minX": -7.85,
+        "maxX": 7.85,
+        "minZ": 21.85,
+        "maxZ": 32.3
+      },
+      "polygonXZ": [
+        [
+          -7.85,
+          21.85
+        ],
+        [
+          7.85,
+          21.85
+        ],
+        [
+          7.85,
+          32.3
+        ],
+        [
+          -7.85,
+          32.3
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L1-Z05-ORCHESTRA",
+      "zoneId": "Z-05",
+      "level": "L1",
+      "worldId": "s404-auditorium",
+      "surfaceType": "RAKED_SLAB",
+      "floorY": -0.758,
+      "overheadClearanceMeters": 7.6,
+      "walkBounds": {
+        "minX": -7.85,
+        "maxX": 7.85,
+        "minZ": 7.55,
+        "maxZ": 21.63
+      },
+      "polygonXZ": [
+        [
+          -7.85,
+          7.55
+        ],
+        [
+          7.85,
+          7.55
+        ],
+        [
+          7.85,
+          21.63
+        ],
+        [
+          -7.85,
+          21.63
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L1-Z05-APRON",
+      "zoneId": "Z-05",
+      "level": "L1",
+      "worldId": "s404-auditorium",
+      "surfaceType": "FLAT_SLAB",
+      "floorY": 0.0,
+      "overheadClearanceMeters": 5.8,
+      "walkBounds": {
+        "minX": -5.2,
+        "maxX": 5.2,
+        "minZ": 4.95,
+        "maxZ": 6.95
+      },
+      "polygonXZ": [
+        [
+          -5.2,
+          4.95
+        ],
+        [
+          5.2,
+          4.95
+        ],
+        [
+          5.2,
+          6.95
+        ],
+        [
+          -5.2,
+          6.95
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L1-Z01-ACTINGPAD",
+      "zoneId": "Z-01",
+      "level": "L1",
+      "worldId": "theater",
+      "surfaceType": "FLAT_SLAB",
+      "floorY": 0.0,
+      "overheadClearanceMeters": 7.49,
+      "walkBounds": {
+        "minX": -4.5,
+        "maxX": 4.5,
+        "minZ": -4.75,
+        "maxZ": 4.75
+      },
+      "polygonXZ": [
+        [
+          -4.5,
+          -4.75
+        ],
+        [
+          4.5,
+          -4.75
+        ],
+        [
+          4.5,
+          4.75
+        ],
+        [
+          -4.5,
+          4.75
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L1-Z01-STAGE-WING",
+      "zoneId": "Z-01",
+      "level": "L1",
+      "worldId": "theater",
+      "surfaceType": "FLAT_SLAB",
+      "floorY": 0.0,
+      "overheadClearanceMeters": 7.49,
+      "walkBounds": {
+        "minX": -5.5,
+        "maxX": 5.5,
+        "minZ": -6.05,
+        "maxZ": 5.01
+      },
+      "polygonXZ": [
+        [
+          -5.5,
+          -6.05
+        ],
+        [
+          5.5,
+          -6.05
+        ],
+        [
+          5.5,
+          5.01
+        ],
+        [
+          -5.5,
+          5.01
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L1-Z03-DRUM-RISER",
+      "zoneId": "Z-03",
+      "level": "L1",
+      "worldId": "s404-crt-riser",
+      "surfaceType": "ELEVATED_RISER",
+      "floorY": 0.297,
+      "overheadClearanceMeters": 7.19,
+      "walkBounds": {
+        "minX": -1.22,
+        "maxX": 1.22,
+        "minZ": -4.28,
+        "maxZ": -2.45
+      },
+      "polygonXZ": [
+        [
+          -1.22,
+          -4.28
+        ],
+        [
+          1.22,
+          -4.28
+        ],
+        [
+          1.22,
+          -2.45
+        ],
+        [
+          -1.22,
+          -2.45
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L1-Z03-CROSSOVER",
+      "zoneId": "Z-03",
+      "level": "L1",
+      "worldId": "s404-crt-riser",
+      "surfaceType": "FLAT_SLAB",
+      "floorY": 0.0,
+      "overheadClearanceMeters": 4.15,
+      "walkBounds": {
+        "minX": -5.5,
+        "maxX": 5.5,
+        "minZ": -9.37,
+        "maxZ": -6.05
+      },
+      "polygonXZ": [
+        [
+          -5.5,
+          -9.37
+        ],
+        [
+          5.5,
+          -9.37
+        ],
+        [
+          5.5,
+          -6.05
+        ],
+        [
+          -5.5,
+          -6.05
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L1-Z02-BOOTH",
+      "zoneId": "Z-02",
+      "level": "L1",
+      "worldId": "s404-control-booth",
+      "surfaceType": "FLAT_SLAB",
+      "floorY": 0.0,
+      "overheadClearanceMeters": 4.2,
+      "walkBounds": {
+        "minX": -10.95,
+        "maxX": -5.58,
+        "minZ": -1.15,
+        "maxZ": 5.25
+      },
+      "polygonXZ": [
+        [
+          -10.95,
+          -1.15
+        ],
+        [
+          -5.58,
+          -1.15
+        ],
+        [
+          -5.58,
+          5.25
+        ],
+        [
+          -10.95,
+          5.25
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L1-Z09-QUIETBOX",
+      "zoneId": "Z-09",
+      "level": "L1",
+      "worldId": "s404-quiet-box",
+      "surfaceType": "FLAT_SLAB",
+      "floorY": 0.0,
+      "overheadClearanceMeters": 4.2,
+      "walkBounds": {
+        "minX": -10.95,
+        "maxX": -5.58,
+        "minZ": -5.95,
+        "maxZ": -1.31
+      },
+      "polygonXZ": [
+        [
+          -10.95,
+          -5.95
+        ],
+        [
+          -5.58,
+          -5.95
+        ],
+        [
+          -5.58,
+          -1.31
+        ],
+        [
+          -10.95,
+          -1.31
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L1-Z04-WORKBENCH",
+      "zoneId": "Z-04",
+      "level": "L1",
+      "worldId": "s404-workbench",
+      "surfaceType": "FLAT_SLAB",
+      "floorY": 0.0,
+      "overheadClearanceMeters": 4.2,
+      "walkBounds": {
+        "minX": 5.58,
+        "maxX": 10.95,
+        "minZ": -6.05,
+        "maxZ": 5.25
+      },
+      "polygonXZ": [
+        [
+          5.58,
+          -6.05
+        ],
+        [
+          10.95,
+          -6.05
+        ],
+        [
+          10.95,
+          5.25
+        ],
+        [
+          5.58,
+          5.25
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L1-Z11-ARCHIVE",
+      "zoneId": "Z-11",
+      "level": "L1",
+      "worldId": "s404-deep-stacks",
+      "surfaceType": "FLAT_SLAB",
+      "floorY": 0.0,
+      "overheadClearanceMeters": 4.2,
+      "walkBounds": {
+        "minX": -7.95,
+        "maxX": 7.95,
+        "minZ": -19.37,
+        "maxZ": -9.67
+      },
+      "polygonXZ": [
+        [
+          -7.95,
+          -19.37
+        ],
+        [
+          7.95,
+          -19.37
+        ],
+        [
+          7.95,
+          -9.67
+        ],
+        [
+          -7.95,
+          -9.67
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L2-Z05-BALCONY",
+      "zoneId": "Z-05",
+      "level": "L2",
+      "worldId": "s404-auditorium",
+      "surfaceType": "TIERED_BALCONY",
+      "floorY": 4.292,
+      "overheadClearanceMeters": 2.9,
+      "walkBounds": {
+        "minX": -7.85,
+        "maxX": 7.85,
+        "minZ": 15.27,
+        "maxZ": 21.63
+      },
+      "polygonXZ": [
+        [
+          -7.85,
+          15.27
+        ],
+        [
+          7.85,
+          15.27
+        ],
+        [
+          7.85,
+          21.63
+        ],
+        [
+          -7.85,
+          21.63
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L2-Z10-LOFT",
+      "zoneId": "Z-10",
+      "level": "L2",
+      "worldId": "makers-bridge",
+      "surfaceType": "FLAT_SLAB",
+      "floorY": 4.292,
+      "overheadClearanceMeters": 5.8,
+      "walkBounds": {
+        "minX": -10.95,
+        "maxX": -5.42,
+        "minZ": -9.37,
+        "maxZ": 5.27
+      },
+      "polygonXZ": [
+        [
+          -10.95,
+          -9.37
+        ],
+        [
+          -5.42,
+          -9.37
+        ],
+        [
+          -5.42,
+          5.27
+        ],
+        [
+          -10.95,
+          5.27
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L2-Z07-CLUB404",
+      "zoneId": "Z-07",
+      "level": "L2",
+      "worldId": "s404-club",
+      "surfaceType": "FLAT_SLAB",
+      "floorY": 4.292,
+      "overheadClearanceMeters": 5.8,
+      "walkBounds": {
+        "minX": 5.42,
+        "maxX": 10.95,
+        "minZ": -9.37,
+        "maxZ": 5.27
+      },
+      "polygonXZ": [
+        [
+          5.42,
+          -9.37
+        ],
+        [
+          10.95,
+          -9.37
+        ],
+        [
+          10.95,
+          5.27
+        ],
+        [
+          5.42,
+          5.27
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L2-Z01-REAR-CATWALK",
+      "zoneId": "Z-01",
+      "level": "L2",
+      "worldId": "theater",
+      "surfaceType": "CATWALK",
+      "floorY": 4.292,
+      "overheadClearanceMeters": 5.8,
+      "walkBounds": {
+        "minX": -5.35,
+        "maxX": 5.35,
+        "minZ": -9.37,
+        "maxZ": -6.1
+      },
+      "polygonXZ": [
+        [
+          -5.35,
+          -9.37
+        ],
+        [
+          5.35,
+          -9.37
+        ],
+        [
+          5.35,
+          -6.1
+        ],
+        [
+          -5.35,
+          -6.1
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L2-Z11-GALLERY-S",
+      "zoneId": "Z-11",
+      "level": "L2",
+      "worldId": "s404-deep-stacks",
+      "surfaceType": "GALLERY",
+      "floorY": 4.292,
+      "overheadClearanceMeters": 2.9,
+      "walkBounds": {
+        "minX": 5.44,
+        "maxX": 7.95,
+        "minZ": -19.33,
+        "maxZ": -9.7
+      },
+      "polygonXZ": [
+        [
+          5.44,
+          -19.33
+        ],
+        [
+          7.95,
+          -19.33
+        ],
+        [
+          7.95,
+          -9.7
+        ],
+        [
+          5.44,
+          -9.7
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L2-Z11-GALLERY-N",
+      "zoneId": "Z-11",
+      "level": "L2",
+      "worldId": "s404-deep-stacks",
+      "surfaceType": "GALLERY",
+      "floorY": 4.292,
+      "overheadClearanceMeters": 2.9,
+      "walkBounds": {
+        "minX": -7.95,
+        "maxX": -5.44,
+        "minZ": -19.33,
+        "maxZ": -10.05
+      },
+      "polygonXZ": [
+        [
+          -7.95,
+          -19.33
+        ],
+        [
+          -5.44,
+          -19.33
+        ],
+        [
+          -5.44,
+          -10.05
+        ],
+        [
+          -7.95,
+          -10.05
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L2-Z11-GALLERY-E",
+      "zoneId": "Z-11",
+      "level": "L2",
+      "worldId": "s404-deep-stacks",
+      "surfaceType": "GALLERY",
+      "floorY": 4.292,
+      "overheadClearanceMeters": 2.9,
+      "walkBounds": {
+        "minX": -5.44,
+        "maxX": 5.44,
+        "minZ": -19.33,
+        "maxZ": -17.11
+      },
+      "polygonXZ": [
+        [
+          -5.44,
+          -19.33
+        ],
+        [
+          5.44,
+          -19.33
+        ],
+        [
+          5.44,
+          -17.11
+        ],
+        [
+          -5.44,
+          -17.11
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L3-Z10-BRIDGE",
+      "zoneId": "Z-10",
+      "level": "L3",
+      "worldId": "makers-bridge",
+      "surfaceType": "CATWALK",
+      "floorY": 8.392,
+      "overheadClearanceMeters": 1.8,
+      "walkBounds": {
+        "minX": -0.95,
+        "maxX": 0.95,
+        "minZ": -9.37,
+        "maxZ": 4.95
+      },
+      "polygonXZ": [
+        [
+          -0.95,
+          -9.37
+        ],
+        [
+          0.95,
+          -9.37
+        ],
+        [
+          0.95,
+          4.95
+        ],
+        [
+          -0.95,
+          4.95
+        ]
+      ]
+    },
+    {
+      "regionId": "NAV-L3-Z10-EAST-TRUSS",
+      "zoneId": "Z-10",
+      "level": "L3",
+      "worldId": "makers-bridge",
+      "surfaceType": "CATWALK",
+      "floorY": 8.392,
+      "overheadClearanceMeters": 1.8,
+      "walkBounds": {
+        "minX": -6.2,
+        "maxX": 6.2,
+        "minZ": -8.05,
+        "maxZ": -6.85
+      },
+      "polygonXZ": [
+        [
+          -6.2,
+          -8.05
+        ],
+        [
+          6.2,
+          -8.05
+        ],
+        [
+          6.2,
+          -6.85
+        ],
+        [
+          -6.2,
+          -6.85
+        ]
+      ]
+    }
+  ],
+  "stairRamps": [
+    {
+      "id": "STAIR-Z08-P03-TRAPDOOR",
+      "fromLevel": "B1",
+      "toLevel": "L1",
+      "fromZone": "Z-08",
+      "toZone": "Z-04",
+      "kind": "STAIR_RAMP",
+      "widthMeters": 1.45,
+      "start": [
+        9.0,
+        -3.208,
+        1.85
+      ],
+      "end": [
+        9.0,
+        0.0,
+        -2.15
+      ],
+      "elevationDeltaMeters": 3.208
+    },
+    {
+      "id": "STAIR-Z05-APRON-N",
+      "fromLevel": "L1",
+      "toLevel": "L1",
+      "fromZone": "Z-05",
+      "toZone": "Z-01",
+      "kind": "STAIR_RAMP",
+      "widthMeters": 1.0,
+      "start": [
+        -4.7,
+        -0.758,
+        8.25
+      ],
+      "end": [
+        -4.7,
+        0.0,
+        6.95
+      ],
+      "elevationDeltaMeters": 0.758
+    },
+    {
+      "id": "STAIR-Z05-APRON-S",
+      "fromLevel": "L1",
+      "toLevel": "L1",
+      "fromZone": "Z-05",
+      "toZone": "Z-01",
+      "kind": "STAIR_RAMP",
+      "widthMeters": 1.0,
+      "start": [
+        4.7,
+        -0.758,
+        8.25
+      ],
+      "end": [
+        4.7,
+        0.0,
+        6.95
+      ],
+      "elevationDeltaMeters": 0.758
+    },
+    {
+      "id": "STAIR-Z01-RISER-FRONT",
+      "fromLevel": "L1",
+      "toLevel": "L1",
+      "fromZone": "Z-01",
+      "toZone": "Z-03",
+      "kind": "STEP_RAMP",
+      "widthMeters": 1.8,
+      "start": [
+        -0.0,
+        0.0,
+        -2.15
+      ],
+      "end": [
+        -0.0,
+        0.297,
+        -2.55
+      ],
+      "elevationDeltaMeters": 0.297
+    },
+    {
+      "id": "STAIR-04-NORTH-L1-L2",
+      "fromLevel": "L1",
+      "toLevel": "L2",
+      "fromZone": "Z-09",
+      "toZone": "Z-10",
+      "kind": "STAIR_RAMP",
+      "widthMeters": 1.4,
+      "start": [
+        -10.08,
+        0.0,
+        -6.23
+      ],
+      "end": [
+        -10.08,
+        4.292,
+        -9.07
+      ],
+      "elevationDeltaMeters": 4.292
+    },
+    {
+      "id": "STAIR-05-SOUTH-L1-L2",
+      "fromLevel": "L1",
+      "toLevel": "L2",
+      "fromZone": "Z-04",
+      "toZone": "Z-07",
+      "kind": "STAIR_RAMP",
+      "widthMeters": 1.4,
+      "start": [
+        10.08,
+        0.0,
+        -6.23
+      ],
+      "end": [
+        10.08,
+        4.292,
+        -9.07
+      ],
+      "elevationDeltaMeters": 4.292
+    },
+    {
+      "id": "STAIR-Z05-CROSSOVER-N",
+      "fromLevel": "L1",
+      "toLevel": "L2",
+      "fromZone": "Z-05",
+      "toZone": "Z-05",
+      "kind": "STAIR_RAMP",
+      "widthMeters": 1.1,
+      "start": [
+        -6.8,
+        -0.758,
+        7.15
+      ],
+      "end": [
+        -6.8,
+        4.292,
+        5.95
+      ],
+      "elevationDeltaMeters": 5.05
+    },
+    {
+      "id": "STAIR-Z05-CROSSOVER-S",
+      "fromLevel": "L1",
+      "toLevel": "L2",
+      "fromZone": "Z-05",
+      "toZone": "Z-05",
+      "kind": "STAIR_RAMP",
+      "widthMeters": 1.1,
+      "start": [
+        6.8,
+        -0.758,
+        7.15
+      ],
+      "end": [
+        6.8,
+        4.292,
+        5.95
+      ],
+      "elevationDeltaMeters": 5.05
+    },
+    {
+      "id": "STAIR-Z11-CORNER-N",
+      "fromLevel": "L1",
+      "toLevel": "L2",
+      "fromZone": "Z-11",
+      "toZone": "Z-11",
+      "kind": "STAIR_RAMP",
+      "widthMeters": 1.15,
+      "start": [
+        -7.22,
+        0.0,
+        -10.41
+      ],
+      "end": [
+        -7.22,
+        4.292,
+        -12.9
+      ],
+      "elevationDeltaMeters": 4.292
+    },
+    {
+      "id": "LADDER-Z10-L2-L3-N",
+      "fromLevel": "L2",
+      "toLevel": "L3",
+      "fromZone": "Z-10",
+      "toZone": "Z-10",
+      "kind": "CAGE_LADDER",
+      "widthMeters": 0.6,
+      "start": [
+        -5.35,
+        4.292,
+        -7.45
+      ],
+      "end": [
+        -5.35,
+        8.392,
+        -7.45
+      ],
+      "elevationDeltaMeters": 4.1
+    },
+    {
+      "id": "LADDER-Z07-L2-L3-S",
+      "fromLevel": "L2",
+      "toLevel": "L3",
+      "fromZone": "Z-07",
+      "toZone": "Z-10",
+      "kind": "CAGE_LADDER",
+      "widthMeters": 0.6,
+      "start": [
+        5.35,
+        4.292,
+        -7.45
+      ],
+      "end": [
+        5.35,
+        8.392,
+        -7.45
+      ],
+      "elevationDeltaMeters": 4.1
+    }
+  ],
+  "portalLinks": [
+    {
+      "portalId": "P-00",
+      "level": "L1",
+      "fromZone": "EXTERIOR",
+      "toZone": "Z-06",
+      "position": [
+        -0.0,
+        -0.408,
+        32.4
+      ],
+      "clearWidthMeters": 2.8,
+      "clearHeightMeters": 2.78,
+      "normal": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "portalId": "P-01",
+      "level": "L1",
+      "fromZone": "Z-06",
+      "toZone": "Z-05",
+      "position": [
+        -0.0,
+        -0.408,
+        21.74
+      ],
+      "clearWidthMeters": 2.5,
+      "clearHeightMeters": 2.44,
+      "normal": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "portalId": "P-02",
+      "level": "L1",
+      "fromZone": "Z-01",
+      "toZone": "Z-02",
+      "position": [
+        -5.5,
+        0.0,
+        4.025
+      ],
+      "clearWidthMeters": 0.92,
+      "clearHeightMeters": 2.15,
+      "normal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "portalId": "P-03",
+      "level": "L1",
+      "fromZone": "Z-04",
+      "toZone": "Z-08",
+      "position": [
+        9.0,
+        0.0,
+        -0.15
+      ],
+      "clearWidthMeters": 1.45,
+      "clearHeightMeters": 1.45,
+      "normal": [
+        0,
+        -1,
+        0
+      ]
+    },
+    {
+      "portalId": "P-10",
+      "level": "L1",
+      "fromZone": "Z-05",
+      "toZone": "Z-01",
+      "position": [
+        -0.0,
+        0.0,
+        5.63
+      ],
+      "clearWidthMeters": 8.4,
+      "clearHeightMeters": 5.4,
+      "normal": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "portalId": "P-11",
+      "level": "L1",
+      "fromZone": "Z-01",
+      "toZone": "Z-03",
+      "position": [
+        -0.0,
+        0.0,
+        -6.05
+      ],
+      "clearWidthMeters": 3.3,
+      "clearHeightMeters": 3.25,
+      "normal": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "portalId": "P-12",
+      "level": "L1",
+      "fromZone": "Z-03",
+      "toZone": "Z-11",
+      "position": [
+        -0.0,
+        0.0,
+        -9.52
+      ],
+      "clearWidthMeters": 3.3,
+      "clearHeightMeters": 3.25,
+      "normal": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "portalId": "P-15",
+      "level": "L2",
+      "fromZone": "Z-10",
+      "toZone": "Z-01",
+      "position": [
+        -5.35,
+        4.292,
+        -6.1
+      ],
+      "clearWidthMeters": 3.2,
+      "clearHeightMeters": 2.8,
+      "normal": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "portalId": "P-16",
+      "level": "L2",
+      "fromZone": "Z-07",
+      "toZone": "Z-01",
+      "position": [
+        5.35,
+        4.292,
+        -6.1
+      ],
+      "clearWidthMeters": 3.2,
+      "clearHeightMeters": 2.8,
+      "normal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "portalId": "P-17",
+      "level": "L1",
+      "fromZone": "Z-01",
+      "toZone": "Z-09",
+      "position": [
+        -5.5,
+        0.0,
+        -3.65
+      ],
+      "clearWidthMeters": 4.6,
+      "clearHeightMeters": 4.2,
+      "normal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "portalId": "P-18",
+      "level": "L1",
+      "fromZone": "Z-01",
+      "toZone": "Z-04",
+      "position": [
+        5.5,
+        0.0,
+        -0.45
+      ],
+      "clearWidthMeters": 8.2,
+      "clearHeightMeters": 4.2,
+      "normal": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "colliders": [
+    {
+      "id": "COL-PROSCENIUM-N",
+      "level": "L1",
+      "zoneId": "Z-01",
+      "layer": "STATIC_WALL",
+      "min": [
+        -11.2,
+        -0.008,
+        5.27
+      ],
+      "max": [
+        -4.2,
+        10.192,
+        5.63
+      ],
+      "center": [
+        -7.7,
+        5.092,
+        5.45
+      ],
+      "size": [
+        7.0,
+        10.2,
+        0.36
+      ],
+      "polygonXZ": [
+        [
+          -11.2,
+          5.27
+        ],
+        [
+          -4.2,
+          5.27
+        ],
+        [
+          -4.2,
+          5.63
+        ],
+        [
+          -11.2,
+          5.63
+        ]
+      ]
+    },
+    {
+      "id": "COL-PROSCENIUM-S",
+      "level": "L1",
+      "zoneId": "Z-01",
+      "layer": "STATIC_WALL",
+      "min": [
+        4.2,
+        -0.008,
+        5.27
+      ],
+      "max": [
+        11.2,
+        10.192,
+        5.63
+      ],
+      "center": [
+        7.7,
+        5.092,
+        5.45
+      ],
+      "size": [
+        7.0,
+        10.2,
+        0.36
+      ],
+      "polygonXZ": [
+        [
+          4.2,
+          5.27
+        ],
+        [
+          11.2,
+          5.27
+        ],
+        [
+          11.2,
+          5.63
+        ],
+        [
+          4.2,
+          5.63
+        ]
+      ]
+    },
+    {
+      "id": "COL-BOOTH-WALL",
+      "level": "L1",
+      "zoneId": "Z-02",
+      "layer": "STATIC_WALL",
+      "min": [
+        -5.58,
+        -0.008,
+        -1.25
+      ],
+      "max": [
+        -5.42,
+        4.292,
+        3.55
+      ],
+      "center": [
+        -5.5,
+        2.142,
+        1.15
+      ],
+      "size": [
+        0.16,
+        4.3,
+        4.8
+      ],
+      "polygonXZ": [
+        [
+          -5.58,
+          -1.25
+        ],
+        [
+          -5.42,
+          -1.25
+        ],
+        [
+          -5.42,
+          3.55
+        ],
+        [
+          -5.58,
+          3.55
+        ]
+      ]
+    },
+    {
+      "id": "COL-CRT-WALL-S",
+      "level": "L1",
+      "zoneId": "Z-03",
+      "layer": "PROP_OBSTACLE",
+      "min": [
+        1.68,
+        -0.008,
+        -6.69
+      ],
+      "max": [
+        4.7,
+        4.292,
+        -6.05
+      ],
+      "center": [
+        3.19,
+        2.142,
+        -6.37
+      ],
+      "size": [
+        3.02,
+        4.3,
+        0.64
+      ],
+      "polygonXZ": [
+        [
+          1.68,
+          -6.69
+        ],
+        [
+          4.7,
+          -6.69
+        ],
+        [
+          4.7,
+          -6.05
+        ],
+        [
+          1.68,
+          -6.05
+        ]
+      ]
+    },
+    {
+      "id": "COL-CRT-WALL-N",
+      "level": "L1",
+      "zoneId": "Z-03",
+      "layer": "PROP_OBSTACLE",
+      "min": [
+        -4.7,
+        -0.008,
+        -6.69
+      ],
+      "max": [
+        -1.68,
+        4.292,
+        -6.05
+      ],
+      "center": [
+        -3.19,
+        2.142,
+        -6.37
+      ],
+      "size": [
+        3.02,
+        4.3,
+        0.64
+      ],
+      "polygonXZ": [
+        [
+          -4.7,
+          -6.69
+        ],
+        [
+          -1.68,
+          -6.69
+        ],
+        [
+          -1.68,
+          -6.05
+        ],
+        [
+          -4.7,
+          -6.05
+        ]
+      ]
+    },
+    {
+      "id": "COL-Z02-CONSOLE",
+      "level": "L1",
+      "zoneId": "Z-02",
+      "layer": "PROP_OBSTACLE",
+      "min": [
+        -7.02,
+        -0.008,
+        0.25
+      ],
+      "max": [
+        -6.08,
+        1.042,
+        2.65
+      ],
+      "center": [
+        -6.55,
+        0.517,
+        1.45
+      ],
+      "size": [
+        0.94,
+        1.05,
+        2.4
+      ],
+      "polygonXZ": [
+        [
+          -7.02,
+          0.25
+        ],
+        [
+          -6.08,
+          0.25
+        ],
+        [
+          -6.08,
+          2.65
+        ],
+        [
+          -7.02,
+          2.65
+        ]
+      ]
+    },
+    {
+      "id": "COL-Z04-HERTZ-CART",
+      "level": "L1",
+      "zoneId": "Z-04",
+      "layer": "PROP_OBSTACLE",
+      "min": [
+        6.89,
+        -0.008,
+        -3.52
+      ],
+      "max": [
+        7.51,
+        1.792,
+        -2.78
+      ],
+      "center": [
+        7.2,
+        0.892,
+        -3.15
+      ],
+      "size": [
+        0.62,
+        1.8,
+        0.74
+      ],
+      "polygonXZ": [
+        [
+          6.89,
+          -3.52
+        ],
+        [
+          7.51,
+          -3.52
+        ],
+        [
+          7.51,
+          -2.78
+        ],
+        [
+          6.89,
+          -2.78
+        ]
+      ]
+    },
+    {
+      "id": "COL-Z04-WORKBENCH",
+      "level": "L1",
+      "zoneId": "Z-04",
+      "layer": "PROP_OBSTACLE",
+      "min": [
+        9.95,
+        -0.008,
+        2.4
+      ],
+      "max": [
+        10.81,
+        0.942,
+        4.8
+      ],
+      "center": [
+        10.38,
+        0.467,
+        3.6
+      ],
+      "size": [
+        0.86,
+        0.95,
+        2.4
+      ],
+      "polygonXZ": [
+        [
+          9.95,
+          2.4
+        ],
+        [
+          10.81,
+          2.4
+        ],
+        [
+          10.81,
+          4.8
+        ],
+        [
+          9.95,
+          4.8
+        ]
+      ]
+    },
+    {
+      "id": "COL-Z01-CLAVINET",
+      "level": "L1",
+      "zoneId": "Z-01",
+      "layer": "PROP_OBSTACLE",
+      "min": [
+        2.95,
+        0.0,
+        1.65
+      ],
+      "max": [
+        4.15,
+        0.872,
+        3.0
+      ],
+      "center": [
+        3.55,
+        0.436,
+        2.325
+      ],
+      "size": [
+        1.2,
+        0.872,
+        1.35
+      ],
+      "polygonXZ": [
+        [
+          2.95,
+          1.65
+        ],
+        [
+          4.15,
+          1.65
+        ],
+        [
+          4.15,
+          3.0
+        ],
+        [
+          2.95,
+          3.0
+        ]
+      ]
+    },
+    {
+      "id": "COL-Z01-WASHTUB",
+      "level": "L1",
+      "zoneId": "Z-01",
+      "layer": "PROP_OBSTACLE",
+      "min": [
+        -3.77,
+        0.0,
+        0.73
+      ],
+      "max": [
+        -2.93,
+        1.942,
+        1.57
+      ],
+      "center": [
+        -3.35,
+        0.971,
+        1.15
+      ],
+      "size": [
+        0.84,
+        1.942,
+        0.84
+      ],
+      "polygonXZ": [
+        [
+          -3.77,
+          0.73
+        ],
+        [
+          -2.93,
+          0.73
+        ],
+        [
+          -2.93,
+          1.57
+        ],
+        [
+          -3.77,
+          1.57
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "size": 2048,
+  "cols": 3,
+  "count": 5,
+  "atlas_webp": "Z08_B1_SparkPit_Subway_SetDressing_Atlas.webp",
+  "entries": [
+    {
+      "id": "z08_01_b1_high_voltage_main_bus_enamel",
+      "file": "z08_01_b1_high_voltage_main_bus_enamel.webp",
+      "px": [
+        4,
+        89,
+        674,
+        503
+      ],
+      "uv": {
+        "u0": 0.001953,
+        "v0": 0.710938,
+        "u1": 0.331055,
+        "v1": 0.956543
+      },
+      "aspect_w_over_h": 1.3393
+    },
+    {
+      "id": "z08_02_b1_breaker_schedule_plate",
+      "file": "z08_02_b1_breaker_schedule_plate.webp",
+      "px": [
+        771,
+        4,
+        503,
+        674
+      ],
+      "uv": {
+        "u0": 0.376465,
+        "v0": 0.668945,
+        "u1": 0.62207,
+        "v1": 0.998047
+      },
+      "aspect_w_over_h": 0.7467
+    },
+    {
+      "id": "z08_03_b1_club404_tour_stickers",
+      "file": "z08_03_b1_club404_tour_stickers.webp",
+      "px": [
+        1368,
+        4,
+        674,
+        674
+      ],
+      "uv": {
+        "u0": 0.667969,
+        "v0": 0.668945,
+        "u1": 0.99707,
+        "v1": 0.998047
+      },
+      "aspect_w_over_h": 1.0
+    },
+    {
+      "id": "z08_cable_subway_map",
+      "file": "z08_cable_subway_map.webp",
+      "px": [
+        4,
+        771,
+        674,
+        503
+      ],
+      "uv": {
+        "u0": 0.001953,
+        "v0": 0.37793,
+        "u1": 0.331055,
+        "v1": 0.623535
+      },
+      "aspect_w_over_h": 1.3393
+    },
+    {
+      "id": "z08_no_water_pump_notice",
+      "file": "z08_no_water_pump_notice.webp",
+      "px": [
+        771,
+        686,
+        503,
+        674
+      ],
+      "uv": {
+        "u0": 0.376465,
+        "v0": 0.335938,
+        "u1": 0.62207,
+        "v1": 0.665039
+      },
+      "aspect_w_over_h": 0.7467
+    }
+  ]
+}
