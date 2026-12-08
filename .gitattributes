@@ -11,3 +11,5 @@
 *.png binary
 *.jpg binary
 *.ico binary
+*.glb binary
+*.webp binary

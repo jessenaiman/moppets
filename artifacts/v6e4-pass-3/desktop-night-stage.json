@@ -1,0 +1,148 @@
+{
+  "url": "http://127.0.0.1:5317/",
+  "mode": "desktop",
+  "state": "night-stage",
+  "requestedState": "night-stage",
+  "appliedState": "night-stage",
+  "runId": "v6e4-pass-3",
+  "seed": 42,
+  "screenshotPath": "artifacts/v6e4-pass-3/desktop-night-stage.png",
+  "gpu": {
+    "renderer": "ANGLE (NVIDIA, Vulkan 1.4.357 (NVIDIA NVIDIA GeForce RTX 5070 Ti (0x00002C05)), NVIDIA)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720
+    },
+    "drawingBuffer": {
+      "width": 1280,
+      "height": 720
+    },
+    "alphaPixels": 4096,
+    "variance": 255,
+    "colorBuckets": 199,
+    "metrics": {
+      "colorBuckets": 260,
+      "colorEntropyBits": 5.25,
+      "edgeDensity": 0.438,
+      "luminance": {
+        "mean": 43.8,
+        "p5": 3.5,
+        "p95": 120.2,
+        "contrast": 116.7
+      },
+      "dominantColorShare": 0.243,
+      "nonBackgroundShare": 0.757
+    },
+    "renderBudget": {
+      "tier": "desktop",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 261,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 55055,
+          "limit": 750000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 174,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 67,
+          "limit": 60,
+          "ok": false
+        }
+      ],
+      "withinBudget": false
+    },
+    "diagnostics": {
+      "adapter": {
+        "ok": true,
+        "backend": "WebGL2",
+        "label": "WebGL2"
+      },
+      "frame": 16,
+      "render": {
+        "calls": 51,
+        "frameCalls": 3,
+        "drawCalls": 261,
+        "triangles": 55055,
+        "points": 72,
+        "lines": 352
+      },
+      "compute": {
+        "calls": 0,
+        "frameCalls": 0
+      },
+      "memory": {
+        "geometries": 174,
+        "textures": 67,
+        "attributes": 394,
+        "programs": 63,
+        "renderTargets": 2,
+        "totalBytes": 96434195
+      },
+      "timing": {
+        "renderCpuMs": 0,
+        "renderGpuMs": 0
+      },
+      "pipeline": {
+        "singleToneMapOwner": "RenderPipeline",
+        "activeTap": "final",
+        "availableTaps": [
+          "albedo",
+          "pre-tonemap",
+          "final"
+        ]
+      },
+      "trackedResourcesCount": 0,
+      "topResources": [],
+      "renderer": {
+        "calls": 261,
+        "triangles": 55055,
+        "geometries": 174,
+        "textures": 67
+      },
+      "state": {
+        "phase": "Performing",
+        "locationId": "s404-habitat-map",
+        "songId": "intro",
+        "cameraRigMode": "cinema-dolly",
+        "lightingPreset": "night-stage",
+        "simTimeSec": 1.017,
+        "rehearsingSong": true,
+        "foldFlat": false,
+        "actorCount": 3,
+        "leader": {
+          "castId": "tabby",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 1.65
+          }
+        }
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

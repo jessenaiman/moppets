@@ -1,0 +1,184 @@
+{
+  "frames": {
+    "anicraft_visemes_4x2_0001": {
+      "duration": 30,
+      "frame": {
+        "h": 256,
+        "w": 256,
+        "x": 0,
+        "y": 0
+      },
+      "rotated": false,
+      "sourceSize": {
+        "h": 256,
+        "w": 256
+      },
+      "spriteSourceSize": {
+        "h": 256,
+        "w": 256,
+        "x": 0,
+        "y": 0
+      },
+      "trimmed": false
+    },
+    "anicraft_visemes_4x2_0002": {
+      "duration": 40,
+      "frame": {
+        "h": 256,
+        "w": 256,
+        "x": 260,
+        "y": 0
+      },
+      "rotated": false,
+      "sourceSize": {
+        "h": 256,
+        "w": 256
+      },
+      "spriteSourceSize": {
+        "h": 256,
+        "w": 256,
+        "x": 0,
+        "y": 0
+      },
+      "trimmed": false
+    },
+    "anicraft_visemes_4x2_0003": {
+      "duration": 30,
+      "frame": {
+        "h": 256,
+        "w": 256,
+        "x": 520,
+        "y": 0
+      },
+      "rotated": false,
+      "sourceSize": {
+        "h": 256,
+        "w": 256
+      },
+      "spriteSourceSize": {
+        "h": 256,
+        "w": 256,
+        "x": 0,
+        "y": 0
+      },
+      "trimmed": false
+    },
+    "anicraft_visemes_4x2_0004": {
+      "duration": 30,
+      "frame": {
+        "h": 256,
+        "w": 256,
+        "x": 780,
+        "y": 0
+      },
+      "rotated": false,
+      "sourceSize": {
+        "h": 256,
+        "w": 256
+      },
+      "spriteSourceSize": {
+        "h": 256,
+        "w": 256,
+        "x": 0,
+        "y": 0
+      },
+      "trimmed": false
+    },
+    "anicraft_visemes_4x2_0005": {
+      "duration": 40,
+      "frame": {
+        "h": 256,
+        "w": 256,
+        "x": 0,
+        "y": 260
+      },
+      "rotated": false,
+      "sourceSize": {
+        "h": 256,
+        "w": 256
+      },
+      "spriteSourceSize": {
+        "h": 256,
+        "w": 256,
+        "x": 0,
+        "y": 0
+      },
+      "trimmed": false
+    },
+    "anicraft_visemes_4x2_0006": {
+      "duration": 30,
+      "frame": {
+        "h": 256,
+        "w": 256,
+        "x": 260,
+        "y": 260
+      },
+      "rotated": false,
+      "sourceSize": {
+        "h": 256,
+        "w": 256
+      },
+      "spriteSourceSize": {
+        "h": 256,
+        "w": 256,
+        "x": 0,
+        "y": 0
+      },
+      "trimmed": false
+    },
+    "anicraft_visemes_4x2_0007": {
+      "duration": 30,
+      "frame": {
+        "h": 256,
+        "w": 256,
+        "x": 520,
+        "y": 260
+      },
+      "rotated": false,
+      "sourceSize": {
+        "h": 256,
+        "w": 256
+      },
+      "spriteSourceSize": {
+        "h": 256,
+        "w": 256,
+        "x": 0,
+        "y": 0
+      },
+      "trimmed": false
+    },
+    "anicraft_visemes_4x2_0008": {
+      "duration": 40,
+      "frame": {
+        "h": 256,
+        "w": 256,
+        "x": 780,
+        "y": 260
+      },
+      "rotated": false,
+      "sourceSize": {
+        "h": 256,
+        "w": 256
+      },
+      "spriteSourceSize": {
+        "h": 256,
+        "w": 256,
+        "x": 0,
+        "y": 0
+      },
+      "trimmed": false
+    }
+  },
+  "meta": {
+    "app": "AniCraft",
+    "format": "RGBA8888",
+    "frameRate": 30.0,
+    "image": "anicraft_visemes_4x2.png",
+    "scale": "1",
+    "size": {
+      "h": 516,
+      "w": 1036
+    },
+    "version": "0.2.1"
+  }
+}

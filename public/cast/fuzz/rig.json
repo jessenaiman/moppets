@@ -1,0 +1,156 @@
+{
+  "schema": "studio404.rig",
+  "id": "fuzz",
+  "name": "Fuzz",
+  "world": "studio-404",
+  "canonId": "Fuzz_D18",
+  "duHeight": 94,
+  "mmHeight": 239,
+  "footOriginY": 0.0,
+  "armsBaked": false,
+  "pcraftSource": "public/cast/fuzz/fuzz-parts.pcraft",
+  "characterDoc": "public/cast/fuzz/character-fuzz.md",
+  "flowProjectId": "1a6c4b90-11cd-4576-9a28-5cb787852a4a",
+  "flowStudioToolId": "0e7f077e-820c-4e4d-96e3-73491bdbe619",
+  "tiers": {
+    "tier1Cardboard": {
+      "status": "ready-papercraft-tcard",
+      "front": "public/cast/fuzz/layers/tcard_front.png",
+      "profile": "public/cast/fuzz/layers/tcard_profile.png",
+      "back": "public/cast/fuzz/layers/tcard_back.png",
+      "glow": "public/cast/fuzz/layers/glow_mask.png",
+      "cutEdgeRule": "papercraft-law5-zero-sticker-halo",
+      "tCardCrossed": true,
+      "gaitDrive": "distance-moved-over-step-length"
+    },
+    "tier2HqCutout": {
+      "heroFront": "public/cast/fuzz/layers/hero_front.png",
+      "alpha": "straight-defringed-photocraft"
+    },
+    "tier3Model3d": {
+      "glb": "public/cast/fuzz/fuzz-3d.glb"
+    }
+  },
+  "layers": {
+    "cords": {
+      "src": "public/cast/fuzz/layers/cords.png",
+      "parent": "head",
+      "zIndex": 12,
+      "pivot": [0.5, 0.85],
+      "constraints": { "rotDeg": [-12, 12], "followThroughLagFrames": 3 }
+    },
+    "head": {
+      "src": "public/cast/fuzz/layers/viseme_closed.png",
+      "parent": "torso",
+      "zIndex": 20,
+      "pivot": [0.5, 0.92],
+      "constraints": { "rotDeg": [-20, 20] },
+      "states": {
+        "neutral_404": "public/cast/fuzz/layers/head_state_404.png",
+        "play_sing": "public/cast/fuzz/layers/head_state_play.png",
+        "no_net_overdrive": "public/cast/fuzz/layers/head_state_nonet.png"
+      },
+      "visemes": {
+        "closed": "public/cast/fuzz/layers/viseme_closed.png",
+        "small_o": "public/cast/fuzz/layers/viseme_small_o.png",
+        "mid_eh": "public/cast/fuzz/layers/viseme_mid_eh.png",
+        "wide_ah": "public/cast/fuzz/layers/viseme_wide_ah.png"
+      }
+    },
+    "torso": {
+      "src": "public/cast/fuzz/layers/torso.png",
+      "parent": "pelvis",
+      "zIndex": 15,
+      "pivot": [0.5, 0.88],
+      "constraints": { "rotDeg": [-15, 15] }
+    },
+    "pelvis": {
+      "src": "public/cast/fuzz/layers/pelvis.png",
+      "parent": "root",
+      "zIndex": 10,
+      "pivot": [0.5, 0.5]
+    },
+    "upper_arm_l": {
+      "src": "public/cast/fuzz/layers/upper_arm_l.png",
+      "parent": "torso",
+      "zIndex": 14,
+      "pivot": [0.7, 0.16],
+      "constraints": { "rotDeg": [-85, 130] }
+    },
+    "forearm_l": {
+      "src": "public/cast/fuzz/layers/forearm_l.png",
+      "parent": "upper_arm_l",
+      "zIndex": 18,
+      "pivot": [0.5, 0.11],
+      "constraints": { "rotDeg": [-120, 45] }
+    },
+    "hand_l": {
+      "src": "public/cast/fuzz/layers/hand_neutral.png",
+      "parent": "forearm_l",
+      "zIndex": 17,
+      "pivot": [0.11, 0.5],
+      "replacements": {
+        "open": "public/cast/fuzz/layers/hand_open.png",
+        "neutral": "public/cast/fuzz/layers/hand_neutral.png",
+        "grip": "public/cast/fuzz/layers/hand_grip.png",
+        "pick": "public/cast/fuzz/layers/hand_pick.png"
+      }
+    },
+    "upper_arm_r": {
+      "src": "public/cast/fuzz/layers/upper_arm_r.png",
+      "parent": "torso",
+      "zIndex": 14,
+      "pivot": [0.3, 0.16],
+      "constraints": { "rotDeg": [-130, 85] }
+    },
+    "forearm_r": {
+      "src": "public/cast/fuzz/layers/forearm_r.png",
+      "parent": "upper_arm_r",
+      "zIndex": 27,
+      "pivot": [0.5, 0.11],
+      "constraints": { "rotDeg": [-45, 120] }
+    },
+    "hand_r": {
+      "src": "public/cast/fuzz/layers/hand_pick.png",
+      "parent": "forearm_r",
+      "zIndex": 26,
+      "pivot": [0.11, 0.5],
+      "replacements": {
+        "open": "public/cast/fuzz/layers/hand_open.png",
+        "neutral": "public/cast/fuzz/layers/hand_neutral.png",
+        "grip": "public/cast/fuzz/layers/hand_grip.png",
+        "pick": "public/cast/fuzz/layers/hand_pick.png"
+      }
+    },
+    "leg_l": {
+      "src": "public/cast/fuzz/layers/leg_l.png",
+      "parent": "pelvis",
+      "zIndex": 8,
+      "pivot": [0.5, 0.08],
+      "constraints": { "rotDeg": [-40, 45] }
+    },
+    "leg_r": {
+      "src": "public/cast/fuzz/layers/leg_r.png",
+      "parent": "pelvis",
+      "zIndex": 9,
+      "pivot": [0.5, 0.08],
+      "constraints": { "rotDeg": [-45, 40] }
+    }
+  },
+  "props": {
+    "guitar_stringless": {
+      "src": "public/cast/fuzz/layers/guitar_stringless.png",
+      "layer": "B",
+      "parent": "torso",
+      "zIndex": 22,
+      "pivot": [0.5, 0.6],
+      "constraints": { "stringless": true, "nonContactMic": true }
+    }
+  },
+  "sockets": {
+    "led_readout": { "layer": "head", "maskHex": "#FF00FF", "states": ["404", "PLAY", "NO_NET"] },
+    "speaker_viseme": { "layer": "head", "maskHex": "#FF00FF", "drive": "chimera-phoneme" },
+    "tube_l": { "layer": "head", "maskHex": "#FF00FF", "emissiveHex": "#F59E0B", "drive": "chimera-rms" },
+    "tube_r": { "layer": "head", "maskHex": "#FF00FF", "emissiveHex": "#F59E0B", "drive": "chimera-rms" }
+  }
+}

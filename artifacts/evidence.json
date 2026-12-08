@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "runId": "v6e4-pass-3",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "active-play",
+      "report": "artifacts/v6e4-pass-3/desktop-active-play.json"
+    },
+    {
+      "mode": "mobile",
+      "state": "active-play",
+      "report": "artifacts/v6e4-pass-3/mobile-active-play.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "moppet-eye",
+      "report": "artifacts/v6e4-pass-3/desktop-moppet-eye.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "tabletop-overview",
+      "report": "artifacts/v6e4-pass-3/desktop-tabletop-overview.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "night-stage",
+      "report": "artifacts/v6e4-pass-3/desktop-night-stage.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "popup-folded",
+      "report": "artifacts/v6e4-pass-3/desktop-popup-folded.json"
+    }
+  ],
+  "artifacts": [
+    "artifacts/v6e4-storyboard-pack/storyboard.json",
+    "artifacts/v6e4-storyboard-pack/shot-01-16x9.png",
+    "artifacts/v6e4-storyboard-pack/shot-01-9x16.png",
+    "artifacts/v6e4-storyboard-pack/shot-02-16x9.png",
+    "artifacts/v6e4-storyboard-pack/shot-02-9x16.png",
+    "artifacts/v6e4-storyboard-pack/shot-03-16x9.png",
+    "artifacts/v6e4-storyboard-pack/shot-03-9x16.png",
+    "artifacts/v6e4-storyboard-pack/shot-04-16x9.png",
+    "artifacts/v6e4-storyboard-pack/shot-04-9x16.png"
+  ]
+}

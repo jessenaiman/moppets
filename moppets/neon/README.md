@@ -1,5 +1,7 @@
 # Neon · Take Two
 
+**Canonical Character Bible:** [`Neon.designcraft`](/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Neon/Neon.designcraft) (source images: `/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Neon/`)
+
 The cyan tube sings the call and the rose tube answers. The warm desk lamp and the bench stay visible in the quiet bridge. On the last “Two,” both glass tubes light while the voice and electric piano sustain a major third.
 
 ## Caster performance

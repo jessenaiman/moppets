@@ -1,0 +1,120 @@
+{
+  "schema": "studio404.rig",
+  "id": "tabby",
+  "name": "Tabby",
+  "world": "studio-404",
+  "canonId": "Tabby_100DU",
+  "duHeight": 100,
+  "mmHeight": 254,
+  "footOriginY": 0.0,
+  "armsBaked": false,
+  "pcraftSource": "public/cast/tabby/tabby-parts.pcraft",
+  "characterDoc": "public/cast/tabby/character-tabby.md",
+  "flowProjectId": "1a6c4b90-11cd-4576-9a28-5cb787852a4a",
+  "flowStudioToolId": "0e7f077e-820c-4e4d-96e3-73491bdbe619",
+  "tiers": {
+    "tier1Cardboard": {
+      "status": "ready-papercraft-tcard",
+      "front": "public/cast/tabby/layers/tcard_front.png",
+      "profile": "public/cast/tabby/layers/tcard_profile.png",
+      "back": "public/cast/tabby/layers/tcard_back.png",
+      "glow": "public/cast/tabby/layers/glow_mask.png",
+      "cutEdgeRule": "papercraft-law5-zero-sticker-halo",
+      "tCardCrossed": true,
+      "gaitDrive": "distance-moved-over-step-length"
+    },
+    "tier2HqCutout": {
+      "heroFront": "public/cast/tabby/layers/hero_front.png",
+      "alpha": "straight-defringed-photocraft"
+    },
+    "tier3Model3d": {
+      "glb": "public/cast/tabby/tabby-3d.glb"
+    }
+  },
+  "actionSheets": {
+    "sing_big_chorus_12fps": {
+      "src": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tabby/img/candidates/Tabby_SingBigChorus_12fps_4x3_CANON.jpg",
+      "cols": 4,
+      "rows": 3,
+      "fps": 12
+    }
+  },
+  "layers": {
+    "head": {
+      "src": "public/cast/tabby/layers/head.png",
+      "parent": "torso",
+      "zIndex": 20,
+      "pivot": [0.5, 0.90],
+      "constraints": { "rotDeg": [-22, 22] },
+      "visemes": {
+        "closed": "public/cast/tabby/layers/viseme_closed.png",
+        "rest": "public/cast/tabby/layers/viseme_rest.png",
+        "small_o": "public/cast/tabby/layers/viseme_oo.png",
+        "mid_eh": "public/cast/tabby/layers/viseme_ee.png",
+        "wide_ah": "public/cast/tabby/layers/viseme_ah.png",
+        "oh": "public/cast/tabby/layers/viseme_oh.png",
+        "fv": "public/cast/tabby/layers/viseme_fv.png"
+      }
+    },
+    "torso": {
+      "src": "public/cast/tabby/layers/torso.png",
+      "parent": "pelvis",
+      "zIndex": 15,
+      "pivot": [0.5, 0.88],
+      "constraints": { "rotDeg": [-16, 16] }
+    },
+    "pelvis": {
+      "src": "public/cast/tabby/layers/pelvis.png",
+      "parent": "root",
+      "zIndex": 10,
+      "pivot": [0.5, 0.5]
+    },
+    "upper_arm_l": {
+      "src": "public/cast/tabby/layers/upper_arm_l.png",
+      "parent": "torso",
+      "zIndex": 24,
+      "pivot": [0.70, 0.16],
+      "constraints": { "rotDeg": [-90, 140] }
+    },
+    "forearm_l": {
+      "src": "public/cast/tabby/layers/forearm_l.png",
+      "parent": "upper_arm_l",
+      "zIndex": 25,
+      "pivot": [0.5, 0.14],
+      "constraints": { "rotDeg": [-120, 50] }
+    },
+    "upper_arm_r": {
+      "src": "public/cast/tabby/layers/upper_arm_r.png",
+      "parent": "torso",
+      "zIndex": 14,
+      "pivot": [0.30, 0.16],
+      "constraints": { "rotDeg": [-140, 90] }
+    },
+    "forearm_r": {
+      "src": "public/cast/tabby/layers/forearm_r.png",
+      "parent": "upper_arm_r",
+      "zIndex": 16,
+      "pivot": [0.5, 0.14],
+      "constraints": { "rotDeg": [-50, 120] }
+    },
+    "leg_l": {
+      "src": "public/cast/tabby/layers/leg_l.png",
+      "parent": "pelvis",
+      "zIndex": 8,
+      "pivot": [0.5, 0.10],
+      "constraints": { "rotDeg": [-40, 45] }
+    },
+    "leg_r": {
+      "src": "public/cast/tabby/layers/leg_r.png",
+      "parent": "pelvis",
+      "zIndex": 9,
+      "pivot": [0.5, 0.10],
+      "constraints": { "rotDeg": [-45, 40] }
+    }
+  },
+  "props": {},
+  "sockets": {
+    "cyan_eyes": { "layer": "head", "emissiveHex": "#3EF0BE", "drive": "chimera-rms" },
+    "muzzle_viseme": { "layer": "head", "drive": "chimera-phoneme" }
+  }
+}

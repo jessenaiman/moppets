@@ -1,0 +1,1315 @@
+{
+  "schemaVersion": "7.0.0",
+  "stageWorldTarget": "StudioStage3D.tsx",
+  "coordinateFrame": "Datum-0 Aligned (Y=0.000m at L1 Stage Deck; zero root Y offset across GLB, DU-Map, Anchors, Sockets & NavMesh)",
+  "duToMeters": 0.00254,
+  "duToMillimeters": 2.54,
+  "metersToDu": 393.700787,
+  "studio404CastCount": 22,
+  "tetheredCompanionCount": 1,
+  "caretakerCount": 1,
+  "totalAnchorCount": 24,
+  "caretakerRealWorldHeightDu": 690,
+  "caretakerRealWorldHeightMeters": 1.7526,
+  "glbRootTranslationMeters": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "glbGroundingOffsetMeters": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "toggleGroups": {
+    "houseBand6": [
+      "click",
+      "fuzz",
+      "clacker",
+      "leadsinger",
+      "thrum",
+      "gruff"
+    ],
+    "residents19": [
+      "moonbell",
+      "chip",
+      "latch",
+      "splice",
+      "zap",
+      "watt",
+      "cue",
+      "folio",
+      "deck",
+      "tabby",
+      "clank",
+      "ozzi",
+      "neon",
+      "tally",
+      "carbon",
+      "hertz"
+    ],
+    "allStudio404Cast25": [
+      "moonbell",
+      "click",
+      "chip",
+      "latch",
+      "splice",
+      "zap",
+      "fuzz",
+      "watt",
+      "cue",
+      "folio",
+      "clacker",
+      "deck",
+      "tabby",
+      "leadsinger",
+      "thrum",
+      "clank",
+      "ozzi",
+      "neon",
+      "tally",
+      "carbon",
+      "hertz",
+      "gruff"
+    ],
+    "tetheredCompanions": [
+      "tracker"
+    ],
+    "caretaker": [
+      "caretaker"
+    ]
+  },
+  "excludedExternalFoils": [
+    "remi",
+    "hype"
+  ],
+  "anchors": [
+    {
+      "id": "moonbell",
+      "artKey": "moonbell",
+      "voiceId": "moonbell",
+      "name": "Moonbell",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 70,
+      "heightMm": 177.8,
+      "targetHeightMeters": 0.1778,
+      "scaleFactor": 0.7,
+      "rawManifestGlbHeightMeters": 0.1778,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.0569,
+          0.0,
+          -0.0569
+        ],
+        "max": [
+          0.0569,
+          0.1778,
+          0.0569
+        ],
+        "size": [
+          0.11379,
+          0.1778,
+          0.11379
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_moonbell_70DU",
+      "zoneId": "Z-10",
+      "position": [
+        6.7056,
+        4.2672,
+        5.4254
+      ],
+      "positionDatum0DUMeters": [
+        6.7056,
+        4.2672,
+        5.4254
+      ],
+      "positionGLBWorldMeters": [
+        6.7056,
+        4.2672,
+        5.4254
+      ],
+      "rotationYRadians": -1.57,
+      "modelAssetPath": "/cast/moonbell/moonbell-3d.glb"
+    },
+    {
+      "id": "tracker",
+      "artKey": "tracker",
+      "voiceId": "tracking",
+      "name": "Tracker",
+      "group": "companion",
+      "isCanonicalResident25": false,
+      "heightDu": 75,
+      "heightMm": 190.5,
+      "targetHeightMeters": 0.1905,
+      "scaleFactor": 0.75,
+      "rawManifestGlbHeightMeters": 1.34,
+      "glbModelScaleToMeters": 0.142164,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.08763,
+          0.0,
+          -0.04572
+        ],
+        "max": [
+          0.08763,
+          0.1905,
+          0.04572
+        ],
+        "size": [
+          0.17526,
+          0.1905,
+          0.09144
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Companion_tracker_75DU",
+      "zoneId": "Z-04",
+      "position": [
+        5.2426,
+        0.0,
+        12.5578
+      ],
+      "positionDatum0DUMeters": [
+        5.2426,
+        0.0,
+        12.5578
+      ],
+      "positionGLBWorldMeters": [
+        5.2426,
+        0.0,
+        12.5578
+      ],
+      "rotationYRadians": -2.6,
+      "modelAssetPath": "/cast/tracker/tracker-3d.glb",
+      "tetheredTo": "hertz"
+    },
+    {
+      "id": "click",
+      "artKey": "click",
+      "voiceId": "click",
+      "name": "Click",
+      "group": "houseBand",
+      "isCanonicalResident25": true,
+      "heightDu": 82,
+      "heightMm": 208.28,
+      "targetHeightMeters": 0.20828,
+      "scaleFactor": 0.82,
+      "rawManifestGlbHeightMeters": 0.20828,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.05832,
+          0.0,
+          -0.04999
+        ],
+        "max": [
+          0.05832,
+          0.20828,
+          0.04999
+        ],
+        "size": [
+          0.11664,
+          0.20828,
+          0.09997
+        ]
+      },
+      "glbAnchorNodeName": "Cast_HouseBand_click_82DU",
+      "zoneId": "Z-03",
+      "position": [
+        8.7173,
+        0.3048,
+        0.0
+      ],
+      "positionDatum0DUMeters": [
+        8.7173,
+        0.3048,
+        0.0
+      ],
+      "positionGLBWorldMeters": [
+        8.7173,
+        0.3048,
+        0.0
+      ],
+      "rotationYRadians": -1.57,
+      "modelAssetPath": "/cast/click/click-3d.glb"
+    },
+    {
+      "id": "chip",
+      "artKey": "chip",
+      "voiceId": "chip",
+      "name": "Chip",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 84,
+      "heightMm": 213.36,
+      "targetHeightMeters": 0.21336,
+      "scaleFactor": 0.84,
+      "rawManifestGlbHeightMeters": 1.004,
+      "glbModelScaleToMeters": 0.21251,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.06614,
+          0.0,
+          -0.048
+        ],
+        "max": [
+          0.06614,
+          0.21336,
+          0.048
+        ],
+        "size": [
+          0.13228,
+          0.21336,
+          0.09601
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_chip_84DU",
+      "zoneId": "Z-08",
+      "position": [
+        2.8042,
+        -3.048,
+        12.4968
+      ],
+      "positionDatum0DUMeters": [
+        2.8042,
+        -3.048,
+        12.4968
+      ],
+      "positionGLBWorldMeters": [
+        2.8042,
+        -3.048,
+        12.4968
+      ],
+      "rotationYRadians": 0.4,
+      "modelAssetPath": "/cast/chip/chip-3d.glb"
+    },
+    {
+      "id": "latch",
+      "artKey": "latch",
+      "voiceId": "latch",
+      "name": "Latch",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 84,
+      "heightMm": 213.36,
+      "targetHeightMeters": 0.21336,
+      "scaleFactor": 0.84,
+      "rawManifestGlbHeightMeters": 0.21336,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.07254,
+          0.0,
+          -0.05761
+        ],
+        "max": [
+          0.07254,
+          0.21336,
+          0.05761
+        ],
+        "size": [
+          0.14508,
+          0.21336,
+          0.11521
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_latch_84DU",
+      "zoneId": "Z-09",
+      "position": [
+        6.5227,
+        0.0,
+        -6.5837
+      ],
+      "positionDatum0DUMeters": [
+        6.5227,
+        0.0,
+        -6.5837
+      ],
+      "positionGLBWorldMeters": [
+        6.5227,
+        0.0,
+        -6.5837
+      ],
+      "rotationYRadians": 1.57,
+      "modelAssetPath": "/cast/latch/latch-3d.glb"
+    },
+    {
+      "id": "splice",
+      "artKey": "splice",
+      "voiceId": "splice",
+      "name": "Splice",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 88,
+      "heightMm": 223.52,
+      "targetHeightMeters": 0.22352,
+      "scaleFactor": 0.88,
+      "rawManifestGlbHeightMeters": 0.22352,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.0827,
+          0.0,
+          -0.04918
+        ],
+        "max": [
+          0.0827,
+          0.22352,
+          0.04918
+        ],
+        "size": [
+          0.1654,
+          0.22352,
+          0.09835
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_splice_88DU",
+      "zoneId": "Z-10",
+      "position": [
+        4.7549,
+        4.2672,
+        -5.2426
+      ],
+      "positionDatum0DUMeters": [
+        4.7549,
+        4.2672,
+        -5.2426
+      ],
+      "positionGLBWorldMeters": [
+        4.7549,
+        4.2672,
+        -5.2426
+      ],
+      "rotationYRadians": 0.0,
+      "modelAssetPath": "/cast/splice/splice-3d.glb"
+    },
+    {
+      "id": "zap",
+      "artKey": "zap",
+      "voiceId": "zap",
+      "name": "Zap",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 92,
+      "heightMm": 233.68,
+      "targetHeightMeters": 0.23368,
+      "scaleFactor": 0.92,
+      "rawManifestGlbHeightMeters": 1.0,
+      "glbModelScaleToMeters": 0.23368,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.05375,
+          0.0,
+          -0.03272
+        ],
+        "max": [
+          0.05375,
+          0.23368,
+          0.03272
+        ],
+        "size": [
+          0.10749,
+          0.23368,
+          0.06543
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_zap_92DU",
+      "zoneId": "Z-08",
+      "position": [
+        2.3774,
+        -3.048,
+        11.9482
+      ],
+      "positionDatum0DUMeters": [
+        2.3774,
+        -3.048,
+        11.9482
+      ],
+      "positionGLBWorldMeters": [
+        2.3774,
+        -3.048,
+        11.9482
+      ],
+      "rotationYRadians": -0.35,
+      "modelAssetPath": "/cast/zap/zap-3d.glb"
+    },
+    {
+      "id": "fuzz",
+      "artKey": "fuzz",
+      "voiceId": "fuzz",
+      "name": "Fuzz",
+      "group": "houseBand",
+      "isCanonicalResident25": true,
+      "heightDu": 94,
+      "heightMm": 238.76,
+      "targetHeightMeters": 0.23876,
+      "scaleFactor": 0.94,
+      "rawManifestGlbHeightMeters": 2.008,
+      "glbModelScaleToMeters": 0.118904,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.07401,
+          0.0,
+          -0.04537
+        ],
+        "max": [
+          0.07401,
+          0.23876,
+          0.04537
+        ],
+        "size": [
+          0.14803,
+          0.23876,
+          0.09073
+        ]
+      },
+      "glbAnchorNodeName": "Cast_HouseBand_fuzz_94DU",
+      "zoneId": "Z-01",
+      "position": [
+        3.81,
+        0.0,
+        1.8898
+      ],
+      "positionDatum0DUMeters": [
+        3.81,
+        0.0,
+        1.8898
+      ],
+      "positionGLBWorldMeters": [
+        3.81,
+        0.0,
+        1.8898
+      ],
+      "rotationYRadians": -1.82,
+      "modelAssetPath": "/cast/fuzz/fuzz-3d.glb"
+    },
+    {
+      "id": "watt",
+      "artKey": "watt",
+      "voiceId": "watt",
+      "name": "Watt",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 95,
+      "heightMm": 241.3,
+      "targetHeightMeters": 0.2413,
+      "scaleFactor": 0.95,
+      "rawManifestGlbHeightMeters": 0.876,
+      "glbModelScaleToMeters": 0.275457,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.06997,
+          0.0,
+          -0.04584
+        ],
+        "max": [
+          0.06997,
+          0.2413,
+          0.04584
+        ],
+        "size": [
+          0.13995,
+          0.2413,
+          0.09169
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_watt_95DU",
+      "zoneId": "Z-08",
+      "position": [
+        4.511,
+        -3.048,
+        12.0396
+      ],
+      "positionDatum0DUMeters": [
+        4.511,
+        -3.048,
+        12.0396
+      ],
+      "positionGLBWorldMeters": [
+        4.511,
+        -3.048,
+        12.0396
+      ],
+      "rotationYRadians": -0.45,
+      "modelAssetPath": "/cast/watt/watt-3d.glb"
+    },
+    {
+      "id": "cue",
+      "artKey": "cue",
+      "voiceId": "scribe",
+      "name": "Cue",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 96,
+      "heightMm": 243.84,
+      "targetHeightMeters": 0.24384,
+      "scaleFactor": 0.96,
+      "rawManifestGlbHeightMeters": 0.994,
+      "glbModelScaleToMeters": 0.245312,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.07559,
+          0.0,
+          -0.0634
+        ],
+        "max": [
+          0.07559,
+          0.24384,
+          0.0634
+        ],
+        "size": [
+          0.15118,
+          0.24384,
+          0.1268
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_cue_96DU",
+      "zoneId": "Z-10",
+      "position": [
+        2.9261,
+        4.2672,
+        -5.2426
+      ],
+      "positionDatum0DUMeters": [
+        2.9261,
+        4.2672,
+        -5.2426
+      ],
+      "positionGLBWorldMeters": [
+        2.9261,
+        4.2672,
+        -5.2426
+      ],
+      "rotationYRadians": 0.15,
+      "modelAssetPath": "/cast/cue/cue-3d.glb"
+    },
+    {
+      "id": "folio",
+      "artKey": "folio",
+      "voiceId": "folio",
+      "name": "Folio",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 96,
+      "heightMm": 243.84,
+      "targetHeightMeters": 0.24384,
+      "scaleFactor": 0.96,
+      "rawManifestGlbHeightMeters": 0.24384,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.06706,
+          0.0,
+          -0.05852
+        ],
+        "max": [
+          0.06706,
+          0.24384,
+          0.05852
+        ],
+        "size": [
+          0.13411,
+          0.24384,
+          0.11704
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_folio_96DU",
+      "zoneId": "Z-11",
+      "position": [
+        13.4112,
+        0.0,
+        -1.1582
+      ],
+      "positionDatum0DUMeters": [
+        13.4112,
+        0.0,
+        -1.1582
+      ],
+      "positionGLBWorldMeters": [
+        13.4112,
+        0.0,
+        -1.1582
+      ],
+      "rotationYRadians": -1.57,
+      "modelAssetPath": "/cast/folio/folio-3d.glb"
+    },
+    {
+      "id": "clacker",
+      "artKey": "clacker",
+      "voiceId": "clacker",
+      "name": "Clacker",
+      "group": "houseBand",
+      "isCanonicalResident25": true,
+      "heightDu": 98,
+      "heightMm": 248.92,
+      "targetHeightMeters": 0.24892,
+      "scaleFactor": 0.98,
+      "rawManifestGlbHeightMeters": 0.98,
+      "glbModelScaleToMeters": 0.254,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.08464,
+          0.0,
+          -0.05725
+        ],
+        "max": [
+          0.08464,
+          0.24892,
+          0.05725
+        ],
+        "size": [
+          0.16927,
+          0.24892,
+          0.1145
+        ]
+      },
+      "glbAnchorNodeName": "Cast_HouseBand_clacker_98DU",
+      "zoneId": "Z-01",
+      "position": [
+        5.0292,
+        0.0,
+        2.8956
+      ],
+      "positionDatum0DUMeters": [
+        5.0292,
+        0.0,
+        2.8956
+      ],
+      "positionGLBWorldMeters": [
+        5.0292,
+        0.0,
+        2.8956
+      ],
+      "rotationYRadians": -2.15,
+      "modelAssetPath": "/cast/clacker/clacker-3d.glb"
+    },
+    {
+      "id": "deck",
+      "artKey": "deck",
+      "voiceId": "deck",
+      "name": "Deck",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 98,
+      "heightMm": 248.92,
+      "targetHeightMeters": 0.24892,
+      "scaleFactor": 0.98,
+      "rawManifestGlbHeightMeters": 0.24892,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.08961,
+          0.0,
+          -0.05725
+        ],
+        "max": [
+          0.08961,
+          0.24892,
+          0.05725
+        ],
+        "size": [
+          0.17922,
+          0.24892,
+          0.1145
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_deck_98DU",
+      "zoneId": "Z-11",
+      "position": [
+        17.0078,
+        0.0,
+        3.2004
+      ],
+      "positionDatum0DUMeters": [
+        17.0078,
+        0.0,
+        3.2004
+      ],
+      "positionGLBWorldMeters": [
+        17.0078,
+        0.0,
+        3.2004
+      ],
+      "rotationYRadians": 2.4,
+      "modelAssetPath": "/cast/deck/deck-3d.glb"
+    },
+    {
+      "id": "tabby",
+      "artKey": "tabby",
+      "voiceId": "tabby",
+      "name": "Tabby",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 100,
+      "heightMm": 254.0,
+      "targetHeightMeters": 0.254,
+      "scaleFactor": 1.0,
+      "rawManifestGlbHeightMeters": 0.999,
+      "glbModelScaleToMeters": 0.254254,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.07874,
+          0.0,
+          -0.05334
+        ],
+        "max": [
+          0.07874,
+          0.254,
+          0.05334
+        ],
+        "size": [
+          0.15748,
+          0.254,
+          0.10668
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_tabby_100DU",
+      "zoneId": "Z-01",
+      "position": [
+        1.8898,
+        0.2795,
+        0.6706
+      ],
+      "positionDatum0DUMeters": [
+        1.8898,
+        0.2795,
+        0.6706
+      ],
+      "positionGLBWorldMeters": [
+        1.8898,
+        0.2795,
+        0.6706
+      ],
+      "rotationYRadians": -1.57,
+      "modelAssetPath": "/cast/tabby/tabby-3d.glb",
+      "crouchHeightDu": 76,
+      "crouchHeightMeters": 0.19304
+    },
+    {
+      "id": "leadsinger",
+      "artKey": "leadsinger",
+      "voiceId": "leadsinger",
+      "name": "LeadSinger",
+      "group": "houseBand",
+      "isCanonicalResident25": true,
+      "heightDu": 102,
+      "heightMm": 259.08,
+      "targetHeightMeters": 0.25908,
+      "scaleFactor": 1.02,
+      "rawManifestGlbHeightMeters": 0.25908,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.08031,
+          0.0,
+          -0.04922
+        ],
+        "max": [
+          0.08031,
+          0.25908,
+          0.04922
+        ],
+        "size": [
+          0.16063,
+          0.25908,
+          0.09845
+        ]
+      },
+      "glbAnchorNodeName": "Cast_HouseBand_leadsinger_102DU",
+      "zoneId": "Z-01",
+      "position": [
+        2.1946,
+        0.0,
+        -0.7315
+      ],
+      "positionDatum0DUMeters": [
+        2.1946,
+        0.0,
+        -0.7315
+      ],
+      "positionGLBWorldMeters": [
+        2.1946,
+        0.0,
+        -0.7315
+      ],
+      "rotationYRadians": -1.52,
+      "modelAssetPath": "/cast/leadsinger/leadsinger-3d.glb"
+    },
+    {
+      "id": "thrum",
+      "artKey": "thrum",
+      "voiceId": "thrum",
+      "name": "Thrum",
+      "group": "houseBand",
+      "isCanonicalResident25": true,
+      "heightDu": 106,
+      "heightMm": 269.24,
+      "targetHeightMeters": 0.26924,
+      "scaleFactor": 1.06,
+      "rawManifestGlbHeightMeters": 0.26924,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.08077,
+          0.0,
+          -0.05654
+        ],
+        "max": [
+          0.08077,
+          0.26924,
+          0.05654
+        ],
+        "size": [
+          0.16154,
+          0.26924,
+          0.11308
+        ]
+      },
+      "glbAnchorNodeName": "Cast_HouseBand_thrum_106DU",
+      "zoneId": "Z-01",
+      "position": [
+        7.1628,
+        0.0,
+        -2.0726
+      ],
+      "positionDatum0DUMeters": [
+        7.1628,
+        0.0,
+        -2.0726
+      ],
+      "positionGLBWorldMeters": [
+        7.1628,
+        0.0,
+        -2.0726
+      ],
+      "rotationYRadians": -1.35,
+      "modelAssetPath": "/cast/thrum/thrum-3d.glb"
+    },
+    {
+      "id": "clank",
+      "artKey": "clank",
+      "voiceId": "clank",
+      "name": "Clank",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 108,
+      "heightMm": 274.32,
+      "targetHeightMeters": 0.27432,
+      "scaleFactor": 1.08,
+      "rawManifestGlbHeightMeters": 2.005,
+      "glbModelScaleToMeters": 0.136818,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.09052,
+          0.0,
+          -0.06035
+        ],
+        "max": [
+          0.09052,
+          0.27432,
+          0.06035
+        ],
+        "size": [
+          0.18105,
+          0.27432,
+          0.1207
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_clank_108DU",
+      "zoneId": "Z-07",
+      "position": [
+        7.7724,
+        4.2672,
+        7.7724
+      ],
+      "positionDatum0DUMeters": [
+        7.7724,
+        4.2672,
+        7.7724
+      ],
+      "positionGLBWorldMeters": [
+        7.7724,
+        4.2672,
+        7.7724
+      ],
+      "rotationYRadians": -2.2,
+      "modelAssetPath": "/cast/clank/clank-3d.glb"
+    },
+    {
+      "id": "ozzi",
+      "artKey": "ozzi",
+      "voiceId": "ozzi",
+      "name": "Ozzi",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 108,
+      "heightMm": 274.32,
+      "targetHeightMeters": 0.27432,
+      "scaleFactor": 1.08,
+      "rawManifestGlbHeightMeters": 0.27432,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.08778,
+          0.0,
+          -0.07681
+        ],
+        "max": [
+          0.08778,
+          0.27432,
+          0.07681
+        ],
+        "size": [
+          0.17556,
+          0.27432,
+          0.15362
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_ozzi_108DU",
+      "zoneId": "Z-08",
+      "position": [
+        3.5966,
+        -3.048,
+        12.253
+      ],
+      "positionDatum0DUMeters": [
+        3.5966,
+        -3.048,
+        12.253
+      ],
+      "positionGLBWorldMeters": [
+        3.5966,
+        -3.048,
+        12.253
+      ],
+      "rotationYRadians": 0.0,
+      "modelAssetPath": "/cast/ozzi/ozzi-3d.glb"
+    },
+    {
+      "id": "neon",
+      "artKey": "neon",
+      "voiceId": "neon",
+      "name": "Neon",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 112,
+      "heightMm": 284.48,
+      "targetHeightMeters": 0.28448,
+      "scaleFactor": 1.12,
+      "rawManifestGlbHeightMeters": 0.999,
+      "glbModelScaleToMeters": 0.284765,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.06543,
+          0.0,
+          -0.04267
+        ],
+        "max": [
+          0.06543,
+          0.28448,
+          0.04267
+        ],
+        "size": [
+          0.13086,
+          0.28448,
+          0.08534
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_neon_112DU",
+      "zoneId": "Z-07",
+      "position": [
+        6.5532,
+        4.2672,
+        9.6012
+      ],
+      "positionDatum0DUMeters": [
+        6.5532,
+        4.2672,
+        9.6012
+      ],
+      "positionGLBWorldMeters": [
+        6.5532,
+        4.2672,
+        9.6012
+      ],
+      "rotationYRadians": 0.65,
+      "modelAssetPath": "/cast/neon/neon-3d.glb"
+    },
+    {
+      "id": "tally",
+      "artKey": "tally",
+      "voiceId": "tally",
+      "name": "Tally",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 112,
+      "heightMm": 284.48,
+      "targetHeightMeters": 0.28448,
+      "scaleFactor": 1.12,
+      "rawManifestGlbHeightMeters": 0.28448,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.0825,
+          0.0,
+          -0.07681
+        ],
+        "max": [
+          0.0825,
+          0.28448,
+          0.07681
+        ],
+        "size": [
+          0.165,
+          0.28448,
+          0.15362
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_tally_112DU",
+      "zoneId": "Z-03",
+      "position": [
+        10.1803,
+        3.1364,
+        -1.0668
+      ],
+      "positionDatum0DUMeters": [
+        10.1803,
+        3.1364,
+        -1.0668
+      ],
+      "positionGLBWorldMeters": [
+        10.1803,
+        3.1364,
+        -1.0668
+      ],
+      "rotationYRadians": -1.57,
+      "modelAssetPath": "/cast/tally/tally-3d.glb"
+    },
+    {
+      "id": "carbon",
+      "artKey": "carbon",
+      "voiceId": "carbon",
+      "name": "Carbon",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 124,
+      "heightMm": 314.96,
+      "targetHeightMeters": 0.31496,
+      "scaleFactor": 1.24,
+      "rawManifestGlbHeightMeters": 0.31496,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.09449,
+          0.0,
+          -0.07244
+        ],
+        "max": [
+          0.09449,
+          0.31496,
+          0.07244
+        ],
+        "size": [
+          0.18898,
+          0.31496,
+          0.14488
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_carbon_124DU",
+      "zoneId": "Z-11",
+      "position": [
+        15.3924,
+        0.0,
+        0.5486
+      ],
+      "positionDatum0DUMeters": [
+        15.3924,
+        0.0,
+        0.5486
+      ],
+      "positionGLBWorldMeters": [
+        15.3924,
+        0.0,
+        0.5486
+      ],
+      "rotationYRadians": 1.57,
+      "modelAssetPath": "/cast/carbon/carbon-3d.glb"
+    },
+    {
+      "id": "hertz",
+      "artKey": "hertz",
+      "voiceId": "hertz",
+      "name": "Hertz",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "heightDu": 150,
+      "heightMm": 381.0,
+      "targetHeightMeters": 0.381,
+      "scaleFactor": 1.5,
+      "rawManifestGlbHeightMeters": 2.0,
+      "glbModelScaleToMeters": 0.1905,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.12954,
+          0.0,
+          -0.09144
+        ],
+        "max": [
+          0.12954,
+          0.381,
+          0.09144
+        ],
+        "size": [
+          0.25908,
+          0.381,
+          0.18288
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Resident_hertz_150DU",
+      "zoneId": "Z-04",
+      "position": [
+        6.035,
+        0.0,
+        12.3749
+      ],
+      "positionDatum0DUMeters": [
+        6.035,
+        0.0,
+        12.3749
+      ],
+      "positionGLBWorldMeters": [
+        6.035,
+        0.0,
+        12.3749
+      ],
+      "rotationYRadians": -2.5,
+      "modelAssetPath": "/cast/hertz/hertz-3d.glb"
+    },
+    {
+      "id": "gruff",
+      "artKey": "gruff",
+      "voiceId": "gruff",
+      "name": "Gruff",
+      "group": "houseBand",
+      "isCanonicalResident25": true,
+      "heightDu": 200,
+      "heightMm": 508.0,
+      "targetHeightMeters": 0.508,
+      "scaleFactor": 2.0,
+      "rawManifestGlbHeightMeters": 0.508,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.16256,
+          0.0,
+          -0.13208
+        ],
+        "max": [
+          0.16256,
+          0.508,
+          0.13208
+        ],
+        "size": [
+          0.32512,
+          0.508,
+          0.26416
+        ]
+      },
+      "glbAnchorNodeName": "Cast_HouseBand_gruff_200DU",
+      "zoneId": "Z-01",
+      "position": [
+        4.2062,
+        0.0,
+        -1.8898
+      ],
+      "positionDatum0DUMeters": [
+        4.2062,
+        0.0,
+        -1.8898
+      ],
+      "positionGLBWorldMeters": [
+        4.2062,
+        0.0,
+        -1.8898
+      ],
+      "rotationYRadians": -1.4,
+      "modelAssetPath": "/cast/gruff/gruff-3d.glb"
+    },
+    {
+      "id": "caretaker",
+      "artKey": "caretaker",
+      "voiceId": "caretaker",
+      "name": "Caretaker",
+      "group": "caretaker",
+      "isCanonicalResident25": false,
+      "heightDu": 690,
+      "heightMm": 1752.6,
+      "targetHeightMeters": 1.7526,
+      "scaleFactor": 6.9,
+      "rawManifestGlbHeightMeters": 1.7526,
+      "glbModelScaleToMeters": 1.0,
+      "floorOffsetY": 0,
+      "boundingBoxMeters": {
+        "min": [
+          -0.26289,
+          0.0,
+          -0.1665
+        ],
+        "max": [
+          0.26289,
+          1.7526,
+          0.1665
+        ],
+        "size": [
+          0.52578,
+          1.7526,
+          0.33299
+        ]
+      },
+      "glbAnchorNodeName": "Cast_Caretaker_caretaker_690DU",
+      "zoneId": "Z-04",
+      "position": [
+        2.987,
+        0.0,
+        12.131
+      ],
+      "positionDatum0DUMeters": [
+        2.987,
+        0.0,
+        12.131
+      ],
+      "positionGLBWorldMeters": [
+        2.987,
+        0.0,
+        12.131
+      ],
+      "rotationYRadians": 0.0,
+      "modelAssetPath": "/cast/caretaker/caretaker-3d.glb"
+    }
+  ]
+}

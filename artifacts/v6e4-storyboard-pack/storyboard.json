@@ -1,0 +1,499 @@
+{
+  "version": "studio404.storyboard.v1",
+  "generatedAtIso": "2026-12-08T00:34:45.947Z",
+  "setId": "MAP-404",
+  "locationId": "s404-habitat-map",
+  "songId": "tabby-solo",
+  "title": "Ribbon and Felt",
+  "bpm": 112,
+  "durationSec": 35.286,
+  "lightingPreset": "daylight",
+  "directorCastId": "tabby",
+  "aspectModes": [
+    "16:9",
+    "9:16"
+  ],
+  "resolutions": {
+    "16:9": {
+      "width": 1280,
+      "height": 720
+    },
+    "9:16": {
+      "width": 540,
+      "height": 960
+    }
+  },
+  "theatreProject": {
+    "projectId": "Studio 404 Camera",
+    "transitionBeats": 1.4
+  },
+  "cuts": [
+    {
+      "shotId": "shot-01",
+      "stepLabel": "1. Block",
+      "timestampSec": 0,
+      "durationSec": 1.5,
+      "beat": 0,
+      "beatDuration": 2.8,
+      "cameraRigMode": "director-follow",
+      "shotPreset": "wide",
+      "theatreLook": {
+        "zoom": 1,
+        "focusYNorm": 0,
+        "depthHaze": 0.18,
+        "vignette": 0.24
+      },
+      "lightingPreset": "daylight",
+      "fovDeg": 42,
+      "cameraPosition": {
+        "x": 0,
+        "y": 4.944,
+        "z": 8.2
+      },
+      "lookAt": {
+        "x": 0,
+        "y": 1.638,
+        "z": 1.65
+      },
+      "foldFlat": false,
+      "speaker": "tabby",
+      "lyricCue": "Tap tap! Is that me?",
+      "castTransforms": [
+        {
+          "castId": "tabby",
+          "displayName": "Tabby",
+          "role": "Cracked-tablet cat soprano",
+          "color": "#3fbfa0",
+          "heightDu": 100,
+          "x": 0,
+          "y": 0,
+          "z": 1.65,
+          "yawRad": 0,
+          "speed": 0,
+          "state": "IdleOnSet",
+          "isLeader": true
+        },
+        {
+          "castId": "watt",
+          "displayName": "Watt",
+          "role": "Clothed power-strip squirrel · Six-socket stage tech",
+          "color": "#e06a4f",
+          "heightDu": 95,
+          "x": -0.929,
+          "y": 0,
+          "z": 0.464,
+          "yawRad": -1.87,
+          "speed": 1.098,
+          "state": "FollowDirector",
+          "isLeader": false
+        },
+        {
+          "castId": "zap",
+          "displayName": "Zap",
+          "role": "Universal remote, self-appointed director",
+          "color": "#7fd36b",
+          "heightDu": 92,
+          "x": 0.516,
+          "y": 0,
+          "z": 0.465,
+          "yawRad": -1.88,
+          "speed": 1.078,
+          "state": "FollowDirector",
+          "isLeader": false
+        }
+      ],
+      "frames": {
+        "16:9": "shot-01-16x9.png",
+        "9:16": "shot-01-9x16.png"
+      }
+    },
+    {
+      "shotId": "shot-02",
+      "stepLabel": "2. Perform",
+      "timestampSec": 1.5,
+      "durationSec": 1.8,
+      "beat": 2.333,
+      "beatDuration": 3.36,
+      "cameraRigMode": "moppet-eye",
+      "shotPreset": "two-shot",
+      "theatreLook": {
+        "zoom": 1.14,
+        "focusYNorm": 0.01,
+        "depthHaze": 0.28,
+        "vignette": 0.34
+      },
+      "lightingPreset": "daylight",
+      "fovDeg": 42,
+      "cameraPosition": {
+        "x": -0.78,
+        "y": 1.32,
+        "z": 2.38
+      },
+      "lookAt": {
+        "x": 0,
+        "y": 1.15,
+        "z": 1.57
+      },
+      "foldFlat": false,
+      "speaker": "tabby",
+      "lyricCue": "Tap tap! Is that me?",
+      "castTransforms": [
+        {
+          "castId": "tabby",
+          "displayName": "Tabby",
+          "role": "Cracked-tablet cat soprano",
+          "color": "#3fbfa0",
+          "heightDu": 100,
+          "x": 0,
+          "y": 0,
+          "z": 1.65,
+          "yawRad": 0,
+          "speed": 0,
+          "state": "PerformScene",
+          "isLeader": true
+        },
+        {
+          "castId": "watt",
+          "displayName": "Watt",
+          "role": "Clothed power-strip squirrel · Six-socket stage tech",
+          "color": "#e06a4f",
+          "heightDu": 95,
+          "x": -1.227,
+          "y": 0,
+          "z": 0.313,
+          "yawRad": 0.714,
+          "speed": 0,
+          "state": "IdleOnSet",
+          "isLeader": false
+        },
+        {
+          "castId": "zap",
+          "displayName": "Zap",
+          "role": "Universal remote, self-appointed director",
+          "color": "#7fd36b",
+          "heightDu": 92,
+          "x": 0.231,
+          "y": 0,
+          "z": 0.319,
+          "yawRad": -0.189,
+          "speed": 0,
+          "state": "IdleOnSet",
+          "isLeader": false
+        }
+      ],
+      "frames": {
+        "16:9": "shot-02-16x9.png",
+        "9:16": "shot-02-9x16.png"
+      }
+    },
+    {
+      "shotId": "shot-03",
+      "stepLabel": "3. Chorus",
+      "timestampSec": 3.3,
+      "durationSec": 1.6,
+      "beat": 5.693,
+      "beatDuration": 2.987,
+      "cameraRigMode": "cinema-dolly",
+      "shotPreset": "closeup",
+      "theatreLook": {
+        "zoom": 1.28,
+        "focusYNorm": 0.02,
+        "depthHaze": 0.42,
+        "vignette": 0.48
+      },
+      "lightingPreset": "daylight",
+      "fovDeg": 36,
+      "cameraPosition": {
+        "x": 1.731,
+        "y": 1.373,
+        "z": 3.877
+      },
+      "lookAt": {
+        "x": 0,
+        "y": 1.05,
+        "z": 0.65
+      },
+      "foldFlat": false,
+      "speaker": "tabby",
+      "lyricCue": "Tap tap! Is that me?",
+      "castTransforms": [
+        {
+          "castId": "tabby",
+          "displayName": "Tabby",
+          "role": "Cracked-tablet cat soprano",
+          "color": "#3fbfa0",
+          "heightDu": 100,
+          "x": 0,
+          "y": 0,
+          "z": 1.65,
+          "yawRad": 0,
+          "speed": 0,
+          "state": "PerformScene",
+          "isLeader": true
+        },
+        {
+          "castId": "watt",
+          "displayName": "Watt",
+          "role": "Clothed power-strip squirrel · Six-socket stage tech",
+          "color": "#e06a4f",
+          "heightDu": 95,
+          "x": -1.227,
+          "y": 0,
+          "z": 0.313,
+          "yawRad": 0.742,
+          "speed": 0,
+          "state": "IdleOnSet",
+          "isLeader": false
+        },
+        {
+          "castId": "zap",
+          "displayName": "Zap",
+          "role": "Universal remote, self-appointed director",
+          "color": "#7fd36b",
+          "heightDu": 92,
+          "x": 0.231,
+          "y": 0,
+          "z": 0.319,
+          "yawRad": -0.172,
+          "speed": 0,
+          "state": "IdleOnSet",
+          "isLeader": false
+        }
+      ],
+      "frames": {
+        "16:9": "shot-03-16x9.png",
+        "9:16": "shot-03-9x16.png"
+      }
+    },
+    {
+      "shotId": "shot-04",
+      "stepLabel": "4. Finale",
+      "timestampSec": 4.9,
+      "durationSec": 2,
+      "beat": 8.68,
+      "beatDuration": 3.733,
+      "cameraRigMode": "tabletop-overview",
+      "shotPreset": "low-angle",
+      "theatreLook": {
+        "zoom": 1.16,
+        "focusYNorm": -0.025,
+        "depthHaze": 0.32,
+        "vignette": 0.38
+      },
+      "lightingPreset": "daylight",
+      "fovDeg": 36,
+      "cameraPosition": {
+        "x": 0,
+        "y": 7.6,
+        "z": 7.2
+      },
+      "lookAt": {
+        "x": 0,
+        "y": 0.25,
+        "z": -0.45
+      },
+      "foldFlat": false,
+      "speaker": "tabby",
+      "lyricCue": "Tap tap! Is that me?",
+      "castTransforms": [
+        {
+          "castId": "tabby",
+          "displayName": "Tabby",
+          "role": "Cracked-tablet cat soprano",
+          "color": "#3fbfa0",
+          "heightDu": 100,
+          "x": 0,
+          "y": 0,
+          "z": 1.65,
+          "yawRad": 0,
+          "speed": 0,
+          "state": "PerformScene",
+          "isLeader": true
+        },
+        {
+          "castId": "watt",
+          "displayName": "Watt",
+          "role": "Clothed power-strip squirrel · Six-socket stage tech",
+          "color": "#e06a4f",
+          "heightDu": 95,
+          "x": -1.227,
+          "y": 0,
+          "z": 0.313,
+          "yawRad": 0.742,
+          "speed": 0,
+          "state": "IdleOnSet",
+          "isLeader": false
+        },
+        {
+          "castId": "zap",
+          "displayName": "Zap",
+          "role": "Universal remote, self-appointed director",
+          "color": "#7fd36b",
+          "heightDu": 92,
+          "x": 0.231,
+          "y": 0,
+          "z": 0.319,
+          "yawRad": -0.172,
+          "speed": 0,
+          "state": "IdleOnSet",
+          "isLeader": false
+        }
+      ],
+      "frames": {
+        "16:9": "shot-04-16x9.png",
+        "9:16": "shot-04-9x16.png"
+      }
+    }
+  ],
+  "flow0e7f077e": {
+    "target": "flow-0e7f077e",
+    "pipeline": "previs-to-fmv",
+    "zoneId": "LOC-01",
+    "lightingPreset": "daylight",
+    "castRoster": [
+      "tabby",
+      "watt",
+      "zap"
+    ],
+    "shotCount": 4,
+    "shots": [
+      {
+        "shotId": "shot-01",
+        "startSec": 0,
+        "durationSec": 1.5,
+        "zoneId": "LOC-01",
+        "lensFovDeg": 42,
+        "cameraRigMode": "director-follow",
+        "shotPreset": "wide",
+        "plates": {
+          "16:9": "shot-01-16x9.png",
+          "9:16": "shot-01-9x16.png"
+        }
+      },
+      {
+        "shotId": "shot-02",
+        "startSec": 1.5,
+        "durationSec": 1.8,
+        "zoneId": "LOC-01",
+        "lensFovDeg": 42,
+        "cameraRigMode": "moppet-eye",
+        "shotPreset": "two-shot",
+        "plates": {
+          "16:9": "shot-02-16x9.png",
+          "9:16": "shot-02-9x16.png"
+        }
+      },
+      {
+        "shotId": "shot-03",
+        "startSec": 3.3,
+        "durationSec": 1.6,
+        "zoneId": "LOC-01",
+        "lensFovDeg": 36,
+        "cameraRigMode": "cinema-dolly",
+        "shotPreset": "closeup",
+        "plates": {
+          "16:9": "shot-03-16x9.png",
+          "9:16": "shot-03-9x16.png"
+        }
+      },
+      {
+        "shotId": "shot-04",
+        "startSec": 4.9,
+        "durationSec": 2,
+        "zoneId": "LOC-01",
+        "lensFovDeg": 36,
+        "cameraRigMode": "tabletop-overview",
+        "shotPreset": "low-angle",
+        "plates": {
+          "16:9": "shot-04-16x9.png",
+          "9:16": "shot-04-9x16.png"
+        }
+      }
+    ]
+  },
+  "effectcraft": {
+    "target": "effectcraft",
+    "fps": 24,
+    "compWidth": 1920,
+    "compHeight": 1080,
+    "totalFrames": 847,
+    "markers": [
+      {
+        "frame": 0,
+        "comment": "1. Block — Tap tap! Is that me?",
+        "shotPreset": "wide",
+        "asset": "shot-01-16x9.png"
+      },
+      {
+        "frame": 36,
+        "comment": "2. Perform — Tap tap! Is that me?",
+        "shotPreset": "two-shot",
+        "asset": "shot-02-16x9.png"
+      },
+      {
+        "frame": 79,
+        "comment": "3. Chorus — Tap tap! Is that me?",
+        "shotPreset": "closeup",
+        "asset": "shot-03-16x9.png"
+      },
+      {
+        "frame": 118,
+        "comment": "4. Finale — Tap tap! Is that me?",
+        "shotPreset": "low-angle",
+        "asset": "shot-04-16x9.png"
+      }
+    ]
+  },
+  "hyperframes": {
+    "target": "hyperframes",
+    "fps": 24,
+    "compositions": {
+      "16:9": {
+        "width": 1280,
+        "height": 720
+      },
+      "9:16": {
+        "width": 540,
+        "height": 960
+      }
+    },
+    "timeline": [
+      {
+        "shotId": "shot-01",
+        "fromSec": 0,
+        "toSec": 1.5,
+        "widescreenAsset": "shot-01-16x9.png",
+        "verticalAsset": "shot-01-9x16.png",
+        "caption": "Tap tap! Is that me?",
+        "speaker": "tabby"
+      },
+      {
+        "shotId": "shot-02",
+        "fromSec": 1.5,
+        "toSec": 3.3,
+        "widescreenAsset": "shot-02-16x9.png",
+        "verticalAsset": "shot-02-9x16.png",
+        "caption": "Tap tap! Is that me?",
+        "speaker": "tabby"
+      },
+      {
+        "shotId": "shot-03",
+        "fromSec": 3.3,
+        "toSec": 4.9,
+        "widescreenAsset": "shot-03-16x9.png",
+        "verticalAsset": "shot-03-9x16.png",
+        "caption": "Tap tap! Is that me?",
+        "speaker": "tabby"
+      },
+      {
+        "shotId": "shot-04",
+        "fromSec": 4.9,
+        "toSec": 6.9,
+        "widescreenAsset": "shot-04-16x9.png",
+        "verticalAsset": "shot-04-9x16.png",
+        "caption": "Tap tap! Is that me?",
+        "speaker": "tabby"
+      }
+    ]
+  }
+}

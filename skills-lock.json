@@ -6,6 +6,13 @@
       "skillPath": "skills/papercraft/SKILL.md",
       "source": "xikhar/papercraft",
       "sourceType": "github"
+    },
+    "papercraft-scrollytelling": {
+      "commit": "4d11a6696e3075ab8da5bdf8f167d9431978ceb7",
+      "computedHash": "79c7beb42fbdf864fa5b93a3dd905e936dfd5595c9b97672705dd3f732b05dd3",
+      "skillPath": "skills/papercraft-scrollytelling/SKILL.md",
+      "source": "Raymondbuilt/papercraft-scrollytelling",
+      "sourceType": "github"
     }
   },
   "version": 2

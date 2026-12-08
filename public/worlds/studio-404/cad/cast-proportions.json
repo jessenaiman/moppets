@@ -1,0 +1,1022 @@
+{
+  "schemaVersion": "7.0.0",
+  "studio404ResidentCastCount": 22,
+  "tetheredCompanionCount": 1,
+  "caretakerCount": 1,
+  "castCount": 22,
+  "totalSceneEntries": 24,
+  "scaleLock": {
+    "duToMeters": 0.00254,
+    "duToMillimeters": 2.54,
+    "metersToDu": 393.700787,
+    "duPerFoot": 120.0,
+    "footToMeters": 0.3048,
+    "moonbellSmallest70DuMeters": 0.1778,
+    "trackerCompanion75DuMeters": 0.1905,
+    "tabbyAnchor100DuMeters": 0.254,
+    "tabbyCrouch76DuMeters": 0.19304,
+    "gruffTallestCast200DuMeters": 0.508,
+    "caretakerHuman690DuMeters": 1.7526,
+    "caretakerEye640DuMeters": 1.6256,
+    "workbenchTabletop300DuMeters": 0.762,
+    "rationale": "v7 Canonical Lock: 1 DU = 2.54 mm (duToMeters = 0.00254, 120 DU = 1'-0\" = 304.8 mm), Datum-0 aligned GLB (Y=0.000m at L1 Stage Deck). Includes all 25 canonical Studio 404 crew (6 House Band + 19 Residents including Margin 92 DU), plus Tracker (75 DU) as Hertz's RCA-tethered companion and Caretaker (690 DU = 5'-9\" = 1.7526 m) human architectural benchmark = 27 scene silhouettes."
+  },
+  "reconciledValues": {
+    "moonbell": 70,
+    "tracker": 75,
+    "click": 82,
+    "chip": 84,
+    "latch": 84,
+    "splice": 88,
+    "zap": 92,
+    "fuzz": 94,
+    "watt": 95,
+    "cue": 96,
+    "duplex": 96,
+    "folio": 96,
+    "kerning": 96,
+    "clacker": 98,
+    "deck": 98,
+    "tabby": 100,
+    "leadsinger": 102,
+    "thrum": 106,
+    "clank": 108,
+    "ozzi": 108,
+    "neon": 112,
+    "tally": 112,
+    "carbon": 124,
+    "hertz": 150,
+    "gruff": 200,
+    "caretaker": 690
+  },
+  "tabbyCrouchPoseDU": 76,
+  "excludedNonStudio404Worlds": {
+    "misfits": [
+      "remi",
+      "hype"
+    ],
+    "oldMacDonaldFarmSchool": "Strictly isolated outside Studio 404 canon (zero Pip)"
+  },
+  "cast": [
+    {
+      "id": "moonbell",
+      "name": "Moonbell",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 70,
+      "heightMm": 177.8,
+      "heightMeters": 0.1778,
+      "heightInches": "7\"",
+      "scaleFactor": 0.7,
+      "widthMeters": 0.11379,
+      "depthMeters": 0.11379,
+      "eyeHeightY": 0.1209,
+      "floorOffsetY": 0,
+      "zoneId": "Z-10",
+      "pos": [
+        6.7056,
+        4.2672,
+        5.4254
+      ],
+      "posGlbWorldMeters": [
+        6.7056,
+        4.2672,
+        5.4254
+      ],
+      "posBlueprintFeet": [
+        22.0,
+        14.0,
+        17.8
+      ],
+      "rotY": -1.57,
+      "colorHex": "#9BE7FF",
+      "chromaMode": "B",
+      "silhouetteKind": "bell",
+      "glbNodeName": "Cast_Resident_moonbell_70DU",
+      "hardwareSpec": "Smallest Studio 404 resident: electric cel/brass bell resonator on 2F catwalk (+14'-0\")"
+    },
+    {
+      "id": "tracker",
+      "name": "Tracker",
+      "group": "companion",
+      "isCanonicalResident25": false,
+      "isHouseBand": false,
+      "isCompanion": true,
+      "heightDU": 75,
+      "heightMm": 190.5,
+      "heightMeters": 0.1905,
+      "heightInches": "7.5\"",
+      "scaleFactor": 0.75,
+      "widthMeters": 0.17526,
+      "depthMeters": 0.09144,
+      "eyeHeightY": 0.14097,
+      "floorOffsetY": 0,
+      "zoneId": "Z-04",
+      "pos": [
+        5.2426,
+        0.0,
+        12.5578
+      ],
+      "posGlbWorldMeters": [
+        5.2426,
+        0.0,
+        12.5578
+      ],
+      "posBlueprintFeet": [
+        17.2,
+        0.0,
+        41.2
+      ],
+      "rotY": -2.6,
+      "colorHex": "#57D3E8",
+      "chromaMode": "B",
+      "silhouetteKind": "vcr",
+      "glbNodeName": "Cast_Companion_tracker_75DU",
+      "hardwareSpec": "Slim 1990s 12:00 VHS playback companion deck RCA-tethered to Hertz",
+      "tetheredTo": "hertz",
+      "tetherCableKind": "Composite Yellow/Red/White RCA umbilical"
+    },
+    {
+      "id": "click",
+      "name": "Click",
+      "group": "houseBand",
+      "isCanonicalResident25": true,
+      "isHouseBand": true,
+      "isCompanion": false,
+      "heightDU": 82,
+      "heightMm": 208.28,
+      "heightMeters": 0.20828,
+      "heightInches": "8.2\"",
+      "scaleFactor": 0.82,
+      "widthMeters": 0.11664,
+      "depthMeters": 0.09997,
+      "eyeHeightY": 0.15829,
+      "floorOffsetY": 0,
+      "zoneId": "Z-03",
+      "pos": [
+        8.7173,
+        0.3048,
+        0.0
+      ],
+      "posGlbWorldMeters": [
+        8.7173,
+        0.3048,
+        0.0
+      ],
+      "posBlueprintFeet": [
+        28.6,
+        1.0,
+        0.0
+      ],
+      "rotY": -1.57,
+      "colorHex": "#F4C96B",
+      "chromaMode": "G",
+      "silhouetteKind": "metronome",
+      "glbNodeName": "Cast_HouseBand_click_82DU",
+      "hardwareSpec": "Spare Parts quartz metronome drummer w/ brass pendulum on 8'x6'x1' riser"
+    },
+    {
+      "id": "chip",
+      "name": "Chip",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 84,
+      "heightMm": 213.36,
+      "heightMeters": 0.21336,
+      "heightInches": "8.4\"",
+      "scaleFactor": 0.84,
+      "widthMeters": 0.13228,
+      "depthMeters": 0.09601,
+      "eyeHeightY": 0.16642,
+      "floorOffsetY": 0,
+      "zoneId": "Z-08",
+      "pos": [
+        2.8042,
+        -3.048,
+        12.4968
+      ],
+      "posGlbWorldMeters": [
+        2.8042,
+        -3.048,
+        12.4968
+      ],
+      "posBlueprintFeet": [
+        9.2,
+        -10.0,
+        41.0
+      ],
+      "rotY": 0.4,
+      "colorHex": "#D9B440",
+      "chromaMode": "B",
+      "silhouetteKind": "bird_pcb",
+      "glbNodeName": "Cast_Resident_chip_84DU",
+      "hardwareSpec": "3.5-in floppy-disk & green/red PCB circuit bird"
+    },
+    {
+      "id": "latch",
+      "name": "Latch",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 84,
+      "heightMm": 213.36,
+      "heightMeters": 0.21336,
+      "heightInches": "8.4\"",
+      "scaleFactor": 0.84,
+      "widthMeters": 0.14508,
+      "depthMeters": 0.11521,
+      "eyeHeightY": 0.14935,
+      "floorOffsetY": 0,
+      "zoneId": "Z-09",
+      "pos": [
+        6.5227,
+        0.0,
+        -6.5837
+      ],
+      "posGlbWorldMeters": [
+        6.5227,
+        0.0,
+        -6.5837
+      ],
+      "posBlueprintFeet": [
+        21.4,
+        0.0,
+        -21.6
+      ],
+      "rotY": 1.57,
+      "colorHex": "#94A3B8",
+      "chromaMode": "G",
+      "silhouetteKind": "pedal",
+      "glbNodeName": "Cast_Resident_latch_84DU",
+      "hardwareSpec": "Heavy wired TALKBACK studio footswitch guarding Quiet Box P-17 threshold"
+    },
+    {
+      "id": "splice",
+      "name": "Splice",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 88,
+      "heightMm": 223.52,
+      "heightMeters": 0.22352,
+      "heightInches": "8.8\"",
+      "scaleFactor": 0.88,
+      "widthMeters": 0.1654,
+      "depthMeters": 0.09835,
+      "eyeHeightY": 0.16764,
+      "floorOffsetY": 0,
+      "zoneId": "Z-10",
+      "pos": [
+        4.7549,
+        4.2672,
+        -5.2426
+      ],
+      "posGlbWorldMeters": [
+        4.7549,
+        4.2672,
+        -5.2426
+      ],
+      "posBlueprintFeet": [
+        15.6,
+        14.0,
+        -17.2
+      ],
+      "rotY": 0.0,
+      "colorHex": "#CBD5E1",
+      "chromaMode": "G",
+      "silhouetteKind": "splicer",
+      "glbNodeName": "Cast_Resident_splice_88DU",
+      "hardwareSpec": "Non-robot horizontal 2:1 1991 1/4-in brushed-aluminum splicing block w/ yellow gaffer flag"
+    },
+    {
+      "id": "zap",
+      "name": "Zap",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 92,
+      "heightMm": 233.68,
+      "heightMeters": 0.23368,
+      "heightInches": "9.2\"",
+      "scaleFactor": 0.92,
+      "widthMeters": 0.10749,
+      "depthMeters": 0.06543,
+      "eyeHeightY": 0.18694,
+      "floorOffsetY": 0,
+      "zoneId": "Z-08",
+      "pos": [
+        2.3774,
+        -3.048,
+        11.9482
+      ],
+      "posGlbWorldMeters": [
+        2.3774,
+        -3.048,
+        11.9482
+      ],
+      "posBlueprintFeet": [
+        7.8,
+        -10.0,
+        39.2
+      ],
+      "rotY": -0.35,
+      "colorHex": "#7FD36B",
+      "chromaMode": "B",
+      "silhouetteKind": "remote",
+      "glbNodeName": "Cast_Resident_zap_92DU",
+      "hardwareSpec": "Universal IR remote self-appointed stage director"
+    },
+    {
+      "id": "fuzz",
+      "name": "Fuzz",
+      "group": "houseBand",
+      "isCanonicalResident25": true,
+      "isHouseBand": true,
+      "isCompanion": false,
+      "heightDU": 94,
+      "heightMm": 238.76,
+      "heightMeters": 0.23876,
+      "heightInches": "9.4\"",
+      "scaleFactor": 0.94,
+      "widthMeters": 0.14803,
+      "depthMeters": 0.09073,
+      "eyeHeightY": 0.18623,
+      "floorOffsetY": 0,
+      "zoneId": "Z-01",
+      "pos": [
+        3.81,
+        0.0,
+        1.8898
+      ],
+      "posGlbWorldMeters": [
+        3.81,
+        0.0,
+        1.8898
+      ],
+      "posBlueprintFeet": [
+        12.5,
+        0.0,
+        6.2
+      ],
+      "rotY": -1.82,
+      "colorHex": "#DFAA75",
+      "chromaMode": "G",
+      "silhouetteKind": "amp_guitar",
+      "glbNodeName": "Cast_HouseBand_fuzz_94DU",
+      "hardwareSpec": "Spare Parts tube-amp lead guitarist w/ stringless yellow yardstick guitar"
+    },
+    {
+      "id": "watt",
+      "name": "Watt",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 95,
+      "heightMm": 241.3,
+      "heightMeters": 0.2413,
+      "heightInches": "9.5\"",
+      "scaleFactor": 0.95,
+      "widthMeters": 0.13995,
+      "depthMeters": 0.09169,
+      "eyeHeightY": 0.18821,
+      "floorOffsetY": 0,
+      "zoneId": "Z-08",
+      "pos": [
+        4.511,
+        -3.048,
+        12.0396
+      ],
+      "posGlbWorldMeters": [
+        4.511,
+        -3.048,
+        12.0396
+      ],
+      "posBlueprintFeet": [
+        14.8,
+        -10.0,
+        39.5
+      ],
+      "rotY": -0.45,
+      "colorHex": "#E06A4F",
+      "chromaMode": "N",
+      "silhouetteKind": "tap_box",
+      "glbNodeName": "Cast_Resident_watt_95DU",
+      "hardwareSpec": "6-channel pro-audio studio stage tap unit w/ amber pilot lamp"
+    },
+    {
+      "id": "cue",
+      "name": "Cue",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 96,
+      "heightMm": 243.84,
+      "heightMeters": 0.24384,
+      "heightInches": "9.6\"",
+      "scaleFactor": 0.96,
+      "widthMeters": 0.15118,
+      "depthMeters": 0.1268,
+      "eyeHeightY": 0.19507,
+      "floorOffsetY": 0,
+      "zoneId": "Z-10",
+      "pos": [
+        2.9261,
+        4.2672,
+        -5.2426
+      ],
+      "posGlbWorldMeters": [
+        2.9261,
+        4.2672,
+        -5.2426
+      ],
+      "posBlueprintFeet": [
+        9.6,
+        14.0,
+        -17.2
+      ],
+      "rotY": 0.15,
+      "colorHex": "#C9C2AE",
+      "chromaMode": "B",
+      "silhouetteKind": "prompter",
+      "glbNodeName": "Cast_Resident_cue_96DU",
+      "hardwareSpec": "Brass-hood teleprompter & 2F catwalk zine press (+14'-0\")"
+    },
+    {
+      "id": "folio",
+      "name": "Folio",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 96,
+      "heightMm": 243.84,
+      "heightMeters": 0.24384,
+      "heightInches": "9.6\"",
+      "scaleFactor": 0.96,
+      "widthMeters": 0.13411,
+      "depthMeters": 0.11704,
+      "eyeHeightY": 0.19263,
+      "floorOffsetY": 0,
+      "zoneId": "Z-11",
+      "pos": [
+        13.4112,
+        0.0,
+        -1.1582
+      ],
+      "posGlbWorldMeters": [
+        13.4112,
+        0.0,
+        -1.1582
+      ],
+      "posBlueprintFeet": [
+        44.0,
+        0.0,
+        -3.8
+      ],
+      "rotY": -1.57,
+      "colorHex": "#D4B483",
+      "chromaMode": "G",
+      "silhouetteKind": "tube_caddy",
+      "glbNodeName": "Cast_Resident_folio_96DU",
+      "hardwareSpec": "Scroll-paper teleprompter & Deep Stacks blueprint-tube archivist"
+    },
+    {
+      "id": "clacker",
+      "name": "Clacker",
+      "group": "houseBand",
+      "isCanonicalResident25": true,
+      "isHouseBand": true,
+      "isCompanion": false,
+      "heightDU": 98,
+      "heightMm": 248.92,
+      "heightMeters": 0.24892,
+      "heightInches": "9.8\"",
+      "scaleFactor": 0.98,
+      "widthMeters": 0.16927,
+      "depthMeters": 0.1145,
+      "eyeHeightY": 0.19914,
+      "floorOffsetY": 0,
+      "zoneId": "Z-01",
+      "pos": [
+        5.0292,
+        0.0,
+        2.8956
+      ],
+      "posGlbWorldMeters": [
+        5.0292,
+        0.0,
+        2.8956
+      ],
+      "posBlueprintFeet": [
+        16.5,
+        0.0,
+        9.5
+      ],
+      "rotY": -2.15,
+      "colorHex": "#A0CC88",
+      "chromaMode": "B",
+      "silhouetteKind": "clavinet",
+      "glbNodeName": "Cast_HouseBand_clacker_98DU",
+      "hardwareSpec": "Spare Parts keyboard-chassis keys w/ dead sustain jack & conservatory wrist-lifts"
+    },
+    {
+      "id": "deck",
+      "name": "Deck",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 98,
+      "heightMm": 248.92,
+      "heightMeters": 0.24892,
+      "heightInches": "9.8\"",
+      "scaleFactor": 0.98,
+      "widthMeters": 0.17922,
+      "depthMeters": 0.1145,
+      "eyeHeightY": 0.19167,
+      "floorOffsetY": 0,
+      "zoneId": "Z-11",
+      "pos": [
+        17.0078,
+        0.0,
+        3.2004
+      ],
+      "posGlbWorldMeters": [
+        17.0078,
+        0.0,
+        3.2004
+      ],
+      "posBlueprintFeet": [
+        55.8,
+        0.0,
+        10.5
+      ],
+      "rotY": 2.4,
+      "colorHex": "#8E9A8C",
+      "chromaMode": "G",
+      "silhouetteKind": "reel_deck",
+      "glbNodeName": "Cast_Resident_deck_98DU",
+      "hardwareSpec": "Yellow rubber-armored 1990s Sport Walkman master-tape logger"
+    },
+    {
+      "id": "tabby",
+      "name": "Tabby",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 100,
+      "heightMm": 254.0,
+      "heightMeters": 0.254,
+      "heightInches": "10\"",
+      "scaleFactor": 1.0,
+      "widthMeters": 0.15748,
+      "depthMeters": 0.10668,
+      "eyeHeightY": 0.19812,
+      "floorOffsetY": 0,
+      "zoneId": "Z-01",
+      "pos": [
+        1.8898,
+        0.2795,
+        0.6706
+      ],
+      "posGlbWorldMeters": [
+        1.8898,
+        0.2795,
+        0.6706
+      ],
+      "posBlueprintFeet": [
+        6.2,
+        0.917,
+        2.2
+      ],
+      "rotY": -1.57,
+      "colorHex": "#3FBFA0",
+      "chromaMode": "N",
+      "silhouetteKind": "tablet_cat",
+      "glbNodeName": "Cast_Resident_tabby_100DU",
+      "hardwareSpec": "1.00H scale anchor (254 mm): cracked-tablet cat soprano on 11-in slatted crate (crouch 76 DU)",
+      "crouchPose": {
+        "heightDU": 76,
+        "heightMm": 193.04,
+        "heightMeters": 0.19304,
+        "widthMeters": 0.13127,
+        "depthMeters": 0.09266,
+        "eyeHeightY": 0.14285,
+        "floorOffsetY": 0,
+        "zoneId": "Z-03",
+        "pos": [
+          10.8356,
+          1.1217,
+          1.0668
+        ],
+        "posBlueprintFeet": [
+          35.55,
+          3.68,
+          3.5
+        ],
+        "rotY": -1.57,
+        "glbPoseNodeName": "Pose_Tabby_Crouch_SpyGap_76DU"
+      }
+    },
+    {
+      "id": "leadsinger",
+      "name": "LeadSinger",
+      "group": "houseBand",
+      "isCanonicalResident25": true,
+      "isHouseBand": true,
+      "isCompanion": false,
+      "heightDU": 102,
+      "heightMm": 259.08,
+      "heightMeters": 0.25908,
+      "heightInches": "10.2\"",
+      "scaleFactor": 1.02,
+      "widthMeters": 0.16063,
+      "depthMeters": 0.09845,
+      "eyeHeightY": 0.21245,
+      "floorOffsetY": 0,
+      "zoneId": "Z-01",
+      "pos": [
+        2.1946,
+        0.0,
+        -0.7315
+      ],
+      "posGlbWorldMeters": [
+        2.1946,
+        0.0,
+        -0.7315
+      ],
+      "posBlueprintFeet": [
+        7.2,
+        0.0,
+        -2.4
+      ],
+      "rotY": -1.52,
+      "colorHex": "#F28C6A",
+      "chromaMode": "G",
+      "silhouetteKind": "boombox",
+      "glbNodeName": "Cast_HouseBand_leadsinger_102DU",
+      "hardwareSpec": "Spare Parts cassette-chassis lead vocalist w/ 4-mode EQ visor"
+    },
+    {
+      "id": "thrum",
+      "name": "Thrum",
+      "group": "houseBand",
+      "isCanonicalResident25": true,
+      "isHouseBand": true,
+      "isCompanion": false,
+      "heightDU": 106,
+      "heightMm": 269.24,
+      "heightMeters": 0.26924,
+      "heightInches": "10.6\"",
+      "scaleFactor": 1.06,
+      "widthMeters": 0.16154,
+      "depthMeters": 0.11308,
+      "eyeHeightY": 0.22078,
+      "floorOffsetY": 0,
+      "zoneId": "Z-01",
+      "pos": [
+        7.1628,
+        0.0,
+        -2.0726
+      ],
+      "posGlbWorldMeters": [
+        7.1628,
+        0.0,
+        -2.0726
+      ],
+      "posBlueprintFeet": [
+        23.5,
+        0.0,
+        -6.8
+      ],
+      "rotY": -1.35,
+      "colorHex": "#83C7C3",
+      "chromaMode": "G",
+      "silhouetteKind": "tape_echo",
+      "glbNodeName": "Cast_HouseBand_thrum_106DU",
+      "hardwareSpec": "Spare Parts twin-VU-meter analog reel-to-reel tape-echo synth"
+    },
+    {
+      "id": "clank",
+      "name": "Clank",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 108,
+      "heightMm": 274.32,
+      "heightMeters": 0.27432,
+      "heightInches": "10.8\"",
+      "scaleFactor": 1.08,
+      "widthMeters": 0.18105,
+      "depthMeters": 0.1207,
+      "eyeHeightY": 0.21946,
+      "floorOffsetY": 0,
+      "zoneId": "Z-07",
+      "pos": [
+        7.7724,
+        4.2672,
+        7.7724
+      ],
+      "posGlbWorldMeters": [
+        7.7724,
+        4.2672,
+        7.7724
+      ],
+      "posBlueprintFeet": [
+        25.5,
+        14.0,
+        25.5
+      ],
+      "rotY": -2.2,
+      "colorHex": "#8E9A8C",
+      "chromaMode": "B",
+      "silhouetteKind": "pc_monitor",
+      "glbNodeName": "Cast_Resident_clank_108DU",
+      "hardwareSpec": "Rusted beige PC CRT monitor tenor w/ chest CD-ROM tray & symmetric SCSI claws"
+    },
+    {
+      "id": "ozzi",
+      "name": "Ozzi",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 108,
+      "heightMm": 274.32,
+      "heightMeters": 0.27432,
+      "heightInches": "10.8\"",
+      "scaleFactor": 1.08,
+      "widthMeters": 0.17556,
+      "depthMeters": 0.15362,
+      "eyeHeightY": 0.21397,
+      "floorOffsetY": 0,
+      "zoneId": "Z-08",
+      "pos": [
+        3.5966,
+        -3.048,
+        12.253
+      ],
+      "posGlbWorldMeters": [
+        3.5966,
+        -3.048,
+        12.253
+      ],
+      "posBlueprintFeet": [
+        11.8,
+        -10.0,
+        40.2
+      ],
+      "rotY": 0.0,
+      "colorHex": "#8F6BFF",
+      "chromaMode": "B",
+      "silhouetteKind": "scope",
+      "glbNodeName": "Cast_Resident_ozzi_108DU",
+      "hardwareSpec": "Goth-rock bare round green-phosphor CRT oscilloscope"
+    },
+    {
+      "id": "neon",
+      "name": "Neon",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 112,
+      "heightMm": 284.48,
+      "heightMeters": 0.28448,
+      "heightInches": "11.2\"",
+      "scaleFactor": 1.12,
+      "widthMeters": 0.13086,
+      "depthMeters": 0.08534,
+      "eyeHeightY": 0.23896,
+      "floorOffsetY": 0,
+      "zoneId": "Z-07",
+      "pos": [
+        6.5532,
+        4.2672,
+        9.6012
+      ],
+      "posGlbWorldMeters": [
+        6.5532,
+        4.2672,
+        9.6012
+      ],
+      "posBlueprintFeet": [
+        21.5,
+        14.0,
+        31.5
+      ],
+      "rotY": 0.65,
+      "colorHex": "#57D3E8",
+      "chromaMode": "N",
+      "silhouetteKind": "neon_tubes",
+      "glbNodeName": "Cast_Resident_neon_112DU",
+      "hardwareSpec": "Backstage dual-tube neon sign w/ 1 boot + 1 brass C-stand caster"
+    },
+    {
+      "id": "tally",
+      "name": "Tally",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 112,
+      "heightMm": 284.48,
+      "heightMeters": 0.28448,
+      "heightInches": "11.2\"",
+      "scaleFactor": 1.12,
+      "widthMeters": 0.165,
+      "depthMeters": 0.15362,
+      "eyeHeightY": 0.23327,
+      "floorOffsetY": 0,
+      "zoneId": "Z-03",
+      "pos": [
+        10.1803,
+        3.1364,
+        -1.0668
+      ],
+      "posGlbWorldMeters": [
+        10.1803,
+        3.1364,
+        -1.0668
+      ],
+      "posBlueprintFeet": [
+        33.4,
+        10.29,
+        -3.5
+      ],
+      "rotY": -1.57,
+      "colorHex": "#E06A4F",
+      "chromaMode": "G",
+      "silhouetteKind": "camera_owl",
+      "glbNodeName": "Cast_Resident_tally_112DU",
+      "hardwareSpec": "1998 broadcast camera & paper-ticker stage manager owl on top CRT shelf"
+    },
+    {
+      "id": "carbon",
+      "name": "Carbon",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 124,
+      "heightMm": 314.96,
+      "heightMeters": 0.31496,
+      "heightInches": "1'-0.4\" (12.4\")",
+      "scaleFactor": 1.24,
+      "widthMeters": 0.18898,
+      "depthMeters": 0.14488,
+      "eyeHeightY": 0.25197,
+      "floorOffsetY": 0,
+      "zoneId": "Z-11",
+      "pos": [
+        15.3924,
+        0.0,
+        0.5486
+      ],
+      "posGlbWorldMeters": [
+        15.3924,
+        0.0,
+        0.5486
+      ],
+      "posBlueprintFeet": [
+        50.5,
+        0.0,
+        1.8
+      ],
+      "rotY": 1.57,
+      "colorHex": "#9CA3AF",
+      "chromaMode": "G",
+      "silhouetteKind": "copier",
+      "glbNodeName": "Cast_Resident_carbon_124DU",
+      "hardwareSpec": "Matte-black 404 AUDIT C-6 carbon-steel deadpan timeline auditor"
+    },
+    {
+      "id": "hertz",
+      "name": "Hertz",
+      "group": "resident",
+      "isCanonicalResident25": true,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 150,
+      "heightMm": 381.0,
+      "heightMeters": 0.381,
+      "heightInches": "1'-3\" (15\")",
+      "scaleFactor": 1.5,
+      "widthMeters": 0.25908,
+      "depthMeters": 0.18288,
+      "eyeHeightY": 0.3048,
+      "floorOffsetY": 0,
+      "zoneId": "Z-04",
+      "pos": [
+        6.035,
+        0.0,
+        12.3749
+      ],
+      "posGlbWorldMeters": [
+        6.035,
+        0.0,
+        12.3749
+      ],
+      "posBlueprintFeet": [
+        19.8,
+        0.0,
+        40.6
+      ],
+      "rotY": -2.5,
+      "colorHex": "#7BE86B",
+      "chromaMode": "B",
+      "silhouetteKind": "wood_crt",
+      "glbNodeName": "Cast_Resident_hertz_150DU",
+      "hardwareSpec": "Tall 1990s wood-grain console CRT TV straight man (RCA-tethered to Tracker 75 DU)"
+    },
+    {
+      "id": "gruff",
+      "name": "Gruff",
+      "group": "houseBand",
+      "isCanonicalResident25": true,
+      "isHouseBand": true,
+      "isCompanion": false,
+      "heightDU": 200,
+      "heightMm": 508.0,
+      "heightMeters": 0.508,
+      "heightInches": "1'-8\" (20\")",
+      "scaleFactor": 2.0,
+      "widthMeters": 0.32512,
+      "depthMeters": 0.26416,
+      "eyeHeightY": 0.41656,
+      "floorOffsetY": 0,
+      "zoneId": "Z-01",
+      "pos": [
+        4.2062,
+        0.0,
+        -1.8898
+      ],
+      "posGlbWorldMeters": [
+        4.2062,
+        0.0,
+        -1.8898
+      ],
+      "posBlueprintFeet": [
+        13.8,
+        0.0,
+        -6.2
+      ],
+      "rotY": -1.4,
+      "colorHex": "#D98A4E",
+      "chromaMode": "G",
+      "silhouetteKind": "snake_bass",
+      "glbNodeName": "Cast_HouseBand_gruff_200DU",
+      "hardwareSpec": "2.00H tallest Studio 404 crew (508 mm): coiled 24-ch XLR snake upright bass hub"
+    },
+    {
+      "id": "caretaker",
+      "name": "Caretaker",
+      "group": "caretaker",
+      "isCanonicalResident25": false,
+      "isHouseBand": false,
+      "isCompanion": false,
+      "heightDU": 690,
+      "heightMm": 1752.6,
+      "heightMeters": 1.7526,
+      "heightInches": "5'-9\" (69\")",
+      "scaleFactor": 6.9,
+      "widthMeters": 0.52578,
+      "depthMeters": 0.33299,
+      "eyeHeightY": 1.62554,
+      "floorOffsetY": 0,
+      "zoneId": "Z-04",
+      "pos": [
+        2.987,
+        0.0,
+        12.131
+      ],
+      "posGlbWorldMeters": [
+        2.987,
+        0.0,
+        12.131
+      ],
+      "posBlueprintFeet": [
+        9.8,
+        0.0,
+        39.8
+      ],
+      "rotY": 0.0,
+      "colorHex": "#64748B",
+      "chromaMode": "N",
+      "silhouetteKind": "human_coat",
+      "glbNodeName": "Cast_Caretaker_caretaker_690DU",
+      "hardwareSpec": "Real-world human theatre custodian benchmark (690 DU / 5'-9\" / 1,752.6 mm, eye 640 DU / 5'-4\") beside 300 DU Z-04 workbench"
+    }
+  ]
+}

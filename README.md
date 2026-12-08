@@ -1,6 +1,6 @@
 # Studio 404 · Moppet Choir
 
-Found objects that sing: the 19 Studio 404 characters, each synthesized live through upstream [CHIMERA](https://github.com/jamesondh/chimera-vocal-synth)'s physically modeled vocal-tract engine (`crates/moppet-wasm` -> `src/audio/moppet.wasm`), paired with a Three.js 3D stage, connected speech bubbles, VexTab 7 / VexFlow 5 sheet music, and Web MIDI controls.
+Found objects that sing: Studio 404 characters (see [the crew list in AGENTS.md](AGENTS.md)), each synthesized live through upstream [CHIMERA](https://github.com/jamesondh/chimera-vocal-synth)'s physically modeled vocal-tract engine (`crates/moppet-wasm` -> `src/audio/moppet.wasm`), paired with a Three.js 3D stage, connected speech bubbles, VexTab 7 / VexFlow 5 sheet music, and Web MIDI controls.
 
 ## Run & Test
 
@@ -26,8 +26,7 @@ bun run chimera:update
 
 ## Documentation
 
-- Canonical external references: [AGENTS.md](AGENTS.md)
-- Studio 404 World Bible: [docs/world-bible.md](docs/world-bible.md)
+- Canonical external references & Studio 404 World/Character Bibles: [AGENTS.md](AGENTS.md)
 - Authoring `.song` lead sheets, skits, and `.mid` scores: [docs/writing-songs.md](docs/writing-songs.md)
 
 ## License

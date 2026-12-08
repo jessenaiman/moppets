@@ -23,3 +23,17 @@ assessment.json
 
 # embeds third-party images (img2threejs showcase) & large FigCraft mockups; kept in magic-studio-assets
 docs/mockups/*.figcraft
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
+
+# Retired Spill & agent scratch dirs
+.spill/
+.spill-archive/
+".spill-archive*
+.cursor/
+.codex/

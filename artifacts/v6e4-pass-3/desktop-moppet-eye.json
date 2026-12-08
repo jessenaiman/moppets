@@ -1,0 +1,148 @@
+{
+  "url": "http://127.0.0.1:5317/",
+  "mode": "desktop",
+  "state": "moppet-eye",
+  "requestedState": "moppet-eye",
+  "appliedState": "moppet-eye",
+  "runId": "v6e4-pass-3",
+  "seed": 42,
+  "screenshotPath": "artifacts/v6e4-pass-3/desktop-moppet-eye.png",
+  "gpu": {
+    "renderer": "ANGLE (NVIDIA, Vulkan 1.4.357 (NVIDIA NVIDIA GeForce RTX 5070 Ti (0x00002C05)), NVIDIA)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "softwareRendered": false
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720
+    },
+    "drawingBuffer": {
+      "width": 1280,
+      "height": 720
+    },
+    "alphaPixels": 4096,
+    "variance": 255,
+    "colorBuckets": 260,
+    "metrics": {
+      "colorBuckets": 321,
+      "colorEntropyBits": 6.29,
+      "edgeDensity": 0.528,
+      "luminance": {
+        "mean": 75.3,
+        "p5": 3.5,
+        "p95": 171.4,
+        "contrast": 167.9
+      },
+      "dominantColorShare": 0.115,
+      "nonBackgroundShare": 0.885
+    },
+    "renderBudget": {
+      "tier": "desktop",
+      "note": "starting-point budget; adjust per game and document overrides",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 341,
+          "limit": 300,
+          "ok": false
+        },
+        {
+          "metric": "triangles",
+          "actual": 54207,
+          "limit": 750000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 173,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 64,
+          "limit": 60,
+          "ok": false
+        }
+      ],
+      "withinBudget": false
+    },
+    "diagnostics": {
+      "adapter": {
+        "ok": true,
+        "backend": "WebGL2",
+        "label": "WebGL2"
+      },
+      "frame": 17,
+      "render": {
+        "calls": 47,
+        "frameCalls": 3,
+        "drawCalls": 341,
+        "triangles": 54207,
+        "points": 72,
+        "lines": 324
+      },
+      "compute": {
+        "calls": 0,
+        "frameCalls": 0
+      },
+      "memory": {
+        "geometries": 173,
+        "textures": 64,
+        "attributes": 392,
+        "programs": 63,
+        "renderTargets": 2,
+        "totalBytes": 93189967
+      },
+      "timing": {
+        "renderCpuMs": 0,
+        "renderGpuMs": 0
+      },
+      "pipeline": {
+        "singleToneMapOwner": "RenderPipeline",
+        "activeTap": "final",
+        "availableTaps": [
+          "albedo",
+          "pre-tonemap",
+          "final"
+        ]
+      },
+      "trackedResourcesCount": 0,
+      "topResources": [],
+      "renderer": {
+        "calls": 341,
+        "triangles": 54207,
+        "geometries": 173,
+        "textures": 64
+      },
+      "state": {
+        "phase": "FollowLeader",
+        "locationId": "s404-habitat-map",
+        "songId": "intro",
+        "cameraRigMode": "moppet-eye",
+        "lightingPreset": "daylight",
+        "simTimeSec": 0.45,
+        "rehearsingSong": false,
+        "foldFlat": false,
+        "actorCount": 3,
+        "leader": {
+          "castId": "tabby",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 1.65
+          }
+        }
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0
+}

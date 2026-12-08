@@ -1,0 +1,225 @@
+{
+  "schemaVersion": "7.0.0",
+  "duToMeters": 0.00254,
+  "metersToDu": 393.700787,
+  "coordinateFrame": "Unified Datum-0 Three.js / glTF 2.0 frame (+Y up); `position` and `positionGLBWorldMeters` are identical in meters relative to L1 Soundstage 0 DU Deck (`[0, 0, 0]` root translation).",
+  "secondaryAlphaConvention": "#FF00FF unlit mask for NLE / shader replacement",
+  "sockets": [
+    {
+      "id": "socket-crt-scope",
+      "zoneId": "Z-08",
+      "label": "Tektronix Green Lissajous / Sine Scope Face",
+      "glbNodeName": "Emissive_Socket_CRT_Scope",
+      "position": [
+        3.4138,
+        -2.4689,
+        12.7345
+      ],
+      "positionDU": [
+        1344.0,
+        -972.0,
+        5013.6
+      ],
+      "positionGLBWorldMeters": [
+        3.4138,
+        -2.4689,
+        12.7345
+      ],
+      "size": [
+        0.28,
+        0.22
+      ],
+      "sizeDU": [
+        110.2,
+        86.6
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#34D399"
+    },
+    {
+      "id": "socket-crt-bars",
+      "zoneId": "Z-03",
+      "label": "Rear Rack 1990s Broadcast SMPTE Bars CRT Screen",
+      "glbNodeName": "Emissive_Socket_CRT_Bars",
+      "position": [
+        9.8999,
+        1.3411,
+        -2.7432
+      ],
+      "positionDU": [
+        3897.6,
+        528.0,
+        -1080.0
+      ],
+      "positionGLBWorldMeters": [
+        9.8999,
+        1.3411,
+        -2.7432
+      ],
+      "size": [
+        0.4,
+        0.3
+      ],
+      "sizeDU": [
+        157.5,
+        118.1
+      ],
+      "normal": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#38BDF8"
+    },
+    {
+      "id": "socket-on-air",
+      "zoneId": "Z-02",
+      "label": "Control Booth Exterior ON AIR Metal Lightbox",
+      "glbNodeName": "Emissive_Socket_On_Air",
+      "position": [
+        3.6576,
+        2.4536,
+        -6.224
+      ],
+      "positionDU": [
+        1440.0,
+        966.0,
+        -2450.4
+      ],
+      "positionGLBWorldMeters": [
+        3.6576,
+        2.4536,
+        -6.224
+      ],
+      "size": [
+        0.48,
+        0.16
+      ],
+      "sizeDU": [
+        189.0,
+        63.0
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#EF4444"
+    },
+    {
+      "id": "socket-vu-404",
+      "zoneId": "Z-02",
+      "label": "24-Ch Mixing Console 404 VU Meter Bridge",
+      "glbNodeName": "Emissive_Socket_VU_404",
+      "position": [
+        3.048,
+        0.8778,
+        -6.7818
+      ],
+      "positionDU": [
+        1200.0,
+        345.6,
+        -2670.0
+      ],
+      "positionGLBWorldMeters": [
+        3.048,
+        0.8778,
+        -6.7818
+      ],
+      "size": [
+        1.42,
+        0.18
+      ],
+      "sizeDU": [
+        559.1,
+        70.9
+      ],
+      "normal": [
+        0.0,
+        0.42,
+        0.91
+      ],
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#F59E0B"
+    },
+    {
+      "id": "socket-standby-go",
+      "zoneId": "Z-02",
+      "label": "Stage-Manager STANDBY / GO Cue Light Box",
+      "glbNodeName": "Emissive_Socket_Standby_Go",
+      "position": [
+        2.2098,
+        1.7069,
+        -6.3033
+      ],
+      "positionDU": [
+        870.0,
+        672.0,
+        -2481.6
+      ],
+      "positionGLBWorldMeters": [
+        2.2098,
+        1.7069,
+        -6.3033
+      ],
+      "size": [
+        0.22,
+        0.34
+      ],
+      "sizeDU": [
+        86.6,
+        133.9
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#10B981"
+    },
+    {
+      "id": "socket-footlights",
+      "zoneId": "Z-01",
+      "label": "Downstage Apron Hooded Brass Footlight Trough",
+      "glbNodeName": "Emissive_Socket_Footlights",
+      "position": [
+        0.2591,
+        0.0427,
+        0.0
+      ],
+      "positionDU": [
+        102.0,
+        16.8,
+        0.0
+      ],
+      "positionGLBWorldMeters": [
+        0.2591,
+        0.0427,
+        0.0
+      ],
+      "size": [
+        5.8,
+        0.14
+      ],
+      "sizeDU": [
+        2283.5,
+        55.1
+      ],
+      "normal": [
+        0.89,
+        0.45,
+        0.0
+      ],
+      "secondaryAlphaKeyHex": "#FF00FF",
+      "defaultEmissiveHex": "#FBBF24"
+    }
+  ]
+}
