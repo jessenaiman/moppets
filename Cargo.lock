@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "chimera"
 version = "0.2.1"
-source = "git+https://github.com/jamesondh/chimera-vocal-synth.git?branch=main#bd269c5d13e9dd04c099eec5fff769ccc5f52c43"
+source = "git+https://github.com/jamesondh/chimera-vocal-synth.git?branch=main#30f0e9377bfe58ef5c90a3efe5e08bbfd3eb04ef"
 dependencies = [
  "libm",
  "serde",
@@ -16,7 +16,7 @@ dependencies = [
 [[package]]
 name = "chimera-wasm"
 version = "0.2.1"
-source = "git+https://github.com/jamesondh/chimera-vocal-synth.git?branch=main#bd269c5d13e9dd04c099eec5fff769ccc5f52c43"
+source = "git+https://github.com/jamesondh/chimera-vocal-synth.git?branch=main#30f0e9377bfe58ef5c90a3efe5e08bbfd3eb04ef"
 dependencies = [
  "chimera",
  "serde",

@@ -16,14 +16,14 @@
     "chimera:update": "bun update chimera-voice && cargo update -p chimera -p chimera-wasm && bun run wasm"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist": "^5.3.1",
     "@theatre/core": "^0.7.2",
     "chimera-voice": "github:jamesondh/chimera-vocal-synth",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "gsap": "^3.15.1",
-    "lucide-react": "^1.86.0",
-    "radix-ui": "^1.8.1",
+    "lucide-react": "^1.89.0",
+    "radix-ui": "^1.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-knob-headless": "^0.4.0",
@@ -45,6 +45,6 @@
     "shadcn": "^4.24.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   }
 }

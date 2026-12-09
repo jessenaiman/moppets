@@ -18,6 +18,24 @@
 
 ---
 
+## NeDO (`Neural Deformable Optimizer`) Open Thin-Shell & Fabric Contract
+
+- **Mesh Topology:** Before running `infer.py` (`/run/media/jesse/Speedy/tools/nedo`), Folio converts each 3D garment GLB in Blender 5.3 (`scripts/nedo/blender_extract_thin_shell.py`) into a **single-sided open triangle cloth manifold** (`2.5K–15K` tris, open neck/armhole/cuff/hem edges, preserved 2K/4K PBR UVs) fitted around the character's posed bare-chassis collider (`~1.5 m` solver normalization, then scaled back to exact `1 DU = 2.54 mm`).
+- **Delivery Target:** Tier 3 (`3 · 3D BLENDER GLB` + Cycles/EEVEE film): full Alembic/MDD `MeshSequenceCache` in `.blend` + compressed loopable glTF morph/bone-transfer in `public/cast/<char>/<char>-3d.glb`.
+
+| Studio 404 Fabric Preset | `density` | `tri_ke` | `tri_ka` | `edge_ke` | `friction` | `cloth_friction` | Target Wardrobe |
+|---|---|---|---|---|---|---|---|
+| `velvet` | `0.25` | `15.0` | `25.0` | `0.0012` | `0.75` | `0.80` | Tally plum velvet cloak, Ozzi bat-wing vest |
+| `patchwork_canvas` | `0.35` | `22.0` | `38.0` | `0.0025` | `0.70` | `0.75` | Tabby mustard patchwork coat, Watt olive vest & jeans |
+| `suede_felt` | `0.30` | `18.0` | `30.0` | `0.0018` | `0.80` | `0.75` | Zap burnt-orange vest |
+| `knit_scarf` | `0.18` | `10.0` | `20.0` | `0.0003` | `0.60` | `0.65` | Tabby coiled cable scarf, Neon knit magenta scarf |
+| `silk_scarf` | `0.11` | `8.0` | `16.0` | `0.0002` | `0.35` | `0.40` | Tabby crimson silk magician scarf |
+| `elastoplastic_paper` | `0.12` | `35.0` | `50.0` | `0.0040` | `0.40` | `0.45` | Tally `HOOT. · TAKE 404` curling ticker ribbon |
+| `denim_coat` | `0.42` | `28.0` | `45.0` | `0.0032` | `0.78` | `0.82` | Gruff weathered navy denim coat |
+| `wool_coat` | `0.34` | `20.0` | `34.0` | `0.0020` | `0.82` | `0.85` | Fuzz tattered plum wool coat, Clank charcoal coat |
+
+---
+
 ## Already Ready on Disk (Do NOT Regenerate — Ready for Colab 3D!)
 
 ### Shared Props (`bibles/assets/img/props_rgba/`)
@@ -34,6 +52,12 @@
 - **Carbon:** `Carbon/cutouts/carbon-hammer-crate.png`, `Carbon/props/01_shotcraft_crate_open.png`
 
 ---
+
+## Pipeline Progress Snapshot (36/39 Plates Ready on Disk)
+
+- **Generated & Ready on Disk (`36/39`):** All Wave 1 (`1`–`14`), Wave 2 (`15`–`18`), and Wave 3 (`22`–`39`) wardrobe/bare/prop plates live in `bibles/general/<Char>/flow-ready/` and `Tally/img/exemplar/`, plus 4K bare-chassis symmetric A-pose plates for `Carbon`, `Chip`, `Clank`, `Cue`, `Hertz`, `Neon`, and `Tracker`.
+- **3D & NeDO Completed:** Watt 4-view + SkinTokens + Lane-4 polish (`watt_bare_pixal3d_mv_skintokens_polished.glb`, Cue `t3r`); Tally E2E velvet cloak `.blend`/`.abc`/`.glb` (`1kt.10`, Folio `t27`).
+- **Remaining Standalone Plates (`3/39`):** `#19` Click prop (`click_prop_mallets_and_filmcan_snare.png`), `#20` LeadSinger prop (`leadsinger_prop_chrome_headphones.png`), `#21` Chip prop (`chip_prop_taped_ram_chips.png`).
 
 ## Wave 1 — P1 Hero Priority (`Watt`, `Zap`, `Tally`, `Tabby`)
 

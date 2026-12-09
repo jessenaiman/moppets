@@ -22,8 +22,18 @@
    - Once ComfyUI TRELLIS.2 + SkinTokens checkpoints (~15 GB) are cached on an A100, each new 2K PBR + rigged character only takes ~20–40 seconds! Keep the active session warm while Jesse or sibling agents are funneling models/shots, download verified outputs to Speedy after each pass, and only run `colab stop -s <session>` when the batch/work block is explicitly finished (never leave forgotten orphan VMs overnight).
 4. **Never hand-roll custom glue when upstream tools exist**:
    - Use documented upstream workflows: native ComfyUI (`Comfy-Org` TRELLIS.2 / Pixal3D / UltraTex), `VAST-AI-Research/SkinTokens` (`--use_transfer`), and existing `colab-studio` recipes ([manifest.json](/run/media/jesse/Speedy/Work/colab-studio/recipes/manifest.json)).
-5. **Canonical DesignCraft Bible Handoff Gate**:
+6. **Blender 5.3 Crash Prevention (Diagnosed from `/tmp/prep_scene.crash.txt` & `/tmp/Studio404_v8_All11Spaces_Linked.crash.txt`)**:
+   - **Headless `--factory-startup` Rule:** Always pass **`--factory-startup`** whenever running `blender --background` (or clear non-core `bpy.app.handlers.save_post` hooks before `bpy.ops.wm.save_as_mainfile`). Without `--factory-startup`, `~/.config/blender/5.3/scripts/addons/comfyui_blender/hooks.py` (`save_post_handler`) executes in background mode without a GUI window context and segfaults (`PyObject_GetAttr`).
+   - **16 GB VRAM Isolation Rule:** Do not toggle `RENDERED` viewport shading on the full 11-space linked assembly (`Studio404_v8_All11Spaces_Linked`) while local GPU daemons (`ComfyUI` `:8188`, `NeDO`, `magnitude.service`) are holding VRAM on the RTX 5070 Ti; work in isolated per-character/per-room `.blend` files locally and use Lane 3 (`blender_cycles_gpu`) for heavy multi-room Cycles renders.
+7. **Canonical DesignCraft Bible Handoff Gate**:
    - Never close a character/creative bead until local fine-tuned assets are in place **and** the canonical `<Char>.designcraft` bible + sibling `<Char>.pdf` are updated via headless `designcraft` MCP and visually verified.
+
+## Live 3-Option Stage Contract
+
+- **Tier 1 (`1 · Paper` / `?tier=papercraft`):** Pop-up cardstock performers & hinged props (`[F]` fold-flat proof).
+- **Tier 2 (`2 · Code 3D` / `?tier=procedural-3d`):** Authentic `/img2threejs` `forge/next.py --profile animated-character` procedural Three.js rigs + de-lit UV projection ([projectedDelitMaterial.ts](file:///run/media/jesse/Speedy/Work/moppet-choir/src/stage/procedural/shared/projectedDelitMaterial.ts)). `img2glb` is permanently removed/banned.
+- **Tier 3 (`3 · Blender` / `?tier=blender-glb`):** Production 3D Blender GLBs with Folio's `scripts/nedo/` Alembic/glTF morph bridge.
+- **Trio Showcase (`?abc=1`):** Side-by-side pedestal comparison normalized to exact Studio 404 DU scale (`100 DU = 0.635 m @ 2.5x`).
 
 ---
 
@@ -59,6 +69,13 @@
   - **AssetFurnace (`v0.7.0+` at `/run/media/jesse/Speedy/assetfurnace/lab`):** Local animation/skin/re-bake polish stage *before* moving into Blender directly.
   - **Folio (Designated Blender 5.3 Expert):** Receives polished models/rigs from AssetFurnace for final Blender look-dev, rigid hardware clamping, NeDO/wardrobe assembly, runtime export to `moppet-choir/public/cast/<char>/`, and canonical DesignCraft bible updates.
 - Keep local RTX 5070 Ti (16 GB VRAM; note `magnitude.service` uses ~4 GiB when active) focused on AssetFurnace polish, interactive Blender 5.3 look-dev (Folio), EffectCraft `.ecproj` animation, `moppet-choir` app verification, and headless `designcraft` MCP bible updates.
+
+### Lane 4B — Local RTX 5070 Ti NeDO (`Neural Deformable Optimizer`) Cloth & Fabric Pipeline
+- **Local Runtime:** `/run/media/jesse/Speedy/tools/nedo/.venv` (`uv` + Python 3.14 + `torch==2.14.1+cu130` for RTX 5070 Ti `sm_120` + `warp-lang==1.18.0+cu12`, pretrained weights `checkpoints/2026-12-05.pt`).
+- **Blender 5.3 Bridge (`moppet-choir-1kt.10`):** Shipped in `scripts/nedo/` (`fabric_presets.py`, `blender_extract_thin_shell.py`, `blender_apply_nedo_cache.py`, and 8 presets in `scripts/nedo/presets/*.yaml`).
+- **Topology Rule (Open Thin-Shell):** Feed NeDO clean **single-sided open triangle cloth manifolds** (`2.5K–15K` tris, open neck/armhole/cuff/hem boundaries, preserving 2K/4K PBR UVs) extracted/retopologized in Blender 5.3 (`scripts/nedo/blender_extract_thin_shell.py`) from 4-view `Pixal3DMultiView` / ghost-mannequin garment meshes — never thick watertight statues.
+- **Scale & Contact Calibration:** `checkpoints/2026-12-05.pt` was trained on human-meter (`~1.5 m`) garments (`body_contact_radius: 0.002–0.005`, `dt = 1/300 s`, `dat: true`, `5–20` iterations). Simulate Moppet wardrobe in normalized human-equivalent space (`~1.5 m`), then transform solved penetration-free rollouts back to exact Studio 404 DU meters (`1 DU = 2.54 mm`) in Blender 5.3 (`scripts/nedo/blender_apply_nedo_cache.py`).
+- **Tier-3 & Film Delivery:** Export full Alembic / MDD `MeshSequenceCache` into `.blend` film assemblies for Cycles/EEVEE renders, and compressed loopable glTF morph-target / secondary-bone skin transfers into `moppet-choir/public/cast/<char>/<char>-3d.glb` for live WebGL2 `3 · 3D BLENDER GLB` (keeping Tier 1 `2D PAPERCRAFT` and Tier 2 `3D CODE [IMG2THREEJS]` lightweight).
 
 ---
 

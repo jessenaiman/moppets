@@ -11,9 +11,19 @@ bunx tsc --noEmit
 
 mapfile -t V8_TS_FILES < <(find src/stage -type f -name 'v8*.ts' | sort)
 mapfile -t UI_PLAY_FILES < <(find src/ui/play -type f \( -name '*.ts' -o -name '*.tsx' \) | sort)
+mapfile -t PROC_WAVE1_FILES < <(
+  for d in shared tabby zap leadsinger gruff clacker fuzz tally neon hertz carbon; do
+    [ -d "src/stage/procedural/$d" ] && find "src/stage/procedural/$d" -type f -name '*.ts'
+  done | sort
+)
 TS_FILES=(
   src/stage/worlds/studio404V8RoomsStage3D.ts
+  src/stage/papercraft/castCutoutSpecsWave3.ts
+  src/stage/proceduralRegistry.ts
+  src/stage/actors/proceduralVocalAndWalk.ts
+  src/stage/procedural/thrum/thrumAnimations.ts
   "${V8_TS_FILES[@]}"
+  "${PROC_WAVE1_FILES[@]}"
   src/ui/PlayStudioPage.tsx
   "${UI_PLAY_FILES[@]}"
   src/ui/studio/LineArtDirectorOverlay.tsx
