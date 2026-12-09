@@ -6,8 +6,7 @@
  * (`warmthDb`, `airDb`, `preDelayMs`, `slapbackMs`, `rt60Sec`, `dampHz`, `wetMix`)
  * without altering offline `exportWav()` determinism.
  */
-import { resolveZoneAcousticsDsp, type ZoneAcousticsDspParams } from "../play/playZoneAcoustics.ts";
-import type { StageAcousticProfile, StageWorldId } from "../stage/stageWorlds.ts";
+import { resolveZoneAcousticsDsp, type StageAcousticProfile, type StageWorldId, type ZoneAcousticsDspParams } from "./zoneAcoustics.ts";
 import { audio } from "./audio.ts";
 
 interface BuiltZoneGraph {

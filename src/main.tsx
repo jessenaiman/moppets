@@ -1,6 +1,6 @@
 /**
- * Entry: load the engine first (our wasm: CHIMERA's C ABI plus the Moppet voices, built from
- * crates/moppet-wasm), wire ports and state via `src/app/wire.ts`, then mount the React app.
+ * Entry: load the CHIMERA WASM engine first (`crates/moppet-wasm`), wire ports and state via
+ * `src/app/wire.ts`, then mount the React app.
  */
 import "./main.css";
 
@@ -8,16 +8,6 @@ const root = document.getElementById("root")!;
 
 async function boot(): Promise<void> {
   const params = new URLSearchParams(window.location.search);
-  const isHootBackdropRoute =
-    window.location.pathname === "/backdrop-hoot" ||
-    params.get("backdrop") === "hoot-cinema";
-  if (isHootBackdropRoute) {
-    const { mountHootCinemaBackdropPage } = await import(
-      "./stage/lineArtBackdrop/HootCinemaBackdrop.ts"
-    );
-    mountHootCinemaBackdropPage(root);
-    return;
-  }
 
   try {
     const [{ initChimera }, { default: moppetWasm }] = await Promise.all([
@@ -39,6 +29,7 @@ async function boot(): Promise<void> {
     root.append(box);
     return;
   }
+
   const g2pPromise = import("./audio/g2p.ts").then(({ g2p }) => g2p.load()).catch(() => undefined);
   if (import.meta.env.PROD) {
     await g2pPromise;

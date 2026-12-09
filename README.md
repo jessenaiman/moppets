@@ -36,9 +36,7 @@ Launch `http://127.0.0.1:5317/?play&world=theater` and switch tiers live with `[
 ## Documentation
 
 - Canonical external references & Studio 404 World/Character Bibles: [AGENTS.md](AGENTS.md)
-- Authoring `.song` lead sheets, skits, and `.mid` scores: [docs/writing-songs.md](docs/writing-songs.md)
-- Colab-First GPU → Local Fine-Tune & NeDO Cloth Workflow: [docs/colab-gpu-workflow.md](docs/colab-gpu-workflow.md)
-- Clothing, Bare-Chassis & Prop Image Manifest: [docs/clothing-and-props-manifest.md](docs/clothing-and-props-manifest.md)
+- Upstream CHIMERA vocal-tract engine, song & language front-end docs: [CHIMERA README](https://github.com/jamesondh/chimera-vocal-synth/blob/main/README.md) (installed locally at `node_modules/chimera-voice/README.md` & `node_modules/chimera-voice/docs/`)
 
 ## License
 

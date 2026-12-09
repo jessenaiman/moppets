@@ -199,49 +199,24 @@
     "clacker-bench-clavinet": {
       "name": "Clacker Bench Clavinet & Sustain Cable",
       "glb": "worlds/studio-404/props/band-kit/clacker-bench-clavinet.glb",
-      "sourceRawGlb": "07_clacker_bench_clavinet_trellis2_2k.glb",
-      "notes": "Bench-mounted wooden clavinet matching Z01 stage Prop_Z01_ClavinetBody 1.18 m length with sustain cable (~1.18 m long at 1x regular meters).",
+      "sourceRawGlb": "procedural-img2threejs-from-clavinet-ref",
+      "notes": "Weathered 1970s walnut wooden clavinet on angled trestle stand with 60-key bed, left rocker switches, brass latches, and dangling right-side 1/4-inch sustain cable (~1.18 m cabinet width, ~0.76 m tall at 1x regular meters).",
       "scaleUnit": "1x_regular_meters",
       "gltfUnits": "meters",
-      "scaleAppliedFromTrellis": 1.18,
-      "rawTrellisMeters": {
-        "width": 0.4481,
-        "depth": 0.9999,
-        "height": 0.1501
-      },
       "dimensionsMeters1x": {
-        "widthX": 0.5339,
-        "depthZ": 1.187,
-        "heightY": 0.1819
+        "widthX": 1.2295,
+        "depthZ": 0.52,
+        "heightY": 0.764
       },
       "pivotGltf": {
         "centerXZ": [
           0.0,
-          -0.0
+          0.0
         ],
         "minY": 0.0
       },
-      "triangles": 3900,
-      "bytes": 252464,
-      "textures": [
-        {
-          "name": "clacker-bench-clavinet_bc",
-          "size": [
-            512,
-            512
-          ],
-          "format": "WEBP"
-        },
-        {
-          "name": "clacker-bench-clavinet_orm",
-          "size": [
-            512,
-            512
-          ],
-          "format": "WEBP"
-        }
-      ],
-      "webpQuality": 78
+      "triangles": 1680,
+      "bytes": 115192
     }
   }
 }

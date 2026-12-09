@@ -94,9 +94,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
-        reader: fileURLToPath(new URL("./reader.html", import.meta.url)),
-        vfx: fileURLToPath(new URL("./vfx.html", import.meta.url)),
-        procedural: fileURLToPath(new URL("./procedural.html", import.meta.url)),
       },
     },
   },

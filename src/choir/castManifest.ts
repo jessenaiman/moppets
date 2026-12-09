@@ -12,7 +12,7 @@ import {
   STUDIO_404_CAST_SCALE_ANCHORS_DU,
   duToMeters,
   duToStageWorldMeters,
-} from "../stage/worlds/studio404DuMap.ts";
+} from "../core/scale.ts";
 import type { PerformerAvatarCel, PerformerPoseInput } from "./performerTypes.ts";
 
 export { DU_TO_METERS, STAGE_WORLD_VISUAL_SCALE_MULTIPLIER, duToMeters, duToStageWorldMeters };

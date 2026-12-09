@@ -199,7 +199,7 @@ export function buildSong(s: Song, options: IntroductionOptions = {}): Piece {
       }
       continue;
     }
-    const r = REGISTER[id];
+    const r = REGISTER[id] ?? [54, 72];
     if (p.events.length) {
       const mean = sum(p.events.map((e) => e.midi)) / p.events.length, mid = (r[0] + r[1]) / 2;
       const fixed = intro ? CAST.find(v => v.id === id)?.octave ?? 0 : s.registers?.[id];
