@@ -12,7 +12,7 @@ export type PlayGamePhase =
   | "Performing"
   | "MapOverview";
 
-export type PlayerRigMode = "default-simplified" | "standard-3d";
+export type PlayerRigMode = "papercraft" | "procedural-3d" | "blender-glb";
 
 export type PlayActorFollowMode = "follow" | "hold" | "marks";
 
@@ -85,6 +85,7 @@ export type MaterialDebugMode = "normal" | "pom-height" | "roughness";
 
 export type CinemaCameraRigMode =
   | "director-follow"
+  | "free-cam"
   | "tabletop-overview"
   | "cinema-dolly"
   | "moppet-eye";
@@ -345,6 +346,7 @@ export interface PlayStudioState {
   fullMapTourEnabled: boolean;
   fullMapTelemetry: Studio404FullMapTelemetry | null;
   soloSubject: boolean;
+  abcComparisonEnabled: boolean;
 }
 
 export interface PlayHudActorMarker {
@@ -411,6 +413,7 @@ export interface PlayHudSnapshot {
   readonly fullMapTourEnabled: boolean;
   readonly fullMapTelemetry: Studio404FullMapTelemetry | null;
   readonly soloSubject: boolean;
+  readonly abcComparisonEnabled: boolean;
 }
 
 export type PlayStudioCommand =
@@ -482,4 +485,5 @@ export type PlayStudioCommand =
   | { readonly type: "toggleFullMapTour"; readonly enabled?: boolean }
   | { readonly type: "jumpToMapSpace"; readonly x: number; readonly z: number; readonly y?: number }
   | { readonly type: "triggerPopUpFold" }
-  | { readonly type: "toggleSoloSubject"; readonly enabled?: boolean };
+  | { readonly type: "toggleSoloSubject"; readonly enabled?: boolean }
+  | { readonly type: "toggleAbcComparison"; readonly enabled?: boolean };

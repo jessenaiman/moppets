@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getDirectorChoicesForShow, getLocationsForShow, getSongsForShow } from "../../play/playStudioSimulation.ts";
 import { playStudioController } from "../../play/playStudioController.ts";
-import type { PlayHudSnapshot } from "../../play/playStudioTypes.ts";
+import type { PlayHudSnapshot, PlayerRigMode } from "../../play/playStudioTypes.ts";
 import { getMapLocation, type MapLocationSpec } from "../../stage/mapLocations.ts";
 import { isStageWorldId } from "../../stage/stageWorlds.ts";
 import { captureStoryboardPack, storyboardRuntimeBridge } from "../../stage/storyboardPackExporter.ts";
@@ -54,6 +54,20 @@ function applyBootstrapQuery(): void {
   if (qSong) playStudioController.dispatch({ type: "setActiveSong", songId: qSong });
   const qStage = params.get("stage");
   if (qStage) playStudioController.dispatch({ type: "activateSavedStage", stageId: qStage });
+  const qTier = params.get("tier") as PlayerRigMode | null;
+  if (qTier === "papercraft" || qTier === "procedural-3d" || qTier === "blender-glb") {
+    playStudioController.dispatch({ type: "setRigMode", mode: qTier });
+  }
+  const qLeader = params.get("leader");
+  if (qLeader) {
+    playStudioController.dispatch({ type: "selectLeader", castId: qLeader });
+  }
+  if (params.get("solo") === "1") {
+    playStudioController.dispatch({ type: "toggleSoloSubject", enabled: true });
+  }
+  if (params.get("abc") === "1") {
+    playStudioController.dispatch({ type: "toggleAbcComparison", enabled: true });
+  }
 }
 
 export function usePlayStudioSession(): PlayStudioSession {
@@ -73,6 +87,7 @@ export function usePlayStudioSession(): PlayStudioSession {
   );
 
   const activeLensStop = resolveActiveLensStop(hud.cameraRigMode, directorRig.presetId, hud.castScaleMode);
+  const bootstrappedRef = useRef(false);
   const stateRef = useRef({ activeLensStop, engineerOpen, sheetOpen, shaderInspectorOpen, hudPhase: hud.phase });
   stateRef.current = { activeLensStop, engineerOpen, sheetOpen, shaderInspectorOpen, hudPhase: hud.phase };
 
@@ -105,6 +120,7 @@ export function usePlayStudioSession(): PlayStudioSession {
 
   useEffect(() => {
     applyBootstrapQuery();
+    bootstrappedRef.current = true;
     const keyHandlers: Record<string, (e: KeyboardEvent) => void> = {
       Space: (e) => {
         if (!isStageFocus(e.target)) return;
@@ -150,6 +166,16 @@ export function usePlayStudioSession(): PlayStudioSession {
       if (storyboardRuntimeBridge.setHideHud === setHideHudForCapture) storyboardRuntimeBridge.setHideHud = undefined;
     };
   }, [stepLensStop]);
+
+  useEffect(() => {
+    if (!bootstrappedRef.current || typeof window === "undefined") return;
+    const activeWorldId = playStudioController.getState().locationId;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("world") !== activeWorldId) {
+      url.searchParams.set("world", activeWorldId);
+      window.history.replaceState(window.history.state, "", url.toString());
+    }
+  }, [hud.locationId]);
 
   useEffect(() => {
     const moppet = useMoppet.getState();

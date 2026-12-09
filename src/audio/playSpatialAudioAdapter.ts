@@ -232,7 +232,12 @@ export class PlaySpatialAudioAdapter implements PlaySpatialAudioPort {
       cur.setLesson(validLesson);
     }
     loadPiece(moppetStore.getState().piece);
-    void playEnsemble(() => useAudio.getState().start(), 0).catch(() => {});
+    void playEnsemble(() => useAudio.getState().start(), 0).catch((err) => {
+      ensembleStore.setState({
+        status: "idle",
+        message: err instanceof Error ? err.message : "Audio playback failed",
+      });
+    });
   }
 
   stopAllScoutingAudio(): void {

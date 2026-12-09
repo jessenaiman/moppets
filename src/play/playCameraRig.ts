@@ -11,12 +11,29 @@
 import * as THREE from "three";
 import { getMapLocation, getShowWorldForStage } from "../stage/mapLocations.ts";
 import { resolveMapWalkPosition } from "../stage/stageSurface.ts";
+import type { StageWorldId } from "../stage/stageWorlds.ts";
 import type { CinemaCameraRigMode } from "../stage/worlds/cinemaPostPipeline3D.ts";
 import { duToMeters } from "../stage/worlds/studio404DuMap.ts";
 import { getStudio404TourPose } from "../stage/worlds/studio404FullMap3D.ts";
 import { STUDIO_404_GEOM, studio404HeightAt } from "../stage/worlds/studio404WalkField.ts";
 import { resolveStageShotEnvelope } from "./playStagePresets.ts";
 import type { PlayStudioState } from "./playStudioTypes.ts";
+
+interface V8RoomCameraEnvelope {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly distScale: number;
+  readonly baseYawOffset: number;
+  readonly minPitch?: number;
+  readonly maxPitch?: number;
+}
+
+// Free 360° camera freedom across all connected Studio 404 rooms (zero room-box camera jail).
+const V8_ROOM_CAMERA_ENVELOPES: Partial<Record<StageWorldId, V8RoomCameraEnvelope>> = {};
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
@@ -42,6 +59,29 @@ export const resolveDisplayYawForRigMode = (
   const toCamYaw = Math.atan2(cameraPos.x - entityX, cameraPos.z - entityZ);
   const rel = wrapAngle(worldFacingYaw - toCamYaw);
   return wrapAngle(toCamYaw + clamp(rel, -0.36, 0.36));
+};
+
+/**
+ * Bi-hemisphere yaw clamp for double-sided 2K cardstock rigs (e.g. Tabby `hero_front` + `hero_back_2k`):
+ *  - Front/Side hemisphere (`|rel| <= ~115°`): angles cleanly up to `±28°` (3/4 turn for Left `A` / Right `D`)
+ *    so the flat cardstock NEVER turns 90° knife-edge-on (`papercraft/SKILL.md` Law 5).
+ *  - Upstage/Rear hemisphere (`|rel| > ~115°`, walking `W` away from camera): flips to the rear `180° ± 24°`
+ *    hemisphere so Tabby's bolted steel 180° backplate reads clearly without ever going edge-on.
+ */
+export const resolveDoubleSidedCardstockYaw = (
+  worldFacingYaw: number,
+  cameraPos: THREE.Vector3,
+  entityX: number,
+  entityZ: number,
+): number => {
+  const toCamYaw = Math.atan2(cameraPos.x - entityX, cameraPos.z - entityZ);
+  const rel = wrapAngle(worldFacingYaw - toCamYaw);
+  if (Math.abs(rel) > 2.0) {
+    const rearCenter = wrapAngle(toCamYaw + Math.PI);
+    const rearRel = wrapAngle(worldFacingYaw - rearCenter);
+    return wrapAngle(rearCenter + clamp(rearRel, -0.42, 0.42));
+  }
+  return wrapAngle(toCamYaw + clamp(rel, -0.48, 0.48));
 };
 
 function isUnderStudio404CatwalkOrBoothRoof(x: number, z: number): boolean {
@@ -89,6 +129,7 @@ export class PlayCameraRig {
   ): void {
     const loc = getMapLocation(state.locationId);
     const isStudio404 = getShowWorldForStage(state.locationId) === "studio-404" && state.locationId === "theater";
+    const v8Env = V8_ROOM_CAMERA_ENVELOPES[state.locationId];
     const subjH = clamp(subjectWorldHeight, 0.55, 2.4);
     let targetFov = 38;
 
@@ -149,13 +190,14 @@ export class PlayCameraRig {
       const cz = (loc.walkBounds.minZ + loc.walkBounds.maxZ) * 0.5;
       const orbitYaw = state.cameraOrbitYaw * 0.45;
       const isMapHub = state.locationId === "s404-habitat-map";
-      this.lookTarget.set(cx, isMapHub ? 0.25 : 0.35, cz - (isMapHub ? 0.45 : 0.65));
+      const isV8Theater = state.locationId === "theater";
+      this.lookTarget.set(cx, isMapHub ? 0.25 : 0.35, cz - (isMapHub ? 0.45 : isV8Theater ? 0.3 : 0.65));
       this.desiredPos.set(
         cx + Math.sin(orbitYaw) * (isMapHub ? 2.6 : 2.4) * state.cameraZoom,
-        clamp((isMapHub ? 7.6 : 6.2) * state.cameraZoom, 3.8, 12.0),
-        cz + Math.cos(orbitYaw) * (isMapHub ? 7.2 : 5.6) * state.cameraZoom,
+        clamp((isMapHub ? 7.6 : isV8Theater ? 6.4 : 6.2) * state.cameraZoom, 3.8, 12.0),
+        cz + Math.cos(orbitYaw) * (isMapHub ? 7.2 : isV8Theater ? 6.4 : 5.6) * state.cameraZoom,
       );
-      targetFov = isMapHub ? 36 : 38;
+      targetFov = isMapHub ? 36 : isV8Theater ? 46 : 38;
     } else if (rigMode === "cinema-dolly") {
       if (fullMapTourEnabled && state.locationId === "theater") {
         // S-52 / S-54 Full-Map 15-Space Travelling Tour across B1 / 1F / 2F (zero pillar clipping!)
@@ -163,6 +205,21 @@ export class PlayCameraRig {
         this.lookTarget.set(tourPose.lookAt[0], tourPose.lookAt[1], tourPose.lookAt[2]);
         this.desiredPos.set(tourPose.pos[0], tourPose.pos[1], tourPose.pos[2]);
         targetFov = 40;
+      } else if (v8Env) {
+        const dollySpeed = fullMapTourEnabled ? 0.38 : 0.24;
+        const dollyT = timeSec * dollySpeed + state.cameraOrbitYaw * 0.5;
+        const dollyAngle = v8Env.baseYawOffset + Math.sin(dollyT) * 0.48;
+        const dollyDist = 2.45 * v8Env.distScale * state.cameraZoom;
+        const rawX = state.leader.x + Math.sin(dollyAngle) * dollyDist;
+        const rawZ = state.leader.z + Math.cos(dollyAngle) * dollyDist;
+        const rawY = state.leader.y + 1.15 + Math.sin(dollyT * 1.3) * 0.12;
+        this.lookTarget.set(state.leader.x, state.leader.y + 0.65, state.leader.z);
+        this.desiredPos.set(
+          clamp(rawX, v8Env.minX, v8Env.maxX),
+          clamp(rawY, v8Env.minY, v8Env.maxY),
+          clamp(rawZ, v8Env.minZ, v8Env.maxZ),
+        );
+        targetFov = aspect < 1 ? 50 : 38;
       } else {
         const dollySpeed = fullMapTourEnabled ? 0.38 : 0.24;
         const dollyT = timeSec * dollySpeed + state.cameraOrbitYaw * 0.5;
@@ -195,6 +252,16 @@ export class PlayCameraRig {
         this.lookTarget.set(state.leader.x, eyeBaseY + 1.15, state.leader.z - 0.08);
         this.desiredPos.set(camX, eyeBaseY + 1.32, camZ);
         targetFov = aspect < 1 ? 56 : 42;
+      } else if (v8Env) {
+        const yaw = v8Env.baseYawOffset + state.cameraOrbitYaw * 0.35;
+        const rawCamX = state.leader.x + Math.sin(yaw) * 1.45;
+        const rawCamZ = state.leader.z + Math.cos(yaw) * 1.45;
+        this.lookTarget.set(state.leader.x, eyeBaseY + duToMeters(95), state.leader.z);
+        this.desiredPos.set(
+          clamp(rawCamX, v8Env.minX, v8Env.maxX),
+          clamp(eyeBaseY + duToMeters(60), v8Env.minY - 0.5, v8Env.maxY),
+          clamp(rawCamZ, v8Env.minZ, v8Env.maxZ),
+        );
       } else {
         const rawCamX = state.leader.x - 1.15 + Math.sin(state.cameraOrbitYaw * 0.35) * 0.25;
         const rawCamZ = Math.max(duToMeters(520), state.leader.z + 1.25);
@@ -211,16 +278,24 @@ export class PlayCameraRig {
       const on2F = isStudio404 && leaderY >= 1.85;
 
       const baseDistRaw = Math.max(4.65, subjH * 5.45) * state.cameraZoom;
-      const baseDist = inB1 ? baseDistRaw * 0.64 : on2F ? baseDistRaw * 0.88 : baseDistRaw;
-      const pitch = inB1
-        ? clamp(state.cameraOrbitPitch, 0.16, 0.34)
-        : on2F
-          ? clamp(state.cameraOrbitPitch, 0.18, 0.44)
-          : state.cameraOrbitPitch;
+      const baseDist = v8Env
+        ? baseDistRaw * v8Env.distScale
+        : inB1
+          ? baseDistRaw * 0.64
+          : on2F
+            ? baseDistRaw * 0.88
+            : baseDistRaw;
+      const pitch = v8Env
+        ? clamp(state.cameraOrbitPitch, v8Env.minPitch ?? 0.16, v8Env.maxPitch ?? 0.44)
+        : inB1
+          ? clamp(state.cameraOrbitPitch, 0.16, 0.34)
+          : on2F
+            ? clamp(state.cameraOrbitPitch, 0.18, 0.44)
+            : state.cameraOrbitPitch;
 
       const horizDist = Math.cos(pitch) * baseDist;
       const vertHeight = Math.sin(pitch) * baseDist + subjH * (inB1 ? 0.62 : 0.96);
-      const yaw = state.cameraOrbitYaw;
+      const yaw = (v8Env?.baseYawOffset ?? 0) + state.cameraOrbitYaw;
 
       const lagX = -state.leader.vx * 0.08;
       const lagZ = -state.leader.vz * 0.08;
@@ -229,13 +304,9 @@ export class PlayCameraRig {
       const rawCamX = state.leader.x + Math.sin(yaw) * horizDist + lagX;
       const rawCamZ = state.leader.z + Math.cos(yaw) * horizDist + lagZ;
 
-      // Keep camera cleanly inside Studio 404 outer corrugated shell (`X: -6.5..+6.5, Z >= -4.05`)
-      const minXBound = isStudio404 ? -6.55 : loc.walkBounds.minX - 1.75;
-      const maxXBound = isStudio404 ? 6.55 : loc.walkBounds.maxX + 1.75;
-      const minZBound = isStudio404 ? -4.05 : loc.walkBounds.minZ - 1.75;
-      const maxZBound = isStudio404 ? 13.4 : loc.walkBounds.maxZ + 3.4;
-      const clampedCamX = clamp(rawCamX, minXBound, maxXBound);
-      let clampedCamZ = clamp(rawCamZ, minZBound, maxZBound);
+      // Allow 360° camera rotation around corners and through open doorways across all Studio 404 rooms
+      const clampedCamX = rawCamX;
+      const clampedCamZ = rawCamZ;
 
       const groundYAtCam = isStudio404
         ? studio404HeightAt(clampedCamX, clampedCamZ, leaderY)
@@ -244,25 +315,10 @@ export class PlayCameraRig {
         isStudio404 && !inB1 ? Math.max(groundYAtCam, leaderY) + 0.45 : Math.min(groundYAtCam, leaderY) + 0.55;
       let camY = Math.max(minCamY, leaderY + vertHeight);
 
-      if (isStudio404) {
-        if (inB1) {
-          // Cutaway B1 camera: stay above y=0 stage deck looking into open Spark Pit / Deep Stacks (never under opaque planks)
-          camY = clamp(leaderY + vertHeight, 0.55, 1.65);
-          clampedCamZ = clamp(clampedCamZ, -3.5, 2.8);
-        } else if (on2F) {
-          // Elevated 2F Catwalk / Club 404 camera: keep clear below overhead ceiling rig (`<= 6.1m`) & above deck (`>= leaderY + 0.9m`)
-          camY = clamp(camY, leaderY + 0.95, 6.15);
-          // Pull slightly downstage from rear shell wall so camera never clips behind rear corrugated wall
-          if (clampedCamZ < -3.6) clampedCamZ = -3.6;
-        } else {
-          // 1F / Riser camera: frame downstage +Z -> upstage -Z cleanly & duck below 2F catwalk girders / Booth roof
-          if (Math.abs(yaw) < 0.75) {
-            clampedCamZ = Math.max(clampedCamZ, 2.65);
-          }
-          if (isUnderStudio404CatwalkOrBoothRoof(clampedCamX, clampedCamZ) && camY > 2.72 && camY < 4.05) {
-            camY = 2.68;
-          }
-        }
+      if (on2F) {
+        camY = clamp(camY, leaderY + 0.85, 6.4);
+      } else if (inB1) {
+        camY = clamp(leaderY + vertHeight, 0.45, 2.2);
       }
 
       this.desiredPos.set(clampedCamX, camY, clampedCamZ);

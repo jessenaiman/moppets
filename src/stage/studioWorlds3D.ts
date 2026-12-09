@@ -355,13 +355,19 @@ export class StudioWorldRig {
         readonly dollhouseCutaway?: boolean;
         readonly v8CastScaleMode?: "1x" | "2.5x";
         readonly activeSongCastIds?: readonly string[];
+        readonly v8RigMode?: "papercraft" | "procedural-3d" | "blender-glb";
+        readonly soloSubject?: boolean;
       };
       this.v8RoomsStage.update(worldId, Boolean(v8Extra.dollhouseCutaway), {
         timeSec,
+        dt,
         voiceEnergy,
         scaleMode: v8Extra.v8CastScaleMode,
         activeSongCastIds: v8Extra.activeSongCastIds,
-      });
+        rigMode: v8Extra.v8RigMode,
+        foldFlat: Boolean(params.foldFlat) || this.v8RoomsStage.isFolded(),
+        soloSubject: v8Extra.soloSubject,
+      } as Parameters<Studio404V8RoomsStage3D["update"]>[2]);
     }
 
     this.mapKit.update(worldId, mapEnvironmentActive && !v8Active, timeSec, Boolean(params.hideMapFloorGuides));

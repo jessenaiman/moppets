@@ -3,8 +3,11 @@
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { PlayerRigMode } from "../../play/playStudioTypes.ts";
 import type { StageWorldId } from "../stageWorlds.ts";
+import { Studio404CardboardBoxFrames3D } from "../papercraft/studio404CardboardBoxFrames3D.ts";
 import { V8HouseBandStandIn3D } from "./v8HouseBandStandIn3D.ts";
+import { V8RoomCrewStandIn3D } from "./v8RoomCrewStandIn3D.ts";
 import { V8LiveSocketsAndAnchorsController } from "./v8LiveSocketsAndAnchors.ts";
 import { ensureV8NavmeshLoaded } from "./v8NavmeshCollision.ts";
 import { disposeObjectResources, prepareRoomVisualsAndInk, type PreparedRoomAssets } from "./v8RoomMaterialAndInk.ts";
@@ -21,15 +24,21 @@ interface CachedRoomEntry {
 
 export interface V8StageUpdateOptions {
   readonly timeSec?: number;
+  readonly dt?: number;
   readonly voiceEnergy?: number;
   readonly scaleMode?: "1x" | "2.5x";
   readonly activeSongCastIds?: readonly string[];
+  readonly rigMode?: PlayerRigMode;
+  readonly foldFlat?: boolean;
+  readonly soloSubject?: boolean;
 }
 
 export class Studio404V8RoomsStage3D {
   readonly group = new THREE.Group();
   readonly liveSocketsAndAnchors: V8LiveSocketsAndAnchorsController;
   readonly houseBandStandIn: V8HouseBandStandIn3D;
+  readonly roomCrewStandIn: V8RoomCrewStandIn3D;
+  readonly cardboardFrames: Studio404CardboardBoxFrames3D;
   private readonly pivot = new THREE.Group();
   private readonly offset = new THREE.Group();
   private readonly lightsGroup = new THREE.Group();
@@ -40,6 +49,7 @@ export class Studio404V8RoomsStage3D {
   private readonly roomFillLight: THREE.PointLight;
   private lastWorldId: StageWorldId | null = null;
   private lastCutaway = false;
+  private folded = false;
   private disposed = false;
 
   constructor(parentRoot: THREE.Group) {
@@ -62,8 +72,10 @@ export class Studio404V8RoomsStage3D {
 
     this.lightsGroup.add(hemi, this.roomKeyLight, this.roomKeyLight.target, this.roomFillLight);
     this.group.add(this.lightsGroup, this.pivot);
+    this.cardboardFrames = new Studio404CardboardBoxFrames3D(this.group);
     this.liveSocketsAndAnchors = new V8LiveSocketsAndAnchorsController(this.group);
     this.houseBandStandIn = new V8HouseBandStandIn3D(this.group);
+    this.roomCrewStandIn = new V8RoomCrewStandIn3D(this.group);
     void ensureV8NavmeshLoaded();
     parentRoot.add(this.group);
   }
@@ -101,6 +113,10 @@ export class Studio404V8RoomsStage3D {
     const spec = getStudio404V8RoomSpec(worldId);
     if (!spec) return;
     const activeFiles = new Set<string>([spec.primaryGlb, ...spec.neighborGlbs]);
+    // Downstage auditorium proscenium/wall (`Z >= 5.27m`) blocks `tabletop-overview` (`Top`).
+    if (dollhouseCutaway && worldId === "theater") {
+      activeFiles.delete("Z05_Auditorium.glb");
+    }
     for (const file of activeFiles) {
       this.ensureRoomLoaded(file);
     }
@@ -126,29 +142,80 @@ export class Studio404V8RoomsStage3D {
     this.liveSocketsAndAnchors.setMaskMode(enabled);
   }
 
+  isFolded(): boolean {
+    return this.folded || this.cardboardFrames.isFolded();
+  }
+
+  setFolded(folded: boolean, immediate = false): void {
+    this.folded = folded;
+    this.cardboardFrames.setFolded(folded, immediate);
+  }
+
+  triggerPopUpFold(): boolean {
+    const next = !this.folded;
+    this.setFolded(next, false);
+    return next;
+  }
+
   update(worldId: StageWorldId, dollhouseCutaway: boolean, opts: V8StageUpdateOptions = {}): void {
     if (this.disposed) return;
     const spec = getStudio404V8RoomSpec(worldId);
     if (!spec) return;
     this.group.visible = true;
+    const rigMode = opts.rigMode ?? "papercraft";
+    const usePaperStage = rigMode === "papercraft";
+    this.pivot.visible = !usePaperStage;
+    const effectiveFold = Boolean(opts.foldFlat) || this.folded;
+
+    if (!usePaperStage && (this.lastWorldId !== worldId || this.lastCutaway !== dollhouseCutaway)) {
+      this.syncVisibility(worldId, dollhouseCutaway);
+    }
     if (this.lastWorldId !== worldId || this.lastCutaway !== dollhouseCutaway) {
       this.lastWorldId = worldId;
       this.lastCutaway = dollhouseCutaway;
-      this.syncVisibility(worldId, dollhouseCutaway);
       this.roomKeyLight.position.set(spec.centerX - 1.5, spec.floorY + 5.2, spec.centerZ + 2.2);
       this.roomKeyLight.target.position.set(spec.centerX, spec.floorY, spec.centerZ);
       this.roomFillLight.position.set(spec.centerX + 1.8, spec.floorY + 2.4, spec.centerZ - 1.5);
     }
     const t = opts.timeSec ?? (typeof performance !== "undefined" ? performance.now() * 0.001 : 0);
+    const dt = Math.min(0.05, Math.max(0.001, opts.dt ?? 1 / 60));
+    if (usePaperStage) {
+      this.cardboardFrames.update(worldId, dollhouseCutaway, {
+        dt,
+        timeSec: t,
+        foldFlat: effectiveFold,
+      });
+    } else {
+      this.cardboardFrames.group.visible = false;
+    }
     const energy = opts.voiceEnergy ?? 0;
-    this.liveSocketsAndAnchors.update(worldId, t, energy);
-    this.houseBandStandIn.update(worldId, opts.scaleMode ?? "2.5x", opts.activeSongCastIds ?? [], t, energy);
+    this.liveSocketsAndAnchors.socketsGroup.visible = !usePaperStage;
+    if (!usePaperStage) {
+      this.liveSocketsAndAnchors.update(worldId, t, energy);
+    }
+    const standInArgs = [
+      worldId,
+      opts.scaleMode ?? "2.5x",
+      opts.activeSongCastIds ?? [],
+      t,
+      energy,
+      rigMode,
+      effectiveFold,
+    ] as const;
+    this.houseBandStandIn.update(...standInArgs);
+    this.roomCrewStandIn.update(...standInArgs);
+    if (opts.soloSubject) {
+      this.houseBandStandIn.group.visible = false;
+      this.roomCrewStandIn.group.visible = false;
+    }
   }
 
   dispose(): void {
     this.disposed = true;
+    this.cardboardFrames.dispose();
     this.liveSocketsAndAnchors.dispose();
     this.houseBandStandIn.dispose();
+    this.roomCrewStandIn.dispose();
     this.roomKeyLight.shadow.map?.dispose();
     for (const entry of this.cache.values()) {
       disposeObjectResources(entry.group);

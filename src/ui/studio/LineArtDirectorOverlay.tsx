@@ -13,7 +13,8 @@ import type { PlayHudSnapshot } from "../../play/playStudioTypes.ts";
 import { useEnsemble, useMoppet } from "../choirStores.ts";
 
 const RIG_META: Record<string, { label: string; fovDeg: number; halfSpanDeg: number }> = {
-  "director-follow": { label: "DIRECTOR", fovDeg: 42, halfSpanDeg: 24 },
+  "director-follow": { label: "WALK CAM", fovDeg: 42, halfSpanDeg: 24 },
+  "free-cam": { label: "FREE CAM", fovDeg: 46, halfSpanDeg: 28 },
   "tabletop-overview": { label: "TABLETOP 45°", fovDeg: 36, halfSpanDeg: 30 },
   "cinema-dolly": { label: "DOLLY TRACK", fovDeg: 34, halfSpanDeg: 20 },
   "moppet-eye": { label: "MOPPET 6IN · 50MM", fovDeg: 27, halfSpanDeg: 14 },

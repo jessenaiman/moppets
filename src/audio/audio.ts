@@ -32,6 +32,8 @@ export interface AppAudio {
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+let liveAnalyser: AnalyserNode | null = null;
+let analyserBuf: Float32Array<ArrayBuffer> | null = null;
 let recordDest: MediaStreamAudioDestinationNode | null = null;
 let starting: Promise<void> | null = null;
 
@@ -62,6 +64,10 @@ async function buildAudioGraph(
   nextMaster.gain.value = getState().volume;
   nextMaster.connect(nextCtx.destination);
 
+  const nextAnalyser = nextCtx.createAnalyser();
+  nextAnalyser.fftSize = 256;
+  nextMaster.connect(nextAnalyser);
+
   let nextRecordDest: MediaStreamAudioDestinationNode | null = null;
   if (typeof nextCtx.createMediaStreamDestination === "function") {
     nextRecordDest = nextCtx.createMediaStreamDestination();
@@ -71,6 +77,8 @@ async function buildAudioGraph(
   const oldCtx = ctx;
   ctx = nextCtx;
   master = nextMaster;
+  liveAnalyser = nextAnalyser;
+  analyserBuf = new Float32Array(nextAnalyser.fftSize);
   recordDest = nextRecordDest;
   builtAt = loadAt = performance.now();
   slowLoad = 0;
@@ -189,6 +197,17 @@ export const audio = {
   /** Shared live output stream from `master` for CHIMERA `MediaRecorder` clip capture (`recordClip.ts`). */
   recordStream(): MediaStream | null {
     return recordDest?.stream ?? null;
+  },
+  /** Read real-time linear peak level (0..1) from the master WebAudio output (no fake sine animation). */
+  readLiveLevel(): number {
+    if (!liveAnalyser || !analyserBuf || !ctx || ctx.state !== "running") return 0;
+    liveAnalyser.getFloatTimeDomainData(analyserBuf);
+    let pk = 0;
+    for (let i = 0; i < analyserBuf.length; i++) {
+      const a = Math.abs(analyserBuf[i]!);
+      if (a > pk) pk = a;
+    }
+    return Math.min(1, pk);
   },
   /** Play `mix` directly through the single master GainNode. */
   connect(mix: AudioNode): void {

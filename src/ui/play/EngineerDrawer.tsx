@@ -7,11 +7,11 @@ import type { CinemaDebugMode, PlayStudioCommand } from "../../play/playStudioTy
 import type { StageWorldId } from "../../stage/stageWorlds.ts";
 import { dropV8SetStageMarker } from "../../stage/v8DirectorCameraAndMarker.ts";
 import { triggerSakugaStageSlam } from "../sakuga/sakugaCore.ts";
+import { TierSwitchBar } from "./tactileControls.tsx";
 import type { EngineerTabId, PlayStudioSession } from "./usePlayStudioSession.ts";
 
 const TABS: readonly { id: EngineerTabId; label: string }[] = [
-	{ id: "stage", label: "Stage" }, { id: "export", label: "Export" },
-	{ id: "show", label: "Show" }, { id: "debug", label: "Debug" },
+	{ id: "stage", label: "Stage" }, { id: "export", label: "Export" }, { id: "show", label: "Show" }, { id: "debug", label: "Debug" },
 ];
 const DEBUG_MODES: readonly { id: CinemaDebugMode; label: string }[] = [
 	{ id: "normal", label: "Normal" }, { id: "clay-shadows", label: "Clay + Shadows" },
@@ -19,9 +19,7 @@ const DEBUG_MODES: readonly { id: CinemaDebugMode; label: string }[] = [
 ];
 const SCALES: readonly ("auto" | "1x" | "2.5x")[] = ["auto", "1x", "2.5x"];
 const btnCls = (on: boolean, tone = "border-[#62F7FF] bg-[#102630] text-[#62F7FF]") =>
-	`rounded border px-2.5 py-1.5 text-left text-[11px] font-semibold cursor-pointer ${
-		on ? tone : "border-[#3B362E] bg-[#1A1714] text-[#E6DDD0] hover:border-[#D9A75C]"
-	}`;
+	`rounded border px-2.5 py-1.5 text-left text-[11px] font-semibold cursor-pointer ${on ? tone : "border-[#3B362E] bg-[#1A1714] text-[#E6DDD0] hover:border-[#D9A75C]"}`;
 const send = (cmd: PlayStudioCommand) => playStudioController.dispatch(cmd);
 
 function StageTab({ session }: { readonly session: PlayStudioSession }) {
@@ -48,12 +46,17 @@ function StageTab({ session }: { readonly session: PlayStudioSession }) {
 					onClick={() => send({ type: hud.followMode === "follow" ? "holdActors" : "rallyActors" })}>
 					{hud.followMode === "follow" ? "Actors: Follow [F]" : "Actors: Hold [F]"}
 				</button>
-				<button type="button" data-testid="btn-toggle-rig-mode" className={btnCls(hud.rigMode === "standard-3d")}
-					onClick={() => send({ type: "toggleRigMode" })}>
-					{hud.rigMode === "default-simplified" ? "Rig: Default [T]" : "Rig: 3D [T]"}
+				<button type="button" data-testid="btn-toggle-abc-comparison" aria-pressed={hud.abcComparisonEnabled}
+					className={btnCls(hud.abcComparisonEnabled, "border-[#FFE099] bg-[#2C2418] text-[#FFE099]")}
+					onClick={() => send({ type: "toggleAbcComparison" })}>
+					A/B/C Trio Lineup
 				</button>
 				<button type="button" data-testid="btn-full-map-tour" aria-pressed={hud.fullMapTourEnabled} className={btnCls(hud.fullMapTourEnabled)}
 					onClick={() => send({ type: "toggleFullMapTour" })}>Full Map Tour</button>
+			</div>
+			<div className="flex items-center justify-between gap-2">
+				<span className="text-[10px] font-bold tracking-wider text-[#9E9587] uppercase">Tier [T]</span>
+				<TierSwitchBar mode={hud.rigMode} prefix="engineer-tier" />
 			</div>
 			<div>
 				<div className="mb-1 text-[10px] font-bold tracking-wider text-[#9E9587] uppercase">Cast Scale Double</div>
@@ -94,18 +97,14 @@ function ExportTab({ session }: { readonly session: PlayStudioSession }) {
 	const editorHref = `/?editor=1&world=${encodeURIComponent(hud.locationId)}${hud.activeStage ? `&stage=${encodeURIComponent(hud.activeStage.id)}` : ""}`;
 	return (
 		<div className="flex flex-col gap-2">
-			<button type="button" data-testid="btn-capture-storyboard-pack" disabled={storyboardBusy}
-				className={btnCls(storyboardBusy, "border-[#FFE099] bg-[#332712] text-[#FFE099]")} onClick={runCapturePack}>
+			<button type="button" data-testid="btn-capture-storyboard-pack" disabled={storyboardBusy} className={btnCls(storyboardBusy, "border-[#FFE099] bg-[#332712] text-[#FFE099]")} onClick={runCapturePack}>
 				{storyboardBusy ? "Capturing Storyboard Pack…" : "Capture Storyboard Pack (16:9 + 9:16)"}
 			</button>
 			<button type="button" disabled={storyboardBusy} className={btnCls(false)} onClick={runPrevisShutter}>
 				{storyboardBusy ? "Running Pre-Vis…" : "Trigger Flow Pre-Vis Shutter [P]"}
 			</button>
-			<a href={editorHref} data-testid="play-to-stage-editor-link"
-				onClick={() => playStudioController.saveMovableSetBeforeEditorHandoff()}
-				className="rounded border border-[#D9A75C]/70 bg-[#241D14] px-3 py-2 text-center text-xs font-semibold text-[#FFE099] no-underline hover:bg-[#33281B]">
-				Open Stage Editor →
-			</a>
+			<a href={editorHref} data-testid="play-to-stage-editor-link" onClick={() => playStudioController.saveMovableSetBeforeEditorHandoff()}
+				className="rounded border border-[#D9A75C]/70 bg-[#241D14] px-3 py-2 text-center text-xs font-semibold text-[#FFE099] no-underline hover:bg-[#33281B]">Open Stage Editor →</a>
 		</div>
 	);
 }
@@ -187,7 +186,7 @@ export function EngineerDrawer({ session }: { readonly session: PlayStudioSessio
 					<span data-testid="play-webgpu-badge" className="truncate">{hud.gpuStatus?.label ?? "Initializing…"}</span>
 					<span className="shrink-0 tabular-nums">({hud.leaderX.toFixed(1)}, {hud.leaderZ.toFixed(1)}) · {hud.actorsOnMarksCount}/{hud.actorCount} marks</span>
 				</div>
-				<div className="truncate text-[#787065]">Space Play · C Lens · 1–5 Light · M Map · L Eng · H/Tab Clean</div>
+				<div className="truncate text-[#787065]">Space Play · T Tier · C Lens · 1–5 Light · M Map · L Eng · H/Tab Clean</div>
 			</footer>
 		</aside>
 	);

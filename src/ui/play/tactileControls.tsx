@@ -3,28 +3,23 @@
  * Embossed Dymo room plate, dual-bar LED VU meter, 4-stop rotary lens turret,
  * 5-stop tungsten dimmer swatches, and brass flip toggle.
  */
-import type { CinemaLightingPresetId } from "../../play/playStudioTypes.ts";
+import { useEffect, useState } from "react";
+import { audio } from "../../audio/audio.ts";
+import type { CinemaLightingPresetId, PlayerRigMode } from "../../play/playStudioTypes.ts";
+import { playStudioController } from "../../play/playStudioController.ts";
 import { useEnsemble } from "../choirStores.ts";
 import { triggerSakugaSwitchTicks } from "../sakuga/sakugaCore.ts";
 import { CINEMA_PRESET_OPTIONS } from "../studio/StudioLearningDrawer.tsx";
-import { LENS_TURRET_STOPS, type LensTurretStopId } from "./lensTurretStops.ts";
+import { LENS_TURRET_STOPS, TIER_STOPS, type LensTurretStopId } from "./lensTurretStops.ts";
 
 export function DymoRoomPlate({ code, label }: { readonly code: string; readonly label: string }) {
   return (
-    <div
-      className="flex items-center gap-1.5 rounded border border-[#5B4D38]/70 bg-[#1B1712] px-2 py-1 shadow-inner"
-      title={label}
-    >
+    <div className="flex items-center gap-1.5 rounded border border-[#5B4D38]/70 bg-[#1B1712] px-2 py-1 shadow-inner" title={label}>
       <span className="size-1.5 shrink-0 rounded-full bg-[#6BFF9C] shadow-[0_0_6px_#6BFF9C]" />
-      <span
-        data-testid="active-space-badge"
-        className="font-mono text-[11px] font-extrabold tracking-widest text-[#F6D38E] uppercase"
-      >
+      <span data-testid="active-space-badge" className="font-mono text-[11px] font-extrabold tracking-widest text-[#F6D38E] uppercase">
         {code}
       </span>
-      <span className="hidden max-w-[8.5rem] truncate text-[11px] font-medium text-[#D8CFC2] lg:inline">
-        {label}
-      </span>
+      <span className="hidden max-w-[8.5rem] truncate text-[11px] font-medium text-[#D8CFC2] lg:inline">{label}</span>
     </div>
   );
 }
@@ -33,11 +28,28 @@ const VU_SEGMENTS = [0.15, 0.35, 0.55, 0.72, 0.86, 0.96] as const;
 
 export function DualBarVuMeter({ rehearsing }: { readonly rehearsing: boolean }) {
   const status = useEnsemble((s) => s.status);
-  const peak = useEnsemble((s) => s.peak);
-  const time = useEnsemble((s) => s.time);
+  const mixerPeak = useEnsemble((s) => s.peak);
+  const [livePeak, setLivePeak] = useState(0);
   const active = rehearsing || status === "playing";
-  const levelL = active ? Math.min(1, Math.max(0.25, peak || 0.45 + Math.sin(time * 7.5) * 0.25)) : 0.06;
-  const levelR = active ? Math.min(1, Math.max(0.2, peak || 0.4 + Math.cos(time * 6.2) * 0.28)) : 0.04;
+
+  useEffect(() => {
+    if (!active) {
+      setLivePeak(0);
+      return;
+    }
+    let id = 0;
+    const sample = () => {
+      setLivePeak(audio.readLiveLevel());
+      id = requestAnimationFrame(sample);
+    };
+    id = requestAnimationFrame(sample);
+    return () => cancelAnimationFrame(id);
+  }, [active]);
+
+  // Reflect ONLY genuine WebAudio / mixer amplitude (zero synthetic Math.sin fallback).
+  const realLevel = active ? Math.min(1, Math.max(livePeak * 1.35, mixerPeak * 0.9)) : 0;
+  const levelL = realLevel;
+  const levelR = realLevel;
 
   return (
     <div
@@ -169,5 +181,22 @@ export function BrassFlipToggle({
       <span className={`inline-block h-2.5 w-1.5 rounded-sm ${solo ? "bg-[#FFB35C]" : "bg-[#62F7FF]"}`} />
       <span>{solo ? "Solo" : "Cast"}</span>
     </button>
+  );
+}
+
+export function TierSwitchBar({ mode, prefix = "tier" }: { readonly mode: PlayerRigMode; readonly prefix?: string }) {
+  return (
+    <fieldset data-testid={`${prefix}-switch-bar`} aria-label="Render Tier Switch [T]" className="m-0 flex items-center gap-0.5 rounded-lg border border-[#473E32] bg-[#161310] p-0.5">
+      {TIER_STOPS.map((stop) => {
+        const active = stop.id === mode;
+        return (
+          <button key={stop.id} type="button" data-testid={`${prefix}-stop-${stop.id}`} aria-pressed={active} title={stop.label}
+            onClick={(e) => { triggerSakugaSwitchTicks(e.currentTarget, "#FFE099"); playStudioController.dispatch({ type: "setRigMode", mode: stop.id }); }}
+            className={`cursor-pointer rounded px-1.5 py-1 font-mono text-[10px] font-bold transition-colors ${active ? "bg-[#2C2418] text-[#FFE099]" : "text-[#9E9587] hover:text-[#F4EFE6]"}`}>
+            {stop.shortLabel}
+          </button>
+        );
+      })}
+    </fieldset>
   );
 }

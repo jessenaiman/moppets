@@ -2,11 +2,17 @@
  * Studio 404 Cue-Box Hardware Strip (`moppet-choir-6rf` · Option B + `[H]`/`[Tab]` collapse).
  * Replaces 3 stacked top pill rows with one calm, tactile 6-bay bottom strip (~88% pure stage).
  */
+import { useState } from "react";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAudio } from "../../audio/audio.ts";
+import { playPaperFoldRustle } from "../../audio/paperFoldSfx.ts";
+import { exportWav, loadPiece } from "../../choir/ensemble.ts";
 import { isEnsembleSong } from "../../choir/songCasting.ts";
+import { moppetStore, resolveValidLesson } from "../../choir/store.ts";
 import { playStudioController } from "../../play/playStudioController.ts";
+import { useEnsemble } from "../choirStores.ts";
 import { triggerSakugaDownbeat } from "../sakuga/sakugaCore.ts";
-import { BrassFlipToggle, DualBarVuMeter, DymoRoomPlate, KnurledLensTurret, TungstenDimmerStrip } from "./tactileControls.tsx";
+import { BrassFlipToggle, DualBarVuMeter, DymoRoomPlate, KnurledLensTurret, TierSwitchBar, TungstenDimmerStrip } from "./tactileControls.tsx";
 import type { PlayStudioSession } from "./usePlayStudioSession.ts";
 
 function resolveZoneDisplay(session: PlayStudioSession): { readonly code: string; readonly label: string } {
@@ -62,6 +68,32 @@ function CollapsedViewfinderOverlay({
 export function CueBoxConsoleBar({ session }: { readonly session: PlayStudioSession }) {
   const { hud } = session;
   const zone = resolveZoneDisplay(session);
+  const ensStatus = useEnsemble((s) => s.status);
+  const ensTime = useEnsemble((s) => s.time);
+  const ensDuration = useEnsemble((s) => s.duration);
+  const ensMessage = useEnsemble((s) => s.message);
+  const fmtSec = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+  const [wavBusy, setWavBusy] = useState(false);
+  const handleSaveWav = async () => {
+    if (wavBusy) return;
+    setWavBusy(true);
+    try {
+      const lesson = resolveValidLesson(hud.activeSongId);
+      const st = moppetStore.getState();
+      if (st.lesson !== lesson) st.setLesson(lesson);
+      loadPiece(moppetStore.getState().piece);
+      const out = await exportWav(() => useAudio.getState().start());
+      const blob = new Blob([out.bytes], { type: "audio/wav" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${hud.activeSongId}.wav`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } finally {
+      setWavBusy(false);
+    }
+  };
   const togglePlay = (el: HTMLElement) => {
     triggerSakugaDownbeat(el, "#62F7FF");
     playStudioController.dispatch({ type: hud.rehearsingSong ? "stopStagePerformance" : "startStagePerformance" });
@@ -102,7 +134,36 @@ export function CueBoxConsoleBar({ session }: { readonly session: PlayStudioSess
           {hud.rehearsingSong ? "Stop" : "Play"}
         </button>
         <DualBarVuMeter rehearsing={hud.rehearsingSong} />
+        {(hud.rehearsingSong || ensStatus !== "idle" || ensMessage) && (
+          <span
+            data-testid="chimera-playback-status"
+            className="hidden shrink-0 rounded border border-[#3B362E] bg-[#1C1916] px-1.5 py-0.5 font-mono text-[10px] text-[#6BFF9C] sm:inline"
+            title={ensMessage || ensStatus}
+          >
+            {ensStatus === "playing"
+              ? `${fmtSec(ensTime)} / ${fmtSec(ensDuration)}`
+              : ensStatus === "preparing" || ensStatus === "buffering" || ensStatus === "rendering"
+                ? `${ensStatus}…`
+                : ensMessage || ensStatus}
+          </span>
+        )}
+        <button
+          type="button" data-testid="btn-save-wav" disabled={wavBusy}
+          onClick={() => void handleSaveWav()} title="Render & Download CHIMERA Audio (.wav)"
+          className="min-h-8 shrink-0 cursor-pointer rounded-lg border border-[#3B362E] bg-[#1C1916] px-2 py-1 text-xs font-semibold text-[#7EF0B1] hover:border-[#7EF0B1] disabled:opacity-50"
+        >
+          {wavBusy ? "WAV…" : "WAV"}
+        </button>
+        <button
+          type="button" data-testid="btn-fold-flat"
+          onClick={() => { playPaperFoldRustle(); playStudioController.dispatch({ type: "triggerPopUpFold" }); }}
+          title="Fold / Pop-Up Studio 404 Paper Set (F)"
+          className="min-h-8 shrink-0 cursor-pointer rounded-lg border border-[#3B362E] bg-[#1C1916] px-2 py-1 text-xs font-semibold text-[#FFE099] hover:border-[#D9A75C]"
+        >
+          Fold (F)
+        </button>
         <KnurledLensTurret activeStop={session.activeLensStop} onSelect={session.selectLensStop} />
+        <TierSwitchBar mode={hud.rigMode} />
         <TungstenDimmerStrip preset={hud.cinemaLightingPreset} onSelect={(preset) => playStudioController.dispatch({ type: "setCinemaLightingPreset", preset })} />
         <div className="hidden items-center gap-1 sm:flex">
           <Select value={hud.leaderCastId} onValueChange={(castId) => playStudioController.dispatch({ type: "selectLeader", castId })}>
@@ -130,7 +191,7 @@ export function CueBoxConsoleBar({ session }: { readonly session: PlayStudioSess
         <button
           type="button" data-testid="btn-cue-actors"
           onClick={(e) => { triggerSakugaDownbeat(e.currentTarget, "#7EF0B1"); playStudioController.dispatch({ type: "triggerActorCue" }); }}
-          title="Cue Cast Pose (E)"
+          title="Cue Cast Pose (G)"
           className="hidden min-h-8 shrink-0 cursor-pointer rounded-lg border border-[#3B362E] bg-[#1C1916] px-2 py-1 text-xs font-semibold text-[#7EF0B1] hover:border-[#7EF0B1] sm:inline-flex sm:items-center"
         >
           Cue

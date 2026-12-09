@@ -72,6 +72,7 @@ export interface CinemaLightingRigController {
   setPreset(preset: CinemaLightingPresetId): void;
   getDebugMode(): CinemaDebugMode;
   setDebugMode(mode: CinemaDebugMode): void;
+  setForceSingleSidedClay?(enabled: boolean): void;
   getTelemetry(): CinemaLightingTelemetry;
   setStageAnchor(anchor: CinemaStageAnchor | null): void;
   setEnabled(enabled: boolean): void;
@@ -799,6 +800,7 @@ export class CinemaLightingRig3D implements CinemaLightingRigController {
   private readonly createdClayCutoutMats: THREE.MeshStandardMaterial[] = [];
   private readonly createdClayAlphaTextures: THREE.CanvasTexture[] = [];
   private clayActive = false;
+  private forceSingleSidedClay = false;
 
   private shadowFrustumHelper: THREE.CameraHelper | null = null;
   private shadowFootprintGroup: THREE.Group | null = null;
@@ -902,6 +904,16 @@ export class CinemaLightingRig3D implements CinemaLightingRigController {
     if (mode !== "shadow-frustum") {
       if (this.shadowFrustumHelper) this.shadowFrustumHelper.visible = false;
       if (this.shadowFootprintGroup) this.shadowFootprintGroup.visible = false;
+    }
+  }
+
+  setForceSingleSidedClay(enabled: boolean): void {
+    const next = Boolean(enabled);
+    if (this.forceSingleSidedClay === next) return;
+    this.forceSingleSidedClay = next;
+    if (this.clayActive) {
+      this.restoreClayShadowsMode();
+      this.applyClayShadowsMode();
     }
   }
 
@@ -1113,7 +1125,9 @@ export class CinemaLightingRig3D implements CinemaLightingRigController {
         obj.material = this.getClayCutoutMaterial(primary);
       } else {
         obj.material =
-          primary.side === THREE.DoubleSide ? this.clayMaterialDouble : this.clayMaterial;
+          primary.side === THREE.DoubleSide && !this.forceSingleSidedClay
+            ? this.clayMaterialDouble
+            : this.clayMaterial;
       }
     });
   }

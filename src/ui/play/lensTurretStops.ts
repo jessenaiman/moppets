@@ -3,10 +3,10 @@
  * Merges Caretaker 690 DU / Moppet 1x / Tabletop / Double 2.5x Dolly into one physical turret.
  */
 import { playStudioController } from "../../play/playStudioController.ts";
-import type { CinemaCameraRigMode, CinemaLightingPresetId } from "../../play/playStudioTypes.ts";
+import type { CinemaCameraRigMode, CinemaLightingPresetId, PlayerRigMode } from "../../play/playStudioTypes.ts";
 import { selectV8DirectorPreset, type V8DirectorPresetId } from "../../stage/v8DirectorCameraAndMarker.ts";
 
-export type LensTurretStopId = "wide" | "moppet" | "tabletop" | "dolly";
+export type LensTurretStopId = "wide" | "free" | "moppet" | "tabletop" | "dolly";
 
 export interface LensTurretStopSpec {
   readonly id: LensTurretStopId;
@@ -21,18 +21,27 @@ export interface LensTurretStopSpec {
 export const LENS_TURRET_STOPS: readonly LensTurretStopSpec[] = [
   {
     id: "wide",
-    shortLabel: "35mm",
-    label: "Wide · Caretaker POV (690 DU · 1.75m)",
+    shortLabel: "Walk",
+    label: "Walk Character · Three.js Orbit (Q/E Turn, Drag Orbit)",
     angleDeg: -54,
     cameraRigMode: "director-follow",
     directorPresetId: "caretaker-pov",
     castScaleMode: "2.5x",
   },
   {
+    id: "free",
+    shortLabel: "Free Cam",
+    label: "Free Camera · Fly & Orbit Anywhere Across Studio 404 (C)",
+    angleDeg: -28,
+    cameraRigMode: "free-cam",
+    directorPresetId: null,
+    castScaleMode: "2.5x",
+  },
+  {
     id: "moppet",
-    shortLabel: "50mm 1x",
+    shortLabel: "1x Eye",
     label: "Moppet Eye (100 DU · 0.254m · 1x)",
-    angleDeg: -18,
+    angleDeg: -4,
     cameraRigMode: "moppet-eye",
     directorPresetId: "moppet-1x",
     castScaleMode: "1x",
@@ -65,11 +74,18 @@ export const LIGHT_DIMMER_KEYS: readonly CinemaLightingPresetId[] = [
   "blackout-hold",
 ];
 
+export const TIER_STOPS: readonly { readonly id: PlayerRigMode; readonly shortLabel: string; readonly label: string }[] = [
+  { id: "papercraft", shortLabel: "Paper", label: "2D Papercraft [T]" },
+  { id: "procedural-3d", shortLabel: "Code 3D", label: "3D Code [img2threejs] [T]" },
+  { id: "blender-glb", shortLabel: "Blender", label: "3D Blender GLB [T]" },
+];
+
 export function resolveActiveLensStop(
   cameraRigMode: CinemaCameraRigMode,
   directorPresetId?: V8DirectorPresetId,
   castScaleMode?: "auto" | "1x" | "2.5x",
 ): LensTurretStopId {
+  if (cameraRigMode === "free-cam") return "free";
   if (cameraRigMode === "tabletop-overview") return "tabletop";
   if (cameraRigMode === "moppet-eye" || castScaleMode === "1x" || directorPresetId === "moppet-1x") return "moppet";
   if (cameraRigMode === "cinema-dolly" || directorPresetId === "stage-double-25x") return "dolly";

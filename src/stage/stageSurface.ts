@@ -397,6 +397,7 @@ export function resolveMapWalkPosition(
   readonly y: number;
   readonly z: number;
   readonly surface: SurfaceSample;
+  readonly resolvedWorldId?: StageWorldId;
 } {
   const v8Spec = getStudio404V8RoomSpec(worldId);
   if (v8Spec) {
@@ -406,6 +407,7 @@ export function resolveMapWalkPosition(
         x: navHit.x,
         y: navHit.y,
         z: navHit.z,
+        ...(navHit.worldId ? { resolvedWorldId: navHit.worldId } : {}),
         surface: {
           y: navHit.y,
           normalX: navHit.normalX,

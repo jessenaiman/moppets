@@ -52,6 +52,7 @@ export interface V8WalkResult {
   readonly normalX: number;
   readonly normalY: number;
   readonly normalZ: number;
+  readonly worldId?: StageWorldId;
 }
 
 const NAVMESH_URL = "/worlds/studio-404/v8-rooms/studio-404-navmesh-collision.json";
@@ -84,9 +85,8 @@ export function ensureV8NavmeshLoaded(): Promise<V8NavmeshData | null> {
   return pendingFetch;
 }
 
-function sampleStairRamp(x: number, z: number, curY: number, zoneId: string, ramps: readonly V8StairRamp[]): V8WalkResult | null {
+function sampleStairRamp(x: number, z: number, curY: number, _zoneId: string, ramps: readonly V8StairRamp[]): V8WalkResult | null {
   for (const r of ramps) {
-    if (r.fromZone !== zoneId && r.toZone !== zoneId) continue;
     const dx = r.end[0] - r.start[0];
     const dz = r.end[2] - r.start[2];
     const lenSq = dx * dx + dz * dz;
@@ -122,12 +122,59 @@ function applyColliders(pt: { x: number; z: number }, curY: number, region: V8Wa
   }
 }
 
-function selectRegion(x: number, z: number, curY: number, worldId: StageWorldId, regions: readonly V8WalkableRegion[]): V8WalkableRegion | null {
+function selectRegion(
+  x: number,
+  z: number,
+  curY: number,
+  worldId: StageWorldId,
+  regions: readonly V8WalkableRegion[],
+): { readonly region: V8WalkableRegion; readonly bridgeDoorway: boolean } | null {
   const byWorld = regions.filter((r) => r.worldId === worldId);
   if (byWorld.length === 0) return null;
-  const inside = byWorld.filter((r) => x >= r.walkBounds.minX && x <= r.walkBounds.maxX && z >= r.walkBounds.minZ && z <= r.walkBounds.maxZ);
-  const pool = inside.length > 0 ? inside : byWorld;
-  return pool.reduce((best, r) => (Math.abs(r.floorY - curY) < Math.abs(best.floorY - curY) ? r : best), pool[0]);
+
+  const insideCurrent = byWorld.filter(
+    (r) =>
+      x >= r.walkBounds.minX &&
+      x <= r.walkBounds.maxX &&
+      z >= r.walkBounds.minZ &&
+      z <= r.walkBounds.maxZ &&
+      Math.abs(r.floorY - curY) <= 1.35,
+  );
+  if (insideCurrent.length > 0) {
+    const best = insideCurrent.reduce(
+      (acc, r) => (Math.abs(r.floorY - curY) < Math.abs(acc.floorY - curY) ? r : acc),
+      insideCurrent[0],
+    );
+    return { region: best, bridgeDoorway: false };
+  }
+
+  // Seamless multi-room foot travel across adjacent Studio 404 rooms & 8-36cm doorway thresholds
+  const doorPad = 0.38;
+  const insideNeighbor = regions.filter(
+    (r) =>
+      x >= r.walkBounds.minX - doorPad &&
+      x <= r.walkBounds.maxX + doorPad &&
+      z >= r.walkBounds.minZ - doorPad &&
+      z <= r.walkBounds.maxZ + doorPad &&
+      Math.abs(r.floorY - curY) <= 0.95,
+  );
+  if (insideNeighbor.length > 0) {
+    const distToBounds = (r: V8WalkableRegion): number => {
+      const dx = x < r.walkBounds.minX ? r.walkBounds.minX - x : x > r.walkBounds.maxX ? x - r.walkBounds.maxX : 0;
+      const dz = z < r.walkBounds.minZ ? r.walkBounds.minZ - z : z > r.walkBounds.maxZ ? z - r.walkBounds.maxZ : 0;
+      return Math.hypot(dx, dz) + Math.abs(r.floorY - curY) * 0.5;
+    };
+    const best = insideNeighbor.reduce((acc, r) => (distToBounds(r) < distToBounds(acc) ? r : acc), insideNeighbor[0]);
+    const inThreshold =
+      x < best.walkBounds.minX || x > best.walkBounds.maxX || z < best.walkBounds.minZ || z > best.walkBounds.maxZ;
+    return { region: best, bridgeDoorway: inThreshold };
+  }
+
+  const fallback = byWorld.reduce(
+    (best, r) => (Math.abs(r.floorY - curY) < Math.abs(best.floorY - curY) ? r : best),
+    byWorld[0],
+  );
+  return { region: fallback, bridgeDoorway: false };
 }
 
 function resolveWalkPoint(
@@ -136,16 +183,28 @@ function resolveWalkPoint(
   curY: number,
   region: V8WalkableRegion,
   colliders: readonly V8ColliderBox[],
+  bridgeDoorway = false,
 ): V8WalkResult {
   const b = region.walkBounds;
-  const pt = { x: clamp(sx, b.minX, b.maxX), z: clamp(sz, b.minZ, b.maxZ) };
+  const pad = bridgeDoorway ? 0.38 : 0;
+  const pt = { x: clamp(sx, b.minX - pad, b.maxX + pad), z: clamp(sz, b.minZ - pad, b.maxZ + pad) };
   applyColliders(pt, curY, region, colliders);
-  pt.x = clamp(pt.x, b.minX, b.maxX);
-  pt.z = clamp(pt.z, b.minZ, b.maxZ);
+  pt.x = clamp(pt.x, b.minX - pad, b.maxX + pad);
+  pt.z = clamp(pt.z, b.minZ - pad, b.maxZ + pad);
   const y = region.surfaceType === "RAKED_SLAB"
     ? -0.758 + 0.35 * clamp((pt.z - b.minZ) / Math.max(0.1, b.maxZ - b.minZ), 0, 1)
     : region.floorY;
-  return { x: pt.x, y, z: pt.z, level: region.level, surfaceId: region.surfaceType === "ELEVATED_RISER" ? "riser" : "floor", normalX: 0, normalY: 1, normalZ: 0 };
+  return {
+    x: pt.x,
+    y,
+    z: pt.z,
+    level: region.level,
+    surfaceId: region.surfaceType === "ELEVATED_RISER" ? "riser" : "floor",
+    normalX: 0,
+    normalY: 1,
+    normalZ: 0,
+    worldId: region.worldId as StageWorldId,
+  };
 }
 
 export function resolveV8NavmeshWalkPosition(
@@ -162,8 +221,8 @@ export function resolveV8NavmeshWalkPosition(
   const sz = finiteOr(z, 0);
   const rampHit = sampleStairRamp(sx, sz, curY, zoneId, data.stairRamps);
   if (rampHit) return rampHit;
-  const region = selectRegion(sx, sz, curY, worldId, data.walkableRegions);
-  return region ? resolveWalkPoint(sx, sz, curY, region, data.colliders) : null;
+  const hit = selectRegion(sx, sz, curY, worldId, data.walkableRegions);
+  return hit ? resolveWalkPoint(sx, sz, curY, hit.region, data.colliders, hit.bridgeDoorway) : null;
 }
 
 export function findNearbyV8Portal(x: number, y: number, z: number, maxDist = 1.6, data: V8NavmeshData | null = cachedNavmesh): V8PortalLink | null {

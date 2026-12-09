@@ -226,7 +226,8 @@ export const CAMERA_RIG_OPTIONS: readonly {
   readonly label: string;
   readonly shortLabel: string;
 }[] = [
-  { id: "director-follow", label: "Director Follow", shortLabel: "Director" },
+  { id: "director-follow", label: "Walk Character", shortLabel: "Walk" },
+  { id: "free-cam", label: "Free Camera", shortLabel: "Free" },
   { id: "tabletop-overview", label: "Tabletop Overview", shortLabel: "Tabletop" },
   { id: "cinema-dolly", label: "Cinema Dolly", shortLabel: "Cinema Dolly" },
   { id: "moppet-eye", label: "Moppet Eye (6\")", shortLabel: "Moppet 6\"" },

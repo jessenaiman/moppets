@@ -32,6 +32,7 @@ import { getShowWorldForStage } from "../mapLocations.ts";
 import { PaperFoldRig } from "../papercraft/studio404PapercraftSet3D.ts";
 import { LiveCrtMonitorTexture } from "../papercraft/liveCrtMonitorTexture.ts";
 import type { StageWorldId } from "../stageWorlds.ts";
+import { isStudio404V8Location } from "./v8RoomRegistry.ts";
 
 export type FilmMaskDebugMode =
   | "composite"
@@ -379,8 +380,9 @@ export class FilmMaskCompositor3D implements FilmMaskCompositorController {
     const isStudio404Room =
       getShowWorldForStage(this.activeWorldId) === "studio-404" &&
       this.activeWorldId !== "s404-habitat-map" &&
-      this.activeWorldId !== "farm-world-map";
-    // Visible on Studio 404 interior rooms; hidden on tabletop world maps (`MAP-404` / `MAP-FARM`) & Farm
+      this.activeWorldId !== "farm-world-map" &&
+      !isStudio404V8Location(this.activeWorldId);
+    // Visible on legacy papercraft rooms; hidden on V8 GLB rooms, world maps, & Farm
     this.group.visible = isStudio404Room;
 
     this.uDebugMode.value =

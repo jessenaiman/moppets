@@ -14,12 +14,14 @@ import type { StageWorldId } from "../stageWorlds.ts";
 
 export type CinemaCameraRigMode =
   | "director-follow"
+  | "free-cam"
   | "tabletop-overview"
   | "cinema-dolly"
   | "moppet-eye";
 
 export const CINEMA_CAMERA_RIG_MODES: readonly CinemaCameraRigMode[] = [
   "director-follow",
+  "free-cam",
   "tabletop-overview",
   "cinema-dolly",
   "moppet-eye",

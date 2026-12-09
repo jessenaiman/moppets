@@ -41,8 +41,9 @@ export function PlayZoneRadarSvg({
         strokeWidth={0.08}
       />
 
-      {/* 15-Space Studio 404 Blueprint Footprints (when in studio-404) */}
+      {/* 15-Space Z-01 Studio 404 CAD Footprints (only when viewing Z-01 Main Stage) */}
       {hud.showId === "studio-404" &&
+        hud.locationId === "theater" &&
         hud.fullMapSpaces.map((sp) => {
           const isActive = sp.id === hud.activeSpaceId;
           const sx = sp.centerM[0] - sp.sizeM[0] * 0.5;
