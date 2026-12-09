@@ -107,6 +107,11 @@ export function prepareRoomVisualsAndInk(root: THREE.Object3D): PreparedRoomAsse
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh || !mesh.geometry) return;
 
+    const isBakedClutter = obj.name.includes("Merged_S404_DrumBurgundy");
+    if (isBakedClutter) {
+      obj.visible = false;
+      return;
+    }
     const isCutaway = obj.name.startsWith("CUTAWAY_");
     if (isCutaway) {
       cutawayMeshes.push(obj);

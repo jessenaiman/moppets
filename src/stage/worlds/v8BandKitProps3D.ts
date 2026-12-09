@@ -28,9 +28,10 @@ export function computeMoppetPropRatio(scaleMode: "1x" | "2.5x"): number {
 
 export class V8BandKitProps3D {
   readonly group = new THREE.Group();
-  private readonly loaded: Array<{ readonly anchor: THREE.Group; readonly model: THREE.Group; readonly minY: number }> = [];
+  private readonly loaded: Array<{ readonly id: string; readonly anchor: THREE.Group; readonly model: THREE.Group; readonly minY: number }> = [];
   private started = false;
   private lastMode: "1x" | "2.5x" = "2.5x";
+  private lastHideFuzzGuitar = false;
   private disposed = false;
 
   constructor(parent: THREE.Group, private readonly loader: GLTFLoader) {
@@ -44,25 +45,29 @@ export class V8BandKitProps3D {
     anchor.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
     anchor.rotation.set(spec.rot[0], spec.rot[1], spec.rot[2]);
     anchor.add(model);
+    anchor.visible = !(this.lastHideFuzzGuitar && spec.id === "fuzz-yardstick-guitar");
     this.group.add(anchor);
     const ratio = computeMoppetPropRatio(this.lastMode);
     model.scale.setScalar(ratio);
     model.position.y = -box.min.y * ratio;
-    this.loaded.push({ anchor, model, minY: box.min.y });
+    this.loaded.push({ id: spec.id, anchor, model, minY: box.min.y });
   }
 
-  update(scaleMode: "1x" | "2.5x"): void {
+  update(scaleMode: "1x" | "2.5x", hideFuzzGuitar = false): void {
     if (this.disposed) return;
+    this.lastHideFuzzGuitar = hideFuzzGuitar;
     if (!this.started) {
       this.started = true;
       for (const spec of BAND_KIT_SPECS) {
         void loadShadowedGlb(spec.glbUrl, this.loader, () => this.disposed, (m, box) => this.mountProp(spec, m, box));
       }
     }
-    if (this.lastMode !== scaleMode) {
-      this.lastMode = scaleMode;
-      const ratio = computeMoppetPropRatio(scaleMode);
-      for (const item of this.loaded) {
+    const modeChanged = this.lastMode !== scaleMode;
+    this.lastMode = scaleMode;
+    const ratio = computeMoppetPropRatio(scaleMode);
+    for (const item of this.loaded) {
+      item.anchor.visible = !(hideFuzzGuitar && item.id === "fuzz-yardstick-guitar");
+      if (modeChanged) {
         item.model.scale.setScalar(ratio);
         item.model.position.y = -item.minY * ratio;
       }

@@ -128,18 +128,22 @@ export class StageActorsManager {
       anchorEntry.pos.set(inp.x, baseFloorY + restingHopY + inp.worldHeight * 0.96, inp.z);
 
       const m = inp.manifest;
+      const isProcMode = inp.rigPreference === "procedural-3d";
+      const isBlbMode = inp.rigPreference === "blender-glb";
       const wantsPapercraft = inp.rigPreference === "papercraft" && inp.cel.action !== "boxes";
       const proceduralEntry =
         !wantsPapercraft &&
+        !isBlbMode &&
         inp.rigPreference !== "performance-atlas" &&
         inp.rigPreference !== "multiplane-first" &&
         inp.cel.action !== "boxes"
           ? getProceduralCharacter(inp.castId)
           : undefined;
-      const wantsProcedural = Boolean(proceduralEntry?.liveStageDefault);
+      const wantsProcedural = Boolean(proceduralEntry && (isProcMode || proceduralEntry.liveStageDefault));
       const wantsMultiplane =
         !wantsPapercraft &&
         !wantsProcedural &&
+        !isBlbMode &&
         inp.rigPreference !== "performance-atlas" &&
         Boolean(m?.multiplane) &&
         (inp.rigPreference === "multiplane-first" || !m?.model3d);
@@ -150,8 +154,8 @@ export class StageActorsManager {
         Boolean(m?.model3d) &&
         !wantsMultiplane;
 
-      let chosenTier: StageActorTier = "atlas";
-      let specKey = `atlas:${inp.castId}`;
+      let chosenTier: StageActorTier = isProcMode ? "papercraft" : "atlas";
+      let specKey = `${chosenTier}:${inp.castId}`;
       let loadedGltf: GLTF | null = null;
 
       if (wantsPapercraft) {

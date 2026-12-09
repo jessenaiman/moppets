@@ -14,6 +14,12 @@ import {
   type PerformerUpdateInput,
   type StageActor3D,
 } from "./actorShared.ts";
+import {
+  applyLegacyWalkStride,
+  createProceduralVocalWalkState,
+  driveProceduralVocalAndEmissives,
+  stepProceduralWalkState,
+} from "./proceduralVocalAndWalk.ts";
 
 const PROCEDURAL_CLIP_ALIASES: Readonly<Record<string, string>> = {
   "box-drums": "box-drums",
@@ -106,6 +112,7 @@ export class ProceduralPerformer3D implements StageActor3D {
   private readonly shadowMat: THREE.MeshBasicMaterial;
   private readonly floorRing: SingerFloorRing3D;
   private readonly headAnchorPos = new THREE.Vector3();
+  private readonly vocalWalk = createProceduralVocalWalkState();
 
   private blend = {
     currentClip: null as string | null,
@@ -195,24 +202,34 @@ export class ProceduralPerformer3D implements StageActor3D {
     }
     this.lastHeadYaw = 0;
 
-    const clipKey = resolveProceduralClipKey(inp.actionClip, inp.singing, this.actions);
+    const baseClipKey = resolveProceduralClipKey(inp.actionClip, inp.singing, this.actions);
+    const isInteractive =
+      baseClipKey === "count-in" ||
+      baseClipKey === "box-drums" ||
+      baseClipKey === "battery-hatch" ||
+      baseClipKey === "spark-surge";
+    const walkStep = stepProceduralWalkState(
+      this.vocalWalk,
+      this.root,
+      inp,
+      this.actions.has("walk"),
+      isInteractive,
+    );
+    const clipKey = walkStep.walking && this.actions.has("walk") ? "walk" : baseClipKey;
     const chosen = this.actions.get(clipKey);
 
     if (chosen) {
       const dur = Math.max(0.05, chosen.getClip().duration || 1);
-      const isInteractive =
-        clipKey === "count-in" ||
-        clipKey === "box-drums" ||
-        clipKey === "battery-hatch" ||
-        clipKey === "spark-surge";
       const sampleSec =
         isInteractive && inp.actionElapsedSec !== undefined
           ? inp.actionElapsedSec
           : inp.timeSec + inp.phaseIndex * 0.43;
       const t =
-        inp.clipProgress01 !== undefined && Number.isFinite(inp.clipProgress01)
-          ? clamp01(inp.clipProgress01) * (dur - 0.001)
-          : ((sampleSec % dur) + dur) % dur;
+        clipKey === "walk"
+          ? ((walkStep.walkTimeSec % dur) + dur) % dur
+          : inp.clipProgress01 !== undefined && Number.isFinite(inp.clipProgress01)
+            ? clamp01(inp.clipProgress01) * (dur - 0.001)
+            : ((sampleSec % dur) + dur) % dur;
 
       const bs = this.blend;
       const dt = bs.lastTimeSec >= 0 ? inp.timeSec - bs.lastTimeSec : 0;
@@ -256,6 +273,8 @@ export class ProceduralPerformer3D implements StageActor3D {
       chosen.time = t;
 
       this.mixer.update(0);
+      applyLegacyWalkStride(this.vocalWalk, this.root, walkStep.walkTimeSec, walkStep.useLegacyStride);
+      driveProceduralVocalAndEmissives(this.vocalWalk, this.root, inp);
       this.lastHeadYaw = inp.headYaw ?? 0;
       if (this.lastHeadYaw && this.lookBone) {
         this.lookBone.rotateY(this.lastHeadYaw);

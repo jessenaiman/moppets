@@ -15,7 +15,13 @@ import type { TabbyFacialState } from "../visemeMapper.ts";
 
 export type { VocalArticSample };
 
-export type RigPreference = "papercraft" | "auto-3d" | "multiplane-first" | "performance-atlas";
+export type RigPreference =
+  | "papercraft"
+  | "procedural-3d"
+  | "blender-glb"
+  | "auto-3d"
+  | "multiplane-first"
+  | "performance-atlas";
 
 export interface PerformerUpdateInput {
   readonly key: string;
@@ -206,7 +212,7 @@ export class SingerFloorRing3D {
     this.smoothActive += (target - this.smoothActive) * rate;
     const active = this.smoothActive;
 
-    const r = clamp(radius, 0.38, 0.92);
+    const r = clamp(radius, 0.12, 0.92);
     const beatWave = 0.5 + 0.5 * Math.sin(inp.beat * Math.PI * 2);
     const beatBreath = 1 + (beatWave - 0.5) * (isWinterFarm ? 0.11 : 0.07) * active;
 

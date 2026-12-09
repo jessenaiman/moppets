@@ -394,10 +394,10 @@ export function createComicPerformerTextures(
   if (typeof document === "undefined") return null;
 
   const canonId = canonicalCastId(castId);
-  const spec: CastCutoutSpec | undefined = getCastCutoutSpec(canonId);
+  const spec: CastCutoutSpec | undefined = getCastCutoutSpec(castId);
   const sheetSpec = getCardboardSheetAtlasSpec(canonId);
-  const landmarks = getCastLandmarkRig(canonId);
-  const maskPoints = getCastMaskPoints(canonId);
+  const landmarks = getCastLandmarkRig(castId);
+  const maskPoints = getCastMaskPoints(castId);
   const W = sheetSpec ? 416 : (spec?.width ?? 400);
   const H = spec?.height ?? 576;
 

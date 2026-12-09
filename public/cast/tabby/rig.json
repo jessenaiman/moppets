@@ -7,25 +7,31 @@
   "duHeight": 100,
   "mmHeight": 254,
   "footOriginY": 0.0,
-  "armsBaked": false,
+  "armsBaked": true,
+  "effectcraftSource": "public/cast/tabby/tabby-puppet.ecproj",
+  "puppetMesh": "public/cast/tabby/tabby-puppet-mesh.json",
   "pcraftSource": "public/cast/tabby/tabby-parts.pcraft",
   "characterDoc": "public/cast/tabby/character-tabby.md",
   "flowProjectId": "1a6c4b90-11cd-4576-9a28-5cb787852a4a",
   "flowStudioToolId": "0e7f077e-820c-4e4d-96e3-73491bdbe619",
   "tiers": {
     "tier1Cardboard": {
-      "status": "ready-papercraft-tcard",
-      "front": "public/cast/tabby/layers/tcard_front.png",
-      "profile": "public/cast/tabby/layers/tcard_profile.png",
-      "back": "public/cast/tabby/layers/tcard_back.png",
-      "glow": "public/cast/tabby/layers/glow_mask.png",
+      "status": "ready-effectcraft-2k-puppet-skinned-cardstock",
+      "front": "public/cast/tabby/layers/hero_front_blank_screen_2k.png",
+      "back": "public/cast/tabby/layers/hero_back_2k.png",
+      "tailRibbon": "public/cast/tabby/layers/tail_ribbon_2k.png",
+      "tailFollowLagSec": 0.14,
+      "screenTrackMatte": "public/cast/tabby/layers/screen_track_matte_2k.png",
+      "bezelGlassHoldout": "public/cast/tabby/layers/bezel_glass_holdout_2k.png",
+      "glow": "public/cast/tabby/layers/glow_mask_2k.png",
       "cutEdgeRule": "papercraft-law5-zero-sticker-halo",
-      "tCardCrossed": true,
+      "tCardCrossed": false,
       "gaitDrive": "distance-moved-over-step-length"
     },
     "tier2HqCutout": {
-      "heroFront": "public/cast/tabby/layers/hero_front.png",
-      "alpha": "straight-defringed-photocraft"
+      "heroFront": "public/cast/tabby/layers/hero_front_2k.png",
+      "heroBack": "public/cast/tabby/layers/hero_back_2k.png",
+      "alpha": "straight-defringed-photocraft-2k"
     },
     "tier3Model3d": {
       "glb": "public/cast/tabby/tabby-3d.glb"
@@ -114,7 +120,8 @@
   },
   "props": {},
   "sockets": {
-    "cyan_eyes": { "layer": "head", "emissiveHex": "#3EF0BE", "drive": "chimera-rms" },
-    "muzzle_viseme": { "layer": "head", "drive": "chimera-phoneme" }
+    "cyan_eyes": { "layer": "head", "emissiveHex": "#3EF0BE", "drive": "track-matte-screen-insert" },
+    "screen_mouth_matte": { "layer": "head", "drive": "track-matte-holdout-syllable-envelope" },
+    "tail_ribbon": { "layer": "tail_ribbon", "followLagSec": 0.14 }
   }
 }

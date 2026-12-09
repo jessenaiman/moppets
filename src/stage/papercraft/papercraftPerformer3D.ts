@@ -61,6 +61,7 @@ import {
   type Vec,
 } from "./lineArtRig.ts";
 import { PopupHinge } from "./popupMechanisms.ts";
+import { TabbyPuppetMesh3D } from "./tabbyPuppetMesh3D.ts";
 
 let sharedExtruder: CutoutExtruder | null = null;
 function getExtruder(): CutoutExtruder {
@@ -207,6 +208,9 @@ export class PapercraftPerformer3D implements StageActor3D {
 
   private readonly shadowMesh: THREE.Mesh;
   private readonly shadowMat: THREE.MeshBasicMaterial;
+  private tabbyPuppet: TabbyPuppetMesh3D | null = null;
+  private pawShadowL: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial } | null = null;
+  private pawShadowR: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial } | null = null;
   private readonly floorRing: SingerFloorRing3D;
   private readonly headAnchorPos = new THREE.Vector3();
 
@@ -360,6 +364,19 @@ export class PapercraftPerformer3D implements StageActor3D {
       this.propPivot.position.set(handOffsetX, isInstrument ? 0.22 : 0.34, 0.028);
       this.propPivot.add(this.propCard);
       this.bodyScaleGroup.add(this.propPivot);
+    }
+
+    if (canon === "tabby") {
+      if (this.bodyCard) this.bodyCard.visible = false;
+      if (this.propCard) this.propCard.visible = false;
+      this.tabbyPuppet = new TabbyPuppetMesh3D(castId, () => {
+        if (this.bodyCard) this.bodyCard.visible = false;
+        if (this.propCard) this.propCard.visible = false;
+      });
+      this.bodyScaleGroup.add(this.tabbyPuppet.root);
+      this.pawShadowL = createContactShadowMesh(0.46);
+      this.pawShadowR = createContactShadowMesh(0.46);
+      this.yawGroup.add(this.pawShadowL.mesh, this.pawShadowR.mesh);
     }
 
     this.hinge = new PopupHinge(this.hingePivot, {
@@ -721,6 +738,23 @@ export class PapercraftPerformer3D implements StageActor3D {
       this.bodyCard.userData.frontMat.emissiveIntensity = clamped;
     }
     this.modularRig?.setGlow(clamped);
+    this.tabbyPuppet?.setGlow(clamped);
+  }
+
+  private syncTabbyPawShadows(h: number, baseOrder: number, isStanding: boolean, foldFlat: boolean): void {
+    if (!this.pawShadowL || !this.pawShadowR) return;
+    const visible = isStanding && !foldFlat;
+    this.pawShadowL.mesh.visible = visible;
+    this.pawShadowR.mesh.visible = visible;
+    if (!visible) return;
+    const w = h * 0.22;
+    const d = h * 0.14;
+    this.pawShadowL.mesh.position.set(-h * 0.106, 0.002, 0.004);
+    this.pawShadowL.mesh.scale.set(w, d, 1);
+    this.pawShadowL.mesh.renderOrder = baseOrder - 29;
+    this.pawShadowR.mesh.position.set(h * 0.09, 0.002, 0.004);
+    this.pawShadowR.mesh.scale.set(w, d, 1);
+    this.pawShadowR.mesh.renderOrder = baseOrder - 29;
   }
 
   /**
@@ -1181,7 +1215,7 @@ export class PapercraftPerformer3D implements StageActor3D {
     }
     const baseFloorY = inp.floorY ?? 0;
     const rawHopY = Math.max(0, inp.y - baseFloorY);
-    const h = Math.max(0.42, inp.worldHeight);
+    const h = this.tabbyPuppet ? Math.max(0.05, inp.worldHeight) : Math.max(0.42, inp.worldHeight);
     const foldFlat = Boolean(inp.foldFlat);
     const wantUp = inp.popupActive !== false;
 
@@ -1189,7 +1223,17 @@ export class PapercraftPerformer3D implements StageActor3D {
       this.hinge.foldLayer = inp.phaseIndex;
       this.hinge.setBaseY(0);
       this.hinge.setState(wantUp, foldFlat, false);
-      if (this.modularRig) {
+      if (this.tabbyPuppet) {
+        if (this.bodyCard) this.bodyCard.visible = false;
+        if (this.propCard) this.propCard.visible = false;
+        this.tabbyPuppet.root.visible = true;
+        this.tabbyPuppet.update({
+          inp: { ...inp, singing: false, performing: false, level: 0, mouthOpen: false },
+          gaitGo: 0,
+          gaitPhase: 0,
+          dt: 1 / 60,
+        });
+      } else if (this.modularRig) {
         this.modularRig.root.visible = this.hinge.isUp && !foldFlat;
         if (this.bodyCard) {
           this.bodyCard.visible = !this.hinge.isUp || foldFlat;
@@ -1246,16 +1290,17 @@ export class PapercraftPerformer3D implements StageActor3D {
       const clampedYaw = inp.allowFullYaw ? inp.rotY : clamp(inp.rotY, -0.48, 0.48);
       this.yawGroup.rotation.y = foldFlat ? 0 : clampedYaw;
       this.bodyScaleGroup.rotation.z = 0;
-      this.bodyScaleGroup.scale.set(h, h, 1);
+      this.bodyScaleGroup.scale.set(h, h, this.tabbyPuppet ? h : 1);
       this.propPivot.rotation.z = 0;
 
       const baseOrder = zRenderOrder(inp.z);
       const isStanding = this.hinge.isUp;
-      const shadowR = clamp(h * (isStanding ? 0.28 : 0.36), 0.3, 0.8);
+      const shadowR = clamp(h * (isStanding ? 0.28 : 0.36), this.tabbyPuppet ? 0.07 : 0.3, 0.8);
       this.shadowMesh.position.set(0, 0.002, isStanding ? 0 : -h * 0.38);
       this.shadowMesh.scale.set(shadowR * 2.0, shadowR * (isStanding ? 0.85 : 2.1), 1);
       this.shadowMesh.renderOrder = baseOrder - 30;
-      this.shadowMat.opacity = isStanding ? 0.3 : 0.16;
+      this.shadowMat.opacity = this.tabbyPuppet ? (isStanding ? 0.16 : 0.12) : isStanding ? 0.3 : 0.16;
+      this.syncTabbyPawShadows(h, baseOrder, isStanding, foldFlat);
       this.floorRing.group.visible = false;
 
       const crownY = isStanding ? baseFloorY + h * 0.98 : baseFloorY + 0.35;
@@ -1302,9 +1347,9 @@ export class PapercraftPerformer3D implements StageActor3D {
     }
 
     const gaitPose = this.walkGait.pose(this.localGaitPhase, gaitGo);
-    // Geometric leg-reach hip height from distance gait (`motion.md` Sec 8)
+    // Geometric leg-reach hip height from distance gait (`motion.md` Sec 8); Tabby's SkinnedMesh lifts each swing paw directly while keeping the stance paw planted on Y=0!
     const gaitLiftM = distancePose.hopY * h;
-    const hopY = Math.max(0, rawHopY + gaitLiftM);
+    const hopY = this.tabbyPuppet ? 0 : Math.max(0, rawHopY + gaitLiftM);
 
     this.hinge.foldLayer = inp.phaseIndex;
     this.hinge.setBaseY(hopY);
@@ -1315,15 +1360,15 @@ export class PapercraftPerformer3D implements StageActor3D {
       this.wheelSpinRad = (this.wheelSpinRad + (planarSpeed * dt) / 0.045) % (Math.PI * 2);
     }
 
-    // Trigger GSAP Squash & Stretch + Pendulum/Spring kicks on vocal phrase entry & strong beats!
-    if (inp.singing && !this.prevSinging && !timeJump) {
+    // Trigger GSAP Squash & Stretch + Pendulum/Spring kicks on vocal phrase entry & strong beats (skipped for Tabby's grounded SkinnedMesh)
+    if (!this.tabbyPuppet && inp.singing && !this.prevSinging && !timeJump) {
       this.hinge.impulse(0.95, this.propPivot);
       this.propPendulum.kick(2.6);
       this.secondarySpring.kick(2.4);
     }
     this.prevSinging = inp.singing;
 
-    if (inp.performing && (inp.singing || inp.level > 0.2) && !timeJump) {
+    if (!this.tabbyPuppet && inp.performing && (inp.singing || inp.level > 0.2) && !timeJump) {
       const beatIdx = Math.floor(inp.beat);
       if (beatIdx !== this.lastBeatPulseIdx && beatIdx >= 0) {
         this.lastBeatPulseIdx = beatIdx;
@@ -1388,8 +1433,13 @@ export class PapercraftPerformer3D implements StageActor3D {
     // Keep cardboard cutouts facing the audience cleanly (`±28°` max yaw in fixed proscenium, or camera-clamped 360° yaw in `?play`)!
     const clampedYaw = inp.allowFullYaw ? inp.rotY : clamp(inp.rotY, -0.48, 0.48);
     this.yawGroup.rotation.y = foldFlat ? 0 : clampedYaw;
-    this.bodyScaleGroup.rotation.z = foldFlat ? 0 : clamp(smoothedLean, -0.22, 0.22);
-    this.bodyScaleGroup.scale.set(h * inp.squashX * sx, h * inp.stretchY * sy, 1);
+    if (this.tabbyPuppet) {
+      this.bodyScaleGroup.rotation.z = 0;
+      this.bodyScaleGroup.scale.set(h, h, h);
+    } else {
+      this.bodyScaleGroup.rotation.z = foldFlat ? 0 : clamp(smoothedLean, -0.22, 0.22);
+      this.bodyScaleGroup.scale.set(h * inp.squashX * sx, h * inp.stretchY * sy, 1);
+    }
 
     // Secondary prop pendulum driven by gait swing + organic breeze (`walker.ts` briefcase physics)
     // + live 2-bone IK instrument-playing arms & motion (`S-50`, `S-51`)
@@ -1413,11 +1463,27 @@ export class PapercraftPerformer3D implements StageActor3D {
         !foldFlat &&
         Boolean(this.instrumentSpec?.showIkArmOverlay);
     }
-    this.syncModularRigPose(inp, distancePose, dt);
-    if (this.modularRig) {
-      this.modularRig.root.visible = this.hinge.isUp && !foldFlat;
-      if (this.bodyCard) {
-        this.bodyCard.visible = !this.hinge.isUp || foldFlat;
+    if (this.tabbyPuppet) {
+      if (this.bodyCard) this.bodyCard.visible = false;
+      if (this.propCard) this.propCard.visible = false;
+      if (this.instrumentCard) {
+        // Stationary floor mic stand stays at Tabby's vocal mark — never slides across the floor glued to her shoes while walking!
+        this.instrumentCard.visible = gaitGo <= 0.04 && !foldFlat && this.hinge.isUp && (inp.performing || inp.singing);
+      }
+      this.tabbyPuppet.root.visible = true;
+      this.tabbyPuppet.update({
+        inp,
+        gaitGo,
+        gaitPhase: this.localGaitPhase * Math.PI * 2,
+        dt,
+      });
+    } else {
+      this.syncModularRigPose(inp, distancePose, dt);
+      if (this.modularRig) {
+        this.modularRig.root.visible = this.hinge.isUp && !foldFlat;
+        if (this.bodyCard) {
+          this.bodyCard.visible = !this.hinge.isUp || foldFlat;
+        }
       }
     }
     if (this.instrumentSpec) {
@@ -1432,13 +1498,22 @@ export class PapercraftPerformer3D implements StageActor3D {
 
     const baseOrder = zRenderOrder(inp.z);
     const isStanding = this.hinge.isUp;
-    const shadowR = clamp(h * (isStanding ? 0.28 : 0.36), 0.3, 0.8);
+    const shadowR = clamp(h * (isStanding ? 0.28 : 0.36), this.tabbyPuppet ? 0.07 : 0.3, 0.8);
     this.shadowMesh.position.set(0, 0.002, isStanding ? 0 : -h * 0.38);
     this.shadowMesh.scale.set(shadowR * 2.0, shadowR * (isStanding ? 0.85 : 2.1), 1);
     this.shadowMesh.renderOrder = baseOrder - 30;
-    this.shadowMat.opacity = isStanding ? clamp(0.34 - hopY * 0.12, 0.08, 0.34) : 0.18;
+    this.shadowMat.opacity = this.tabbyPuppet
+      ? (isStanding ? 0.16 : 0.12)
+      : isStanding
+        ? clamp(0.34 - hopY * 0.12, 0.08, 0.34)
+        : 0.18;
+    this.syncTabbyPawShadows(h, baseOrder, isStanding, foldFlat);
 
-    this.floorRing.update(inp, clamp(h * 0.31, 0.42, 0.84), baseOrder);
+    this.floorRing.update(
+      inp,
+      this.tabbyPuppet ? clamp(h * 0.46, 0.12, 0.84) : clamp(h * 0.31, 0.42, 0.84),
+      baseOrder,
+    );
 
     const crownY = isStanding ? baseFloorY + hopY + h * 0.98 : baseFloorY + 0.35;
     this.headAnchorPos.set(inp.x, crownY, inp.z);
@@ -1476,6 +1551,9 @@ export class PapercraftPerformer3D implements StageActor3D {
       this.armOverlayTex?.dispose();
     }
     this.comic?.dispose();
+    this.tabbyPuppet?.dispose();
+    this.pawShadowL?.mat.dispose();
+    this.pawShadowR?.mat.dispose();
     this.shadowMat.dispose();
     this.floorRing.dispose();
   }

@@ -21,13 +21,25 @@ import {
   duToMeters,
   duToStageWorldMeters,
 } from "../worlds/studio404DuMap.ts";
+import {
+  WAVE3_CAST_CUTOUT_SPECS,
+  WAVE3_CAST_LANDMARK_OVERRIDES,
+  WAVE3_CAST_MASK_POINTS,
+} from "./castCutoutSpecsWave3.ts";
 
 export { DU_TO_METERS, STAGE_WORLD_VISUAL_SCALE_MULTIPLIER, duToMeters, duToStageWorldMeters };
 
 /** Return canonical DU height for a Studio 404 cutout/rig (`1 DU = 2.54 mm`). */
 export function getCastCutoutHeightDu(castId: string): number {
+  const direct = castId.toLowerCase();
   const canon = canonicalCastId(castId);
-  return CAST_RIG_CONTRACTS[canon]?.duHeight ?? STUDIO_404_CAST_SCALE_ANCHORS_DU[canon]?.du ?? 100;
+  return (
+    CAST_RIG_CONTRACTS[direct]?.duHeight ??
+    CAST_RIG_CONTRACTS[canon]?.duHeight ??
+    STUDIO_404_CAST_SCALE_ANCHORS_DU[direct]?.du ??
+    STUDIO_404_CAST_SCALE_ANCHORS_DU[canon]?.du ??
+    100
+  );
 }
 
 /** Return true CAD height in meters (`du * 0.00254`) for a Studio 404 cutout/rig. */
@@ -170,11 +182,11 @@ const CAST_LANDMARK_OVERRIDES: Record<string, Partial<CastLandmarkRig>> = {
     hipSpanX: 0.22,
     secondaryKind: "sticks",
   },
+  ...WAVE3_CAST_LANDMARK_OVERRIDES,
 };
 
 export function getCastLandmarkRig(castId: string): CastLandmarkRig {
-  const canon = canonicalCastId(castId);
-  const ov = CAST_LANDMARK_OVERRIDES[canon];
+  const ov = CAST_LANDMARK_OVERRIDES[castId.toLowerCase()] ?? CAST_LANDMARK_OVERRIDES[canonicalCastId(castId)];
   return {
     shoulderY: ov?.shoulderY ?? 0.44,
     shoulderSpanX: ov?.shoulderSpanX ?? 0.32,
@@ -396,6 +408,7 @@ export const CAST_CUTOUT_SPECS: Record<string, CastCutoutSpec> = {
     faceOverlayStyle: "subtle-mouth",
     propKind: "wand",
   },
+  ...WAVE3_CAST_CUTOUT_SPECS,
 };
 
 export interface MaskLightPoint {
@@ -520,6 +533,7 @@ const CAST_MASK_POINTS: Record<string, Partial<CastMaskPoints>> = {
       { id: "ear-antenna-tip", uv: [0.78, 0.11], colorHex: "#5CF2E6", radiusNorm: 0.022, trigger: "beat" },
     ],
   },
+  ...WAVE3_CAST_MASK_POINTS,
 };
 
 export const CARDBOARD_SHEET_ATLAS_SPECS: Record<string, CardboardSheetAtlasSpec> = {
@@ -531,8 +545,7 @@ export const CARDBOARD_SHEET_ATLAS_SPECS: Record<string, CardboardSheetAtlasSpec
 };
 
 export function getCastMaskPoints(castId: string): CastMaskPoints {
-  const canon = canonicalCastId(castId);
-  const ov = CAST_MASK_POINTS[canon];
+  const ov = CAST_MASK_POINTS[castId.toLowerCase()] ?? CAST_MASK_POINTS[canonicalCastId(castId)];
   return {
     ...(ov?.screenMaskRect ? { screenMaskRect: ov.screenMaskRect } : {}),
     ...(ov?.screenFillHex ? { screenFillHex: ov.screenFillHex } : {}),
@@ -547,7 +560,7 @@ export function getCardboardSheetAtlasSpec(castId: string): CardboardSheetAtlasS
 }
 
 export function getCastCutoutSpec(castId: string): CastCutoutSpec | undefined {
-  return CAST_CUTOUT_SPECS[canonicalCastId(castId)];
+  return CAST_CUTOUT_SPECS[castId.toLowerCase()] ?? CAST_CUTOUT_SPECS[canonicalCastId(castId)];
 }
 
 export interface CastRigContract {
@@ -598,15 +611,14 @@ export const CAST_RIG_CONTRACTS: Record<string, CastRigContract> = {
   },
   tabby: {
     rigJsonUrl: "/cast/tabby/rig.json",
-    armsBaked: false,
+    armsBaked: true,
     duHeight: 100,
-    heroFrontUrl: "/cast/tabby/layers/hero_front.png",
-    tCardFrontUrl: "/cast/tabby/layers/tcard_front.png",
-    tCardProfileUrl: "/cast/tabby/layers/tcard_profile.png",
-    tCardBackUrl: "/cast/tabby/layers/tcard_back.png",
-    glowMaskUrl: "/cast/tabby/layers/glow_mask.png",
+    heroFrontUrl: "/cast/tabby/layers/hero_front_2k.png",
+    tCardFrontUrl: "/cast/tabby/layers/hero_front_2k.png",
+    tCardBackUrl: "/cast/tabby/layers/hero_back_2k.png",
+    glowMaskUrl: "/cast/tabby/layers/glow_mask_2k.png",
     zeroHalo: true,
-    tCardCrossed: true,
+    tCardCrossed: false,
     stepLength: 0.56,
     legLength: 0.35,
   },

@@ -218,18 +218,12 @@ export interface CompiledCastManifest {
 }
 
 const rawCompiled = rawManifest as unknown as CompiledCastManifest;
-const { leadsinger: _removedLeadsinger, ...canonicalCharacters } = rawCompiled.characters;
 
-export const CAST_MANIFEST: CompiledCastManifest = {
-  ...rawCompiled,
-  studio404Count: Object.keys(canonicalCharacters).length,
-  characters: canonicalCharacters,
-};
+export const CAST_MANIFEST: CompiledCastManifest = rawCompiled;
 
 /** Resolve aliases (e.g. `tracking` -> `tracker`, `moonbeam` -> `moonbell`, `vee` -> `neon`, or Farm School cast) to canonical Bible ID. */
 export function canonicalCastId(id: string): string {
   const key = id.toLowerCase();
-  if (key === "leadsinger") return "neon";
   if (CAST_MANIFEST.characters[key] || FARM_CAST_CHARACTERS[key]) return key;
   return CAST_MANIFEST.aliases[key] ?? FARM_CAST_ALIASES[key] ?? key;
 }
