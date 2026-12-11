@@ -7,7 +7,7 @@ compiled Bible manifest (`1.00H = 100 DU = 254 mm`, Tabby baseline; Moonbell =
 70 DU / 0.70H; Gruff = 200 DU / 2.00H).
 
 Outputs to both:
-- `/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png`
+- `/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png`
 - `public/cast/scale-lineup-21-cast-measured.png`
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = ROOT / "public" / "cast" / "manifest.json"
 OUT_PUBLIC = ROOT / "public" / "cast" / "scale-lineup-21-cast-measured.png"
-OUT_BIBLES = Path("/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png")
+OUT_BIBLES = Path("/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png")
 
 W, H = 2560, 1440
 RAIL_W = 264

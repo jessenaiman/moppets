@@ -6,13 +6,13 @@
   "uploadedReferenceMedia": [
     {
       "label": "Studio 404 Complete 21-Cast Measured Scale Lineup",
-      "localPath": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+      "localPath": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
       "mediaId": "144bb93b-895b-4300-a419-eb9a0b78ee17",
       "projectId": "1a6c4b90-11cd-4576-9a28-5cb787852a4a"
     },
     {
       "label": "Paper_13_Fuzz_BottomLCD_CardboardCutout (Canon Bottom-LCD Fuzz)",
-      "localPath": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/reference-pack/papercraft/Paper_13_Fuzz_BottomLCD_CardboardCutout.jpg",
+      "localPath": "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/reference-pack/papercraft/Paper_13_Fuzz_BottomLCD_CardboardCutout.jpg",
       "mediaId": "90b95654-dc87-42a3-9cac-cc8a365a6045",
       "projectId": "1a6c4b90-11cd-4576-9a28-5cb787852a4a"
     }
@@ -29,10 +29,10 @@
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/gruff/portrait.webp",
       "bodyTurnaroundImage": null,
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/gruff/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/gruff/cardboard-cutout.webp",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Gruff/img/gruff_staged_front_v3.png"
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/gruff/img/gruff_staged_front_v3.png"
       ],
       "flowEntityId": null,
       "flowConfigPath": "public/cast/flow-packs/gruff-flow-config.json",
@@ -47,10 +47,10 @@
       "loreSummary": "150 DU (381 mm) tall wood-grain 1990s console CRT TV straight man with rabbit-ear antennas, CH 04 VIDEO 1 phosphor face, brown patched vest, and mismatched red/black claws.",
       "instrument": "VHF/UHF rotary dial percussion & speaker resonance",
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/hertz/portrait.webp",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Hertz/img/Hertz_90sCRTTV_3View_Turnaround_CANON.png",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/hertz/img/Hertz_90sCRTTV_3View_Turnaround_CANON.png",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Hertz/img/Hertz_90sCRTTV_3View_Turnaround_CANON.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/hertz/img/Hertz_90sCRTTV_3View_Turnaround_CANON.png",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/hertz/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/hertz/cardboard-cutout.webp"
       ],
@@ -67,13 +67,13 @@
       "mm": 315,
       "loreSummary": "124 DU (315 mm) matte-black metal 404 AUDIT C-6 inspector with warm amber slit eyes and mouth, carrying a steel audit clipboard and iron crowbar.",
       "instrument": "Audit clipboard & cast-iron crowbar percussion",
-      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Carbon/cutouts/carbon-front-2x.png",
+      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/carbon/cutouts/carbon-front-2x.png",
       "bodyTurnaroundImage": null,
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Carbon/cutouts/carbon-walk-right.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Carbon/cutouts/carbon-read-clipboard.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Carbon/cutouts/carbon-point-crowbar.png"
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/carbon/cutouts/carbon-walk-right.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/carbon/cutouts/carbon-read-clipboard.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/carbon/cutouts/carbon-point-crowbar.png"
       ],
       "flowEntityId": null,
       "flowConfigPath": "public/cast/flow-packs/carbon-flow-config.json",
@@ -90,7 +90,7 @@
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/neon/portrait.webp",
       "bodyTurnaroundImage": null,
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/neon/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/neon/cardboard-cutout.webp"
       ],
@@ -106,17 +106,17 @@
       "mm": 284,
       "loreSummary": "112 DU (284 mm) stage manager owl & ON AIR tally beacon with dual camera-lens eyes, red dome light, clothespin ear, feathered charcoal cloak, and tripod bird legs.",
       "instrument": "Paper ticker cue bell & tally beacon",
-      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_Hero_CANON.jpg",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_02_Turnaround_360.jpg",
+      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/tally/img/Tally_Hero_CANON.jpg",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/tally/img/Tally_CANON_02_Turnaround_360.jpg",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_Hero_CANON.jpg",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_Hero_HOOT_FINAL.jpg",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_02_Turnaround_360.jpg",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_03_PreRigged_Parts.jpg",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_04_Blowout_6Panel.jpg",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_05_Comedy_4Pose.jpg",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tally/img/Tally_CANON_07_Studio404_Still.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/tally/img/Tally_Hero_CANON.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/tally/img/Tally_Hero_HOOT_FINAL.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/tally/img/Tally_CANON_02_Turnaround_360.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/tally/img/Tally_CANON_03_PreRigged_Parts.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/tally/img/Tally_CANON_04_Blowout_6Panel.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/tally/img/Tally_CANON_05_Comedy_4Pose.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/tally/img/Tally_CANON_07_Studio404_Still.jpg",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tally/cardboard-cutout.webp"
       ],
       "flowEntityId": null,
@@ -133,11 +133,11 @@
       "loreSummary": "108 DU (274 mm) old beige PC monitor tenor with green pixel eyes/smile, bandage-taped monitor corner, PC tower torso in frayed charcoal coat, IDE ribbon arms, and 3-prong SCSI claws.",
       "instrument": "Optical drive tray & SCSI claw percussion",
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clank/portrait.webp",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Clank/img/Clank_CharcoalCoat_3View_Turnaround_CANON.png",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/clank/img/Clank_CharcoalCoat_3View_Turnaround_CANON.png",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Clank/img/Clank_CharcoalCoat_3View_Turnaround_CANON.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Clank/img/Clank_CharcoalCoat_MechanicalCutouts_CANON.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/clank/img/Clank_CharcoalCoat_3View_Turnaround_CANON.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/clank/img/Clank_CharcoalCoat_MechanicalCutouts_CANON.png",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clank/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clank/cardboard-cutout.webp"
       ],
@@ -155,10 +155,10 @@
       "loreSummary": "108 DU (274 mm) goth-rock bare CRT oscilloscope with glowing green sine-wave mouth, coil-spring antenna, black yarn hair, bat-collar studded vest, and alligator-clip hands.",
       "instrument": "Sine-wave CRT oscilloscope bass synth",
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/ozzi/portrait.webp",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Ozzi/img/Ozzi_GothOscilloscope_3View_Turnaround_CANON.png",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/ozzi/img/Ozzi_GothOscilloscope_3View_Turnaround_CANON.png",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Ozzi/img/Ozzi_GothOscilloscope_3View_Turnaround_CANON.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/ozzi/img/Ozzi_GothOscilloscope_3View_Turnaround_CANON.png",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/ozzi/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/ozzi/cardboard-cutout.webp"
       ],
@@ -176,10 +176,10 @@
       "loreSummary": "106 DU (269 mm) reel-to-reel tape echo moppet with dual VU-meter eyes, blue felt scarf, orange patch-cable loop, and 404 tape reel torso.",
       "instrument": "Reel-to-reel tape echo & VU meter keys",
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/thrum/portrait.webp",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Thrum/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/thrum/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Thrum/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/thrum/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/thrum/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/thrum/cardboard-cutout.webp"
       ],
@@ -196,13 +196,13 @@
       "mm": 259,
       "loreSummary": "102 DU (259 mm) beige bare-chassis lead vocalist with amber EQ-bar eyes, studio headphones, cassette-deck chest, and speaker-cabinet legs.",
       "instrument": "Vintage broadcast microphone & cassette deck",
-      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/archive-promoted/Stage Assets/Cast/staged-front.webp",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/recovered/Robot_vocalist_turnaround_model_c51071ec.jpg",
+      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/leadsinger/img/archive-promoted/Stage Assets/Cast/staged-front.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/leadsinger/img/recovered/Robot_vocalist_turnaround_model_c51071ec.jpg",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/recovered/Robot_vocalist_turnaround_model_c51071ec.jpg",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/macro_head_eq.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/LeadSinger/img/macro_cassette_chest.png"
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/leadsinger/img/recovered/Robot_vocalist_turnaround_model_c51071ec.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/leadsinger/img/macro_head_eq.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/leadsinger/img/macro_cassette_chest.png"
       ],
       "flowEntityId": null,
       "flowConfigPath": "public/cast/flow-packs/leadsinger-flow-config.json",
@@ -220,7 +220,7 @@
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/portrait.webp",
       "bodyTurnaroundImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/turnaround-4x2.webp",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/turnaround-4x2.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tabby/cardboard-cutout.webp"
@@ -241,7 +241,7 @@
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clacker/portrait.webp",
       "bodyTurnaroundImage": null,
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clacker/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clacker/cardboard-cutout.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/clacker/puppet-rig.webp"
@@ -259,10 +259,10 @@
       "loreSummary": "98 DU (249 mm) TAKE 404 cassette master-tape logger with dual VU-meter eyes, mechanical transport buttons, khaki utility vest, and binder-clip hands.",
       "instrument": "Cassette master-tape logger & binder-clip hands",
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/deck/portrait.webp",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Deck/img/Deck_SportWalkman_3View_Turnaround.png",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/deck/img/Deck_SportWalkman_3View_Turnaround.png",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Deck/img/Deck_SportWalkman_3View_Turnaround.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/deck/img/Deck_SportWalkman_3View_Turnaround.png",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/deck/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/deck/cardboard-cutout.webp"
       ],
@@ -280,10 +280,10 @@
       "loreSummary": "96 DU (244 mm) brass-hood scroll teleprompter with 'dear friend' handwritten word-eyes, green CRT chest monitor, and mismatched chrome-stand and turned-wood legs.",
       "instrument": "Hand-cranked parchment teleprompter scroll",
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/folio/portrait.webp",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Folio/img/folio-turnaround.png",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/folio/img/folio-turnaround.png",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Folio/img/folio-turnaround.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/folio/img/folio-turnaround.png",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/folio/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/folio/cardboard-cutout.webp"
       ],
@@ -301,10 +301,10 @@
       "loreSummary": "96 DU (244 mm) universal remote self-appointed director with glowing red IR visor, green pixel-screen face, burnt-orange patched vest, and brass spring-clamp hands.",
       "instrument": "IR blaster & spring-clamp remote",
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/zap/portrait.webp",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Zap/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/zap/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Zap/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/zap/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/zap/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/zap/cardboard-cutout.webp"
       ],
@@ -324,9 +324,9 @@
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/fuzz/cardboard-cutout.webp",
       "bodyTurnaroundImage": null,
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/Studio 404 World/reference-pack/papercraft/Paper_13_Fuzz_BottomLCD_CardboardCutout.jpg",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Fuzz/img/canon/HeadStates_Fuzz_D18_3Expressions_CANON.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/reference-pack/papercraft/Paper_13_Fuzz_BottomLCD_CardboardCutout.jpg",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/fuzz/img/canon/HeadStates_Fuzz_D18_3Expressions_CANON.png",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/fuzz/idle.webp"
       ],
       "flowEntityId": null,
@@ -344,10 +344,10 @@
       "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/moppets/00-flow-queue/07_Watt/Watt_v2_hardware_portrait.png",
       "bodyTurnaroundImage": null,
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Watt/crops/watt_v2_crop_face_hair.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Watt/crops/watt_v2_crop_vest_plugs.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Watt/crops/watt_v2_crop_clamps_feet.png"
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/watt/crops/watt_v2_crop_face_hair.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/watt/crops/watt_v2_crop_vest_plugs.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/watt/crops/watt_v2_crop_clamps_feet.png"
       ],
       "flowEntityId": null,
       "flowConfigPath": "public/cast/flow-packs/watt-flow-config.json",
@@ -362,10 +362,10 @@
       "loreSummary": "96 DU (244 mm) brass-hood teleprompter & stage director with yellow-pencil eyes on kraft paper face, green cue-line chest monitor, wooden clothespin hands, and mismatched boot/table-leg.",
       "instrument": "Clothespin hands & stage-cue script",
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/cue/portrait.webp",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Cue/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/cue/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Cue/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/cue/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/cue/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/cue/cardboard-cutout.webp"
       ],
@@ -382,14 +382,14 @@
       "mm": 224,
       "loreSummary": "88 DU (224 mm) 90s dual-NAB mastering reel editor with 404 tape counter, dual lens eyes, splicing-block smile, denim tool apron, alligator-clip hands, and spring boots.",
       "instrument": "Dual NAB tape reels & yellow-flagged splicing razor",
-      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Splice/4k_ortho/front_rgba.png",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Splice/4k_ortho/aligned_preview_strip.png",
+      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/splice/4k_ortho/front_rgba.png",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/splice/4k_ortho/aligned_preview_strip.png",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Splice/4k_ortho/aligned_preview_strip.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Splice/4k_ortho/aligned_front.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Splice/4k_ortho/aligned_left.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Splice/4k_ortho/aligned_back.png"
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/splice/4k_ortho/aligned_preview_strip.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/splice/4k_ortho/aligned_front.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/splice/4k_ortho/aligned_left.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/splice/4k_ortho/aligned_back.png"
       ],
       "flowEntityId": null,
       "flowConfigPath": "public/cast/flow-packs/splice-flow-config.json",
@@ -404,11 +404,11 @@
       "mm": 213,
       "loreSummary": "84 DU (213 mm) floppy-disk circuit bird with pink/blue/yellow felt head, 3 glowing PCB crest boards, yellow felt vest, orange wire legs, and alligator-clip bird feet.",
       "instrument": "PCB circuit crest & alligator-clip talons",
-      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Chip/img/chip_staged_front.png",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Chip/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+      "portraitImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/chip/img/chip_staged_front.png",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/chip/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Chip/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/chip/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/chip/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/chip/cardboard-cutout.webp"
       ],
@@ -426,10 +426,10 @@
       "loreSummary": "82 DU (208 mm) quartz metronome drummer with 120 BPM LED display, brass tempo dial, oversized studio headphones, burgundy patched kilt, and brass C-clamp hands.",
       "instrument": "Quartz metronome dial & studio headphones",
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/click/portrait.webp",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Click/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/click/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Click/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/click/img/archive-promoted/Stage Assets/Cast/turnaround.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/click/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/click/cardboard-cutout.webp"
       ],
@@ -447,10 +447,10 @@
       "loreSummary": "75 DU (191 mm) slim 12:00 90s VHS deck moppet with glowing green 12:00/04:04 VFD display, patched denim vest, binder-clip hands, and laced work boots.",
       "instrument": "90s VHS tape transport & RCA jumper cables",
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tracker/portrait.webp",
-      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tracker/img/Tracker_90sVHS_3View_Turnaround_CANON.png",
+      "bodyTurnaroundImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/tracker/img/Tracker_90sVHS_3View_Turnaround_CANON.png",
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/Tracker/img/Tracker_90sVHS_3View_Turnaround_CANON.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/tracker/img/Tracker_90sVHS_3View_Turnaround_CANON.png",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tracker/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/tracker/cardboard-cutout.webp"
       ],
@@ -470,7 +470,7 @@
       "portraitImage": "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/moonbell/portrait.webp",
       "bodyTurnaroundImage": null,
       "referenceSheets": [
-        "/run/media/jesse/Speedy/magic-studio-assets/bibles/general/scale-lineup-21-cast-measured.png",
+        "/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/assets/scale-lineup-21-cast-measured.png",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/moonbell/bible-hero.webp",
         "/run/media/jesse/Speedy/Work/moppet-choir/public/cast/moonbell/cardboard-cutout.webp"
       ],
