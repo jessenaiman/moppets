@@ -1,0 +1,1433 @@
+{
+  "version": 2,
+  "id": "studio-404",
+  "title": "Studio 404 \u00b7 1979 Soundstage",
+  "defaultRoomId": "theater",
+  "defaultHeroId": "tabby",
+  "heroSpawn": [
+    0.0,
+    0.0,
+    1.35
+  ],
+  "navmeshUrl": "/worlds/studio-404/v8-rooms/studio-404-navmesh-collision.json",
+  "socketsUrl": "/worlds/studio-404/v8-rooms/sockets-v8.json",
+  "stationAnchorsUrl": "/worlds/studio-404/v8-rooms/cast-station-anchors.json",
+  "maxStreamedNeighbors": 4,
+  "excludeSongWorldIds": [
+    "winter-farm",
+    "pig-pen-yard",
+    "oak-cow-pasture",
+    "hilltop-bell-pavilion",
+    "duck-pond-bridge",
+    "horse-stable-corral",
+    "farmhouse-porch",
+    "baking-cottage",
+    "school-playground",
+    "frosty-fields"
+  ],
+  "followCamera": {
+    "fov": 38,
+    "offset": [
+      0.0,
+      2.25,
+      5.1
+    ],
+    "lookHeight": 0.78
+  },
+  "scale": {
+    "defaultMode": "1:1",
+    "metersPer100Du": {
+      "1x": 0.254,
+      "2.5x": 0.635,
+      "1:1": 1.05
+    }
+  },
+  "lighting": {
+    "defaultPreset": "arena_2900k",
+    "background": "#0b0d11",
+    "exposure": 1.02,
+    "environmentIntensity": 0.22,
+    "key": {
+      "color": "#ffb36b",
+      "intensity": 2.1,
+      "position": [
+        4.2,
+        6.8,
+        4.8
+      ],
+      "shadowMapSize": 2048,
+      "shadowExtent": 11,
+      "shadowBias": -0.0004,
+      "shadowNormalBias": 0.025
+    },
+    "fill": {
+      "color": "#7ca6d2",
+      "intensity": 0.3,
+      "position": [
+        -3.5,
+        6.2,
+        -7.0
+      ]
+    },
+    "hemisphere": {
+      "skyColor": "#506f90",
+      "groundColor": "#14100d",
+      "intensity": 0.22
+    },
+    "fresnels": [
+      {
+        "position": [
+          -2.2,
+          5.55,
+          0.75
+        ],
+        "target": [
+          0.4,
+          0.0,
+          0.15
+        ],
+        "angle": 0.68,
+        "penumbra": 0.72,
+        "distance": 24,
+        "decay": 1.5
+      },
+      {
+        "position": [
+          2.2,
+          5.55,
+          0.75
+        ],
+        "target": [
+          -0.4,
+          0.0,
+          0.15
+        ],
+        "angle": 0.68,
+        "penumbra": 0.72,
+        "distance": 24,
+        "decay": 1.5
+      }
+    ],
+    "practicals": [
+      {
+        "id": "z03-riser-warm",
+        "position": [
+          0.0,
+          2.45,
+          -3.35
+        ],
+        "color": "#ffb469",
+        "intensity": 3.4,
+        "distance": 7.0
+      },
+      {
+        "id": "z02-booth-warm",
+        "position": [
+          -7.2,
+          2.05,
+          1.45
+        ],
+        "color": "#ff9c4e",
+        "intensity": 3.8,
+        "distance": 7.5
+      },
+      {
+        "id": "z02-overhang-cool",
+        "position": [
+          -6.8,
+          2.75,
+          -1.8
+        ],
+        "color": "#8be2f0",
+        "intensity": 2.4,
+        "distance": 7.5
+      },
+      {
+        "id": "z04-bench-lamp",
+        "position": [
+          9.65,
+          1.65,
+          3.45
+        ],
+        "color": "#ffa652",
+        "intensity": 4.2,
+        "distance": 6.5
+      },
+      {
+        "id": "z04-shop-cool",
+        "position": [
+          8.3,
+          3.45,
+          -0.4
+        ],
+        "color": "#a6daff",
+        "intensity": 4.6,
+        "distance": 11.5
+      },
+      {
+        "id": "z05-aud-doors",
+        "position": [
+          0.0,
+          2.4,
+          19.5
+        ],
+        "color": "#ffb86c",
+        "intensity": 8.5,
+        "distance": 18.0
+      },
+      {
+        "id": "z06-lobby-warm",
+        "position": [
+          0.0,
+          4.2,
+          26.8
+        ],
+        "color": "#ffc47c",
+        "intensity": 14.0,
+        "distance": 22.0
+      },
+      {
+        "id": "z07-club-warm",
+        "position": [
+          8.2,
+          6.2,
+          0.85
+        ],
+        "color": "#ffb26b",
+        "intensity": 5.5,
+        "distance": 10.0
+      },
+      {
+        "id": "z08-spark-cool",
+        "position": [
+          7.8,
+          -1.3,
+          -0.45
+        ],
+        "color": "#7ad8c8",
+        "intensity": 4.5,
+        "distance": 12.0
+      },
+      {
+        "id": "z10-bridge-cool",
+        "position": [
+          -8.2,
+          6.4,
+          0.85
+        ],
+        "color": "#9ec6ec",
+        "intensity": 4.5,
+        "distance": 11.0
+      },
+      {
+        "id": "z11-archive-warm",
+        "position": [
+          0.0,
+          2.8,
+          -14.4
+        ],
+        "color": "#e8b878",
+        "intensity": 6.5,
+        "distance": 14.0
+      }
+    ],
+    "paperShadowLeak": "#6e4426",
+    "paperWrap": 0.3
+  },
+  "roomTransform": {
+    "origin": [
+      29.35,
+      0.408,
+      0.0
+    ],
+    "rotationY": 1.5707963
+  },
+  "hideNodePrefixes": [
+    "CUTAWAY_"
+  ],
+  "materialMaps": {
+    "Mat_StageDeck": {
+      "albedo": "/worlds/studio-404/pbr/scarred_hardwood_planks_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/scarred_hardwood_planks_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/scarred_hardwood_planks_roughness_512.png",
+      "repeat": [
+        5.0,
+        5.0
+      ],
+      "tint": "#9e856d",
+      "roughnessFactor": 1.0,
+      "metalnessFactor": 0.02,
+      "normalScale": 0.22,
+      "envMapIntensity": 0.24
+    },
+    "Mat_TimberFloor": {
+      "albedo": "/worlds/studio-404/pbr/scarred_hardwood_planks_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/scarred_hardwood_planks_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/scarred_hardwood_planks_roughness_512.png",
+      "repeat": [
+        5.5,
+        5.5
+      ],
+      "tint": "#927962",
+      "roughnessFactor": 1.0,
+      "metalnessFactor": 0.02,
+      "normalScale": 0.22,
+      "envMapIntensity": 0.24
+    },
+    "Mat_BeamTimber": {
+      "albedo": "/worlds/studio-404/pbr/scarred_hardwood_planks_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/scarred_hardwood_planks_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/scarred_hardwood_planks_roughness_512.png",
+      "repeat": [
+        0.5,
+        0.5
+      ],
+      "tint": "#84674e",
+      "roughnessFactor": 0.85,
+      "metalnessFactor": 0.03
+    },
+    "S404_AgedOak": {
+      "albedo": "/worlds/studio-404/pbr/scarred_hardwood_planks_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/scarred_hardwood_planks_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/scarred_hardwood_planks_roughness_512.png",
+      "repeat": [
+        2.0,
+        2.0
+      ],
+      "tint": "#c49d76",
+      "roughnessFactor": 0.74,
+      "metalnessFactor": 0.04
+    },
+    "S404_GalleryDeck": {
+      "albedo": "/worlds/studio-404/pbr/scarred_hardwood_planks_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/scarred_hardwood_planks_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/scarred_hardwood_planks_roughness_512.png",
+      "repeat": [
+        5.0,
+        5.0
+      ],
+      "tint": "#8c745e",
+      "roughnessFactor": 1.0,
+      "metalnessFactor": 0.02,
+      "normalScale": 0.22,
+      "envMapIntensity": 0.24
+    },
+    "Mat_stageSlate": {
+      "albedo": "/worlds/studio-404/pbr/stage_slate_concrete_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/stage_slate_concrete_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/stage_slate_concrete_roughness_512.png",
+      "repeat": [
+        4.0,
+        4.0
+      ],
+      "tint": "#6d747a",
+      "roughnessFactor": 1.0,
+      "metalnessFactor": 0.03,
+      "normalScale": 0.25,
+      "envMapIntensity": 0.22
+    },
+    "Mat_Sidewalk": {
+      "albedo": "/worlds/studio-404/pbr/stage_slate_concrete_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/stage_slate_concrete_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/stage_slate_concrete_roughness_512.png",
+      "repeat": [
+        0.4,
+        0.4
+      ],
+      "tint": "#666c72",
+      "roughnessFactor": 0.9,
+      "metalnessFactor": 0.03
+    },
+    "Mat_subMint": {
+      "albedo": "/worlds/studio-404/pbr/stage_slate_concrete_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/stage_slate_concrete_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/stage_slate_concrete_roughness_512.png",
+      "repeat": [
+        0.4,
+        0.4
+      ],
+      "tint": "#525c62",
+      "roughnessFactor": 0.88,
+      "metalnessFactor": 0.04
+    },
+    "S404_ConsoleSlate": {
+      "albedo": "/worlds/studio-404/pbr/stage_slate_concrete_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/stage_slate_concrete_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/stage_slate_concrete_roughness_512.png",
+      "repeat": [
+        2.0,
+        2.0
+      ],
+      "tint": "#5a636d",
+      "roughnessFactor": 0.72,
+      "metalnessFactor": 0.12
+    },
+    "Mat_VelvetCurtain": {
+      "albedo": "/worlds/studio-404/pbr/crimson_stage_velvet_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/crimson_stage_velvet_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/crimson_stage_velvet_roughness_512.png",
+      "repeat": [
+        2.0,
+        1.5
+      ],
+      "tint": "#ad2530",
+      "roughnessFactor": 0.94,
+      "metalnessFactor": 0.0
+    },
+    "S404_CrimsonVelvet": {
+      "albedo": "/worlds/studio-404/pbr/crimson_stage_velvet_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/crimson_stage_velvet_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/crimson_stage_velvet_roughness_512.png",
+      "repeat": [
+        2.0,
+        1.5
+      ],
+      "tint": "#a8222e",
+      "roughnessFactor": 0.94,
+      "metalnessFactor": 0.0
+    },
+    "Mat_SeatVelvet": {
+      "albedo": "/worlds/studio-404/pbr/crimson_stage_velvet_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/crimson_stage_velvet_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/crimson_stage_velvet_roughness_512.png",
+      "repeat": [
+        0.7,
+        0.7
+      ],
+      "tint": "#911e2b",
+      "roughnessFactor": 0.92,
+      "metalnessFactor": 0.0
+    },
+    "S404_SofaPlum": {
+      "albedo": "/worlds/studio-404/pbr/crimson_stage_velvet_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/crimson_stage_velvet_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/crimson_stage_velvet_roughness_512.png",
+      "repeat": [
+        2.0,
+        2.0
+      ],
+      "tint": "#5c3452",
+      "roughnessFactor": 0.92,
+      "metalnessFactor": 0.0
+    },
+    "Mat_AudWall": {
+      "albedo": "/worlds/studio-404/pbr/backstage_cinderblock_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/backstage_cinderblock_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/backstage_cinderblock_roughness_512.png",
+      "repeat": [
+        0.45,
+        0.45
+      ],
+      "tint": "#6d7a87",
+      "roughnessFactor": 0.92,
+      "metalnessFactor": 0.02
+    },
+    "Mat_PlasterWall": {
+      "albedo": "/worlds/studio-404/pbr/backstage_cinderblock_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/backstage_cinderblock_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/backstage_cinderblock_roughness_512.png",
+      "repeat": [
+        0.45,
+        0.45
+      ],
+      "tint": "#7c776e",
+      "roughnessFactor": 0.9,
+      "metalnessFactor": 0.01
+    },
+    "Mat_BrickExterior": {
+      "albedo": "/worlds/studio-404/pbr/backstage_cinderblock_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/backstage_cinderblock_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/backstage_cinderblock_roughness_512.png",
+      "repeat": [
+        0.55,
+        0.55
+      ],
+      "tint": "#7b4e42",
+      "roughnessFactor": 0.92,
+      "metalnessFactor": 0.02
+    },
+    "Mat_WainscotWood": {
+      "albedo": "/worlds/studio-404/pbr/booth_walnut_wainscot_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/booth_walnut_wainscot_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/booth_walnut_wainscot_roughness_512.png",
+      "repeat": [
+        0.55,
+        0.55
+      ],
+      "tint": "#967252",
+      "roughnessFactor": 0.96,
+      "metalnessFactor": 0.02,
+      "normalScale": 0.28,
+      "envMapIntensity": 0.26
+    },
+    "Mat_StairOak": {
+      "albedo": "/worlds/studio-404/pbr/booth_walnut_wainscot_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/booth_walnut_wainscot_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/booth_walnut_wainscot_roughness_512.png",
+      "repeat": [
+        0.65,
+        0.65
+      ],
+      "tint": "#ab825c",
+      "roughnessFactor": 0.92,
+      "metalnessFactor": 0.02,
+      "normalScale": 0.28,
+      "envMapIntensity": 0.26
+    },
+    "Mat_SeatWood": {
+      "albedo": "/worlds/studio-404/pbr/booth_walnut_wainscot_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/booth_walnut_wainscot_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/booth_walnut_wainscot_roughness_512.png",
+      "repeat": [
+        0.75,
+        0.75
+      ],
+      "tint": "#8a6242",
+      "roughnessFactor": 0.9,
+      "metalnessFactor": 0.02,
+      "normalScale": 0.28,
+      "envMapIntensity": 0.26
+    },
+    "Mat_steelRack": {
+      "albedo": "/worlds/studio-404/pbr/brushed_rack_steel_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/brushed_rack_steel_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/brushed_rack_steel_roughness_512.png",
+      "repeat": [
+        0.5,
+        0.5
+      ],
+      "tint": "#697480",
+      "roughnessFactor": 0.48,
+      "metalnessFactor": 0.72
+    },
+    "S404_DarkSteel": {
+      "albedo": "/worlds/studio-404/pbr/brushed_rack_steel_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/brushed_rack_steel_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/brushed_rack_steel_roughness_512.png",
+      "repeat": [
+        2.0,
+        2.0
+      ],
+      "tint": "#454e59",
+      "roughnessFactor": 0.45,
+      "metalnessFactor": 0.82
+    },
+    "S404_Galvanized": {
+      "albedo": "/worlds/studio-404/pbr/brushed_rack_steel_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/brushed_rack_steel_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/brushed_rack_steel_roughness_512.png",
+      "repeat": [
+        1.5,
+        1.5
+      ],
+      "tint": "#a2acb6",
+      "roughnessFactor": 0.38,
+      "metalnessFactor": 0.85
+    },
+    "S404_Chrome": {
+      "albedo": "/worlds/studio-404/pbr/brushed_rack_steel_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/brushed_rack_steel_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/brushed_rack_steel_roughness_512.png",
+      "repeat": [
+        2.0,
+        2.0
+      ],
+      "tint": "#cad2db",
+      "roughnessFactor": 0.22,
+      "metalnessFactor": 0.92
+    },
+    "S404_Brass": {
+      "albedo": "/worlds/studio-404/pbr/brushed_rack_steel_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/brushed_rack_steel_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/brushed_rack_steel_roughness_512.png",
+      "repeat": [
+        1.5,
+        1.5
+      ],
+      "tint": "#c4943e",
+      "roughnessFactor": 0.28,
+      "metalnessFactor": 0.88
+    },
+    "Mat_BrassTrim": {
+      "albedo": "/worlds/studio-404/pbr/brushed_rack_steel_albedo_512.png",
+      "normal": "/worlds/studio-404/pbr/brushed_rack_steel_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/brushed_rack_steel_roughness_512.png",
+      "repeat": [
+        0.8,
+        0.8
+      ],
+      "tint": "#c2923c",
+      "roughnessFactor": 0.3,
+      "metalnessFactor": 0.88
+    },
+    "S404_CRTBeige": {
+      "normal": "/worlds/studio-404/pbr/brushed_rack_steel_normal_512.png",
+      "roughness": "/worlds/studio-404/pbr/stage_slate_concrete_roughness_512.png",
+      "repeat": [
+        2.0,
+        2.0
+      ],
+      "roughnessFactor": 0.62,
+      "metalnessFactor": 0.05
+    }
+  },
+  "rooms": [
+    {
+      "id": "theater",
+      "label": "Center Soundstage",
+      "zoneCode": "Z-01",
+      "glb": "/worlds/studio-404/v8-rooms/Z01_Center_Soundstage.glb",
+      "neighbors": [
+        "/worlds/studio-404/v8-rooms/Z03_CRT_Wall_Crossover.glb",
+        "/worlds/studio-404/v8-rooms/Z02_Z09_Z10_North_Wing.glb",
+        "/worlds/studio-404/v8-rooms/Z04_Z07_South_Wing.glb",
+        "/worlds/studio-404/v8-rooms/Z05_Auditorium.glb"
+      ],
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn": [
+        0.0,
+        0.0,
+        1.35
+      ],
+      "walkBounds": {
+        "minX": -4.4,
+        "maxX": 4.4,
+        "minZ": -4.2,
+        "maxZ": 4.2
+      },
+      "defaultCameraId": "wide"
+    },
+    {
+      "id": "s404-control-booth",
+      "label": "Control Booth",
+      "zoneCode": "Z-02",
+      "glb": "/worlds/studio-404/v8-rooms/Z02_Z09_Z10_North_Wing.glb",
+      "neighbors": [
+        "/worlds/studio-404/v8-rooms/Z01_Center_Soundstage.glb",
+        "/worlds/studio-404/v8-rooms/Z03_CRT_Wall_Crossover.glb"
+      ],
+      "center": [
+        -7.8,
+        0.0,
+        0.6
+      ],
+      "spawn": [
+        -8.2,
+        0.0,
+        1.55
+      ],
+      "walkBounds": {
+        "minX": -10.4,
+        "maxX": -5.8,
+        "minZ": -0.8,
+        "maxZ": 4.5
+      },
+      "defaultCameraId": "wide"
+    },
+    {
+      "id": "s404-crt-riser",
+      "label": "CRT Wall Crossover",
+      "zoneCode": "Z-03",
+      "glb": "/worlds/studio-404/v8-rooms/Z03_CRT_Wall_Crossover.glb",
+      "neighbors": [
+        "/worlds/studio-404/v8-rooms/Z01_Center_Soundstage.glb",
+        "/worlds/studio-404/v8-rooms/Z11_Deep_Archive_Vault.glb",
+        "/worlds/studio-404/v8-rooms/Z02_Z09_Z10_North_Wing.glb",
+        "/worlds/studio-404/v8-rooms/Z04_Z07_South_Wing.glb"
+      ],
+      "center": [
+        0.0,
+        0.297,
+        -3.45
+      ],
+      "spawn": [
+        0.0,
+        0.0,
+        -7.25
+      ],
+      "walkBounds": {
+        "minX": -5.2,
+        "maxX": 5.2,
+        "minZ": -9.3,
+        "maxZ": -1.0
+      },
+      "defaultCameraId": "wide"
+    },
+    {
+      "id": "s404-workbench",
+      "label": "South Wing Workbench",
+      "zoneCode": "Z-04",
+      "glb": "/worlds/studio-404/v8-rooms/Z04_Z07_South_Wing.glb",
+      "neighbors": [
+        "/worlds/studio-404/v8-rooms/Z01_Center_Soundstage.glb",
+        "/worlds/studio-404/v8-rooms/Z08_B1_SparkPit_Subway.glb",
+        "/worlds/studio-404/v8-rooms/Z03_CRT_Wall_Crossover.glb"
+      ],
+      "center": [
+        8.3,
+        0.0,
+        -1.2
+      ],
+      "spawn": [
+        6.95,
+        0.0,
+        1.45
+      ],
+      "walkBounds": {
+        "minX": 5.8,
+        "maxX": 10.22,
+        "minZ": -4.8,
+        "maxZ": 4.8
+      },
+      "defaultCameraId": "wide"
+    },
+    {
+      "id": "s404-auditorium",
+      "label": "Auditorium",
+      "zoneCode": "Z-05",
+      "glb": "/worlds/studio-404/v8-rooms/Z05_Auditorium.glb",
+      "neighbors": [
+        "/worlds/studio-404/v8-rooms/Z01_Center_Soundstage.glb",
+        "/worlds/studio-404/v8-rooms/Z06_Lobby_Atrium.glb",
+        "/worlds/studio-404/v8-rooms/Z03_CRT_Wall_Crossover.glb"
+      ],
+      "center": [
+        0.0,
+        -0.758,
+        9.85
+      ],
+      "spawn": [
+        0.0,
+        0.0,
+        6.2
+      ],
+      "walkBounds": {
+        "minX": -6.8,
+        "maxX": 6.8,
+        "minZ": 5.6,
+        "maxZ": 21.0
+      },
+      "defaultCameraId": "wide"
+    },
+    {
+      "id": "s404-habitat-map",
+      "label": "Lobby Atrium",
+      "zoneCode": "Z-06",
+      "glb": "/worlds/studio-404/v8-rooms/Z06_Lobby_Atrium.glb",
+      "neighbors": [
+        "/worlds/studio-404/v8-rooms/Z05_Auditorium.glb"
+      ],
+      "center": [
+        0.0,
+        -0.408,
+        26.55
+      ],
+      "spawn": [
+        0.0,
+        -0.408,
+        26.55
+      ],
+      "walkBounds": {
+        "minX": -7.4,
+        "maxX": 7.4,
+        "minZ": 22.2,
+        "maxZ": 32.0
+      },
+      "defaultCameraId": "wide"
+    },
+    {
+      "id": "s404-club",
+      "label": "Club 404 Mezzanine",
+      "zoneCode": "Z-07",
+      "glb": "/worlds/studio-404/v8-rooms/Z04_Z07_South_Wing.glb",
+      "neighbors": [
+        "/worlds/studio-404/v8-rooms/Z01_Center_Soundstage.glb",
+        "/worlds/studio-404/v8-rooms/Z03_CRT_Wall_Crossover.glb"
+      ],
+      "center": [
+        8.0,
+        4.292,
+        0.85
+      ],
+      "spawn": [
+        6.85,
+        4.292,
+        0.85
+      ],
+      "walkBounds": {
+        "minX": 5.8,
+        "maxX": 10.4,
+        "minZ": -4.8,
+        "maxZ": 4.8
+      },
+      "defaultCameraId": "wide"
+    },
+    {
+      "id": "s404-spark-pit",
+      "label": "B1 Spark Pit",
+      "zoneCode": "Z-08",
+      "glb": "/worlds/studio-404/v8-rooms/Z08_B1_SparkPit_Subway.glb",
+      "neighbors": [
+        "/worlds/studio-404/v8-rooms/Z04_Z07_South_Wing.glb",
+        "/worlds/studio-404/v8-rooms/Z01_Center_Soundstage.glb"
+      ],
+      "center": [
+        7.8,
+        -3.208,
+        -0.45
+      ],
+      "spawn": [
+        6.75,
+        -3.208,
+        0.35
+      ],
+      "walkBounds": {
+        "minX": 4.4,
+        "maxX": 10.2,
+        "minZ": -6.5,
+        "maxZ": 4.2
+      },
+      "defaultCameraId": "wide"
+    },
+    {
+      "id": "s404-quiet-box",
+      "label": "Quiet Box",
+      "zoneCode": "Z-09",
+      "glb": "/worlds/studio-404/v8-rooms/Z02_Z09_Z10_North_Wing.glb",
+      "neighbors": [
+        "/worlds/studio-404/v8-rooms/Z01_Center_Soundstage.glb",
+        "/worlds/studio-404/v8-rooms/Z03_CRT_Wall_Crossover.glb"
+      ],
+      "center": [
+        -8.8,
+        0.0,
+        -3.65
+      ],
+      "spawn": [
+        -7.15,
+        0.0,
+        -4.2
+      ],
+      "walkBounds": {
+        "minX": -10.25,
+        "maxX": -5.8,
+        "minZ": -5.6,
+        "maxZ": -1.5
+      },
+      "defaultCameraId": "wide"
+    },
+    {
+      "id": "makers-bridge",
+      "label": "Makers' Bridge",
+      "zoneCode": "Z-10",
+      "glb": "/worlds/studio-404/v8-rooms/Z02_Z09_Z10_North_Wing.glb",
+      "neighbors": [
+        "/worlds/studio-404/v8-rooms/Z01_Center_Soundstage.glb",
+        "/worlds/studio-404/v8-rooms/Z03_CRT_Wall_Crossover.glb"
+      ],
+      "center": [
+        -8.2,
+        4.292,
+        0.85
+      ],
+      "spawn": [
+        -6.65,
+        4.292,
+        0.85
+      ],
+      "walkBounds": {
+        "minX": -10.4,
+        "maxX": -5.8,
+        "minZ": -4.8,
+        "maxZ": 4.8
+      },
+      "defaultCameraId": "wide"
+    },
+    {
+      "id": "s404-deep-stacks",
+      "label": "Deep Archive Vault",
+      "zoneCode": "Z-11",
+      "glb": "/worlds/studio-404/v8-rooms/Z11_Deep_Archive_Vault.glb",
+      "neighbors": [
+        "/worlds/studio-404/v8-rooms/Z03_CRT_Wall_Crossover.glb",
+        "/worlds/studio-404/v8-rooms/Z01_Center_Soundstage.glb"
+      ],
+      "center": [
+        0.0,
+        0.0,
+        -14.45
+      ],
+      "spawn": [
+        0.0,
+        0.0,
+        -14.45
+      ],
+      "walkBounds": {
+        "minX": -4.5,
+        "maxX": 4.5,
+        "minZ": -18.8,
+        "maxZ": -10.2
+      },
+      "defaultCameraId": "wide"
+    }
+  ],
+  "cameras": [
+    {
+      "id": "wide",
+      "label": "Wide",
+      "fov": 47,
+      "position": [
+        0.0,
+        2.45,
+        7.65
+      ],
+      "target": [
+        0.0,
+        0.78,
+        0.3
+      ]
+    },
+    {
+      "id": "front",
+      "label": "Apron",
+      "fov": 34,
+      "position": [
+        0.0,
+        1.15,
+        3.85
+      ],
+      "target": [
+        0.0,
+        0.58,
+        0.75
+      ],
+      "anchorName": "CAM_front"
+    },
+    {
+      "id": "left",
+      "label": "Stage L",
+      "fov": 36,
+      "position": [
+        -4.1,
+        1.75,
+        4.1
+      ],
+      "target": [
+        0.15,
+        0.62,
+        0.25
+      ],
+      "anchorName": "CAM_left"
+    },
+    {
+      "id": "right",
+      "label": "Stage R",
+      "fov": 36,
+      "position": [
+        4.1,
+        1.75,
+        4.1
+      ],
+      "target": [
+        -0.15,
+        0.62,
+        0.25
+      ],
+      "anchorName": "CAM_right"
+    },
+    {
+      "id": "overhead",
+      "label": "Macro Top",
+      "fov": 30,
+      "position": [
+        0.0,
+        6.8,
+        4.9
+      ],
+      "target": [
+        0.0,
+        0.2,
+        0.35
+      ],
+      "anchorName": "CAM_overhead"
+    }
+  ],
+  "props": [
+    {
+      "id": "click-drumkit",
+      "label": "Click Suitcase Drumkit",
+      "roomId": "theater",
+      "glb": "/worlds/studio-404/props/band-kit/click-suitcase-drumkit.glb",
+      "position": [
+        0.0,
+        0.297,
+        -3.1
+      ],
+      "yaw": 0.0,
+      "scale": 0.88
+    },
+    {
+      "id": "clacker-clavinet",
+      "label": "Clacker Bench Clavinet",
+      "roomId": "theater",
+      "glb": "/worlds/studio-404/props/band-kit/clacker-bench-clavinet.glb",
+      "anchorName": "PROP_clacker_clavinet",
+      "position": [
+        -2.25,
+        0.0,
+        0.25
+      ],
+      "yaw": 0.42,
+      "scale": 0.85
+    },
+    {
+      "id": "fuzz-tube-amp",
+      "label": "Fuzz Valve Tube Amp",
+      "roomId": "theater",
+      "glb": "/worlds/studio-404/props/band-kit/fuzz-tube-amp.glb",
+      "anchorName": "PROP_fuzz_amp",
+      "position": [
+        2.45,
+        0.0,
+        -0.55
+      ],
+      "yaw": -0.45,
+      "scale": 0.95
+    },
+    {
+      "id": "milk-crate",
+      "label": "Smashed Milk Crate",
+      "roomId": "theater",
+      "glb": "/worlds/studio-404/props/band-kit/milk-crate-smashed.glb",
+      "anchorName": "PROP_milk_crate",
+      "position": [
+        0.68,
+        0.0,
+        1.95
+      ],
+      "yaw": 0.18,
+      "scale": 1.0
+    }
+  ],
+  "cast": [
+    {
+      "id": "tabby",
+      "displayName": "Tabby",
+      "role": "Co-Lead & Magician",
+      "color": "#2EE6B8",
+      "heightDu": 100,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/tabby.webp",
+      "glbUrl": "/cast/tabby/tabby-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_tabby",
+      "position": [
+        -0.55,
+        0.0,
+        1.85
+      ],
+      "yaw": 0.12,
+      "onStageDefault": true
+    },
+    {
+      "id": "leadsinger",
+      "displayName": "Cass",
+      "role": "Center-Front Co-Vocalist",
+      "color": "#F59E0B",
+      "heightDu": 102,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/leadsinger.webp",
+      "glbUrl": "/cast/leadsinger/leadsinger-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_leadsinger",
+      "position": [
+        0.45,
+        0.0,
+        1.75
+      ],
+      "yaw": -0.1,
+      "onStageDefault": false
+    },
+    {
+      "id": "click",
+      "displayName": "Click",
+      "role": "Center-Riser Drummer",
+      "color": "#FBBF24",
+      "heightDu": 82,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/click.webp",
+      "glbUrl": "/cast/click/click-3d.glb",
+      "roomId": "theater",
+      "position": [
+        0.0,
+        0.297,
+        -3.6
+      ],
+      "yaw": 0.0,
+      "onStageDefault": false
+    },
+    {
+      "id": "gruff",
+      "displayName": "Gruff",
+      "role": "Back-Left Bassist & Signal Hub",
+      "color": "#FF9F43",
+      "heightDu": 200,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/gruff.webp",
+      "glbUrl": "/cast/gruff/gruff-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_gruff",
+      "position": [
+        -1.55,
+        0.0,
+        -1.1
+      ],
+      "yaw": 0.28,
+      "onStageDefault": false
+    },
+    {
+      "id": "clacker",
+      "displayName": "Clacker",
+      "role": "Far-Left Keys",
+      "color": "#4ADE80",
+      "heightDu": 98,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/clacker.webp",
+      "glbUrl": "/cast/clacker/clacker-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_clacker",
+      "position": [
+        -2.25,
+        0.0,
+        -0.32
+      ],
+      "yaw": 0.35,
+      "onStageDefault": false
+    },
+    {
+      "id": "fuzz",
+      "displayName": "Fuzz",
+      "role": "Far-Right Guitar & Stereo",
+      "color": "#FB7185",
+      "heightDu": 95,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/fuzz.webp",
+      "glbUrl": "/cast/fuzz/fuzz-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_fuzz",
+      "position": [
+        2.15,
+        0.0,
+        0.35
+      ],
+      "yaw": -0.35,
+      "onStageDefault": false
+    },
+    {
+      "id": "thrum",
+      "displayName": "Thrum",
+      "role": "Stage-Right Tape Echo",
+      "color": "#2DD4BF",
+      "heightDu": 106,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/thrum.webp",
+      "glbUrl": "/cast/thrum/thrum-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_thrum",
+      "position": [
+        1.25,
+        0.0,
+        -0.85
+      ],
+      "yaw": -0.22,
+      "onStageDefault": false
+    },
+    {
+      "id": "neon",
+      "displayName": "Neon",
+      "role": "Stage-Manager Cue Box",
+      "color": "#38CFFF",
+      "heightDu": 112,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/neon.webp",
+      "glbUrl": "/cast/neon/neon-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_neon",
+      "position": [
+        -1.45,
+        0.0,
+        1.35
+      ],
+      "yaw": 0.2,
+      "onStageDefault": false
+    },
+    {
+      "id": "cue",
+      "displayName": "Cue",
+      "role": "Over-Theatrical Prompter",
+      "color": "#E8C547",
+      "heightDu": 96,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/cue.webp",
+      "glbUrl": "/cast/cue/cue-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_cue",
+      "position": [
+        1.45,
+        0.0,
+        1.35
+      ],
+      "yaw": -0.2,
+      "onStageDefault": false
+    },
+    {
+      "id": "clank",
+      "displayName": "Clank",
+      "role": "Late-Answer Thinking PC",
+      "color": "#78B8FF",
+      "heightDu": 108,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/clank.webp",
+      "glbUrl": "/cast/clank/clank-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_clank",
+      "position": [
+        -0.95,
+        0.0,
+        0.45
+      ],
+      "yaw": 0.14,
+      "onStageDefault": false
+    },
+    {
+      "id": "watt",
+      "displayName": "Watt",
+      "role": "Multi-Outlet Powerhouse",
+      "color": "#FF4D8D",
+      "heightDu": 95,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/watt.webp",
+      "glbUrl": "/cast/watt/watt-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_watt",
+      "position": [
+        0.95,
+        0.0,
+        0.45
+      ],
+      "yaw": -0.14,
+      "onStageDefault": false
+    },
+    {
+      "id": "zap",
+      "displayName": "Zap",
+      "role": "Universal Remote Director",
+      "color": "#A3E635",
+      "heightDu": 92,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/zap.webp",
+      "glbUrl": "/cast/zap/zap-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_zap",
+      "position": [
+        0.0,
+        0.0,
+        2.45
+      ],
+      "yaw": 0.0,
+      "onStageDefault": false
+    },
+    {
+      "id": "tally",
+      "displayName": "Tally",
+      "role": "Narrator & Owl Wannabe",
+      "color": "#FF5E3A",
+      "heightDu": 112,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/tally.webp",
+      "glbUrl": "/cast/tally/tally-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_tally",
+      "position": [
+        -1.85,
+        0.0,
+        2.05
+      ],
+      "yaw": 0.35,
+      "onStageDefault": false
+    },
+    {
+      "id": "hertz",
+      "displayName": "Hertz",
+      "role": "AV-Cart Screen Coach",
+      "color": "#6BF05A",
+      "heightDu": 150,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/hertz.webp",
+      "glbUrl": "/cast/hertz/hertz-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_hertz",
+      "position": [
+        1.95,
+        0.0,
+        -1.65
+      ],
+      "yaw": -0.3,
+      "onStageDefault": false
+    },
+    {
+      "id": "tracker",
+      "displayName": "Tracker",
+      "role": "Tethered AV Deck",
+      "color": "#C084FC",
+      "heightDu": 90,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/tracker.webp",
+      "glbUrl": "/cast/tracker/tracker-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_tracker",
+      "position": [
+        1.15,
+        0.0,
+        -1.65
+      ],
+      "yaw": -0.2,
+      "onStageDefault": false
+    },
+    {
+      "id": "ozzi",
+      "displayName": "Ozzi",
+      "role": "Goth-Rock Oscilloscope",
+      "color": "#A77BFF",
+      "heightDu": 108,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/ozzi.webp",
+      "glbUrl": "/cast/ozzi/ozzi-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_ozzi",
+      "position": [
+        2.05,
+        0.0,
+        1.85
+      ],
+      "yaw": -0.35,
+      "onStageDefault": false
+    },
+    {
+      "id": "deck",
+      "displayName": "Deck",
+      "role": "Sport Walkman Tape Logger",
+      "color": "#F472B6",
+      "heightDu": 98,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/deck.webp",
+      "glbUrl": "/cast/deck/deck-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_deck",
+      "position": [
+        -2.05,
+        0.0,
+        -0.35
+      ],
+      "yaw": 0.3,
+      "onStageDefault": false
+    },
+    {
+      "id": "folio",
+      "displayName": "Folio",
+      "role": "Scroll Teleprompter Archivist",
+      "color": "#F59E0B",
+      "heightDu": 96,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/folio.webp",
+      "glbUrl": "/cast/folio/folio-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_folio",
+      "position": [
+        -1.25,
+        0.0,
+        2.35
+      ],
+      "yaw": 0.22,
+      "onStageDefault": false
+    },
+    {
+      "id": "chip",
+      "displayName": "Chip",
+      "role": "High-Harmony Floppy Bird",
+      "color": "#FFD43B",
+      "heightDu": 84,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/chip.webp",
+      "glbUrl": "/cast/chip/chip-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_chip",
+      "position": [
+        0.0,
+        0.0,
+        0.65
+      ],
+      "yaw": 0.0,
+      "onStageDefault": false
+    },
+    {
+      "id": "moonbell",
+      "displayName": "Moonbell",
+      "role": "Celestial Brass Bell Soloist",
+      "color": "#67E8F9",
+      "heightDu": 70,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/moonbell.webp",
+      "glbUrl": "/cast/moonbell/moonbell-3d.glb",
+      "roomId": "theater",
+      "anchorName": "STATION_moonbell",
+      "position": [
+        1.25,
+        0.0,
+        2.35
+      ],
+      "yaw": -0.22,
+      "onStageDefault": false
+    },
+    {
+      "id": "carbon",
+      "displayName": "Carbon",
+      "role": "Forensic Auditor",
+      "color": "#F59E0B",
+      "heightDu": 124,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/carbon.webp",
+      "roomId": "theater",
+      "anchorName": "STATION_carbon",
+      "position": [
+        -2.75,
+        0.0,
+        -1.45
+      ],
+      "yaw": 0.45,
+      "onStageDefault": false
+    },
+    {
+      "id": "splice",
+      "displayName": "Splice",
+      "role": "Backstage Cutting-Bench Editor",
+      "color": "#FBBF24",
+      "heightDu": 88,
+      "defaultMode": "papercraft",
+      "cutoutUrl": "/worlds/studio-404/cutouts/splice.webp",
+      "roomId": "theater",
+      "anchorName": "STATION_splice",
+      "position": [
+        2.75,
+        0.0,
+        -1.45
+      ],
+      "yaw": -0.45,
+      "onStageDefault": false
+    }
+  ]
+}
