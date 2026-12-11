@@ -1,6 +1,7 @@
 kind: skit
 id: greenroom-toast
 title: Backstage at 404: Do Not Unplug the Guest
+world: winter-farm
 about: Backstage at Studio 404, Toby Turkey interviews Toasty Guest while Jenny and Patchwork run the pre-show mic check
 [scene 1]
 folio: "Two minutes to air! Everybody check your clip-on mics and stay off the power cord." ; do nod ; cam wide

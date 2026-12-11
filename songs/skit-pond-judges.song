@@ -1,6 +1,7 @@
 kind: skit
 id: pond-judges
 title: Ten Points for Splash
+world: duck-pond-bridge
 about: On the wooden bridge, Mr. Puddles coaches Barn Mouse on skipping pebbles while Corbie drops a pinecone and Silver Minnow scores the splash
 [scene 1]
 ozzi: "Keep your wrist flat and low. A proper pond skip kisses the water three times." ; do nod ; cam wide

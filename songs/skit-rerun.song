@@ -1,6 +1,7 @@
 kind: skit
 id: rerun
 title: Rerun Class
+world: winter-farm
 about: Vee teaches from the last surviving rerun tape while Clank, Gruff, and Pip hit meta deja-vu blocking and remote-control punchlines
 
 [scene 1]

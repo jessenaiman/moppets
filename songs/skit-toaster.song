@@ -1,6 +1,7 @@
 kind: skit
 id: toaster
 title: The Toaster Knows
+world: winter-farm
 about: Cue finds a toaster that answers questions, more or less, until Gruff admits it actually helped
 
 [scene 1]

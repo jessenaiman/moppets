@@ -1,6 +1,7 @@
 kind: skit
 id: letter
 title: Dear Sandwich
+world: winter-farm
 about: Scribe the typewriter hijacks Pip's mail delivery while Clank huddles the crew to stamp and save the letter
 
 [scene 1]

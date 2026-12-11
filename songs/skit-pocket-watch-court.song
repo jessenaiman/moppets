@@ -1,6 +1,7 @@
 kind: skit
 id: pocket-watch-court
 title: The Five-Beat Alibi
+world: pig-pen-yard
 about: Mr. Pig demands to know why the pasture bell rang early, until Penny Chick proves his turnip-jammed watch adds a beat to every bar
 [scene 1]
 deck: "Order in the yard! Someone rang the pasture bell a whole beat early!" ; do gasp ; take crouch-to-stand ; cam closeup
