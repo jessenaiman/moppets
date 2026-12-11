@@ -1,20 +1,16 @@
 /**
- * Unified Performer lookup + CHIMERA vocal tract presets.
+ * Unified Performer identity lookup + CHIMERA vocal tract presets.
  * Extends CHIMERA's official `PRESETS` (`@chimera/ui/body.ts`) and `MoppetCharacter`
- * (`cast/moppet.ts`) with zero dead FMV cel wrappers or fake Bestiary animal presets.
+ * (`cast/moppet.ts`) with zero legacy castManifest or rehearsal sprite hacks.
  */
 import { PRESETS, type BodyMix } from "@chimera/ui/body.ts";
 import { safeMoppetSize } from "./cast/moppet.ts";
-import { collectCastAssetUrls, getCastCharacter, resolveManifestCel, type ActiveTakeState } from "./castManifest.ts";
 import { getSongCastSpec, resolveSongCastId } from "./songCasting.ts";
-import { STUDIO_404_CAST } from "./studio404.ts";
 import { resolveStageVoiceColor } from "./voiceColors.ts";
 import type { MoppetArtic, MoppetSource, MoppetVoice } from "./cast/moppet.ts";
 import type { PerformerAvatarCel, PerformerIdentity, PerformerPoseInput } from "./performerTypes.ts";
 
 export type { PerformerAvatarCel, PerformerIdentity, PerformerPoseInput };
-
-
 
 export function resolvePerformerIdentity(
   voice: { id: string; name: string; role?: string; color: string },
@@ -22,40 +18,16 @@ export function resolvePerformerIdentity(
   songTitle?: string,
 ): PerformerIdentity {
   const artKey = resolveSongCastId(voice.id, studio404, songTitle);
-  const manifestChar = studio404 ? getCastCharacter(artKey) : undefined;
-  const s404 = studio404 ? STUDIO_404_CAST[voice.id] : undefined;
   const displayOverride = studio404 ? getSongCastSpec(songTitle)?.voiceDisplayOverrides?.[voice.id] : undefined;
-  const resolvedArtKey = manifestChar?.id ?? artKey;
   return {
     id: voice.id,
-    artKey: resolvedArtKey,
-    name: displayOverride?.name ?? manifestChar?.displayName ?? s404?.name ?? voice.name,
-    role: displayOverride?.role ?? manifestChar?.role ?? s404?.role ?? voice.role ?? "CHIMERA performer",
-    color: resolveStageVoiceColor(resolvedArtKey, 0, manifestChar?.color ?? s404?.color ?? voice.color),
-    accentB: manifestChar?.accentB ?? "#e3bd7f",
-    scaleFactor: manifestChar?.scaleFactor ?? 1,
+    artKey,
+    name: displayOverride?.name ?? voice.name,
+    role: displayOverride?.role ?? voice.role ?? "CHIMERA performer",
+    color: resolveStageVoiceColor(artKey, 0, voice.color),
+    accentB: "#e3bd7f",
+    scaleFactor: 1,
   };
-}
-
-export function resolvePerformerCel(
-  artKey: string,
-  pose: PerformerPoseInput,
-  beat: number,
-  timeSec: number,
-  plateIndex: number,
-  mouthOpen: boolean,
-  still = false,
-  activeTake?: ActiveTakeState | null,
-): PerformerAvatarCel {
-  const compiled = resolveManifestCel(artKey, pose, beat, timeSec, plateIndex, mouthOpen, still, activeTake);
-  if (compiled) return compiled;
-  const stateName = mouthOpen || (pose.singing && pose.level > 0.14) ? "sing" : "rest";
-  return { atlasUrl: `/rehearsal/img/${artKey}-${stateName}.webp`, cols: 1, rows: 1, frame: 0, action: stateName, source: "sprite-pair", anchorY: 0.95 };
-}
-
-export function performerAtlasUrls(artKey: string): string[] {
-  const compiled = collectCastAssetUrls(artKey);
-  return compiled.length > 0 ? compiled : [`/rehearsal/img/${artKey}-rest.webp`, `/rehearsal/img/${artKey}-sing.webp`];
 }
 
 export interface ChimeraPhysicsPreset {

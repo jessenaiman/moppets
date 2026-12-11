@@ -19,7 +19,6 @@ import type { MoppetVoice } from "../choir/voices.ts";
 import liveUrl from "../worklet/live.ts?worker&url";
 import mixerUrl from "../worklet/mixer.ts?worker&url";
 import { audio, useAudio } from "./audio.ts";
-import { zoneAcousticsBus } from "./zoneAcousticsBus.ts";
 
 const MAX_POOLED_WORKERS = 12;
 const WARM_POOL_COUNT = 6;
@@ -97,7 +96,7 @@ export class BrowserEnsembleAudioAdapter implements EnsembleAudioPort {
           numberOfOutputs: 2,
           outputChannelCount: [2, 1],
         });
-        zoneAcousticsBus.connectSource(mixer);
+        audio.connect(mixer);
         ctx.addEventListener("statechange", () => {
           if (audio.ctx === ctx && ctx.state !== "running") this.onInterruptedCb?.();
         });
@@ -199,7 +198,7 @@ export class BrowserLiveAudioAdapter implements LiveAudioPort {
       this.pannerNode.maxDistance = 28;
       this.pannerNode.rolloffFactor = 1.0;
       this.volumeNode.connect(this.pannerNode);
-      zoneAcousticsBus.connectSource(this.pannerNode);
+      audio.connect(this.pannerNode);
     }
     if (this.workletModuleCtx !== ctx) {
       this.workletModuleCtx = ctx;

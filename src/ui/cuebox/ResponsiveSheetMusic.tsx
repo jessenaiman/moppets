@@ -6,11 +6,12 @@
  * - Direct SVG grab-and-drag pitch editing (`hitTest` + `rangeFor`) + quick duration/lyric bar
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Code2, Download, Drum, Expand, Layers, LocateFixed, Minimize, Moon, Printer, RotateCcw, Sun, X } from "lucide-react";
+import { Code2, Download, Expand, Layers, LocateFixed, Minimize, Moon, Printer, RotateCcw, Sun, Upload, X } from "lucide-react";
 import { Player, renderConductor, renderEdition, renderScore, ScoreV2Error, type PlaybackOverlay, type ScoreLayoutMap } from "vextab/browser";
 import type { ScoreHitRegion } from "vexflow";
 import "vextab/vextab.css";
 import { livePlaybackClock, loadPiece, seek } from "../../choir/ensemble.ts";
+import { auditionNote, setStaffMidiHook } from "../../choir/live.ts";
 import { hasAccompaniment } from "../../choir/mix.ts";
 import type { Piece } from "../../choir/music.ts";
 import { resolvePerformerIdentity } from "../../choir/performer.ts";
@@ -18,6 +19,7 @@ import { beatSeconds, LEAD_IN } from "../../choir/timeline.ts";
 import { applyVexTabToPiece, compilePieceToVexTab, listVexTabParts, midiToVexPitch, parseScore, vexKeySignature, type ScoreNoteRef } from "../../choir/vextabScore.ts";
 import { resolveVoiceColorPair } from "../../choir/voiceColors.ts";
 import { useEnsemble, useMoppet } from "../choirStores.ts";
+import { downloadPieceMidi, importMidiFromFile } from "../midiOut.ts";
 import { createChimeraPlaybackPlugin, scoreMeasures, timeToScoreLocation } from "../vextabPlayback.ts";
 
 interface RenderedApi {
@@ -93,6 +95,7 @@ export function ResponsiveSheetMusic() {
   const [containerWidth, setContainerWidth] = useState(560);
 
   const [sheetOnly, setSheetOnly] = useState(false);
+  const midiImportRef = useRef<HTMLInputElement | null>(null);
   const scrollWrapRef = useRef<HTMLDivElement>(null), scoreHostRef = useRef<HTMLDivElement>(null), textareaRef = useRef<HTMLTextAreaElement>(null);
   const overlayRef = useRef<PlaybackOverlay | null>(null), apiRef = useRef<RenderedApi | null>(null), playerRef = useRef<Player | null>(null);
   const notesRef = useRef<ScoreNoteRef[]>([]);
@@ -134,6 +137,31 @@ export function ResponsiveSheetMusic() {
   }, [selectedNote, compiled.notes, piece.tracks, singerSpecs, surface]);
 
   useEffect(() => { if (activeNoteRef) { setLyricDraft(activeNoteRef.lyric); setLyricErr(""); } }, [activeNoteRef?.trackId, activeNoteRef?.eventIndex, activeNoteRef?.lyric]);
+
+  // Direct Web MIDI keyboard -> Score note editing: click a note on the staff, press a MIDI key to set pitch & advance.
+  useEffect(() => {
+    if (!selectedNote || piece.kind === "skit") {
+      setStaffMidiHook(null);
+      return;
+    }
+    setStaffMidiHook((midi) => {
+      const state = useMoppet.getState();
+      const tr = state.piece.tracks.find((t) => t.id === selectedNote.trackId);
+      const ev = tr?.events[selectedNote.eventIndex];
+      if (!tr || !ev) return false;
+      state.editNotePitch(selectedNote.trackId, selectedNote.eventIndex, midi);
+      const voice = state.voices.find((v) => v.id === selectedNote.trackId) ?? state.voices[state.selected];
+      if (voice) {
+        void auditionNote(voice, midi, ev.text || "la", 320);
+      }
+      const nextIdx = selectedNote.eventIndex + 1;
+      if (nextIdx < tr.events.length) {
+        setSelectedNote({ trackId: selectedNote.trackId, eventIndex: nextIdx });
+      }
+      return true;
+    });
+    return () => setStaffMidiHook(null);
+  }, [selectedNote, piece.kind]);
 
   useEffect(() => {
     const el = scrollWrapRef.current;
@@ -401,7 +429,7 @@ export function ResponsiveSheetMusic() {
             <button type="button" aria-pressed={layoutMode === "open"} onClick={() => setLayoutMode((m) => (m === "condensed" ? "open" : "condensed"))} className={pillCls(layoutMode === "open")}><Layers className="size-3.5" /> {layoutMode === "condensed" ? "Condensed" : "Open Staves"}</button>
           )}
           {piece.kind !== "skit" && pieceHasBand && viewTarget === "conductor" && (
-            <button type="button" aria-pressed={band} onClick={() => setBand(!band)} className={pillCls(band)}><Drum className="size-3.5" /> + Band</button>
+            <button type="button" aria-pressed={band} onClick={() => setBand(!band)} className={pillCls(band)}>+ Authored MIDI</button>
           )}
           {piece.kind !== "skit" && (
             <>
@@ -417,6 +445,9 @@ export function ResponsiveSheetMusic() {
           </div>
           {piece.kind !== "skit" && (
             <>
+              <button type="button" onClick={() => downloadPieceMidi(piece)} title="Export Standard MIDI (.mid)" className={pillCls(false)}><Download className="size-3.5" /> .MID</button>
+              <button type="button" onClick={() => midiImportRef.current?.click()} title="Import edited Standard MIDI (.mid)" className={pillCls(false)}><Upload className="size-3.5" /> Load .MID</button>
+              <input ref={midiImportRef} type="file" accept=".mid,.midi,audio/midi" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importMidiFromFile(f); e.target.value = ""; }} />
               <button type="button" onClick={() => exportEdition("svg")} title="Download SVG" className={pillCls(false)}><Download className="size-3.5" /> SVG</button>
               <button type="button" onClick={() => exportEdition("print")} title="Print" className={pillCls(false)}><Printer className="size-3.5" /></button>
               <button type="button" data-testid="toggle-vextab-editor" aria-pressed={editorOpen} onClick={() => setEditorOpen((v) => !v)} className={pillCls(editorOpen)}><Code2 className="size-3.5" /> VexTab</button>
@@ -455,6 +486,7 @@ export function ResponsiveSheetMusic() {
         <div data-testid="selected-note-bar" className="flex flex-wrap items-center gap-2 border-b border-[#3A3327] bg-[#1E1A14] px-3 py-1.5 text-xs text-[#F4EFE6]">
           <span className="inline-flex items-center gap-1.5 font-bold" style={{ color: activeNoteRef.ink }}><span className="size-2.5 rounded-full" style={{ backgroundColor: activeNoteRef.ink }} />{activeNoteRef.singerName}</span>
           <span data-testid="selected-note-pitch" className="rounded bg-[#2C261E] px-2 py-0.5 font-mono font-bold text-[#F5B851]">{midiToVexPitch(activeNoteRef.midi, useFlats)}</span>
+          <span className="rounded border border-emerald-500/40 bg-emerald-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">Play MIDI key to edit</span>
           <div className="inline-flex rounded border border-[#3B362E] bg-[#121110]">
             <button type="button" data-testid="note-step-down" onClick={() => shiftTrackNote(activeNoteRef.trackId, activeNoteRef.eventIndex, -1)} className="px-2 py-0.5 font-bold hover:text-[#F5B851] cursor-pointer" title="Step pitch down (ArrowDown)">−</button>
             <button type="button" data-testid="note-step-up" onClick={() => shiftTrackNote(activeNoteRef.trackId, activeNoteRef.eventIndex, 1)} className="border-l border-[#3B362E] px-2 py-0.5 font-bold hover:text-[#F5B851] cursor-pointer" title="Step pitch up (ArrowUp)">+</button>

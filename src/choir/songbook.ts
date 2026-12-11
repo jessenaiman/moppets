@@ -227,5 +227,9 @@ export function buildSong(s: Song, options: IntroductionOptions = {}): Piece {
  * Every Moppet original, in songbook order: the lesson id, the tab's label, and the score. The
  * songs themselves are lead sheets in songs/ (see songFile.ts and docs/writing-songs.md).
  */
-export const SONGBOOK = SONG_FILES.flatMap((f) => (f.kind === "song" ? [{ id: f.id, tab: f.tab, song: f.song, make: () => withSongMidi(f.id, buildSong(f.song)) }] : []));
+export const SONGBOOK = SONG_FILES.flatMap((f) =>
+  f.kind === "song"
+    ? [{ id: f.id, tab: f.tab.trim() || f.song.title.trim() || f.id, song: f.song, make: () => withSongMidi(f.id, buildSong(f.song)) }]
+    : [],
+);
 export type SongId = string;

@@ -265,7 +265,7 @@ export interface PlacedSpeechCapsule {
   centerX: number;
   /** Normalized 0..1 actor anchor X for pointer tail */
   anchorX: number;
-  /** Normalized 0..1 top Y in stage headroom (strictly above puppet heads) */
+  /** Normalized 0..1 top Y in stage headroom (strictly above performer heads) */
   topY: number;
   /** Normalized 0..1 max capsule width */
   maxWidthPct: number;
@@ -401,4 +401,314 @@ export function layoutStageCapsules(inputs: readonly StageCapsuleInput[], curren
     placed.push({ ...c, centerX, topY: Math.max(0.03, LOW - row * STEP), maxWidthPct: Math.round(width * 100) });
   }
   return placed;
+}
+
+export interface RawProjectedBubble {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string;
+  readonly text: string;
+  readonly xPx: number;
+  readonly yPx: number;
+  readonly visible: boolean;
+}
+
+export interface MergedProjectedBubble {
+  readonly key: string;
+  readonly speakerLabel: string;
+  readonly speakerColors: readonly string[];
+  readonly accentColor: string;
+  readonly text: string;
+  readonly count: number;
+  readonly anchorX: number;
+  readonly anchorY: number;
+}
+
+export interface ProjectedHeadBox {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Merge simultaneous identical lyrics across onstage speakers into a shared ensemble cue card
+ * (e.g. `NEON + CLANK`) while collecting all live head positions for face-avoidance layout.
+ */
+export function groupProjectedStageBubbles(raw: readonly RawProjectedBubble[]): {
+  groups: MergedProjectedBubble[];
+  headAnchors: ProjectedHeadBox[];
+} {
+  const headAnchors: ProjectedHeadBox[] = [];
+  const order: string[] = [];
+  const byText = new Map<
+    string,
+    {
+      ids: string[];
+      names: string[];
+      colors: string[];
+      sumX: number;
+      minY: number;
+      count: number;
+    }
+  >();
+
+  for (const b of raw) {
+    if (!b.visible) continue;
+    headAnchors.push({ x: b.xPx, y: b.yPx });
+    const text = b.text.trim();
+    if (!text) continue;
+
+    const existing = byText.get(text);
+    if (existing) {
+      if (!existing.ids.includes(b.id)) {
+        existing.ids.push(b.id);
+        existing.names.push(b.name.trim() || b.id);
+        existing.colors.push(b.color);
+      }
+      existing.sumX += b.xPx;
+      existing.minY = Math.min(existing.minY, b.yPx);
+      existing.count += 1;
+    } else {
+      order.push(text);
+      byText.set(text, {
+        ids: [b.id],
+        names: [b.name.trim() || b.id],
+        colors: [b.color],
+        sumX: b.xPx,
+        minY: b.yPx,
+        count: 1,
+      });
+    }
+  }
+
+  const groups: MergedProjectedBubble[] = order.map((text) => {
+    const g = byText.get(text)!;
+    const upperNames = g.names.map((n) => n.toUpperCase());
+    const speakerLabel =
+      upperNames.length >= 4
+        ? `${upperNames[0]} + ${upperNames.length - 1} VOICES`
+        : upperNames.join(" + ");
+    return {
+      key: `${[...g.ids].sort().join("+")}::${text}`,
+      speakerLabel,
+      speakerColors: g.colors,
+      accentColor: g.colors[0] ?? "#d9a75c",
+      text,
+      count: g.count,
+      anchorX: g.sumX / Math.max(1, g.count),
+      anchorY: g.minY,
+    };
+  });
+
+  return { groups, headAnchors };
+}
+
+export interface ProjectedBubbleInput {
+  readonly id: string;
+  readonly anchorX: number;
+  readonly anchorY: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface ViewportSafeInsets {
+  readonly width: number;
+  readonly height: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+  readonly headGap?: number;
+  readonly tailInset?: number;
+}
+
+export interface ClampedViewportBubble {
+  readonly id: string;
+  readonly leftPx: number;
+  readonly topPx: number;
+  readonly tailOffsetPx: number;
+  readonly tailSide: "top" | "bottom" | "left" | "right";
+}
+
+function rectOverlapArea(
+  ax0: number,
+  ay0: number,
+  ax1: number,
+  ay1: number,
+  bx0: number,
+  by0: number,
+  bx1: number,
+  by1: number,
+): number {
+  const ox = Math.max(0, Math.min(ax1, bx1) - Math.max(ax0, bx0));
+  const oy = Math.max(0, Math.min(ay1, by1) - Math.max(ay0, by0));
+  return ox * oy;
+}
+
+/**
+ * Clamp projected 3D speech cards strictly inside viewport safe insets (clearing top HUD bars,
+ * bottom docks, and side margins). Avoids overlapping speaker faces/heads by shifting cleanly to
+ * open shoulder flanks or flipping below with a directional tail, and resolves collisions between
+ * simultaneous lines.
+ */
+export function clampProjectedBubblesToViewport(
+  items: readonly ProjectedBubbleInput[],
+  insets: ViewportSafeInsets,
+  headAnchors: readonly ProjectedHeadBox[] = [],
+): ClampedViewportBubble[] {
+  if (items.length === 0) return [];
+
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  const headGap = insets.headGap ?? 10;
+  const tailMargin = insets.tailInset ?? 14;
+  const safeLeft = Math.max(0, insets.left);
+  const safeTop = Math.max(0, insets.top);
+  const safeRight = Math.max(safeLeft + 48, insets.width - Math.max(0, insets.right));
+  const safeBottom = Math.max(safeTop + 48, insets.height - Math.max(0, insets.bottom));
+
+  // Approximate screen-space head/face keepout zone below each head-top anchor.
+  const faceBoxes = headAnchors.map((h) => ({
+    x0: h.x - 38,
+    y0: h.y + 8,
+    x1: h.x + 38,
+    y1: h.y + 84,
+  }));
+
+  interface PlacedBox {
+    readonly id: string;
+    readonly w: number;
+    readonly h: number;
+    readonly leftPx: number;
+    readonly topPx: number;
+    readonly tailOffsetPx: number;
+    readonly tailSide: "top" | "bottom" | "left" | "right";
+  }
+
+  const order = items
+    .map((item, idx) => ({ item, idx }))
+    .sort((a, b) => a.item.anchorY - b.item.anchorY || a.item.anchorX - b.item.anchorX);
+
+  const placed: PlacedBox[] = [];
+  const gapX = 8;
+  const gapY = 8;
+
+  for (const { item } of order) {
+    const w = Math.max(44, item.width);
+    const h = Math.max(26, item.height);
+    const maxLeft = Math.max(safeLeft, safeRight - w);
+    const maxTop = Math.max(safeTop, safeBottom - h);
+    const idealLeft = clamp(item.anchorX - w * 0.5, safeLeft, maxLeft);
+    const idealAboveTop = item.anchorY - headGap - h;
+
+    interface Candidate {
+      leftPx: number;
+      topPx: number;
+      tailSide: "top" | "bottom" | "left" | "right";
+      bias: number;
+    }
+
+    const candidates: Candidate[] = [];
+    const pushCand = (left: number, top: number, tailSide: Candidate["tailSide"], bias: number) => {
+      candidates.push({
+        leftPx: clamp(left, safeLeft, maxLeft),
+        topPx: clamp(top, safeTop, maxTop),
+        tailSide,
+        bias,
+      });
+    };
+
+    if (idealAboveTop >= safeTop) {
+      pushCand(idealLeft, idealAboveTop, "bottom", 0);
+      // Higher staggered lane above head if another card occupies the primary spot
+      pushCand(idealLeft, idealAboveTop - h - gapY, "bottom", 12);
+    }
+
+    // Left / right shoulder flanks clear of the speaker's head (keeps faces unobstructed near top HUD)
+    const shoulderTop = Math.max(safeTop, item.anchorY - 6);
+    if (item.anchorX + 42 + w <= safeRight) {
+      pushCand(item.anchorX + 42, shoulderTop, "left", 8);
+    }
+    if (item.anchorX - 42 - w >= safeLeft) {
+      pushCand(item.anchorX - 42 - w, shoulderTop, "right", 8);
+    }
+
+    // Shifted horizontal lanes along the top safe edge if speaker is near top HUD
+    if (idealAboveTop < safeTop) {
+      pushCand(item.anchorX + 36, safeTop, "left", 14);
+      pushCand(item.anchorX - 36 - w, safeTop, "right", 14);
+      pushCand(idealLeft, Math.max(safeTop, item.anchorY + headGap + 6), "top", 22);
+      pushCand(idealLeft, safeTop, "top", 30);
+    }
+
+    // Also add staggered vertical shifts around any already-placed colliding cards
+    for (const prev of placed) {
+      if (prev.topPx + prev.h + gapY <= maxTop) {
+        pushCand(idealLeft, prev.topPx + prev.h + gapY, prev.topPx > item.anchorY ? "top" : "bottom", 26);
+      }
+      if (prev.topPx - h - gapY >= safeTop) {
+        pushCand(idealLeft, prev.topPx - h - gapY, "bottom", 18);
+      }
+    }
+
+    // Evaluate candidates: zero bubble-bubble overlap first, then minimum face overlap, then proximity
+    let best: Candidate = candidates[0] ?? { leftPx: idealLeft, topPx: safeTop, tailSide: "top", bias: 50 };
+    let bestScore = Infinity;
+
+    for (const c of candidates) {
+      let bubbleOverlap = 0;
+      for (const prev of placed) {
+        bubbleOverlap += rectOverlapArea(
+          c.leftPx - gapX * 0.5,
+          c.topPx - gapY * 0.5,
+          c.leftPx + w + gapX * 0.5,
+          c.topPx + h + gapY * 0.5,
+          prev.leftPx,
+          prev.topPx,
+          prev.leftPx + prev.w,
+          prev.topPx + prev.h,
+        );
+      }
+
+      let faceOverlap = 0;
+      for (const f of faceBoxes) {
+        faceOverlap += rectOverlapArea(c.leftPx, c.topPx, c.leftPx + w, c.topPx + h, f.x0, f.y0, f.x1, f.y1);
+      }
+
+      const dist = Math.hypot(c.leftPx - idealLeft, c.topPx - Math.max(safeTop, idealAboveTop));
+      const score = bubbleOverlap * 10_000 + faceOverlap * 80 + dist * 0.15 + c.bias;
+      if (score < bestScore) {
+        bestScore = score;
+        best = c;
+      }
+    }
+
+    let tailOffsetPx: number;
+    if (best.tailSide === "left" || best.tailSide === "right") {
+      const minY = Math.min(tailMargin, h * 0.5);
+      const maxY = Math.max(minY, h - minY);
+      // Point at speaker's head/eye level (~anchorY + 18px)
+      tailOffsetPx = clamp(item.anchorY + 18 - best.topPx, minY, maxY);
+    } else {
+      const minX = Math.min(tailMargin, w * 0.5);
+      const maxX = Math.max(minX, w - minX);
+      tailOffsetPx = clamp(item.anchorX - best.leftPx, minX, maxX);
+    }
+
+    placed.push({
+      id: item.id,
+      w,
+      h,
+      leftPx: best.leftPx,
+      topPx: best.topPx,
+      tailOffsetPx,
+      tailSide: best.tailSide,
+    });
+  }
+
+  return placed.map((b) => ({
+    id: b.id,
+    leftPx: b.leftPx,
+    topPx: b.topPx,
+    tailOffsetPx: b.tailOffsetPx,
+    tailSide: b.tailSide,
+  }));
 }

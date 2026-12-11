@@ -4,7 +4,7 @@
  * or `src/audio/` imports. Concrete persistence, toast formatting, MIDI device, and audio-start
  * adapters are injected from `src/app/wire.ts`.
  */
-import type { MidiControl, MidiDevicePort, MidiStatus } from "./midiDevicePort.ts";
+import type { MidiControl, MidiDevicePort, MidiOutputInfo, MidiStatus } from "./midiDevicePort.ts";
 import { MOPPET_STAGE_ACTIONS } from "./cast/moppet.ts";
 import { editVoice, inspect, play, setSoloMix, ensembleStore } from "./ensemble.ts";
 import {
@@ -21,11 +21,8 @@ import {
   setLivePressure,
   setLiveSlide,
 } from "./live.ts";
-import { triggerCharacterAction } from "./stageActionBus.ts";
-import { stageVoicesForPiece } from "./stageCast.ts";
 import { createStateBox } from "./stateBox.ts";
 import { moppetStore } from "./store.ts";
-import { studio404Name } from "./studio404.ts";
 import { MAX_VOICE_LEVEL, saveVoiceMix, setVoiceLevel, voiceLevel } from "./voiceLevels.ts";
 
 export const CONTROLS = [
@@ -47,6 +44,7 @@ export type ControlKey = (typeof CONTROLS)[number][0];
 export type ControlGroup = (typeof CONTROLS)[number][6];
 export type LaunchkeyKnobMode = "mixer" | "synth" | "mouth";
 export type LaunchkeyPadMode = "stage" | "beatbox";
+export type MidiOutputRoute = "all" | "vocals" | "band";
 
 const byKey = new Map(CONTROLS.map((c) => [c[0] as ControlKey, c]));
 
@@ -107,7 +105,6 @@ const toast = (event: ControllerToastEvent): string =>
 
 export function getOnstagePadSlots(): OnstagePadSlot[] {
   const m = moppetStore.getState();
-  const stage = stageVoicesForPiece(m.piece, m.voices, m.studio404);
   const seen = new Set<string>();
   const out: OnstagePadSlot[] = [];
 
@@ -119,11 +116,15 @@ export function getOnstagePadSlots(): OnstagePadSlot[] {
     out.push({ padIndex: out.length, voiceIndex, id, name, color });
   };
 
-  for (const sv of stage) pushVoice(sv.id, sv.name, sv.color);
+  for (const id of m.piece.stage ?? []) {
+    if (out.length >= 8) break;
+    const v = m.voices.find((x) => x.id === id);
+    if (v) pushVoice(v.id, v.name, v.color);
+  }
   for (const tr of m.piece.tracks) {
     if (out.length >= 8) break;
     const v = m.voices.find((x) => x.id === tr.id);
-    if (v) pushVoice(v.id, m.studio404 ? studio404Name(v.id, v.name) : v.name, v.color);
+    if (v) pushVoice(v.id, v.name, v.color);
   }
   return out;
 }
@@ -226,8 +227,16 @@ export interface ControllerState {
   touched: { what: "knob" | "pad" | "key"; n: number; at: number } | null;
   learn: (key: ControlKey | null) => void;
   resetMap: () => void;
-  midi: { status: MidiStatus; inputs: string[] };
+  midi: {
+    status: MidiStatus;
+    inputs: string[];
+    outputs: MidiOutputInfo[];
+    selectedOutputId: string | null;
+    outputRoute: MidiOutputRoute;
+  };
   setMidi: (on: boolean) => void;
+  setMidiOutput: (id: string | null) => void;
+  setMidiOutputRoute: (route: MidiOutputRoute) => void;
 }
 
 const heldAuditions = new Map<number, AbortController>();
@@ -258,18 +267,48 @@ export const controllerStore = createStateBox<ControllerState>((set, get) => ({
     controllerPort?.saveMap(DEFAULT_MAP);
     set({ map: { ...DEFAULT_MAP }, learning: null, last: toast({ kind: "resetMap" }) });
   },
-  midi: { status: "off", inputs: [] },
+  midi: { status: "off", inputs: [], outputs: [], selectedOutputId: null, outputRoute: "all" },
+  setMidiOutput: (selectedOutputId) => {
+    const prev = get().midi.selectedOutputId;
+    if (prev && prev !== selectedOutputId) {
+      midiPort?.allNotesOff(prev);
+    }
+    const label = selectedOutputId
+      ? (get().midi.outputs.find((o) => o.id === selectedOutputId)?.name ?? "MIDI Out")
+      : "Off";
+    set((s) => ({
+      midi: { ...s.midi, selectedOutputId },
+      last: `MIDI Out → ${label}`,
+    }));
+  },
+  setMidiOutputRoute: (outputRoute) => {
+    const curId = get().midi.selectedOutputId;
+    if (curId) midiPort?.allNotesOff(curId);
+    set((s) => ({
+      midi: { ...s.midi, outputRoute },
+      last: `MIDI Out route → ${outputRoute}`,
+    }));
+  },
   setMidi: (on) => {
     if (!on) {
+      const prevId = get().midi.selectedOutputId;
+      if (prevId) midiPort?.allNotesOff(prevId);
       midiPort?.disconnect();
-      set({ midi: { status: "off", inputs: [] }, heldMidiKeys: [] });
+      set((s) => ({
+        midi: { status: "off", inputs: [], outputs: [], selectedOutputId: null, outputRoute: s.midi.outputRoute },
+        heldMidiKeys: [],
+      }));
       return;
     }
     if (!midiPort?.supported()) {
-      set({ midi: { status: "unsupported", inputs: [] } });
+      set((s) => ({
+        midi: { status: "unsupported", inputs: [], outputs: [], selectedOutputId: null, outputRoute: s.midi.outputRoute },
+      }));
       return;
     }
-    set({ midi: { status: "connecting", inputs: [] } });
+    set((s) => ({
+      midi: { status: "connecting", inputs: [], outputs: [], selectedOutputId: null, outputRoute: s.midi.outputRoute },
+    }));
     void startAudioFn();
     const onMidiNote = (n: number, v: number, ch = 0) => {
       touchControl("key", n);
@@ -277,7 +316,7 @@ export const controllerStore = createStateBox<ControllerState>((set, get) => ({
       if (offerStaffMidi(n, v)) return;
       const m = moppetStore.getState();
       const cur = m.voices[m.selected];
-      const label = m.studio404 ? studio404Name(cur.id, cur.name) : cur.name;
+      const label = cur.name;
       set({ last: toast({ kind: "midiNote", name: label, midi: n, velocity: v }) });
       if (liveStore.getState().mode === "off") {
         const ac = new AbortController();
@@ -296,9 +335,23 @@ export const controllerStore = createStateBox<ControllerState>((set, get) => ({
         heldAuditions.delete(n);
         liveNoteOff(n);
       },
-      inputs: (names) => set({ midi: { status: "on", inputs: names } }),
+      inputs: (names) => set((s) => ({ midi: { ...s.midi, status: "on", inputs: names } })),
+      outputs: (outputs) =>
+        set((s) => ({
+          midi: {
+            ...s.midi,
+            outputs,
+            selectedOutputId: outputs.some((o) => o.id === s.midi.selectedOutputId)
+              ? s.midi.selectedOutputId
+              : null,
+          },
+        })),
     }).catch(() => {
-      if (get().midi.status === "connecting") set({ midi: { status: "denied", inputs: [] } });
+      if (get().midi.status === "connecting") {
+        set((s) => ({
+          midi: { status: "denied", inputs: [], outputs: [], selectedOutputId: null, outputRoute: s.midi.outputRoute },
+        }));
+      }
     });
   },
 }));
@@ -354,14 +407,14 @@ export function triggerPad(i: number): void {
     if (m.voices[i]) {
       m.select(i);
       inspect(m.voices[i].id);
-      const name = m.studio404 ? studio404Name(m.voices[i].id, m.voices[i].name) : m.voices[i].name;
+      const name = m.voices[i].name;
       controllerStore.setState({ last: toast({ kind: "padSelect", padNumber: i + 1, name }) });
     }
     return;
   }
 
   const cur = m.voices[m.selected];
-  const curName = m.studio404 ? studio404Name(cur.id, cur.name) : cur.name;
+  const curName = cur.name;
 
   if (i === 8) {
     void play(startAudioFn);
@@ -400,7 +453,6 @@ export function triggerPad(i: number): void {
   const bottomActions = ["sing", "clap", "jump", "cheer"] as const;
   const action = bottomActions[i - 12];
   if (!action) return;
-  triggerCharacterAction(cur.id, action, { voiceId: cur.id });
   if (action === "sing") {
     const tr = m.piece.tracks.find((t) => t.id === cur.id);
     const midi = tr?.events[0]?.midi ?? Math.round((cur.register[0] + cur.register[1]) / 2);
@@ -512,7 +564,7 @@ export function handleControl(c: MidiControl): boolean {
       const singer = m.voices[m.selected];
       const value = (c.value / 127) * MAX_VOICE_LEVEL;
       setVoiceLevel(singer.id, value);
-      const name = m.studio404 ? studio404Name(singer.id, singer.name) : singer.name;
+      const name = singer.name;
       controllerStore.setState({
         last: toast({ kind: "singerVolume", name, pct: Math.round(value * 100) }),
       });
@@ -593,7 +645,7 @@ export function handleControl(c: MidiControl): boolean {
         const singer = m.voices[m.selected];
         const value = (c.value / 127) * MAX_VOICE_LEVEL;
         setVoiceLevel(singer.id, value);
-        const name = m.studio404 ? studio404Name(singer.id, singer.name) : singer.name;
+        const name = singer.name;
         controllerStore.setState({
           last: toast({ kind: "singerVolume", name, pct: Math.round(value * 100), knobNumber: 1 }),
         });

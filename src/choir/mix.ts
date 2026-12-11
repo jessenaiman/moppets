@@ -4,8 +4,7 @@ import type { Piece } from "./music.ts";
 import { accompanimentChannels, BAND_SETUP } from "./band.ts";
 
 export const hasAccompaniment = (piece: Piece) => {
-  const ch = accompanimentChannels(piece);
-  return ch.vocalLanes.length > 0 || ch.drumNotes.length > 0;
+  return Boolean(piece.band?.some((part) => part.notes.length > 0));
 };
 export const BAND_LEVEL = 0.42;
 

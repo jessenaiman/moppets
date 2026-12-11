@@ -6,7 +6,6 @@
 import { audio, useAudio } from "../audio/audio.ts";
 import { BrowserEnsembleAudioAdapter, BrowserLiveAudioAdapter } from "../audio/choirAudioAdapters.ts";
 import { ensureLyricsLexicons, g2p, mandarin } from "../audio/g2p.ts";
-import { zoneAcousticsBus } from "../audio/zoneAcousticsBus.ts";
 import { setG2pLoaderPort } from "../choir/chimera.ts";
 import {
   configureController,
@@ -35,7 +34,6 @@ import {
   syncLiveEngineSpecs,
   syncLiveVoiceVolume,
 } from "../choir/live.ts";
-import { setStageActionSink } from "../choir/stageActionBus.ts";
 import {
   configureMoppetStore,
   handleMelodyStepEdit,
@@ -46,6 +44,7 @@ import {
 import { configureVoiceLevels, hydrateVoiceLevels, voiceLevelsStore } from "../choir/voiceLevels.ts";
 import { BrowserControllerAdapter } from "../ui/controllerAdapter.ts";
 import { browserMidiDevicePort } from "../ui/midi.ts";
+import { startMidiOutputStreamer } from "../ui/midiOut.ts";
 import { BrowserSongRepository } from "../ui/songRepository.ts";
 import { BrowserVoiceMixRepository } from "../ui/voiceMixRepository.ts";
 
@@ -129,15 +128,13 @@ export function wireApp(options: WireAppOptions = {}): void {
     }
   });
 
-  zoneAcousticsBus.setZone("theater");
-
   voiceLevelsStore.subscribe(() => {
     syncEnsembleVoiceLevels();
     syncLiveVoiceVolume();
   });
 
   browserMidiDevicePort.onControl(handleControl);
-  setStageActionSink((patch) => controllerStore.setState(patch));
+  startMidiOutputStreamer();
 
   audio.onRebuilt(() => {
     resetLiveWorklet();

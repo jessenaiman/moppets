@@ -8,7 +8,6 @@ import type { TelemetryMessage } from "@chimera/worklet/protocol.ts";
 import { controllerStore, type ControllerState } from "../choir/controller.ts";
 import { ensembleStore, telemetryStore, type EnsembleState } from "../choir/ensemble.ts";
 import { liveStore, type LiveState } from "../choir/live.ts";
-import { stageActionBusStore, type StageActionBusState } from "../choir/stageActionBus.ts";
 import type { StateBox } from "../choir/stateBox.ts";
 import { moppetStore, type Lesson, type MoppetState, type TempoScale } from "../choir/store.ts";
 import { voiceLevelsStore, type VoiceLevelsState } from "../choir/voiceLevels.ts";
@@ -50,4 +49,3 @@ export const useTelemetry = bindZustandStore<{ id: string; tele: TelemetryMessag
 export const useLive = bindZustandStore<LiveState>(liveStore);
 export const useController = bindZustandStore<ControllerState>(controllerStore);
 export const useVoiceLevels = bindZustandStore<VoiceLevelsState>(voiceLevelsStore);
-export const useStageActionBus = bindZustandStore<StageActionBusState>(stageActionBusStore);

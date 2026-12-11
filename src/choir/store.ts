@@ -370,11 +370,11 @@ export const moppetStore = createStateBox<MoppetState>((set, get) => {
     persistEdits(songEdits);
     set({ songEdits, status: `Saved songs/${cur.file}. Commit it to keep it.` });
   },
-  band: true,
+  band: false,
   setBand: (band) => {
     setBandEnabled(band);
-    set({ band, status: band ? "The band is in." : "The band sits this one out." });
-    loadPiece(get().piece); // re-render with or without it
+    set({ band, status: band ? "Showing authored MIDI band tracks." : "Vocals only (real MIDI out via MIDI panel)." });
+    loadPiece(get().piece);
   },
   studio404: true,
   setStudio404: (studio404) => {

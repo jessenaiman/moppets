@@ -22,6 +22,7 @@ import { bandFor } from "./band.ts";
 import { planMidiChannelStems } from "./midiChannels.ts";
 import { poseFromRecord, SILENT_POSE, type Pose } from "./pose.ts";
 import { MIX_LEVEL, type MoppetArtic, type MoppetSource, type MoppetVoice } from "./voices.ts";
+import { canonicalCastId } from "./voiceColors.ts";
 import type { Piece } from "./music.ts";
 import {
   createVocalTeleBuffer,
@@ -115,6 +116,7 @@ let pos: Extract<MixerOut, { type: "pos" }> | null = null;
 let raf = 0;
 let workersAlive = 0;
 let sessionsMade = 0;
+let onScreenCastIds: ReadonlySet<string> | null = null;
 
 export function configureEnsemble(port: EnsembleAudioPort): void {
   audioPort = port;
@@ -122,8 +124,33 @@ export function configureEnsemble(port: EnsembleAudioPort): void {
 
 const post = (m: MixerIn, t: Transferable[] = []) => audioPort?.postMixer(m, t);
 
+/**
+ * Restrict live ensemble vocal output strictly to cast IDs visible on-screen (`null` disables the
+ * gate when not actively gating stage performance).
+ */
+export function setOnScreenCastIds(ids: ReadonlySet<string> | null): void {
+  if (ids === null) {
+    onScreenCastIds = null;
+  } else {
+    const normalized = new Set<string>();
+    for (const id of ids) {
+      const canon = canonicalCastId(id);
+      if (canon) normalized.add(canon);
+    }
+    onScreenCastIds = normalized;
+  }
+  syncEnsembleVoiceLevels();
+}
+
+export function getOnScreenCastIds(): ReadonlySet<string> | null {
+  return onScreenCastIds;
+}
+
 export function syncEnsembleVoiceLevels(): void {
-  if (session) post({ type: "voiceLevels", values: session.levels() });
+  if (!session) return;
+  post({ type: "voiceLevels", values: session.levels() });
+  const muteAll = onScreenCastIds !== null && onScreenCastIds.size === 0;
+  post({ type: "gains", gains: muteAll ? session.gains.map(() => 0) : session.gains });
 }
 
 async function ensureMixer(): Promise<void> {
@@ -259,7 +286,12 @@ class Session {
   }
 
   levels() {
-    return this.piece.tracks.map(t => voiceLevel(t.id));
+    return this.piece.tracks.map((t) => {
+      if (onScreenCastIds !== null && !onScreenCastIds.has(canonicalCastId(t.id))) {
+        return 0;
+      }
+      return voiceLevel(t.id);
+    });
   }
 
   private onSinger(m: FromSinger): void {
@@ -568,7 +600,9 @@ function beginPlaying(frame: number): void {
   highWaterFrame = frame;
   pos = null;
   generation++;
-  post({ type: "gains", gains: session.gains });
+  const muteAll = onScreenCastIds !== null && onScreenCastIds.size === 0;
+  post({ type: "gains", gains: muteAll ? session.gains.map(() => 0) : session.gains });
+  post({ type: "voiceLevels", values: session.levels() });
   post({ type: "solo", voice: Math.max(0, session.indexOf(soloId)) });
   post({ type: "soloMix", voice: soloMixIndex() });
   post({ type: "play", generation, frame });
@@ -680,6 +714,10 @@ export async function play(start: () => Promise<void>, startSec = 0): Promise<vo
     return;
   }
   if (token !== playToken) return;
+  if (onScreenCastIds !== null && onScreenCastIds.size === 0) {
+    set({ status: "idle", message: "No performer on screen — audio muted." });
+    return;
+  }
   const sr = audioPort.sampleRate();
   if (!sessionFresh() || session!.sampleRate !== sr) {
     disposeSession();

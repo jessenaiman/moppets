@@ -27,8 +27,11 @@ export interface MidiControl {
   dawPad?: number;
 }
 
+import type { MidiDevicePort, MidiOutputInfo } from "../choir/midiDevicePort.ts";
+
 export interface ExtendedMidiHandlers extends MidiHandlers {
   noteOnWithChannel?: (note: number, velocity: number, channel: number) => void;
+  outputs?: (ports: MidiOutputInfo[]) => void;
 }
 
 // Novation Launchkey MK3 Programmer's Reference (p. 11) 128-velocity RGB palette.
@@ -65,19 +68,69 @@ export const isLaunchkeyDaw = (name: string | null | undefined): boolean =>
 const dawPadNote = (i: number) => (i < 8 ? 96 + i : 112 + i - 8);
 let padColors: number[] = [];
 const dawOutputs = new Map<string, MIDIOutput>();
+const musicalOutputs = new Map<string, MIDIOutput>();
+let outputsListener: ((ports: MidiOutputInfo[]) => void) | null = null;
 
-function syncLaunchkeyOutputs(a: MIDIAccess): void {
+function notifyMusicalOutputs(): void {
+  if (!outputsListener) return;
+  const list: MidiOutputInfo[] = [];
+  for (const [id, port] of musicalOutputs) {
+    if (port.state === "disconnected") continue;
+    list.push({ id, name: port.name || `MIDI Out ${id}` });
+  }
+  outputsListener(list);
+}
+
+function syncMidiOutputs(a: MIDIAccess): void {
+  const liveMusicalIds = new Set<string>();
   for (const port of a.outputs.values()) {
-    if (port.state === "disconnected") { dawOutputs.delete(port.id); continue; }
-    if (!isLaunchkeyDaw(port.name) || dawOutputs.has(port.id)) continue;
-    dawOutputs.set(port.id, port);
-    try {
-      port.send([0x9f, 12, 127]); // Enter DAW mode
-      port.send([0xbf, 3, 2]);    // Session RGB pad layout
-      port.send([0xbf, 9, 1]);    // Device Pot mode (CC 21–28 on Knobs 1–8)
-      padColors.forEach((c, i) => port.send([0x90, dawPadNote(i), c]));
-    } catch {
+    if (port.state === "disconnected") {
       dawOutputs.delete(port.id);
+      musicalOutputs.delete(port.id);
+      continue;
+    }
+    if (isLaunchkeyDaw(port.name)) {
+      if (dawOutputs.has(port.id)) continue;
+      dawOutputs.set(port.id, port);
+      try {
+        port.send([0x9f, 12, 127]); // Enter DAW mode
+        port.send([0xbf, 3, 2]);    // Session RGB pad layout
+        port.send([0xbf, 9, 1]);    // Device Pot mode (CC 21–28 on Knobs 1–8)
+        padColors.forEach((c, i) => port.send([0x90, dawPadNote(i), c]));
+      } catch {
+        dawOutputs.delete(port.id);
+      }
+      continue;
+    }
+    musicalOutputs.set(port.id, port);
+    liveMusicalIds.add(port.id);
+  }
+  for (const id of [...musicalOutputs.keys()]) {
+    if (!liveMusicalIds.has(id)) musicalOutputs.delete(id);
+  }
+  notifyMusicalOutputs();
+}
+
+export function sendMidiOutput(outputId: string, data: readonly number[], timestamp?: number): void {
+  const port = musicalOutputs.get(outputId);
+  if (!port || port.state === "disconnected") return;
+  try {
+    if (timestamp !== undefined) port.send(data, timestamp);
+    else port.send(data);
+  } catch {
+    // Ignore transient hot-unplug errors
+  }
+}
+
+export function allMidiNotesOff(outputId: string): void {
+  const port = musicalOutputs.get(outputId);
+  if (!port || port.state === "disconnected") return;
+  for (let ch = 0; ch < 16; ch++) {
+    try {
+      port.send([0xb0 | ch, 123, 0]);
+      port.send([0xb0 | ch, 120, 0]);
+    } catch {
+      break;
     }
   }
 }
@@ -97,12 +150,15 @@ export function setPadLights(next: readonly number[]): void {
 }
 
 function releaseLaunchkeyOutputs(): void {
+  for (const id of musicalOutputs.keys()) allMidiNotesOff(id);
+  musicalOutputs.clear();
   for (const port of dawOutputs.values()) {
     if (port.state !== "disconnected") {
       try { port.send([0x9f, 12, 0]); } catch { /* ignore */ }
     }
   }
   dawOutputs.clear();
+  notifyMusicalOutputs();
 }
 
 const controlListeners = new Set<(c: MidiControl) => boolean | void>();
@@ -168,13 +224,14 @@ function interceptInput(input: MIDIInput): void {
 }
 
 function wrapAccess(a: MIDIAccess): void {
-  syncLaunchkeyOutputs(a);
+  syncMidiOutputs(a);
   a.inputs.forEach((input) => {
     if (input.state !== "disconnected") interceptInput(input);
   });
 }
 
 export async function connectMidi(h: ExtendedMidiHandlers): Promise<void> {
+  outputsListener = h.outputs ?? null;
   await chimeraConnectMidi({
     noteOn: (note, velocity) => {
       if (h.noteOnWithChannel) h.noteOnWithChannel(note, velocity, lastNoteChannel);
@@ -197,15 +254,16 @@ export async function connectMidi(h: ExtendedMidiHandlers): Promise<void> {
 export function disconnectMidi(): void {
   claimedNotes.clear();
   releaseLaunchkeyOutputs();
+  outputsListener = null;
   activeAccess = null;
   chimeraDisconnectMidi();
 }
-
-import type { MidiDevicePort } from "../choir/midiDevicePort.ts";
 
 export const browserMidiDevicePort: MidiDevicePort = {
   supported: midiSupported,
   connect: connectMidi,
   disconnect: disconnectMidi,
   onControl: onMidiControl,
+  sendOutput: sendMidiOutput,
+  allNotesOff: allMidiNotesOff,
 };

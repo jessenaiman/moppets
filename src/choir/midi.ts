@@ -4,7 +4,7 @@ import { fitLine } from "@chimera/song/fit.ts";
 import { call, chimeraReady } from "@chimera/wasm/chimera.ts";
 import type { BeatStep, Lang, Syllable } from "@chimera/wasm/types.ts";
 import type { BeatNote, MidiExpression, Piece, ScoreEvent, Track } from "./musicTypes.ts";
-import { BAND_SETUP, bandFor, BEAT_GM, HUM_DOWN, HUM_FROM, type BandId, type BandPart } from "./band.ts";
+import { authoredBandParts, BAND_SETUP, BEAT_GM, HUM_DOWN, HUM_FROM, type BandId, type BandPart } from "./band.ts";
 
 export const PPQ = 480;
 const DEFAULT_BASS_NOTE = 40;
@@ -150,7 +150,7 @@ export function midiBytes(piece: Piece): Uint8Array {
           vel: n.vel ?? 100,
         })),
     })),
-    ...bandFor(piece).map((b) => ({
+    ...authoredBandParts(piece).map((b) => ({
       name: `band ${b.id}`,
       channel: b.channel,
       program: b.id === "drums" ? undefined : b.program,
@@ -440,7 +440,7 @@ export function scoreFromMidi(
         ])
         .sort(),
     );
-  if (band.length && key(band) !== key(bandFor(piece))) changed.push("band");
+  if (band.length && key(band) !== key(authoredBandParts(piece))) changed.push("band");
   const bpm = file.bpm && Math.round(60000000 / file.bpm) !== Math.round(60000000 / piece.bpm) ? file.bpm : piece.bpm;
   if (bpm !== piece.bpm) changed.push("tempo");
   const meter = file.meters?.length ? file.meters.find((m) => m.beat === 0)?.signature ?? "4/4" : piece.meter;

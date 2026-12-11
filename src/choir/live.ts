@@ -288,7 +288,7 @@ class LiveMoppetCoordinator {
       handle.postMessage({ type: "liveMode", mode: "puppet" });
       handle.postMessage({ type: "mouth", values: liveStore.getState().mouth as Record<string, number> });
       handle.postMessage({ type: "noteOn", midi, velocity, channel: ch });
-      liveStore.setState({ last: `Puppeteer · MIDI ${midi}` });
+      liveStore.setState({ last: `Live Perform · MIDI ${midi}` });
       if (releasedDuringBoot) {
         setTimeout(() => {
           if (!this.keys.includes(midi)) this.post({ type: "noteOff", midi });
@@ -488,7 +488,7 @@ export const liveStore = createStateBox<LiveState>((set, get) => ({
       mode,
       last:
         mode === "puppet"
-          ? "Puppeteer: hold a key to voice your live mouth posture"
+          ? "Perform: hold a key to voice your live mouth posture"
           : mode === "words"
             ? "CHIMERA Sing: each key sings the next syllable (overlap keys for legato)"
             : mode === "edit"

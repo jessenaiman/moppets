@@ -7,8 +7,14 @@
  * `voiceToCast` is used strictly when an ensemble song deliberately casts a synthesis voice into a guest/band role.
  */
 import type { Piece } from "./music.ts";
-import { canonicalCastId, getCastCharacter, resolveDirectedTakeClip, type ActiveTakeState } from "./castManifest.ts";
+import { canonicalCastId } from "./voiceColors.ts";
 import songStagingData from "./songStaging.json" with { type: "json" };
+
+export interface ActiveTakeState {
+  readonly clipKey: string;
+  readonly elapsedSec: number;
+  readonly durationSec: number;
+}
 
 export interface TimedDirectedTake {
   readonly who: string;
@@ -131,7 +137,7 @@ export function resolveRiserCastIds(
   for (const raw of requested) {
     if (out.length >= maxRiserSlots) break;
     const cid = canonicalCastId(raw);
-    if (!downSet.has(cid) && !out.includes(cid) && getCastCharacter(cid)) {
+    if (!downSet.has(cid) && !out.includes(cid)) {
       out.push(cid);
     }
   }
@@ -154,39 +160,32 @@ export function resolveActiveDirectedTake(
 
   for (const tk of piece.takes ?? []) {
     if (tk.who !== voiceId && canonicalCastId(tk.who) !== canon) continue;
-    const clip = resolveDirectedTakeClip(canon, tk.take);
-    const ch = getCastCharacter(canon);
-    if (!clip && !ch?.model3d) continue;
-    const clipDur = clip ? clip.frames / Math.max(1, clip.fps) : Math.max(1.8, (tk.beats ?? 4) * beatSec);
+    const clipDur = Math.max(1.8, (tk.beats ?? 4) * beatSec);
     const startSec = leadInSec + tk.beat * beatSec;
     const elapsed = timeSec - startSec;
     if (elapsed >= 0 && elapsed < clipDur) {
-      return { clipKey: clip ? clip.clipKey : tk.take, elapsedSec: elapsed, durationSec: clipDur };
+      return { clipKey: tk.take, elapsedSec: elapsed, durationSec: clipDur };
     }
   }
 
   const spec = getSongCastSpec(piece.title);
   for (const tk of spec?.timedTakes ?? []) {
     if (tk.who !== voiceId && canonicalCastId(tk.who) !== canon) continue;
-    const clip = resolveDirectedTakeClip(canon, tk.take);
-    if (!clip) continue;
-    const clipDur = tk.durationSec ?? clip.frames / Math.max(1, clip.fps);
+    const clipDur = tk.durationSec ?? 2.4;
     const elapsed = timeSec - tk.startSec;
     if (elapsed >= 0 && elapsed < clipDur) {
-      return { clipKey: clip.clipKey, elapsedSec: elapsed, durationSec: clipDur };
+      return { clipKey: tk.take, elapsedSec: elapsed, durationSec: clipDur };
     }
   }
 
   for (const cue of piece.cues ?? []) {
     if (cue.who !== voiceId && canonicalCastId(cue.who) !== canon) continue;
-    const clip = resolveDirectedTakeClip(canon, cue.gesture);
-    if (!clip) continue;
     if (cue.gesture === "bow" && beat < piece.beats - 12 && piece.kind !== "skit") continue;
-    const clipDur = clip.frames / Math.max(1, clip.fps);
+    const clipDur = Math.max(1.6, beatSec * 3);
     const startSec = leadInSec + cue.beat * beatSec;
     const elapsed = timeSec - startSec;
     if (elapsed >= 0 && elapsed < clipDur) {
-      return { clipKey: clip.clipKey, elapsedSec: elapsed, durationSec: clipDur };
+      return { clipKey: cue.gesture, elapsedSec: elapsed, durationSec: clipDur };
     }
   }
 

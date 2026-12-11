@@ -9,7 +9,6 @@ import { measures } from "./meter.ts";
 import type { KeyName, Piece, ScaleMode, ScoreEvent, Track } from "./music.ts";
 import { resolvePerformerIdentity } from "./performer.ts";
 import { sungSyllables } from "./plan.ts";
-import { studio404Name } from "./studio404.ts";
 import { resolveVoiceColorPair } from "./voiceColors.ts";
 import type { MoppetVoice } from "./voices.ts";
 
@@ -132,7 +131,7 @@ export function listVexTabParts(piece: Piece, voices: readonly MoppetVoice[], st
   for (const tr of piece.tracks) {
     if (!tr.events.length) continue;
     const v = voices.find((x) => x.id === tr.id);
-    out.push({ id: tr.id, label: v ? resolvePerformerIdentity(v, studio404, piece.title).name : studio404 ? studio404Name(tr.id, tr.id) : tr.id, kind: "singer" });
+    out.push({ id: tr.id, label: v ? resolvePerformerIdentity(v, studio404, piece.title).name : tr.id, kind: "singer" });
   }
   const band = bandFor(piece);
   if (band.some((b) => b.id !== "drums" && b.notes.length > 0)) out.push({ id: "band", label: "Keys / Bass", kind: "band" });
@@ -162,7 +161,7 @@ export function compilePieceToVexTab(piece: Piece, opts: PieceToVexTabOptions = 
   const aliases = new Map<string, string>();
   const singerMeta = activeTracks.map((tr, tIdx) => {
     const v = opts.voices?.find((x) => x.id === tr.id), ident = v ? resolvePerformerIdentity(v, studio404, piece.title) : null;
-    const name = ident ? ident.name : studio404 ? studio404Name(tr.id, tr.id) : tr.id;
+    const name = ident ? ident.name : tr.id;
     const pair = resolveVoiceColorPair(ident?.artKey ?? tr.id, tIdx, ident?.color), ink = isDark ? pair.stage : pair.paper;
     const slug = aliasId(tr.id), inkAlias = `v_${slug}`, cueAlias = `c_${slug}`;
     aliases.set(inkAlias, `ink ${ink}`);

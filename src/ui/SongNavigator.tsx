@@ -36,10 +36,12 @@ export function buildCatalog(studio404: boolean, freshSkitTitle?: string): Catal
     const isSolo =
       song.id !== "intro" &&
       (castIds.length <= 2 || /solo|take two|line\?|every button|ribbon/i.test(`${song.tab} ${p.title}`));
+    const title = p.title.trim() || song.tab.trim() || song.id;
+    const label = song.id === "intro" ? "Start · The First Hello" : song.tab.trim() || title;
     return {
       id: song.id,
-      title: p.title,
-      label: song.id === "intro" ? "Start · The First Hello" : song.tab,
+      title,
+      label,
       category: isSolo ? "solo" : "choir",
       isEnsemble: isEnsembleSong({ id: song.id, title: p.title, tab: song.tab, stage: p.stage }),
       bpm: p.bpm,
@@ -63,11 +65,12 @@ export function buildCatalog(studio404: boolean, freshSkitTitle?: string): Catal
   });
 
   for (const skit of SKITS) {
-    const cast = resolveCast(skit.scenes.flatMap((sc) => sc.map((l) => l.who)), skit.title);
+    const title = skit.title.trim() || skit.id;
+    const cast = resolveCast(skit.scenes.flatMap((sc) => sc.map((l) => l.who)), title);
     entries.push({
       id: skit.id,
-      title: skit.title,
-      label: skit.title,
+      title,
+      label: title,
       category: "skit",
       bpm: 0,
       keyLabel: "Spoken Skit",

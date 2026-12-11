@@ -8,7 +8,18 @@
  * bubbles, MIDI bars, and dark score mode) plus an ink-safe `paperColor` (for ivory sheet music).
  * Pure & engine-free.
  */
-import { canonicalCastId } from "./castManifest.ts";
+const CAST_ID_ALIASES: Readonly<Record<string, string>> = {
+  cass: "leadsinger",
+  casanova: "leadsinger",
+  lead: "leadsinger",
+  leadsinger: "leadsinger",
+  "lead-singer": "leadsinger",
+};
+
+export function canonicalCastId(id: string): string {
+  const key = id.trim().toLowerCase();
+  return CAST_ID_ALIASES[key] ?? key;
+}
 
 export interface VoiceColorPair {
   /** Vivid, luminous color for dark 3D stage, bubbles, stems, floor rings, MIDI bars & dark sheet music. */

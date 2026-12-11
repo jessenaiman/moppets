@@ -28,8 +28,8 @@ export const RETRO_SYNTH_BANK = {
 /** GM drum notes */
 export const KICK = 36, SIDE_STICK = 37, SNARE = 38, HAT = 42, BRUSH = 44, OPEN_HAT = 46, CRASH = 49;
 
-let enabled = true;
-/** The band switch (the Moppet store sets it). Off: no band in playback, WAVs or MIDI. */
+let enabled = false;
+/** The authored MIDI band switch (off by default: never invent backing tracks or fake vocal synths). */
 export function setBandEnabled(on: boolean): void {
   enabled = on;
 }
@@ -44,31 +44,16 @@ export function isBomBassTrack(track: {
   return track.events.every((e) => e.text.trim().toLowerCase() === "bom");
 }
 
-const memo = new WeakMap<Piece, BandPart[]>();
-/** The band for a piece: its own parts, or an arrangement of its chords (none for a skit, or when off). */
+/** Authored MIDI band parts only (from loaded `.mid` scores); never auto-invents backing tracks. */
 export function bandFor(piece: Piece): BandPart[] {
   if (!enabled || piece.kind === "skit") return [];
-  let parts = memo.get(piece);
-  if (parts) return parts;
-  if (piece.band) {
-    memo.set(piece, piece.band);
-    return piece.band;
-  }
-  const arranged = arrange(piece);
-  const bomTracks = piece.tracks.filter(isBomBassTrack);
-  if (bomTracks.length > 0 && !arranged.some((p) => p.id === "bass" && p.notes.length > 0)) {
-    const bomNotes: BandNote[] = bomTracks.flatMap((t) =>
-      t.events.map((e) => ({ beat: e.beat, beats: e.beats, midi: e.midi, vel: 84 })),
-    );
-    arranged.unshift({
-      id: "bass",
-      channel: BAND_SETUP.bass.channel,
-      program: BAND_SETUP.bass.program,
-      notes: bomNotes,
-    });
-  }
-  memo.set(piece, (parts = arranged));
-  return parts;
+  return piece.band ?? [];
+}
+
+/** All authored MIDI accompaniment parts attached to a piece (for real Standard MIDI export / Web MIDI Out). */
+export function authoredBandParts(piece: Piece): BandPart[] {
+  if (piece.kind === "skit") return [];
+  return piece.band ?? [];
 }
 
 /** Bars of four, from the chords; a gap in the chords is a rest. */
@@ -276,59 +261,13 @@ function rollChordDyads(rawNotes: readonly BandNote[]): BandNote[] {
   return out;
 }
 
-const channelCache = new WeakMap<Piece, { enabled: boolean; vocalLanes: AccompanimentVocalLane[]; drumNotes: BeatNote[] }>();
-
-/** Resolve all MIDI accompaniment channels for a piece into pure CHIMERA vocal lanes and beatbox notes. */
-export function accompanimentChannels(piece: Piece): { vocalLanes: AccompanimentVocalLane[]; drumNotes: BeatNote[] } {
-  const cached = channelCache.get(piece);
-  if (cached && cached.enabled === enabled) return { vocalLanes: cached.vocalLanes, drumNotes: cached.drumNotes };
-
-  const parts = bandFor(piece);
-  const vocalLanes: AccompanimentVocalLane[] = [];
-  let drumNotes: BeatNote[] = [];
-
-  for (const part of parts) {
-    if (!part.notes.length) continue;
-    if (part.id === "drums" || part.channel === 9) {
-      if (!piece.beat) drumNotes = drumNotesFromMidi([...drumNotes, ...part.notes]);
-      continue;
-    }
-    const spec = BAND_SETUP[part.id] ?? BAND_SETUP.keys;
-    const sourceNotes = spec.maxVoices === 1 && part.id === "keys" ? rollChordDyads(part.notes) : part.notes;
-    const lanes = splitChannelLanes(sourceNotes, spec.maxVoices);
-    const laneGain = lanes.length > 1 ? spec.gain / Math.sqrt(lanes.length) : spec.gain;
-    for (const lane of lanes) {
-      vocalLanes.push({
-        voiceId: spec.voiceId,
-        syllable: spec.syllable,
-        channel: part.channel,
-        program: part.program,
-        gain: laneGain,
-        notes: lane,
-      });
-    }
-  }
-
-  if (enabled && piece.pluck?.length && !parts.some((p) => p.id === "bass" && p.notes.length > 0)) {
-    const pluckNotes: BandNote[] = [];
-    piece.pluck.forEach((root, b) => {
-      if (root !== null) pluckNotes.push({ beat: b, beats: 0.85, midi: root, vel: 72 });
-    });
-    const lanes = splitChannelLanes(pluckNotes, 1);
-    if (lanes[0]) {
-      vocalLanes.push({
-        voiceId: "gruff",
-        syllable: "oo",
-        channel: BAND_SETUP.bass.channel,
-        program: BAND_SETUP.bass.program,
-        gain: 0.18,
-        notes: lanes[0],
-      });
-    }
-  }
-
-  channelCache.set(piece, { enabled, vocalLanes, drumNotes });
-  return { vocalLanes, drumNotes };
+/**
+ * CHIMERA is strictly for authentic singing voices and explicit authored mouth beatbox —
+ * NEVER synthesize fake vocal-tract ("dum"/"da"/"wah"/"zee") instrumental backing tracks.
+ * Real instrumental MIDI tracks are routed via Web MIDI Output (`src/ui/midiOut.ts`) and `.mid` files.
+ */
+export function accompanimentChannels(_piece: Piece): { vocalLanes: AccompanimentVocalLane[]; drumNotes: BeatNote[] } {
+  return { vocalLanes: [], drumNotes: [] };
 }
 
 export function arrange(piece: Piece): BandPart[] {

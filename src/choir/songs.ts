@@ -1,7 +1,6 @@
 /**
- * Every song, skit and round's words, loaded from `songs/*.song` plus inherited Character Bible solos.
+ * Every song, skit and round's words, loaded strictly from `songs/*.song`.
  */
-import { buildBibleSoloSheets } from "./bibleSolos.ts";
 import { parseSongFile, type SongFile } from "./songFile.ts";
 
 const SONG_ORDER: readonly string[] = [
@@ -99,12 +98,41 @@ function loadDiskSheets(): [string, string][] {
   });
 }
 
-const FILES: [string, string][] = [...loadDiskSheets(), ...buildBibleSoloSheets()];
+const FILES: [string, string][] = loadDiskSheets();
 
 /** Each lead sheet's file name and text as loaded (updated in place when the app saves one). */
 export const SONG_SOURCES = new Map<string, string>(FILES);
 
 export const SONG_FILES: SongFile[] = FILES.map(([name, text]) => parseSongFile(text, `songs/${name}`));
+
+function extractSongHeaderWorld(text: string): string | undefined {
+  for (const raw of text.split("\n")) {
+    const clean = raw.replace(/\s+#.*$/, "").trim();
+    if (!clean) continue;
+    if (clean.startsWith("[")) break;
+    const m = /^(?:world|worldid):\s*(.+)$/i.exec(clean);
+    if (m?.[1]) return m[1].trim();
+  }
+  return undefined;
+}
+
+/** Explicit `world:` universe tags parsed directly from `songs/*.song` headers (keyed by id and title). */
+export const SONG_WORLD_IDS: ReadonlyMap<string, string> = (() => {
+  const map = new Map<string, string>();
+  FILES.forEach(([, text], idx) => {
+    const worldId = extractSongHeaderWorld(text);
+    const parsed = SONG_FILES[idx];
+    if (!worldId || !parsed) return;
+    map.set(parsed.id, worldId);
+    const title = parsed.kind === "song" ? parsed.song.title : parsed.kind === "skit" ? parsed.skit.title : "";
+    if (title) map.set(title, worldId);
+  });
+  return map;
+})();
+
+export function getSongWorldId(idOrTitle?: string): string | undefined {
+  return idOrTitle ? SONG_WORLD_IDS.get(idOrTitle) : undefined;
+}
 
 /** Hydrate browser-persisted draft `.song` sheets into memory at startup (`src/app/wire.ts`). */
 export function hydrateDraftSheets(drafts: Readonly<Record<string, string>>): SongFile[] {
