@@ -1,0 +1,184 @@
+{
+  "runId": "studio404-qa-pass",
+  "url": "http://127.0.0.1:5317/",
+  "gpu": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)",
+    "softwareRendered": true
+  },
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "checks": [
+    {
+      "ok": true,
+      "label": "900x900-default",
+      "viewport": {
+        "w": 900,
+        "h": 900
+      },
+      "paneWidth": 900,
+      "dockHeight": 59,
+      "dockScrollWidth": 879,
+      "dockClientWidth": 879,
+      "horizontalOverflow": false,
+      "clippedItems": [],
+      "stripFits": true,
+      "stripText": "Tabby · Z-01 Center SoundstageDrag-Orbit · WASD / Gamepad · Space Sing"
+    },
+    {
+      "label": "song-universe-isolation",
+      "ok": true,
+      "totalSongs": 46,
+      "leakedSongs": []
+    },
+    {
+      "ok": true,
+      "label": "900x900-split-score",
+      "viewport": {
+        "w": 900,
+        "h": 900
+      },
+      "paneWidth": 486,
+      "dockHeight": 84,
+      "dockScrollWidth": 465,
+      "dockClientWidth": 465,
+      "horizontalOverflow": false,
+      "clippedItems": [],
+      "stripFits": true,
+      "stripText": "Tabby · Z-01 Center SoundstageDrag-Orbit · WASD / Gamepad · Space Sing"
+    },
+    {
+      "ok": true,
+      "label": "1440x900-default",
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "paneWidth": 1440,
+      "dockHeight": 34,
+      "dockScrollWidth": 1419,
+      "dockClientWidth": 1419,
+      "horizontalOverflow": false,
+      "clippedItems": [],
+      "stripFits": true,
+      "stripText": "Tabby · Z-01 Center SoundstageDrag-Orbit · WASD / Gamepad · Space Sing"
+    },
+    {
+      "ok": true,
+      "label": "1440x900-split-score",
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "paneWidth": 778,
+      "dockHeight": 59,
+      "dockScrollWidth": 756,
+      "dockClientWidth": 756,
+      "horizontalOverflow": false,
+      "clippedItems": [],
+      "stripFits": true,
+      "stripText": "Tabby · Z-01 Center SoundstageDrag-Orbit · WASD / Gamepad · Space Sing"
+    },
+    {
+      "label": "midi-sharp-key-contrast",
+      "ok": true,
+      "keys": [
+        {
+          "id": 61,
+          "label": "C#",
+          "bg": "rgb(45, 39, 34)",
+          "borderColor": "oklab(0.924 -0.0120142 0.119397 / 0.6)",
+          "color": "oklch(0.962 0.059 95.617)",
+          "width": 31,
+          "height": 26,
+          "ok": true
+        },
+        {
+          "id": 63,
+          "label": "D#",
+          "bg": "rgb(45, 39, 34)",
+          "borderColor": "oklab(0.924 -0.0120142 0.119397 / 0.6)",
+          "color": "oklch(0.962 0.059 95.617)",
+          "width": 31,
+          "height": 26,
+          "ok": true
+        },
+        {
+          "id": 66,
+          "label": "F#",
+          "bg": "rgb(45, 39, 34)",
+          "borderColor": "oklab(0.924 -0.0120142 0.119397 / 0.6)",
+          "color": "oklch(0.962 0.059 95.617)",
+          "width": 31,
+          "height": 26,
+          "ok": true
+        },
+        {
+          "id": 68,
+          "label": "G#",
+          "bg": "rgb(45, 39, 34)",
+          "borderColor": "oklab(0.924 -0.0120142 0.119397 / 0.6)",
+          "color": "oklch(0.962 0.059 95.617)",
+          "width": 31,
+          "height": 26,
+          "ok": true
+        },
+        {
+          "id": 70,
+          "label": "A#",
+          "bg": "rgb(45, 39, 34)",
+          "borderColor": "oklab(0.924 -0.0120142 0.119397 / 0.6)",
+          "color": "oklch(0.962 0.059 95.617)",
+          "width": 31,
+          "height": 26,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "label": "lighting-presets-cycled",
+      "ok": true,
+      "presets": [
+        "arena_2900k",
+        "standby_5600k",
+        "blackout_0",
+        "lobby_2800k"
+      ]
+    },
+    {
+      "label": "sing-all-3d-glb",
+      "ok": true,
+      "singState": {
+        "ready": true,
+        "worldId": "studio-404",
+        "roomId": "theater",
+        "zoneCode": "Z-01",
+        "heroId": "tabby",
+        "heroPos": [
+          0,
+          0,
+          1.35
+        ],
+        "cameraId": "follow",
+        "lightingPreset": "arena_2900k",
+        "scaleMode": "1:1",
+        "folded": false,
+        "performing": true,
+        "pinCast": false,
+        "visiblePerformers": 4,
+        "spawnedGuests": 4,
+        "mountedRoomGlbs": 5,
+        "navmeshLoaded": true,
+        "discoveredAnchors": 64,
+        "socketsTotal": 22,
+        "socketsVisible": 21,
+        "gamepadConnected": false,
+        "threeRevision": "187"
+      }
+    }
+  ],
+  "capturesCount": 17,
+  "passed": true
+}

@@ -1,0 +1,333 @@
+{
+  "runId": "studio404-qa-pass",
+  "state": "desktop-map-radar",
+  "screenshotPath": "artifacts/studio404-qa-pass/desktop-map-radar.png",
+  "gpu": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)",
+    "softwareRendered": true
+  },
+  "result": {
+    "ok": true,
+    "reason": "nonblank",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 900
+    },
+    "drawingBuffer": {
+      "width": 1440,
+      "height": 900
+    },
+    "variance": 254,
+    "metrics": {
+      "colorBuckets": 186,
+      "colorEntropyBits": 3.77,
+      "edgeDensity": 0.162,
+      "luminance": {
+        "mean": 27.6,
+        "p5": 0.2,
+        "p95": 58.6,
+        "contrast": 58.4
+      },
+      "dominantColorShare": 0.301,
+      "nonBackgroundShare": 0.699
+    },
+    "renderBudget": {
+      "tier": "desktop",
+      "rows": [
+        {
+          "metric": "calls",
+          "actual": 137,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "triangles",
+          "actual": 110828,
+          "limit": 750000,
+          "ok": true
+        },
+        {
+          "metric": "geometries",
+          "actual": 84,
+          "limit": 300,
+          "ok": true
+        },
+        {
+          "metric": "textures",
+          "actual": 84,
+          "limit": 60,
+          "ok": false
+        }
+      ],
+      "withinBudget": false
+    },
+    "diagnostics": {
+      "renderer": {
+        "memory": {
+          "geometries": 84,
+          "textures": 84
+        },
+        "render": {
+          "frame": 2439,
+          "calls": 137,
+          "triangles": 110828,
+          "points": 0,
+          "lines": 0
+        },
+        "programs": [
+          {
+            "type": "ShaderMaterial",
+            "name": "",
+            "id": 10,
+            "cacheKey": "8,9,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,8519680,srgb,onBeforeCompile() {}",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "ShaderMaterial",
+            "name": "",
+            "id": 11,
+            "cacheKey": "10,11,KERNEL_PAIRS,3,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,8519680,srgb,onBeforeCompile() {}",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "ShaderMaterial",
+            "name": "",
+            "id": 12,
+            "cacheKey": "10,11,KERNEL_PAIRS,5,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,8519680,srgb,onBeforeCompile() {}",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "ShaderMaterial",
+            "name": "",
+            "id": 13,
+            "cacheKey": "10,11,KERNEL_PAIRS,7,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,8519680,srgb,onBeforeCompile() {}",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "ShaderMaterial",
+            "name": "",
+            "id": 14,
+            "cacheKey": "10,11,KERNEL_PAIRS,9,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,8519680,srgb,onBeforeCompile() {}",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "ShaderMaterial",
+            "name": "",
+            "id": 15,
+            "cacheKey": "10,11,KERNEL_PAIRS,11,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,8519680,srgb,onBeforeCompile() {}",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "ShaderMaterial",
+            "name": "",
+            "id": 16,
+            "cacheKey": "10,12,NUM_MIPS,5,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,8519680,srgb,onBeforeCompile() {}",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "ShaderMaterial",
+            "name": "",
+            "id": 17,
+            "cacheKey": "13,14,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,8389120,srgb,onBeforeCompile() {}",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "RawShaderMaterial",
+            "name": "OutputShader",
+            "id": 18,
+            "cacheKey": "15,16,SRGB_TRANSFER,,AGX_TONE_MAPPING,,onBeforeCompile() {}",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshStandardMaterial",
+            "name": "",
+            "id": 19,
+            "cacheKey": "physical,STANDARD,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,0,8388624,8520706,srgb,onBeforeCompile() {}",
+            "usedTimes": 3,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshBasicMaterial",
+            "name": "",
+            "id": 20,
+            "cacheKey": "basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,0,8388608,8389634,srgb,onBeforeCompile() {}",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshDepthMaterial",
+            "name": "",
+            "id": 21,
+            "cacheKey": "depth,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,3201,8389120,8532992,srgb,onBeforeCompile() {}",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshLambertMaterial",
+            "name": "",
+            "id": 22,
+            "cacheKey": "lambert,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,0,8389200,8520706,srgb,papercraft-paper-cutout",
+            "usedTimes": 2,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshLambertMaterial",
+            "name": "",
+            "id": 23,
+            "cacheKey": "lambert,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,0,8389200,8522754,srgb,papercraft-paper-cutout",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshStandardMaterial",
+            "name": "Mat_StageDeck",
+            "id": 24,
+            "cacheKey": "physical,STANDARD,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,0,8388688,8522754,srgb,onBeforeCompile() {}",
+            "usedTimes": 33,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshStandardMaterial",
+            "name": "Mat_stageSlate",
+            "id": 25,
+            "cacheKey": "physical,STANDARD,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,0,8388688,8520706,srgb,onBeforeCompile() {}",
+            "usedTimes": 6,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshStandardMaterial",
+            "name": "S404_GafferRed",
+            "id": 26,
+            "cacheKey": "physical,STANDARD,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,0,8388624,8522754,srgb,onBeforeCompile() {}",
+            "usedTimes": 21,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshPhysicalMaterial",
+            "name": "Mat_Z01_SetDressingAtlas",
+            "id": 27,
+            "cacheKey": "physical,STANDARD,,PHYSICAL,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,0,8388624,8522754,srgb,onBeforeCompile() {}",
+            "usedTimes": 5,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshDepthMaterial",
+            "name": "",
+            "id": 28,
+            "cacheKey": "depth,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,3200,8388608,8532992,srgb,onBeforeCompile() {}",
+            "usedTimes": 1,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshStandardMaterial",
+            "name": "S404_CRTBeige",
+            "id": 29,
+            "cacheKey": "physical,STANDARD,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,0,8388688,8522754,srgb,onBeforeCompile() {}",
+            "usedTimes": 2,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshStandardMaterial",
+            "name": "walnut_wood",
+            "id": 30,
+            "cacheKey": "physical,STANDARD,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,0,8388624,8520706,srgb,onBeforeCompile() {}",
+            "usedTimes": 9,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          },
+          {
+            "type": "MeshStandardMaterial",
+            "name": "Mat_click-suitcase-drumkit",
+            "id": 31,
+            "cacheKey": "physical,STANDARD,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,1,11,2,0,1,0,0,0,0,2,0,0,0,1,0,0,0,0,8388624,8522754,srgb,onBeforeCompile() {}",
+            "usedTimes": 3,
+            "program": {},
+            "vertexShader": {},
+            "fragmentShader": {}
+          }
+        ],
+        "autoReset": false
+      },
+      "state": {
+        "ready": true,
+        "worldId": "studio-404",
+        "roomId": "theater",
+        "zoneCode": "Z-01",
+        "heroId": "tabby",
+        "heroPos": [
+          0,
+          0,
+          1.35
+        ],
+        "cameraId": "follow",
+        "lightingPreset": "arena_2900k",
+        "scaleMode": "1:1",
+        "folded": false,
+        "performing": false,
+        "pinCast": false,
+        "visiblePerformers": 1,
+        "spawnedGuests": 0,
+        "mountedRoomGlbs": 5,
+        "navmeshLoaded": true,
+        "discoveredAnchors": 54,
+        "socketsTotal": 22,
+        "socketsVisible": 21,
+        "gamepadConnected": false,
+        "threeRevision": "187"
+      }
+    }
+  }
+}

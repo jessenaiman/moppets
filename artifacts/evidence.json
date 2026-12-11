@@ -1,47 +1,91 @@
 {
   "version": 1,
-  "runId": "v6e4-pass-3",
+  "runId": "studio404-qa-pass",
   "captures": [
     {
       "mode": "desktop",
-      "state": "active-play",
-      "report": "artifacts/v6e4-pass-3/desktop-active-play.json"
-    },
-    {
-      "mode": "mobile",
-      "state": "active-play",
-      "report": "artifacts/v6e4-pass-3/mobile-active-play.json"
+      "state": "900x900-default",
+      "report": "artifacts/studio404-qa-pass/desktop-900x900-default.json"
     },
     {
       "mode": "desktop",
-      "state": "moppet-eye",
-      "report": "artifacts/v6e4-pass-3/desktop-moppet-eye.json"
+      "state": "900x900-split-score",
+      "report": "artifacts/studio404-qa-pass/desktop-900x900-split-score.json"
     },
     {
       "mode": "desktop",
-      "state": "tabletop-overview",
-      "report": "artifacts/v6e4-pass-3/desktop-tabletop-overview.json"
+      "state": "1440x900-split-score",
+      "report": "artifacts/studio404-qa-pass/desktop-1440x900-split-score.json"
     },
     {
       "mode": "desktop",
-      "state": "night-stage",
-      "report": "artifacts/v6e4-pass-3/desktop-night-stage.json"
+      "state": "midi-drawer",
+      "report": "artifacts/studio404-qa-pass/desktop-midi-drawer.json"
     },
     {
       "mode": "desktop",
-      "state": "popup-folded",
-      "report": "artifacts/v6e4-pass-3/desktop-popup-folded.json"
+      "state": "map-radar",
+      "report": "artifacts/studio404-qa-pass/desktop-map-radar.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "zone-z-01",
+      "report": "artifacts/studio404-qa-pass/desktop-zone-z-01.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "zone-z-02",
+      "report": "artifacts/studio404-qa-pass/desktop-zone-z-02.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "zone-z-03",
+      "report": "artifacts/studio404-qa-pass/desktop-zone-z-03.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "zone-z-04",
+      "report": "artifacts/studio404-qa-pass/desktop-zone-z-04.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "zone-z-05",
+      "report": "artifacts/studio404-qa-pass/desktop-zone-z-05.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "zone-z-06",
+      "report": "artifacts/studio404-qa-pass/desktop-zone-z-06.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "zone-z-07",
+      "report": "artifacts/studio404-qa-pass/desktop-zone-z-07.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "zone-z-08",
+      "report": "artifacts/studio404-qa-pass/desktop-zone-z-08.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "zone-z-09",
+      "report": "artifacts/studio404-qa-pass/desktop-zone-z-09.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "zone-z-10",
+      "report": "artifacts/studio404-qa-pass/desktop-zone-z-10.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "zone-z-11",
+      "report": "artifacts/studio404-qa-pass/desktop-zone-z-11.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "sing-3d-glb",
+      "report": "artifacts/studio404-qa-pass/desktop-sing-3d-glb.json"
     }
-  ],
-  "artifacts": [
-    "artifacts/v6e4-storyboard-pack/storyboard.json",
-    "artifacts/v6e4-storyboard-pack/shot-01-16x9.png",
-    "artifacts/v6e4-storyboard-pack/shot-01-9x16.png",
-    "artifacts/v6e4-storyboard-pack/shot-02-16x9.png",
-    "artifacts/v6e4-storyboard-pack/shot-02-9x16.png",
-    "artifacts/v6e4-storyboard-pack/shot-03-16x9.png",
-    "artifacts/v6e4-storyboard-pack/shot-03-9x16.png",
-    "artifacts/v6e4-storyboard-pack/shot-04-16x9.png",
-    "artifacts/v6e4-storyboard-pack/shot-04-9x16.png"
   ]
 }
