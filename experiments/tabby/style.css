@@ -1,0 +1,23 @@
+:root{--ink:#252524;--soft:#746f66;--paper:#f6f2e9;--ochre:#eda632;--line:#d9d2c5;--blue:#344658;--mono:12px ui-monospace,monospace;font-family:system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body,h1,p,figure{margin:0}button,a,input,select{font:inherit;color:inherit;cursor:pointer}button,select{background:transparent;border:1px solid var(--line);border-radius:6px;padding:10px 14px;font-size:14px}button:hover,select:hover{background:#e8e0d3}button[aria-pressed=true]{color:#fffdfa;background:var(--blue);border-color:var(--blue)}
+a{text-decoration:none}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #db8720;outline-offset:3px}
+header,.wordmark,nav,.row,#foot,label,.pair,.buttons{display:flex;align-items:center}
+header{height:70px;background:#232523;color:#fff7e3;padding:0 3vw;gap:24px}
+.wordmark{font-size:21px;letter-spacing:-.045em;font-weight:750;gap:6px;white-space:nowrap}.wordmark svg{color:var(--ochre)}
+.dept,#kicker,#gpu,h2,.serial{font:var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.dept{border-left:1px solid #64635e;padding:4px 0 4px 22px;color:#d5cabb}
+nav{margin-left:auto;gap:8px;height:100%}nav a{padding:10px 16px;font-size:14px;border-radius:6px;white-space:nowrap}nav a[aria-current]{color:#22231f;background:var(--ochre);font-weight:600}nav a:hover:not([aria-current]){background:#393935}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,29vw,414px);height:calc(100dvh - 70px);min-height:675px}
+#stage{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 47% 46%,#e2dacb,#c5beb4 61%,#99958c)}#surface{position:absolute;inset:0}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#loader{position:absolute;inset:0;display:grid;place-items:center;background:#d0c8b9dd}#loader span{max-width:440px;padding:20px;line-height:1.5}#loader[hidden],[hidden]{display:none!important}
+#tools{position:absolute;top:24px;left:24px;display:flex;gap:4px;flex-wrap:wrap;max-width:calc(100% - 48px)}#tools button{background:#f9f4eaf2;border:none;box-shadow:0 1px 4px #2119161c}#tools button[aria-pressed=true],#tools button:hover{background:var(--ink);color:#fff4dc}
+#foot{position:absolute;bottom:0;left:0;right:0;padding:14px 24px;gap:12px;background:#212222e6;color:#fcf9f1;font-size:13px;justify-content:space-between}#gpu{color:#ade2c7;text-align:right;font-size:11px}
+aside{min-height:0;overflow:auto;padding:clamp(24px,2.4vw,40px);border-left:1px solid var(--line);font-size:15px}#kicker{color:#915324}h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(44px,4.3vw,71px);line-height:1.03;letter-spacing:-.055em;margin:13px 0 12px}p{font-size:14px;color:#605b53;line-height:1.55}
+#params>section,#evidence{border-top:1px dashed #c3bcaf;padding-top:19px;margin-top:22px}h2{font-size:11px;font-weight:700;margin:0 0 13px;color:var(--soft)}.buttons{flex-wrap:wrap;gap:6px}.buttons button{flex:1;padding:10px 12px;white-space:nowrap;font-size:13px}
+label{justify-content:space-between;gap:9px;margin:13px 0;font-size:14px}select{width:53%;padding:8px 9px}
+input[type=range]{min-width:0;flex:1;accent-color:var(--blue);height:5px}
+.pair{align-items:start;gap:12px}.pair a{flex:1;font-size:12px;color:var(--soft)}.pair img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:#808080;border-radius:5px;margin-bottom:6px}
+small{display:block;font-size:12px;color:var(--soft);line-height:1.5;margin-top:12px}small a{text-decoration:underline}#evidence:before{content:"From the character Bible";font:var(--mono);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:10px}
+@media(max-width:950px){.dept{display:none}nav a{padding:9px 12px}#foot{padding:12px}#tools{top:12px;left:12px}#tools button{padding:9px;font-size:13px}}
+@media(max-width:780px){header{height:auto;flex-wrap:wrap;gap:6px;padding:8px 14px}.wordmark{font-size:18px}.wordmark svg{width:27px;height:27px}nav{gap:3px;margin-left:auto}nav a{font-size:12px;padding:9px}main{display:block;height:auto;min-height:0}#stage{height:69svh;min-height:448px}aside{padding:24px}#gpu{font-size:9px}#foot{font-size:12px}.pair img{max-height:190px}#tools{max-width:calc(100% - 20px)}}
+@media(max-width:435px){nav{width:100%;margin-left:0}nav a{flex:auto;text-align:center}.dept{display:block;margin-left:auto}}
