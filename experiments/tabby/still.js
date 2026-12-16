@@ -13,18 +13,11 @@ export function renderButton(stage, name) {
   try{
    canvas.width=width
    canvas.height=height
-   const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
-   ctx.save()
-   ctx.scale(width,height)
-   const paper=ctx.createRadialGradient(.47,.46,0,.47,.46,.76)
-   paper.addColorStop(0,'#e2dacb')
-   paper.addColorStop(.61,'#c5beb4')
-   paper.addColorStop(1,'#99958c')
-   ctx.fillStyle=paper
-   ctx.fillRect(0,0,1,1)
-   ctx.restore()
+   const ctx=canvas.getContext('2d',{alpha:true,willReadFrequently:true})
    const size=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio()
    const lens=camera.clone()
+   const floorVisible=stage.floor.visible,padsVisible=stage.pads.visible
+   stage.floor.visible=stage.pads.visible=false
    if(lens.aspect>width/height)lens.zoom*=width/height/lens.aspect
    try {
     renderer.setDrawingBufferSize(w,h,1)
@@ -34,6 +27,8 @@ export function renderButton(stage, name) {
      ctx.drawImage(renderer.domElement,x,y)
     }
    }finally{
+    stage.floor.visible=floorVisible
+    stage.pads.visible=padsVisible
     renderer.setDrawingBufferSize(size.x,size.y,ratio)
     renderer.render(scene,camera)
     request()
@@ -41,7 +36,7 @@ export function renderButton(stage, name) {
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
    if(!blob)throw Error('The browser could not encode this frame.')
    const a=document.createElement('a')
-   a.download='Tabby-'+name+'-3D-7680x4320.png'
+   a.download='Tabby-'+name+'-3D-alpha-7680x4320.png'
    a.href=URL.createObjectURL(blob)
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
@@ -55,5 +50,5 @@ export function renderButton(stage, name) {
    button.disabled=false
   }
  })
- button.title='Render the current 3D view directly at 7680 × 4320 without the interface'
+ button.title='Render the current 3D view directly at 7680 × 4320 on transparency'
 }

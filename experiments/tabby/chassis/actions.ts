@@ -39,11 +39,48 @@ export function finishAssembly(root:T.Group){
  }
  return parts
 }
+// Keep the mounting saddle fixed. Bend the rolled fabric toward the lens,
+// weighting the hanging end of the curl by its distance from the pin.
+// Baking the same displacement for the seam and trim keeps them together.
+function earTargets(root:T.Group){
+ const slots:{mesh:T.Mesh,fold:boolean}[]=[]
+ for(const name of ['CurledEar','UprightEar']){
+  const fold=name==='CurledEar'
+  root.getObjectByName(name)!.traverse(o=>{
+   if(!(o instanceof T.Mesh))return
+   const g=o.geometry,base=g.attributes.position
+   o.name=name+'Fabric'+slots.length
+   const axis=new T.Vector3(1,0,fold?.49:-.44).normalize()
+   const pivot=new T.Vector3(fold?-19:25,fold?51:66,7)
+   const target=(sign:number)=>{
+    const delta=new Float32Array(base.count*3)
+    for(let i=0;i<base.count;i++){
+     const p=new T.Vector3().fromBufferAttribute(base,i)
+     const weight=fold?Math.max(T.MathUtils.smoothstep(p.y,34,91)*.56,
+       T.MathUtils.smoothstep(-p.x,36,73)*T.MathUtils.smoothstep(p.z,1,22)):
+       T.MathUtils.smoothstep(p.y,56,143)
+     const bent=p.clone().sub(pivot).applyAxisAngle(axis,sign*weight*(fold?.51:.39)).add(pivot)
+     if(fold)bent.y-=sign*5*weight
+     bent.sub(p).toArray(delta,i*3)
+    }
+    return new T.BufferAttribute(delta,3)
+   }
+   g.morphTargetsRelative=true
+   g.morphAttributes.position=[target(1),target(-1)]
+   o.updateMorphTargets()
+   o.morphTargetDictionary={Dip:0,Lift:1}
+   slots.push({mesh:o,fold})
+  })
+ }
+ return slots
+}
+
 export function performances(root:T.Group,parts:T.Object3D[]){
  const get=(id:string)=>root.getObjectByName(id)!
  const joints=['Neck','ShoulderL','ShoulderR','ElbowL','ElbowR','WristL','WristR','CurledEar','UprightEar','UpperFrame','RibbonTail'].map(get)
  const rest=joints.map(o=>o.rotation.clone())
- const takes:[string,string,number][]=[['listen','Listen',3.4],['reach','Cuff reach',3.2],['bow','Curtain bow',3.8]]
+ const ears=earTargets(root)
+ const takes:[string,string,number][]=[['listen','Listen',3.4],['reach','Cuff reach',3.2],['bow','Curtain bow',3.8],['flick','Ear flick',2.4]]
  function phase(t:number,start:number,end:number){
   const u=T.MathUtils.clamp((t-start)/(end-start),0,1);return u*u*(3-2*u)
  }
@@ -68,7 +105,12 @@ export function performances(root:T.Group,parts:T.Object3D[]){
    neck.rotation.y+=.33*hold(.18,.69,2.32,2.88)
    neck.rotation.z-=.064*offer
    tail.rotation.y-=.28*hold(.52,1.22,2.38,3.12)
-  }else{
+  }else if(action==='flick'){
+   const perk=hold(.24,.5,.94,1.38)-.2*hold(.04,.22,.26,.45)
+   earR.rotation.z-=.19*perk
+   earL.rotation.z+=.11*hold(.48,.69,1.12,1.5)
+   neck.rotation.z+=.048*hold(.46,.83,1.19,1.61)
+  }else if(action==='bow'){
    const bend=hold(.7,1.51,2.21,3.14)-.17*hold(.14,.43,.62,1)-.09*hold(2.92,3.18,3.27,3.69)
    const flourish=hold(.17,.66,1,1.69)+.26*hold(2.3,2.85,2.93,3.42)
    top.rotation.x+=.4*bend;neck.rotation.x+=.13*bend
@@ -84,8 +126,29 @@ export function performances(root:T.Group,parts:T.Object3D[]){
    const t=f/30;apply(id,t);times.push(t)
    joints.forEach((n,i)=>values[i].push(...n.quaternion.toArray()))
   }
-  const tracks=values.flatMap((data,i)=>data.some((x,j)=>Math.abs(x-data[j%4])>1e-6)?
+  const tracks:T.KeyframeTrack[]=values.flatMap((data,i)=>data.some((x,j)=>Math.abs(x-data[j%4])>1e-6)?
    [new T.QuaternionKeyframeTrack(joints[i].name+'.quaternion',times,data)]:[])
+  // Use a damped spring driven by the pose changes. Each ear has its
+  // own reaction time, and the bend runs out before the loop boundary.
+  for(const fold of [true,false]){
+   const weights:number[]=[]
+   const pulses:Record<string,number[][]>={
+    listen:[[.27,-.49],[.54,.24],[1.93,.37],[2.34,-.18]],
+    reach:[[.36,-.44],[.89,.34],[2.19,.41],[2.55,-.14]],
+    bow:[[.22,-.31],[.83,.59],[1.36,.53],[2.32,-.61],[2.86,.39]],
+    flick:[[.1,.33],[.31,-.95],[.61,.72],[1.07,.66],[1.36,-.45]]
+   }
+   for(const t of times){
+    let amount=0
+    for(const [start,power] of pulses[id]){
+     const q=t-start-(fold?.086:id==='flick'?.19:0)
+     if(q>0)amount+=power*Math.sin(q*(fold?13:16))*Math.exp(-q*(fold?4.6:6))
+    }
+    amount=T.MathUtils.clamp(amount*(fold?1.42:1.19)*(1-phase(t,duration-.25,duration)),-1,1)
+    weights.push(Math.max(0,amount),Math.max(0,-amount))
+   }
+   for(const e of ears)if(e.fold===fold)tracks.push(new T.NumberKeyframeTrack(e.mesh.name+'.morphTargetInfluences',times,weights))
+  }
   return new T.AnimationClip(title,duration,tracks)
  })
  apply('',0)
