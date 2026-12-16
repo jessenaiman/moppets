@@ -1,11 +1,10 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import modelUrl from '@cast/tabby-3d.glb?url'
 import {host, sizeWatcher,schedule} from './study.js'
 
 export async function oldTabby(){
+ const [{GLTFLoader},{default:modelUrl}]=await Promise.all([import("three/addons/loaders/GLTFLoader.js"),import("@cast/tabby-3d.glb?url")])
  const {scene}=await new GLTFLoader().loadAsync(modelUrl)
  scene.updateMatrixWorld(true)
  const bounds=new T.Box3().setFromObject(scene,true)
@@ -17,7 +16,7 @@ export async function oldTabby(){
  return scene
 }
 
-export function studio(){
+export function studio(origin=0){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(20,1,.012,18)
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"high-performance"})
  const canvas=renderer.domElement,gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info')
@@ -55,13 +54,13 @@ export function studio(){
  const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false})
  for(const side of [-1,1]){
   const plane=new T.Mesh(new T.PlaneGeometry(.254,.328),mat)
-  plane.position.set(-.078+.093*side,.00003,.018);plane.rotation.x=-Math.PI/2;scene.add(plane)
+  plane.position.set(origin+.093*side,.00003,.018);plane.rotation.x=-Math.PI/2;scene.add(plane)
  }
  let view='Full',angle=-.17,animate
  function frame(which='Full',azimuth=-.17){
   orbit.autoRotate=false;view=which;angle=azimuth
   const [x,y,z,h,w,tilt]={
-   Full:[-.024,.555,0,1.36,.819,.051],
+   Full:[origin,.565,0,1.35,.79,.047],Head:[0,.768,0,.675,.54,.005],Body:[0,.36,0,.68,.61,.025],
    Coat:[-.075,.395,.034,.532,.51,.031],
    Stitches:[-.155,.343,.060,.172,.186,.041],
    Tail:[.14,.351,-.139,.75,.88,.08],

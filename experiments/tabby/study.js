@@ -1,7 +1,7 @@
 const id = key=>document.getElementById(key)
 export const host = id('surface')
 const query = new URLSearchParams(location.search)
-const mode = query.get('view') || 'fit'
+const mode = query.get('view') || 'base'
 document.querySelector('[data-view="'+mode+'"]')?.setAttribute('aria-current','page')
 export function heading(number,title,description,hint){
  id('kicker').textContent='Tabby   /   Study '+number
@@ -64,5 +64,5 @@ export function sizeWatcher(change){
  const update=()=>change(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),Math.min(1.5,devicePixelRatio,1440/Math.max(host.clientWidth,host.clientHeight)))
  update();new ResizeObserver(update).observe(host)
 }
-const labs={cloth:()=>import('./cloth.js'),denim:()=>import('./denim.js'),fit:()=>import('./fitting.js')}
-;(labs[mode]||labs.fit)().then(m=>m.open()).catch(problem)
+const labs={base:()=>import('./body.js'),wardrobe:()=>import('./rack.js'),cloth:()=>import('./cloth.js'),denim:()=>import('./denim.js'),fit:()=>import('./fitting.js')}
+;(labs[mode]||labs.base)().then(m=>m.open()).catch(problem)

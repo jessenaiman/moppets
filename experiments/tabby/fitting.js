@@ -15,7 +15,7 @@ const id=k=>document.getElementById(k)
 
 export async function open(){
  heading('01','Tabby','Select a patch on the coat or a swatch below. Change the fabric and compare it with the original.','Drag to orbit · Scroll to zoom · Select a panel')
- const stage=studio(),tabby=await oldTabby()
+ const stage=studio(-.078),tabby=await oldTabby()
  stage.scene.add(tabby)
  const suit=tailor(tabby)
  const {orbit,renderer,request,camera}=stage

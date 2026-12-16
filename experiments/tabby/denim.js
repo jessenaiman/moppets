@@ -1,7 +1,7 @@
 import {host,heading,choices,tool,ready,hardware,section,note,schedule,sizeWatcher,problem} from './study.js'
 import {TearableDenim,settledDenimDrape} from '@swatches/examples/simulated-tearable-denim/simulated-tearable-denim.js'
 export async function open(){
- heading('03','Tearable denim','Pull near the worn centre to separate the threads. The two pinned rows support the weight of the rest of the sample.','Drag to pull · Scroll to zoom or lift a grip')
+ heading('04','Tearable denim','Pull near the worn centre to separate the threads. The two pinned rows support the weight of the rest of the sample.','Drag to pull · Scroll to zoom or lift a grip')
  const a=await hardware()
  const limits={maxComputeWorkgroupStorageSize:22544,maxStorageBuffersPerShaderStage:10,maxStorageBufferBindingSize:256*1024*1024,maxBufferSize:512*1024*1024}
  for(const [name,value] of Object.entries(limits))if(a.limits[name]<value)throw Error('This denim sample requires '+name+' of '+value+'.')

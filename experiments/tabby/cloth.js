@@ -3,7 +3,7 @@ import * as T from 'three/webgpu'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {createSimulatedCloth,SPHERE_R,COVE_RADIUS,COVE_Z_JOIN} from '@swatches/examples/simulated-cloth/simulated-cloth.js'
 export async function open(){
- heading('02','Woven cloth','Pull a fold over the form. Watch the weight of the sheet settle. Use the inspection views to see how yarn crossings catch the light.','Grab the cloth · Drag the background to orbit')
+ heading('03','Woven cloth','Pull a fold over the form. Watch the weight of the sheet settle. Use the inspection views to see how yarn crossings catch the light.','Grab the cloth · Drag the background to orbit')
  const adapter=await hardware()
  const device=await adapter.requestDevice()
  const renderer=new T.WebGPURenderer({antialias:true,device})
