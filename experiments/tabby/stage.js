@@ -19,14 +19,14 @@ export async function oldTabby(){
 
 export function studio(){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(20,1,.012,18)
- const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
+ const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"high-performance"})
  const canvas=renderer.domElement,gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info')
  const adapter=debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):''
  if(/swiftshader|llvmpipe|software/i.test(adapter))throw Error('Hardware acceleration is off. This study will not run on a software renderer.')
  host.append(canvas)
  renderer.outputColorSpace=T.SRGBColorSpace
  renderer.toneMapping=T.ACESFilmicToneMapping
- renderer.toneMappingExposure=.94
+ renderer.toneMappingExposure=.84
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFShadowMap
  const orbit=new OrbitControls(camera,canvas)
@@ -43,7 +43,7 @@ export function studio(){
  const fill=new T.DirectionalLight(0xd8e8ff,.84);fill.position.set(1.5,1.18,1.1)
  scene.add(key,key.target,rim,fill)
  const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pmrem.fromScene(room,.04)
- scene.environment=env.texture;scene.environmentIntensity=.67
+ scene.environment=env.texture;scene.environmentIntensity=.62
  room.dispose();pmrem.dispose()
  const floor=new T.Mesh(new T.PlaneGeometry(14,14),new T.ShadowMaterial({opacity:.103}))
  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;floor.position.y=-.001
@@ -55,17 +55,17 @@ export function studio(){
  const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false})
  for(const side of [-1,1]){
   const plane=new T.Mesh(new T.PlaneGeometry(.254,.328),mat)
-  plane.position.set(.093*side,.00003,.018);plane.rotation.x=-Math.PI/2;scene.add(plane)
+  plane.position.set(-.078+.093*side,.00003,.018);plane.rotation.x=-Math.PI/2;scene.add(plane)
  }
  let view='Full',angle=-.17,animate
  function frame(which='Full',azimuth=-.17){
   orbit.autoRotate=false;view=which;angle=azimuth
   const [x,y,z,h,w,tilt]={
-   Full:[0,.532,0,1.39,.86,.051],
-   Coat:[0,.407,.035,.548,.79,.039],
-   Stitches:[-.064,.363,.107,.203,.221,.06],
+   Full:[-.024,.555,0,1.36,.819,.051],
+   Coat:[-.075,.395,.034,.532,.51,.031],
+   Stitches:[-.155,.343,.060,.172,.186,.041],
    Tail:[.14,.351,-.139,.75,.88,.08],
-   Detail:[0,.45,.084,.29,.37,.04]
+   Detail:[-.077,.364,.078,.363,.317,.021]
   }[which]
   orbit.target.set(x,y,z)
   const distance=.5*Math.max(h,w/camera.aspect)/Math.tan(camera.fov*Math.PI/360)
