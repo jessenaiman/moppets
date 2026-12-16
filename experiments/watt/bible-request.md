@@ -1,0 +1,16 @@
+# Watt image audit and change request
+
+Please update Watt’s [character sheet](/run/media/jesse/Speedy/design-docs/bibles/characters/studio404/watt/character-sheet.md) in Design Docs. Preserve approved art, text, source filenames, statuses and review history. Use relative Markdown image links and keep new candidates in review for Caretaker 404. Do not edit the 3D studies.
+
+Start with the seven linked images, which all resolve. Audit all 33 missing slots against [flow-ready](/run/media/jesse/Speedy/design-docs/bibles/characters/studio404/watt/flow-ready), [uploads](/run/media/jesse/Speedy/design-docs/bibles/characters/studio404/watt/uploads) and the [original archive](https://drive.google.com/drive/folders/1zSCSvdGT7Y_J8DfDlgJ6GPbB4VLr0zeS). A missing slot may already have artwork.
+
+- Check the alpha edges of `01_watt_transparent_rgba.png` and link the cutout in Cover. It has real transparency.
+- Inspect `04_watt_hand_v2_ring_lug_macro.jpg` for Joint Craft, `06_watt_feet_sneakers_4view_sheet.jpg` for footwear, `08_watt_unplugged_adapter_head_and_socket.jpg` for the crown connection and `11_watt_original_powerbar_unmodified.jpg` for hardware construction. The single hand close-up does not show the five required poses.
+- Review the isolated cap, open jacket and cuffed shorts in `watt_wardrobe_*.png` alongside the existing costume sheet. Keep the locked three-digit four-view and V3 A-pose. Do not promote the rejected five-finger side views or superseded chassis drawings.
+- Copy the clean [dressed turnaround](/run/media/jesse/Speedy/Work/moppet-choir/experiments/watt/references/dressed-turnaround.png) for the dressed views and the [rear coil study](/run/media/jesse/Speedy/Work/moppet-choir/experiments/watt/references/rear-coil-study.png) as a separate variant. Keep the screenshot out of the art slots. The approved grommet and the strapped bundle are different attachments. Ask Jesse before changing that construction.
+- Keep the 95 cm height, brown Bakelite face, amber smile, two ears through the field cap, three cream front outlets, one top socket, open olive jacket, visible red switch in the belt window, three mechanical digits per hand and coiled rainbow tail. Watt’s right sneaker is rust and his left is navy.
+- Check [the six source material sets](/run/media/jesse/Speedy/img2threejs-showcase/public/studio404/watt/pbr) for scale, lighting and clean base colours. Keep occlusion separate. Do not certify the zero-shadow pack without inspecting the source maps.
+
+Check every remaining slot. Cover, Spec, Wardrobe, Props, Turnaround, Lens and Acting currently have 1, 5, 16, 1, 3, 5 and 2 placeholders respectively. Include scale lineup and measured callouts, five hand poses, alternate look, twelve motion beats, walk sheet, loop and layered rig, overhead prop table, bare views, pivots and removables, lighting studies and materials, acting poses and viseme loop. Resolve the six-pose versus eight-frame discrepancy with Jesse before commissioning the acting cycle.
+
+Return the updated sheet link, preview screenshots and a compact list of linked, candidate, rejected and still-needed assets. Verify the rendered page and all relative links. Leave unmeasured values and unresolved approvals explicit.
