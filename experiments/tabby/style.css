@@ -43,3 +43,11 @@ small{display:block;font-size:12px;color:var(--soft);line-height:1.5;margin-top:
 #params small a{color:#744312;text-decoration:underline;text-underline-offset:3px}
 #evidence>a{display:block;margin-bottom:1em;font-size:14px}
 @media(max-width:435px){nav{flex-wrap:wrap}nav a{padding:9px 5px;font-size:11px}}
+
+@media(min-width:781px){#tools .narrow{display:none}}
+@media(max-width:780px){
+ #tools{right:9px;gap:4px;max-width:100%}
+ #tools .narrow{background:#344658;color:#fff}
+ #tools button.narrow[aria-pressed=true]{background:var(--ochre);color:#242421}
+ #tools button{padding:9px 8px;font-size:12px}
+}

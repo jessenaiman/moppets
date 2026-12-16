@@ -33,7 +33,14 @@ export async function open(){
  const turn=tool('Turntable',b=>{stage.orbit.autoRotate=!stage.orbit.autoRotate;b.setAttribute('aria-pressed',String(stage.orbit.autoRotate));stage.request()})
  tool('Wireframe',b=>{const wire=!clay.wireframe;clay.wireframe=wire;materials.forEach(m=>[m].flat().forEach(f=>f.wireframe=wire));b.setAttribute('aria-pressed',String(wire));stage.request()})
  const moves=body.userData.sculptRuntime.animationController
- const select=choices(section('Joint tests'),moves.actions.map(({id,label})=>[id,label]),'idle',id=>{
+ const tests=section('Joint tests')
+ const mobile=matchMedia('(max-width:780px)')
+ const seeModel=()=>{
+  if(mobile.matches&&document.querySelector('#stage').getBoundingClientRect().top<0)
+   document.querySelector('#stage').scrollIntoView({block:'start'})
+ }
+ const select=choices(tests,moves.actions.map(({id,label})=>[id,label]),'idle',id=>{
+  seeModel()
   if(moves.active===id){moves.stop();stage.request();return}
   moves.play(id)
   stage.setMotion(dt=>body.userData.tick(dt))
@@ -44,6 +51,17 @@ export async function open(){
  document.querySelector('#evidence').innerHTML='<a href="' + baseImage + '" target="_blank"><img src="' + baseImage + '" alt="Base" style="width:100%">Four bare views ↗</a><a href="' + wardrobeImage + '" target="_blank"><img src="' + wardrobeImage + '" style="width:100%">Detached wardrobe ↗</a>'
  stage.frame(params.get('detail')==='ears'?'Head':'Full',params.get('detail')==='ears'?-.18:0)
  renderButton(stage,'portrait')
+ const flick=tool('Ear flick',()=>tests.querySelectorAll('button')[moves.actions.findIndex(a=>a.id==='flick')].click())
+ flick.className='narrow'
+ moves.subscribe(id=>flick.setAttribute('aria-pressed',String(id==='flick')))
+ const frame=tool('Full body',b=>{
+  const head=b.textContent==='Head'
+  view.querySelectorAll('button')[head?4:0].click()
+ })
+ frame.className='narrow'
+ const syncFrame=()=>{frame.textContent=view.querySelectorAll('button')[4].getAttribute('aria-pressed')==='true'?'Full body':'Head'}
+ view.addEventListener('click',()=>{syncFrame();seeModel()})
+ syncFrame()
  tool('Save GLB',async button=>{
   moves.stop()
   button.disabled=true
