@@ -14,6 +14,6 @@ The two four-view sheets show different wardrobe states. The dressed reference c
 
 Use [Tabby.glb](Tabby.glb) for the dressed character. Every new character export **replaces this file in place**. The bare chassis and detachable coat are separate studies. The earlier Tabby.mp4 is a four-move preview and predates the current walk and fabric rig.
 
-The primary viewer is [img2threejs](http://127.0.0.1:5174/#/demo/tabby). The [Design Docs sheet](http://127.0.0.1:5173/doc/characters/studio404/tabby/character-sheet.md?study=pose) has the costume study embedded under **3D & wardrobe**. See the [agent handoff](HANDOFF.md).
+The primary viewer is [img2threejs](http://127.0.0.1:5174/#/demo/tabby). The [Design Docs sheet](http://127.0.0.1:5173/doc/characters/studio404/tabby/character-sheet.md?study=pose) has the costume study embedded under **3D & wardrobe**. Progress and remaining checks are tracked in Beads under `moppet-choir-ygt`, `moppet-choir-e9b.8` and `moppet-choir-1kt.11`.
 
 The local cutouts use BRIA RMBG for the turnarounds, coat and parts, and BiRefNet General Lite for the seam sheet and the four tiny fasteners. ImageMagick separated disconnected silhouettes by alpha. PhotoCraft cleaned overlapping crop edges. In VectorCraft, **Release to Layers (Sequence)** gives each placed image its own sublayer. A flat JPEG still counts as one image. No text prompt was used to extract these pieces.
