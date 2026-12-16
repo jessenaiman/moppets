@@ -92,6 +92,9 @@ export function wardrobeMaterials(){
   const maps=linen?flax:weave(kind)
   for(const k of ['map','normalMap','roughnessMap','aoMap'])m[k]?.dispose()
   m.map=maps.albedo.clone();m.normalMap=maps.normal.clone();m.roughnessMap=maps.rough.clone();m.aoMap=maps.ao.clone()
+  // The generated G and B channels already contain roughness and zero metal.
+  // Sharing one sampler avoids baking a new copy for every glTF material.
+  m.metalnessMap=linen?null:m.roughnessMap
   const pitch=linen?115:kind==='denim'?78:62
   for(const map of [m.map,m.normalMap,m.roughnessMap,m.aoMap]){
    map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.setScalar(100/pitch/scale);map.needsUpdate=true
@@ -99,6 +102,7 @@ export function wardrobeMaterials(){
   m.color.set(colour)
   if(linen)m.color.multiply(new T.Color().setRGB(1.85,2.32,3.5))
   else m.color.multiplyScalar(1.25)
+  for(const channel of ['r','g','b'])m.color[channel]=Math.min(m.color[channel],1)
   m.normalScale.setScalar(kind==='felt'?.72:linen?.61:.8)
   m.sheen=kind==='felt'?.85:.42;m.sheenColor.set(colour);m.sheenRoughness=.78
   m.roughness=1;m.metalness=0;m.aoMapIntensity=.6;m.needsUpdate=true

@@ -1,7 +1,7 @@
 const id = key=>document.getElementById(key)
 export const host = id('surface')
 const query = new URLSearchParams(location.search)
-const mode = query.get('view') || 'base'
+const mode = ['wardrobe','denim','cloth','fit'].includes(query.get('view'))?query.get('view'):'base'
 document.querySelector('[data-view="'+mode+'"]')?.setAttribute('aria-current','page')
 export function heading(number,title,description,hint){
  id('kicker').textContent='Tabby   /   Study '+number
@@ -64,5 +64,8 @@ export function sizeWatcher(change){
  const update=()=>change(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),Math.min(1.5,devicePixelRatio,1440/Math.max(host.clientWidth,host.clientHeight)))
  update();new ResizeObserver(update).observe(host)
 }
-const labs={base:()=>import('./body.js'),wardrobe:()=>import('./rack.js'),cloth:()=>import('./cloth.js'),denim:()=>import('./denim.js'),fit:()=>import('./fitting.js')}
+for(const image of document.querySelectorAll('#evidence .pair img'))image.closest('a').href=image.src
+const labs={base:()=>import('./body.js'),wardrobe:()=>import('./rack.js'),cloth:()=>import('./cloth.js'),denim:()=>import('./denim.js')}
+// Keep the earlier imported-rig experiment available only in local development.
+if(import.meta.env.DEV)labs.fit=()=>import('./fitting.js')
 ;(labs[mode]||labs.base)().then(m=>m.open()).catch(problem)

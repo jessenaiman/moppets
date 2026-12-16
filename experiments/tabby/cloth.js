@@ -58,16 +58,17 @@ export async function open(){
  let active=-1
  canvas.addEventListener('pointerdown',async e=>{
   if(active!==-1)return
-  active=e.pointerId;canvas.setPointerCapture(active);orbit.enabled=false;hold(false)
+  active=e.pointerId;canvas.setPointerCapture(active);hold(false)
   const selected=await fabric.beginGrab(new T.Vector2(2*e.offsetX/canvas.clientWidth-1,1-2*e.offsetY/canvas.clientHeight))
+  if(active!==e.pointerId){fabric.endGrab();return}
+  orbit.enabled=!selected
   canvas.dataset.grip=String(selected)
-  if(!selected||active===-1)orbit.enabled=true
  },true)
  canvas.addEventListener('pointermove',e=>{
   if(active===e.pointerId){fabric.moveGrab(new T.Vector2(2*e.offsetX/canvas.clientWidth-1,1-2*e.offsetY/canvas.clientHeight));still=0}
  })
  function release(){active=-1;fabric.endGrab();orbit.enabled=true;still=0;canvas.dataset.grip='false'}
- for(const action of ['pointercancel','pointerup','lostpointercapture'])canvas.addEventListener(action,release)
+ for(const action of ['pointercancel','pointerup','lostpointercapture'])canvas.addEventListener(action,release,true)
  document.addEventListener('visibilitychange',()=>{release();redraw()})
  schedule(async(dt)=>{
   if(fabric.paused&&!dirty)return

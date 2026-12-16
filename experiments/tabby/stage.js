@@ -3,19 +3,6 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {host, sizeWatcher,schedule} from './study.js'
 
-export async function oldTabby(){
- const [{GLTFLoader},{default:modelUrl}]=await Promise.all([import("three/addons/loaders/GLTFLoader.js"),import("@cast/tabby-3d.glb?url")])
- const {scene}=await new GLTFLoader().loadAsync(modelUrl)
- scene.updateMatrixWorld(true)
- const bounds=new T.Box3().setFromObject(scene,true)
- const height=bounds.max.y-bounds.min.y
- scene.userData.measuredHeight=height
- scene.scale.setScalar(.96/height)
- scene.position.y=-bounds.min.y*.96/height
- scene.traverse(child=>{if(child.isMesh)child.castShadow=child.receiveShadow=true})
- return scene
-}
-
 export function studio(origin=0){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(20,1,.012,18)
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"high-performance"})
@@ -52,15 +39,18 @@ export function studio(origin=0){
  grad.addColorStop(0,'#341607bf');grad.addColorStop(.44,'#34160779');grad.addColorStop(1,'#34160700')
  ctx.fillStyle=grad;ctx.fillRect(0,0,128,128)
  const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false})
+ const pads=new T.Group();scene.add(pads)
  for(const side of [-1,1]){
   const plane=new T.Mesh(new T.PlaneGeometry(.254,.328),mat)
-  plane.position.set(origin+.093*side,.00003,.018);plane.rotation.x=-Math.PI/2;scene.add(plane)
+  plane.position.set(origin+.093*side,.00003,.018);plane.rotation.x=-Math.PI/2;pads.add(plane)
  }
  let view='Full',angle=-.17,animate
  function frame(which='Full',azimuth=-.17){
   orbit.autoRotate=false;view=which;angle=azimuth
   const [x,y,z,h,w,tilt]={
    Full:[origin,.565,0,1.35,.79,.047],Head:[0,.768,0,.675,.54,.005],Body:[0,.36,0,.68,.61,.025],
+   Garment:[0,.407,0,.421,.538,-.138],GarmentDetail:[-.081,.329,.091,.178,.19,.05],
+   Both:[0,.565,0,1.35,1.21,.042],
    Coat:[-.075,.395,.034,.532,.51,.031],
    Stitches:[-.155,.343,.060,.172,.186,.041],
    Tail:[.14,.351,-.139,.75,.88,.08],
@@ -89,5 +79,5 @@ export function studio(origin=0){
   fill.position.x=cool?-1.5:1.5;request()
  }
  if(location.search.includes("test"))Object.assign(window,{scene,camera,renderer,orbit,T})
- return {scene,camera,renderer,orbit,request,frame,lighting,setMotion:fn=>{animate=fn;request()},adapter}
+ return {scene,pads,floor,camera,renderer,orbit,request,frame,lighting,setMotion:fn=>{animate=fn;request()},adapter}
 }
