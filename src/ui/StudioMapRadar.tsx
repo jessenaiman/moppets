@@ -27,7 +27,7 @@ const ZONE_BLUEPRINT: Readonly<Record<string, ZoneBlueprintLayout>> = {
   "Z-11": { x: 112, y: 12, w: 76, h: 32, level: "L1", cxM: 0, czM: -14.45, shortLabel: "Archive" },
   "Z-03": { x: 108, y: 52, w: 84, h: 28, level: "L1", cxM: 0, czM: -3.45, shortLabel: "CRT Riser" },
   "Z-01": { x: 104, y: 86, w: 92, h: 52, level: "L1", cxM: 0, czM: 0, shortLabel: "Stage" },
-  "Z-09": { x: 16, y: 52, w: 74, h: 30, level: "L1", cxM: -8.8, czM: -3.65, shortLabel: "Quiet Box" },
+  "Z-09": { x: 16, y: 52, w: 74, h: 30, level: "L1", cxM: -8.8, czM: -3.65, shortLabel: "Exp. Room" },
   "Z-02": { x: 16, y: 88, w: 74, h: 36, level: "L1", cxM: -7.8, czM: 0.6, shortLabel: "Booth" },
   "Z-10": { x: 16, y: 130, w: 74, h: 28, level: "L2", cxM: -8.2, czM: 0.85, shortLabel: "Bridge L2" },
   "Z-04": { x: 210, y: 68, w: 74, h: 38, level: "L1", cxM: 8.3, czM: -1.2, shortLabel: "Bench" },
@@ -79,7 +79,7 @@ export function StudioMapRadar({
     <aside
       data-testid="studio-map-radar"
       style={{ bottom: "var(--dock-offset, 68px)" }}
-      className="absolute left-3 z-30 flex max-h-[68vh] w-[356px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-lg border border-amber-300/30 bg-[#171310]/96 shadow-2xl backdrop-blur-md"
+      className="absolute left-3 z-30 flex max-h-[min(68vh,calc(100%-var(--dock-offset,68px)-56px))] w-[356px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-lg border border-amber-300/30 bg-[#171310]/96 shadow-2xl backdrop-blur-md"
     >
       <div className="flex items-center justify-between border-b border-stone-800 px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">

@@ -1,6 +1,6 @@
 /**
  * 1979 Moody 35mm Kodak Vision3 500T Lookdev Rig (`moppet-choir-e9b.55`, `.69`).
- * Official Three.js WebGLRenderer ONLY (`AgXToneMapping`, `PCFSoftShadowMap`, `PMREMGenerator`
+ * Official Three.js WebGLRenderer ONLY (`AgXToneMapping`, `PCFShadowMap`, `PMREMGenerator`
  * dark-theatre IBL, twin 2900K SpotLight Fresnels, zone-adaptive stage bounce, `EffectComposer` +
  * `RenderPass` + `ContactAoPass` + `EyeAdaptationMeterPass` + `UnrealBloomPass` + `OutputPass`,
  * volumetric dust beams, pooled dust motes, and Z-08 B1 Spark Pit pool). ZERO WebGPU or TSL.
@@ -339,6 +339,7 @@ export class StageLookdev {
       spot.shadow.camera.far = 22;
       spot.shadow.bias = -0.0004;
       spot.shadow.normalBias = 0.022;
+      spot.shadow.radius = 2.6;
       scene.add(spot, spot.target);
       return spot;
     };
@@ -530,22 +531,34 @@ export class StageLookdev {
       this.zoneRimLight.intensity = 4.6 * scale;
       this.activeZoneHemiBoost = 0.04 * scale;
     } else if (this.activeZoneMode === "crt_riser") {
-      this.zoneRimLight.color.setHex(warmBounce);
-      this.zoneRimLight.position.set(0.0, 2.9, -4.85);
-      this.zoneRimLight.intensity = 6.4 * scale;
-      this.activeZoneHemiBoost = 0.14 * scale;
-    } else if (this.activeZoneMode === "auditorium") {
-      // Z-05 Auditorium: proscenium spill & balcony grazing bounce over crimson velvet seating + aisle.
       this.zoneBounceSpot.color.setHex(warmBounce);
-      this.zoneBounceSpot.position.set(0.0, 4.6, 16.5);
-      this.zoneBounceSpot.target.position.set(0.0, -0.4, 10.6);
+      this.zoneBounceSpot.angle = 0.96;
+      this.zoneBounceSpot.position.set(0.0, 3.85, -1.65);
+      this.zoneBounceSpot.target.position.set(0.0, 1.35, -6.35);
       this.zoneBounceSpot.target.updateMatrixWorld();
-      this.zoneBounceSpot.intensity = 28 * scale;
+      this.zoneBounceSpot.intensity = 24 * scale;
 
       this.zoneRimLight.color.setHex(warmBounce);
-      this.zoneRimLight.position.set(0.0, 3.6, 17.6);
-      this.zoneRimLight.intensity = 6.2 * scale;
-      this.activeZoneHemiBoost = 0.3 * scale;
+      this.zoneRimLight.position.set(0.0, 2.9, -4.85);
+      this.zoneRimLight.intensity = 8.8 * scale;
+      this.activeZoneHemiBoost = 0.22 * scale;
+    } else if (this.activeZoneMode === "auditorium") {
+      // Z-05 Auditorium: proscenium spill & balcony grazing bounce over crimson velvet seating + apron speakers.
+      this.zoneBounceSpot.color.setHex(warmBounce);
+      this.zoneBounceSpot.angle = 1.05;
+      this.zoneBounceSpot.position.set(0.0, 5.2, 18.4);
+      this.zoneBounceSpot.target.position.set(0.0, -0.35, 11.0);
+      this.zoneBounceSpot.target.updateMatrixWorld();
+      this.zoneBounceSpot.intensity = 42 * scale;
+
+      this.zoneRimLight.color.setHex(warmBounce);
+      this.zoneRimLight.position.set(0.0, 3.8, 17.8);
+      this.zoneRimLight.intensity = 8.5 * scale;
+
+      this.northBayBenchLight.color.setHex(warmBounce);
+      this.northBayBenchLight.position.set(0.0, 2.5, 7.6);
+      this.northBayBenchLight.intensity = 6.5 * scale;
+      this.activeZoneHemiBoost = 0.34 * scale;
     } else if (this.activeZoneMode === "lobby_atrium") {
       // Z-06 Lobby Atrium: warm chandelier/poster bounce without blowing out brass threshold plate.
       this.zoneBounceSpot.color.setHex(warmBounce);
@@ -583,15 +596,22 @@ export class StageLookdev {
       this.zoneRimLight.intensity = 6.2 * scale;
       this.activeZoneHemiBoost = 0.22 * scale;
     } else if (this.activeZoneMode === "south_workbench") {
-      // Z-04 South Wing Workbench: warm north-bay bench bounce illuminating floorboards beside Hertz's cart.
+      // Z-04 South Wing Workbench: warm bounce onto the south oak workbench (z=2.4..4.8) & floor beside Hertz's cart.
+      this.zoneBounceSpot.color.setHex(warmBounce);
+      this.zoneBounceSpot.angle = 0.92;
+      this.zoneBounceSpot.position.set(7.2, 3.45, 2.55);
+      this.zoneBounceSpot.target.position.set(10.05, 0.85, 3.55);
+      this.zoneBounceSpot.target.updateMatrixWorld();
+      this.zoneBounceSpot.intensity = 22 * scale;
+
       this.northBayBenchLight.color.setHex(warmBounce);
       this.northBayBenchLight.position.set(8.35, 2.35, -4.9);
       this.northBayBenchLight.intensity = 7.4 * scale;
 
       this.zoneRimLight.color.setHex(0xd8c3a5);
       this.zoneRimLight.position.set(8.85, 2.25, 0.35);
-      this.zoneRimLight.intensity = 4.0 * scale;
-      this.activeZoneHemiBoost = 0.1 * scale;
+      this.zoneRimLight.intensity = 4.6 * scale;
+      this.activeZoneHemiBoost = 0.14 * scale;
     } else if (this.activeZoneMode === "spark_pit") {
       // Z-08 B1 Spark Pit: readable cool slate vault fill + warm stair landing spill.
       this.zoneRimLight.color.setHex(0x94d2ce);
@@ -605,15 +625,22 @@ export class StageLookdev {
       this.zoneRimLight.intensity = 7.6 * scale;
       this.activeZoneHemiBoost = 0.2 * scale;
     } else if (this.activeZoneMode === "wing_booth") {
-      // Z-02 Control Booth: warm console & back-wall separation fill.
+      // Z-02 Control Booth: warm console & back-wall tape-rack fill so dark steel racks stay legible.
+      this.zoneBounceSpot.color.setHex(warmBounce);
+      this.zoneBounceSpot.angle = 0.95;
+      this.zoneBounceSpot.position.set(-7.3, 3.15, 2.35);
+      this.zoneBounceSpot.target.position.set(-9.4, 1.05, 1.45);
+      this.zoneBounceSpot.target.updateMatrixWorld();
+      this.zoneBounceSpot.intensity = 16 * scale;
+
       this.zoneRimLight.color.setHex(warmBounce);
       this.zoneRimLight.position.set(
         this.activeRoomCenter[0] - 0.55,
         2.35,
         this.activeRoomCenter[2] - 1.15,
       );
-      this.zoneRimLight.intensity = 4.6 * scale;
-      this.activeZoneHemiBoost = 0.1 * scale;
+      this.zoneRimLight.intensity = 5.4 * scale;
+      this.activeZoneHemiBoost = 0.16 * scale;
     }
 
     this.hemiLight.intensity = this.resolved.hemiIntensity + this.activeZoneHemiBoost;

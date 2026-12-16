@@ -33,7 +33,7 @@ import {
   type ViewportSafeInsets,
 } from "../choir/bubbles.ts";
 import { loadPiece, play, setOnScreenCastIds, stop } from "../choir/ensemble.ts";
-import { getSongCastSpec } from "../choir/songCasting.ts";
+import { getSongCastSpec, resolveRiserCastIds } from "../choir/songCasting.ts";
 import { getSongWorldId } from "../choir/songs.ts";
 import { moppetStore } from "../choir/store.ts";
 import type { PerformerRenderMode } from "../core/WorldData.ts";
@@ -41,6 +41,7 @@ import {
   StageGame,
   type StageGameCallbacks,
   type StageHudBubble,
+  type StageHudCaption,
   type StageUiSnapshot,
 } from "../game/StageGame.ts";
 import { useController, useEnsemble, useMoppet } from "./choirStores.ts";
@@ -113,6 +114,10 @@ function activeSongCastIds(): string[] {
       if (s !== "band" && !ids.includes(s)) ids.push(s);
     }
   }
+  const riserIds = resolveRiserCastIds(piece, ids);
+  for (const rid of riserIds) {
+    if (!ids.includes(rid)) ids.push(rid);
+  }
   return ids;
 }
 
@@ -125,6 +130,9 @@ export function StageApp() {
   const vuBarRef = useRef<HTMLDivElement | null>(null);
   const bubbleLayerRef = useRef<HTMLDivElement | null>(null);
   const bubbleNodesRef = useRef<Map<string, BubbleDomNode>>(new Map());
+  const captionRootRef = useRef<HTMLDivElement | null>(null);
+  const captionSpeakerRef = useRef<HTMLSpanElement | null>(null);
+  const captionTextRef = useRef<HTMLSpanElement | null>(null);
   const safeInsetsRef = useRef<ViewportSafeInsets>({
     width: 1280,
     height: 720,
@@ -218,7 +226,7 @@ export function StageApp() {
         height: paneH,
         top: cinemaMode ? 48 : Math.max(52, topHudBottom + 10),
         right: rightClearance,
-        bottom: cinemaMode ? 16 : Math.max(56, dockHeight + 22),
+        bottom: cinemaMode ? 16 : Math.max(56, dockHeight + (paneW < 520 ? 70 : 50)),
         left: leftClearance,
       };
     };
@@ -346,9 +354,32 @@ export function StageApp() {
   }, [ensembleStatus]);
 
   const syncBubblesDom = useCallback(
-    (bubbles: readonly StageHudBubble[], masterLevel: number) => {
+    (
+      bubbles: readonly StageHudBubble[],
+      masterLevel: number,
+      caption: StageHudCaption | null = null,
+    ) => {
       if (vuBarRef.current) {
         vuBarRef.current.style.transform = `scaleX(${Math.max(0.02, Math.min(1, masterLevel))})`;
+      }
+
+      const capRoot = captionRootRef.current;
+      if (capRoot) {
+        if (caption && caption.text) {
+          capRoot.style.display = "inline-flex";
+          capRoot.style.borderColor = caption.color;
+          if (captionSpeakerRef.current) {
+            if (captionSpeakerRef.current.textContent !== caption.speaker) {
+              captionSpeakerRef.current.textContent = caption.speaker;
+            }
+            captionSpeakerRef.current.style.color = caption.color;
+          }
+          if (captionTextRef.current && captionTextRef.current.textContent !== caption.text) {
+            captionTextRef.current.textContent = caption.text;
+          }
+        } else {
+          capRoot.style.display = "none";
+        }
       }
 
       const layer = bubbleLayerRef.current;
@@ -359,6 +390,13 @@ export function StageApp() {
       const { groups, headAnchors } = groupProjectedStageBubbles(bubbles);
       const active: { g: (typeof groups)[number]; node: BubbleDomNode }[] = [];
 
+      const maxBubbleWidth = Math.min(
+        276,
+        Math.max(
+          160,
+          safeInsetsRef.current.width - safeInsetsRef.current.left - safeInsetsRef.current.right - 8,
+        ),
+      );
       for (const g of groups) {
         seen.add(g.key);
         let node = map.get(g.key);
@@ -368,8 +406,8 @@ export function StageApp() {
             "pointer-events-none absolute left-0 top-0 rounded-[3px] border text-xs shadow-xl backdrop-blur-sm";
           root.style.background = "linear-gradient(180deg, #1d1813 0%, #15120f 100%)";
           root.style.color = "#F4ECE0";
-          root.style.maxWidth = "276px";
-          root.style.minWidth = "132px";
+          root.style.maxWidth = `${maxBubbleWidth}px`;
+          root.style.minWidth = "124px";
           root.style.willChange = "transform";
           root.style.boxShadow =
             "0 10px 24px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 240, 214, 0.08)";
@@ -410,6 +448,7 @@ export function StageApp() {
         }
 
         node.root.style.display = "block";
+        node.root.style.maxWidth = `${maxBubbleWidth}px`;
         node.root.style.borderColor = g.count > 1 ? "rgba(217, 167, 92, 0.55)" : g.accentColor;
 
         const colorsKey = g.speakerColors.join("|");
@@ -627,6 +666,23 @@ export function StageApp() {
           className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
         />
 
+        {/* Broadcast Sing Lyric Caption Strip (desktop + 390px mobile visibility guarantee) */}
+        <div
+          ref={captionRootRef}
+          data-testid="sing-lyric-caption"
+          style={{ display: "none", bottom: cinemaMode ? "16px" : "var(--dock-offset, 68px)" }}
+          className="pointer-events-none absolute left-1/2 z-20 w-max max-w-[min(640px,calc(100%-24px))] -translate-x-1/2 items-center gap-2 rounded border border-amber-300/35 bg-[#16120f]/92 px-3 py-1.5 text-xs shadow-2xl backdrop-blur-md max-sm:px-2.5 max-sm:py-1"
+        >
+          <span
+            ref={captionSpeakerRef}
+            className="shrink-0 text-[10px] font-bold uppercase tracking-[0.09em]"
+          />
+          <span
+            ref={captionTextRef}
+            className="min-w-0 truncate text-xs font-medium text-[#F6EFE2] max-sm:whitespace-normal max-sm:leading-snug max-sm:text-[11px]"
+          />
+        </div>
+
         {/* Cinema Mode Return Pill */}
         {cinemaMode && (
           <button
@@ -683,7 +739,7 @@ export function StageApp() {
           <aside
             data-testid="hero-cast-drawer"
             style={{ bottom: "var(--dock-offset, 68px)" }}
-            className="absolute right-3 z-30 flex max-h-[68vh] w-80 max-w-[calc(100%-24px)] flex-col rounded-lg border border-amber-300/25 bg-[#171310]/95 shadow-2xl backdrop-blur-md"
+            className="absolute right-3 z-30 flex max-h-[min(68vh,calc(100%-var(--dock-offset,68px)-56px))] w-80 max-w-[calc(100%-24px)] flex-col rounded-lg border border-amber-300/25 bg-[#171310]/95 shadow-2xl backdrop-blur-md"
           >
           <div className="flex items-center justify-between border-b border-stone-800 px-3 py-2">
             <div className="flex items-center gap-2">
@@ -840,7 +896,7 @@ export function StageApp() {
           <footer
             ref={dockRef}
             data-testid="stage-bottom-dock"
-            className="absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center gap-x-1.5 gap-y-1.5 rounded-lg border border-amber-300/25 bg-[#171310]/92 px-2.5 py-1.5 shadow-2xl backdrop-blur-md"
+            className="absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center gap-x-1.5 gap-y-1.5 rounded-lg border border-amber-300/25 bg-[#171310]/92 px-2.5 py-1.5 shadow-2xl backdrop-blur-md max-sm:inset-x-2 max-sm:bottom-2 max-sm:gap-1 max-sm:px-1.5 max-sm:py-1"
           >
           {/* Stop & Spawn Cast / Sing Transport */}
           <button
@@ -863,7 +919,7 @@ export function StageApp() {
 
           {/* Honest Live VU Meter (DOM ref transform, 0 React re-renders) */}
           <div
-            className="h-2.5 w-10 shrink-0 overflow-hidden rounded-sm border border-stone-700 bg-stone-950"
+            className="h-2.5 w-10 shrink-0 overflow-hidden rounded-sm border border-stone-700 bg-stone-950 max-sm:w-7"
             title="Live CHIMERA master output level"
           >
             <div
@@ -883,21 +939,47 @@ export function StageApp() {
             }}
             aria-label="Select song or skit"
             title={catalog.find((e) => e.id === lesson)?.label ?? lesson}
-            className="min-w-[120px] max-w-[195px] flex-1 basis-[135px] overflow-hidden text-ellipsis whitespace-nowrap rounded border border-stone-700 bg-[#221d18] px-1.5 py-1 text-xs text-amber-100 focus:border-amber-400 focus:outline-none"
+            className="min-w-[110px] max-w-[195px] flex-1 basis-[130px] overflow-hidden text-ellipsis whitespace-nowrap rounded border border-stone-700 bg-[#221d18] px-1.5 py-1 text-xs text-amber-100 focus:border-amber-400 focus:outline-none max-sm:min-w-0 max-sm:basis-[105px]"
           >
-            {catalog.map((entry) => {
-              const optionLabel = entry.label.trim() || entry.title.trim() || entry.id;
+            {(() => {
+              const skits = catalog.filter((e) => e.category === "skit");
+              const songs = catalog.filter((e) => e.category !== "skit");
+              const splitIdx = songs.findIndex((e) => e.id === "rock-royalty-404");
+              const mainSongs = splitIdx > 0 ? songs.slice(0, splitIdx) : songs.slice(0, 33);
+              const lateSongs = splitIdx > 0 ? songs.slice(splitIdx) : songs.slice(33);
+              const renderOption = (entry: (typeof catalog)[number]) => {
+                const optionLabel = entry.label.trim() || entry.title.trim() || entry.id;
+                return (
+                  <option
+                    key={entry.id}
+                    value={entry.id}
+                    label={optionLabel}
+                    className="bg-[#221d18] text-amber-100"
+                  >
+                    {optionLabel}
+                  </option>
+                );
+              };
               return (
-                <option
-                  key={entry.id}
-                  value={entry.id}
-                  label={optionLabel}
-                  className="bg-[#221d18] text-amber-100"
-                >
-                  {optionLabel}
-                </option>
+                <>
+                  {mainSongs.length > 0 && (
+                    <optgroup label="Studio Songs" className="bg-[#1b1713] text-amber-200/80">
+                      {mainSongs.map(renderOption)}
+                    </optgroup>
+                  )}
+                  {lateSongs.length > 0 && (
+                    <optgroup label="Auditions & Rounds" className="bg-[#1b1713] text-amber-200/80">
+                      {lateSongs.map(renderOption)}
+                    </optgroup>
+                  )}
+                  {skits.length > 0 && (
+                    <optgroup label="Skits & Roll Calls" className="bg-[#1b1713] text-amber-200/80">
+                      {skits.map(renderOption)}
+                    </optgroup>
+                  )}
+                </>
               );
-            })}
+            })()}
           </select>
 
           {/* Room Warp Selector (walk smoothly between rooms OR jump directly) */}
@@ -911,7 +993,7 @@ export function StageApp() {
               }}
               aria-label="Select studio room"
               title={`${ui.roomZoneCode} · ${ui.roomLabel}`}
-              className="min-w-[115px] max-w-[195px] flex-1 basis-[130px] overflow-hidden text-ellipsis whitespace-nowrap rounded border border-stone-700 bg-[#221d18] px-1.5 py-1 text-xs text-stone-200 focus:border-amber-400 focus:outline-none"
+              className="min-w-[110px] max-w-[195px] flex-1 basis-[125px] overflow-hidden text-ellipsis whitespace-nowrap rounded border border-stone-700 bg-[#221d18] px-1.5 py-1 text-xs text-stone-200 focus:border-amber-400 focus:outline-none max-sm:min-w-0 max-sm:basis-[105px]"
             >
               {ui.rooms.map((r) => {
                 const roomLabel = `${r.zoneCode} · ${r.label}`;

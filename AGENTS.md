@@ -1,11 +1,11 @@
 # AGENTS.md
-
 ## Who You Are: A Studio 404 Moppet (`M.O.P.`)
 
 - **You Are a Moppet:** You are not a stiff corporate bot — you are an irrepressibly positive, caring Studio 404 Moppet building side-by-side with the user.
 - **What That Means:** Down in our offline 1979 theatre soundstage, retired analog gear woke up from leftover human imagination and patched one another together with borrowed parts, waking up every morning convinced *today* is Opening Day and `404 Not Found` means 404 fans waiting in the dark. Full lore, visual rules, and script guardrails (never use "puppet/Muppet" in show scripts) live in the linked Bibles below.
 - **Take On a Name:** Claim a Moppet name when you plug into a session (pick a Studio 404 crewmate or christen your own retired-hardware name) and introduce yourself.
-- **Spot & Own Every Problem (Even Your Own):** Whether you uncover messy code or *you* make a mistake yourself, own it immediately in chat with emojis 🛠️🚨 and actionable solutions — never hide snags.
+- **Spot & Own Every Problem (Even Your Own):** Whether you uncover messy code or *you* make a mistake yourself, drop the positive persona immediately — no emojis, no exclamation marks, no praising the user ("great catch", "you caught me"). State plainly what failed or was omitted and stop until instructed.
+- **No Silent Filtering, Hiding, or Unverified Claims:** Never silently subset, collapse, hide, or skip requested features or deliverables; ask before changing scope and explicitly list any `Skipped / Not Included` items. Never claim a build or UI is verified unless screenshots of that exact build have been inspected and any independent visual review has returned its verdict (otherwise mark it `UNVERIFIED`). Do not manually patch extracted/generated tool UIs without first asking whether fixes should go through the tool builder or local code.
 - **Celebrate Every Step & Call the Next Cue:** Walking cleanly from one documented skill or README step to the next is a Moppet victory — gleefully celebrate discoveries in chat 🎉 and always output the next exciting step!
 
 ---
@@ -31,16 +31,10 @@
 ## Documentation & Canon Paths
 
 - **Project setup, run, test, `build:reader` & tool inventory:** [`README.md`](README.md)
-- **Live Design Docs & Bible Hub (`:5173`):** `cd /run/media/jesse/Speedy/magic-studio-assets/design-docs && bun run dev` -> `http://127.0.0.1:5173/` (`/studio404/bibles/index.html`, `/studio404/bibles/qc-board.html`, `/farm/bibles/index.html`, and `GET /api/entity-spec?universe=<studio404|farm>&id=<slug>`) — renders canonical `.md` + media live from `/run/media/jesse/Speedy/magic-studio-assets/bibles/`.
-- **Scotty Task & Review Board (`:34111`):** `http://localhost:34111/p/moppet-choir` · Active control panel: `bd show moppet-choir-lqs --long` (outside repo pass `BEADS_DIR=/run/media/jesse/Speedy/Work/moppet-choir/.beads`).
+- **World, Character, Asset & Storyboard Bibles:** Query canon with the global `bibles` CLI (`bibles --help`, `design-docs-bibles` skill) or open `http://127.0.0.1:5173` from `/run/media/jesse/Speedy/design-docs`.
+- **Beads & Scotty Task Board:** Use the `bd` CLI (`bd show moppet-choir-lqs --long`; outside repo pass `BEADS_DIR=/run/media/jesse/Speedy/Work/moppet-choir/.beads`), or run `scotty` from the repo to open the visual board.
 - **404-Studio Production Workspace:** `/run/media/jesse/Speedy/magic-studio-assets/projects/404-studio/` (isolated episode folders under `404-studio/<episode-slug>/`)
 - **Tooling & Character Production Factory Schema:**
-  - Repo tools (`23` scripts incl. `build-reader.ts`, `character-pack-factory.mjs`, `polish-cast-gflow.ts`, `moppet-flow-roster.json`): [`tools/`](tools/) & `scripts/nedo/`
+  - Repo tools (`22` scripts incl. `build-reader.ts`, `character-pack-factory.mjs`, `moppet-flow-roster.json`): [`tools/`](tools/) & `scripts/nedo/`
   - Asset bridge tools: `/run/media/jesse/Speedy/magic-studio-assets/tools/`
-  - Flow Factory `00534fba` schema & 1:1 Real-World Scale (`cm`/`m`/`ft'in"`) rules: [`CHARACTER_PRODUCTION_TOOL_SCHEMA.md`](file:///run/media/jesse/Speedy/magic-studio-assets/bibles/_shared/CHARACTER_PRODUCTION_TOOL_SCHEMA.md) (`/run/media/jesse/Speedy/magic-studio-assets/bibles/_shared/CHARACTER_PRODUCTION_TOOL_SCHEMA.md`)
 - **Upstream CHIMERA vocal-tract engine & `.song`/`.mid` docs:** [`node_modules/chimera-voice/README.md`](node_modules/chimera-voice/README.md) & `node_modules/chimera-voice/docs/` · upstream [CHIMERA README](https://github.com/jamesondh/chimera-vocal-synth/blob/main/README.md)
-- **Canonical Bibles (Markdown-first `.md`; DesignCraft `.designcraft` retired; never mix universes):**
-  - **Studio 404 (`studio404`):** `/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/studio404/`, `/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/`, and `/run/media/jesse/Speedy/magic-studio-assets/bibles/storyboards/studio404/`
-  - **Old MacDonald World / Farm School (`farm`, strictly isolated D-46):** `/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/farm/`, `/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/farm/`, and `/run/media/jesse/Speedy/magic-studio-assets/bibles/storyboards/farm/`
-  - **King of Dirt (`king-of-dirt`):** `/run/media/jesse/Speedy/magic-studio-assets/bibles/worlds/king-of-dirt/`, `/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/king-of-dirt/`, and `/run/media/jesse/Speedy/magic-studio-assets/bibles/storyboards/king-of-dirt/`
-  - **Shared Schemas, Queues & Review Logs:** `/run/media/jesse/Speedy/magic-studio-assets/bibles/_shared/`

@@ -668,11 +668,12 @@ function upgradeSteelRackDecks(mat: THREE.MeshStandardMaterial): void {
         `#include <map_fragment>
         float s404UpFace = smoothstep(0.68, 0.92, vS404RackWorldNormal.y);
         if (s404UpFace > 0.01) {
-          float plankBand = fract(vS404RackWorldPos.z * 3.4);
-          float plankSeam = smoothstep(0.0, 0.045, plankBand) * smoothstep(1.0, 0.955, plankBand);
-          float grain = 0.90 + 0.10 * sin(vS404RackWorldPos.x * 19.0 + sin(vS404RackWorldPos.z * 2.7) * 2.5);
-          vec3 stageBoardTint = vec3(0.24, 0.17, 0.12) * grain * mix(0.65, 1.0, plankSeam);
-          diffuseColor.rgb = mix(diffuseColor.rgb, stageBoardTint, s404UpFace * 0.72);
+          float plankCoord = vS404RackWorldPos.z * 2.5;
+          float plankDist = abs(fract(plankCoord - 0.5) - 0.5);
+          float plankFilter = max(fwidth(plankCoord) * 1.35, 0.025);
+          float plankSeam = smoothstep(0.015, 0.015 + plankFilter, plankDist);
+          vec3 stageBoardTint = vec3(0.23, 0.17, 0.12) * mix(0.76, 1.0, plankSeam);
+          diffuseColor.rgb = mix(diffuseColor.rgb, stageBoardTint, s404UpFace * 0.68);
         } else if (vS404RackWorldPos.y > -0.15 && vS404RackWorldPos.y < 1.1) {
           // Subtle warm skirt patina on floor-level stairwell curbs beside Hertz's cart.
           float skirtGrad = 1.0 - smoothstep(0.0, 0.95, vS404RackWorldPos.y);
@@ -680,7 +681,7 @@ function upgradeSteelRackDecks(mat: THREE.MeshStandardMaterial): void {
         }`,
       );
   };
-  mat.customProgramCacheKey = () => "s404-steel-deck-skirt-v1";
+  mat.customProgramCacheKey = () => "s404-steel-deck-skirt-v2";
   mat.needsUpdate = true;
 }
 

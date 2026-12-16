@@ -449,7 +449,9 @@ export class StageCamera {
     if (castPositions.length === 0) {
       return { dist: Math.min(maxAllowedDist, baseDist), fov: baseFov };
     }
-    const aspect = Math.max(0.65, this.camera.aspect || 16 / 9);
+    const rawAspect = this.camera.aspect || 16 / 9;
+    const aspect = Math.max(0.36, rawAspect);
+    const effMargin = rawAspect < 0.75 ? Math.min(marginFraction, 0.74) : marginFraction;
     const dirLen = Math.hypot(camDir.x, camDir.z) || 1;
     const nx = camDir.x / dirLen;
     const nz = camDir.z / dirLen;
@@ -485,8 +487,8 @@ export class StageCamera {
           const depth = this.scratchVec.dot(this.scratchFwd);
           const xProj = Math.abs(this.scratchVec.dot(this.scratchRight)) + padW;
           const yProj = Math.abs(this.scratchVec.dot(this.scratchUp)) + 0.14;
-          const reqDepthX = xProj / Math.max(0.08, tanHalfX * marginFraction);
-          const reqDepthY = yProj / Math.max(0.08, tanHalfY * (marginFraction + 0.04));
+          const reqDepthX = xProj / Math.max(0.08, tanHalfX * effMargin);
+          const reqDepthY = yProj / Math.max(0.08, tanHalfY * (effMargin + 0.04));
           const reqDepth = Math.max(reqDepthX, reqDepthY);
           if (depth < 0.8 || reqDepth > depth) {
             const ratio = reqDepth / Math.max(0.5, depth);
@@ -506,7 +508,7 @@ export class StageCamera {
           fov = THREE.MathUtils.clamp(
             THREE.MathUtils.radToDeg(Math.atan(newTanY)) * 2,
             baseFov,
-            60,
+            rawAspect < 0.75 ? 68 : 60,
           );
         }
       }
@@ -541,8 +543,9 @@ export class StageCamera {
     const baseAngle = Math.atan2(baseNz, baseNx);
 
     const isIndoor = Boolean(opts?.roomBounds);
+    const isPortrait = (this.camera.aspect || 16 / 9) < 0.75;
     const baseFov = opts?.fov ?? (isIndoor ? 44 : 40);
-    const maxDist = isIndoor ? 4.4 : 8.4;
+    const maxDist = isIndoor ? 4.4 : isPortrait ? 9.6 : 8.4;
     const rawDist = Math.max(2.7, Math.min(maxDist, 2.75 + castRadius * 1.25));
     const camHeight =
       opts?.camHeight ??

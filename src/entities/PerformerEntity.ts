@@ -7,6 +7,8 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { PerformerRenderMode, WorldCastSpec } from "../core/WorldData.ts";
+import { createWattModel } from "../stage/cast/watt/createWattModel.ts";
+import type { WattAnimationController } from "../stage/cast/watt/wattAnimations.ts";
 import { disposeObject3D } from "../utils/dispose.ts";
 import {
   hinge,
@@ -91,6 +93,13 @@ interface ProceduralBoneEntry {
   readonly baseY: number;
   readonly baseZ: number;
   readonly role: "spine" | "head" | "armL" | "armR";
+}
+
+interface RotoscopeCards {
+  readonly base: THREE.Object3D;
+  readonly walk: readonly THREE.Object3D[];
+  readonly sing: readonly THREE.Object3D[];
+  activeCard: THREE.Object3D;
 }
 
 interface ProceduralPoseRig {
@@ -227,10 +236,13 @@ export class PerformerEntity {
   private mountedNode: THREE.Object3D | null = null;
   private paperBundle: PaperTextureBundle | null = null;
   private hingeHandle: HingeHandle | null = null;
+  private rotoscopeCards: RotoscopeCards | null = null;
   private mixer: THREE.AnimationMixer | null = null;
   private actions = new Map<string, THREE.AnimationAction>();
   private activeActionKey = "";
   private proceduralRig: ProceduralPoseRig | null = null;
+  private wattController: WattAnimationController | null = null;
+  private customTick: ((dt: number) => void) | null = null;
   private singClipHoldTimer = 0;
   private glbPopProgress = 1;
   private glbPopVelocity = 0;
@@ -368,24 +380,67 @@ export class PerformerEntity {
 
     if (resolvedMode === "papercraft") {
       try {
-        const img = await loadHtmlImage(this.spec.cutoutUrl);
+        const walkUrls = this.spec.rotoscope?.walk ?? [];
+        const singUrls = this.spec.rotoscope?.sing ?? [];
+        const [img, backImg, walkImgs, singImgs] = await Promise.all([
+          loadHtmlImage(this.spec.cutoutUrl),
+          this.spec.cutoutBackUrl
+            ? loadHtmlImage(this.spec.cutoutBackUrl).catch(() => null)
+            : Promise.resolve(null),
+          Promise.all(walkUrls.map((url) => loadHtmlImage(url).catch(() => null))),
+          Promise.all(singUrls.map((url) => loadHtmlImage(url).catch(() => null))),
+        ]);
         if (token !== this.loadToken) return;
-        const card = imageCard(img, {
+
+        const cardOpts = {
           height: this.targetHeightMeters,
           paper,
           thickness: Math.max(0.012, this.targetHeightMeters * 0.022),
-          back: "kraft",
+          back: backImg ?? ("kraft" as const),
           rim: 0,
           tooth: 0.28,
           contact: 0.22,
           maxPx: 1024,
-        });
-        card.rotation.order = "YXZ";
-        card.traverse((obj) => {
+        };
+        const baseCard = imageCard(img, cardOpts);
+        baseCard.rotation.order = "YXZ";
+
+        const walkCards: THREE.Object3D[] = [];
+        for (const frameImg of walkImgs) {
+          if (!frameImg) continue;
+          const frameCard = imageCard(frameImg, cardOpts);
+          frameCard.rotation.order = "YXZ";
+          frameCard.visible = false;
+          walkCards.push(frameCard);
+        }
+        const singCards: THREE.Object3D[] = [];
+        for (const frameImg of singImgs) {
+          if (!frameImg) continue;
+          const frameCard = imageCard(frameImg, cardOpts);
+          frameCard.rotation.order = "YXZ";
+          frameCard.visible = false;
+          singCards.push(frameCard);
+        }
+
+        let hingeChild: THREE.Object3D = baseCard;
+        if (walkCards.length > 0 || singCards.length > 0) {
+          const cardContainer = new THREE.Group();
+          cardContainer.rotation.order = "YXZ";
+          cardContainer.add(baseCard, ...walkCards, ...singCards);
+          this.rotoscopeCards = {
+            base: baseCard,
+            walk: walkCards,
+            sing: singCards,
+            activeCard: baseCard,
+          };
+          hingeChild = cardContainer;
+        }
+        hingeChild.traverse((obj) => {
           obj.userData.performerId = this.id;
         });
+
         const flapSize = Math.max(0.18, Math.min(0.44, this.targetHeightMeters * 0.24));
-        const h = hinge(card, {
+        const h = hinge(hingeChild, {
           open: startFolded || this.folded ? 0 : 1,
           flat: -Math.PI * 0.495,
           size: flapSize,
@@ -409,43 +464,54 @@ export class PerformerEntity {
       return;
     }
 
-    // GLB mode via standard GLTFLoader + wrapper normalization (zero runtime mesh surgery).
-    if (!this.spec.glbUrl) return;
+    // GLB mode via standard GLTFLoader + wrapper normalization (plus custom studio procedural cast like Watt).
+    const isWattProcedural = this.id === "watt";
+    if (!isWattProcedural && !this.spec.glbUrl) return;
     try {
-      const gltf = await loader.loadAsync(this.spec.glbUrl);
-      if (token !== this.loadToken) {
-        disposeObject3D(gltf.scene);
-        return;
+      let scene: THREE.Object3D;
+      let animations: readonly THREE.AnimationClip[] = [];
+      if (isWattProcedural) {
+        scene = createWattModel({ castShadow: true, receiveShadow: true });
+      } else {
+        const gltf = await loader.loadAsync(this.spec.glbUrl!);
+        if (token !== this.loadToken) {
+          disposeObject3D(gltf.scene);
+          return;
+        }
+        scene = gltf.scene;
+        animations = gltf.animations;
       }
 
       const wrapper = new THREE.Group();
       wrapper.rotation.order = "YXZ";
-      wrapper.add(gltf.scene);
+      wrapper.add(scene);
 
-      gltf.scene.updateMatrixWorld(true);
-      scratchBox.setFromObject(gltf.scene);
+      scene.updateMatrixWorld(true);
+      scratchBox.setFromObject(scene);
       scratchBox.getSize(scratchSize);
       scratchBox.getCenter(scratchCenter);
 
       const rawHeight = Math.max(0.01, scratchSize.y);
       const scale = this.targetHeightMeters / rawHeight;
-      gltf.scene.scale.setScalar(scale);
-      gltf.scene.position.set(
+      scene.scale.setScalar(scale);
+      scene.position.set(
         -scratchCenter.x * scale,
         -scratchBox.min.y * scale,
         -scratchCenter.z * scale,
       );
 
-      gltf.scene.traverse((obj) => {
+      scene.traverse((obj) => {
         obj.userData.performerId = this.id;
         const mesh = obj as THREE.Mesh;
         if (mesh.isMesh) {
           mesh.castShadow = true;
           mesh.receiveShadow = true;
           mesh.frustumCulled = false;
-          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-          for (const mat of mats) {
-            if (mat) conditionTripoPbrMaterial(mat);
+          if (!isWattProcedural) {
+            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            for (const mat of mats) {
+              if (mat) conditionTripoPbrMaterial(mat);
+            }
           }
         }
       });
@@ -464,17 +530,27 @@ export class PerformerEntity {
         this.glbPopActive = false;
       }
 
-      if (gltf.animations.length > 0) {
-        stripHorizontalRootMotion(gltf.animations);
-        this.mixer = new THREE.AnimationMixer(gltf.scene);
+      if (isWattProcedural) {
+        const runtime = scene.userData.sculptRuntime as
+          | { animationController?: WattAnimationController }
+          | undefined;
+        this.wattController = runtime?.animationController ?? null;
+        this.customTick =
+          typeof scene.userData.tick === "function"
+            ? (scene.userData.tick as (dt: number) => void)
+            : null;
+        this.wattController?.play("idle");
+      } else if (animations.length > 0) {
+        stripHorizontalRootMotion(animations);
+        this.mixer = new THREE.AnimationMixer(scene);
         this.actions.clear();
-        for (const clip of gltf.animations) {
+        for (const clip of animations) {
           const key = clip.name.toLowerCase();
           this.actions.set(key, this.mixer.clipAction(clip));
         }
         this.playBestClip(["idle", "stand", "rest"], true);
       } else {
-        this.proceduralRig = buildProceduralPoseRig(wrapper, gltf.scene);
+        this.proceduralRig = buildProceduralPoseRig(wrapper, scene);
       }
     } catch (err) {
       console.warn(`[PerformerEntity] GLB load failed for ${this.id}; falling back to papercraft:`, err);
@@ -603,6 +679,39 @@ export class PerformerEntity {
       }
     }
 
+    if (this.mode === "papercraft" && this.rotoscopeCards) {
+      let nextCard = this.rotoscopeCards.base;
+      if (!this.folded && isWalking && this.rotoscopeCards.walk.length > 0) {
+        const idx = Math.floor((this.walkPhase * 0.7) % this.rotoscopeCards.walk.length);
+        nextCard = this.rotoscopeCards.walk[idx] ?? this.rotoscopeCards.base;
+      } else if (
+        !this.folded &&
+        (singing || this.singClipHoldTimer > 0) &&
+        this.rotoscopeCards.sing.length > 0
+      ) {
+        const idx = Math.floor((elapsed * 3.5 + this.phaseOffset) % this.rotoscopeCards.sing.length);
+        nextCard = this.rotoscopeCards.sing[idx] ?? this.rotoscopeCards.base;
+      }
+      if (nextCard !== this.rotoscopeCards.activeCard) {
+        this.rotoscopeCards.activeCard.visible = false;
+        nextCard.visible = true;
+        this.rotoscopeCards.activeCard = nextCard;
+      }
+    }
+
+    if (this.wattController) {
+      if (isWalking) {
+        this.wattController.play("walk-cycle");
+      } else if (singing || this.singClipHoldTimer > 0) {
+        this.wattController.play("sing-visemes");
+      } else {
+        this.wattController.play("idle");
+      }
+    }
+    if (this.customTick) {
+      this.customTick(safeDt);
+    }
+
     if (this.mixer) {
       if (isWalking) {
         this.playBestClip(["walk", "run", "move"]);
@@ -696,11 +805,14 @@ export class PerformerEntity {
     this.actions.clear();
     this.activeActionKey = "";
     this.proceduralRig = null;
+    this.wattController = null;
+    this.customTick = null;
     this.singClipHoldTimer = 0;
     this.glbPopActive = false;
     this.glbPopProgress = 1;
     this.glbPopVelocity = 0;
     this.hingeHandle = null;
+    this.rotoscopeCards = null;
     if (this.mountedNode) {
       // Protect shared paper sheet textures from per-performer disposal.
       if (this.paperBundle) {

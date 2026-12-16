@@ -97,7 +97,7 @@ export function MidiPanel({ onClose }: { onClose: () => void }) {
     <aside
       data-testid="midi-controller-panel"
       style={{ bottom: "var(--dock-offset, 68px)" }}
-      className="absolute right-3 z-30 flex max-h-[70vh] w-[356px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-lg border border-amber-300/30 bg-[#171310]/96 shadow-2xl backdrop-blur-md"
+      className="absolute right-3 z-30 flex max-h-[min(70vh,calc(100%-var(--dock-offset,68px)-56px))] w-[356px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-lg border border-amber-300/30 bg-[#171310]/96 shadow-2xl backdrop-blur-md"
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-stone-800 px-3 py-2">

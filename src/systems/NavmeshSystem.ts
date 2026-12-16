@@ -297,12 +297,20 @@ export class NavmeshSystem {
       }
     }
 
-    // 4. Last-resort spiral strictly preserving minSpacing so performers never stack identically.
-    for (let r = 0.7; r <= 3.6; r += 0.55) {
-      for (let step = 0; step < 12; step++) {
-        const a = baseAngle + (step / 12) * Math.PI * 2;
-        const s = this.sampleAt(anchorX + Math.cos(a) * r, anchorY, anchorZ + Math.sin(a) * r, radius);
-        if (s.walkable && clearOfOthers(s.x, s.z, minSpacing * 0.65)) return s;
+    // 4. Last-resort spiral strictly preserving minSpacing (honoring extraClearCheck first before relaxing it).
+    for (const enforceExtra of extraClearCheck ? [true, false] : [false]) {
+      for (let r = 0.7; r <= 3.6; r += 0.55) {
+        for (let step = 0; step < 12; step++) {
+          const a = baseAngle + (step / 12) * Math.PI * 2;
+          const s = this.sampleAt(anchorX + Math.cos(a) * r, anchorY, anchorZ + Math.sin(a) * r, radius);
+          if (
+            s.walkable &&
+            clearOfOthers(s.x, s.z, minSpacing * 0.65) &&
+            (!enforceExtra || !extraClearCheck || extraClearCheck(s.x, s.y, s.z))
+          ) {
+            return s;
+          }
+        }
       }
     }
 

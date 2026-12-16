@@ -123,6 +123,14 @@ export interface WorldRoomSpec {
     readonly maxZ: number;
   };
   readonly defaultCameraId?: string;
+  readonly followOffset?: Vec3Tuple;
+  readonly followFov?: number;
+  readonly heroYaw?: number;
+  readonly wideCamera?: {
+    readonly fov: number;
+    readonly position: Vec3Tuple;
+    readonly target: Vec3Tuple;
+  };
 }
 
 export interface WorldPropSpec {
@@ -136,6 +144,11 @@ export interface WorldPropSpec {
   readonly scale: number;
 }
 
+export interface WorldCastRotoscopeSpec {
+  readonly walk?: readonly string[];
+  readonly sing?: readonly string[];
+}
+
 export interface WorldCastSpec {
   readonly id: string;
   readonly displayName: string;
@@ -144,6 +157,8 @@ export interface WorldCastSpec {
   readonly heightDu: number;
   readonly defaultMode: PerformerRenderMode;
   readonly cutoutUrl: string;
+  readonly cutoutBackUrl?: string;
+  readonly rotoscope?: WorldCastRotoscopeSpec;
   readonly glbUrl?: string;
   readonly roomId: string;
   readonly anchorName?: string;

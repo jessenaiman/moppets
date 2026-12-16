@@ -6,6 +6,7 @@
  * `sockets-v8.json`, `cast-station-anchors.json`, and Blender `Empty` anchors (`STATION_*`, `PROP_*`, `CAM_*`).
  */
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { audio } from "../audio/audio.ts";
 import { bubbleForTrack } from "../choir/bubbles.ts";
@@ -48,6 +49,12 @@ export interface StageHudBubble {
   readonly visible: boolean;
 }
 
+export interface StageHudCaption {
+  readonly speaker: string;
+  readonly color: string;
+  readonly text: string;
+}
+
 export interface StageUiSnapshot {
   readonly ready: boolean;
   readonly worldId: string;
@@ -83,7 +90,11 @@ export interface StageUiSnapshot {
 
 export interface StageGameCallbacks {
   onUiChange(snapshot: StageUiSnapshot): void;
-  onFrameOverlay(bubbles: readonly StageHudBubble[], masterLevel: number): void;
+  onFrameOverlay(
+    bubbles: readonly StageHudBubble[],
+    masterLevel: number,
+    caption: StageHudCaption | null,
+  ): void;
   onVisibleCastChange?(visibleCastIds: ReadonlySet<string>): void;
   onTogglePlay(): void;
   onToggleCinema(): void;
@@ -126,28 +137,38 @@ export class StageGame {
   private readonly input: StageInput;
   private readonly navmesh = new NavmeshSystem();
   private readonly loader = new GLTFLoader();
-  private readonly textureLoader = new THREE.TextureLoader();
+  private readonly imageLoader = new THREE.ImageLoader();
   private readonly paper: PaperTextureBundle;
 
   private readonly roomRoot = new THREE.Group();
+  private readonly roomMarkersRoot = new THREE.Group();
+  private readonly mergedRoomBatch = new THREE.Group();
   private readonly propsRoot = new THREE.Group();
   private readonly castRoot = new THREE.Group();
   private readonly waypointMesh: THREE.Mesh;
 
   private readonly performers = new Map<string, PerformerEntity>();
   private readonly mountedRoomGlbs = new Map<string, THREE.Group>();
-  private readonly loadingRoomGlbs = new Set<string>();
+  private readonly loadingRoomPromises = new Map<string, Promise<void>>();
   private readonly mountedPropsByRoom = new Map<string, THREE.Group>();
   private readonly loadingPropRooms = new Set<string>();
   private readonly discoveredAnchors = new Map<string, THREE.Object3D>();
   private readonly stationAnchors = new Map<string, StationAnchorEntry>();
   private readonly pbrCache = new Map<string, THREE.Texture>();
+  private readonly pbrBaseCache = new Map<
+    string,
+    { tex: THREE.Texture; clones: Set<THREE.Texture>; loaded: boolean }
+  >();
   private readonly pbrTextureSet = new Set<THREE.Texture>();
+  private readonly pbrPlaceholderCanvas: HTMLCanvasElement;
+  private readonly sharedRoomMats = new Map<string, THREE.MeshStandardMaterial>();
+  private readonly sharedRoomMatSet = new Set<THREE.Material>();
   private readonly visibleZoneCodes = new Set<string>();
   private readonly desiredRoomUrls = new Set<string>();
 
   private manifest: WorldManifest | null = null;
   private activeRoom: WorldRoomSpec | null = null;
+  private streamingTargetRoom: WorldRoomSpec | null = null;
   private scaleMode = "1:1";
   private heroId = "";
   private selectedPerformerId = "";
@@ -169,6 +190,13 @@ export class StageGame {
   private streamGeneration = 0;
   private lastStreamX = Number.NaN;
   private lastStreamZ = Number.NaN;
+  private scaleTweenActive = false;
+  private scaleTweenElapsed = 0;
+  private readonly scaleTweenDuration = 0.55;
+  private scaleTweenFromMeters = 1.05;
+  private scaleTweenToMeters = 1.05;
+  private scaleTweenCurrentMeters = 1.05;
+  private readonly scaleTweenTargetIds = new Set<string>();
 
   // Click-to-walk target for the 1 hero.
   private walkTargetActive = false;
@@ -215,6 +243,9 @@ export class StageGame {
       dpr,
     );
 
+    this.roomMarkersRoot.name = "RoomMarkers";
+    this.mergedRoomBatch.name = "MergedRoomBatch";
+    this.roomRoot.add(this.roomMarkersRoot, this.mergedRoomBatch);
     this.scene.add(this.roomRoot, this.propsRoot, this.castRoot, this.socketsOverlay.root);
 
     const wpGeo = new THREE.RingGeometry(0.14, 0.21, 24);
@@ -231,6 +262,15 @@ export class StageGame {
     this.scene.add(this.waypointMesh);
 
     this.paper = paperTextures(this.renderer, { color: "#f6efe2", seed: 404, unitsPerTile: 1.5 });
+    const ph = document.createElement("canvas");
+    ph.width = 1;
+    ph.height = 1;
+    const phCtx = ph.getContext("2d");
+    if (phCtx) {
+      phCtx.fillStyle = "#808080";
+      phCtx.fillRect(0, 0, 1, 1);
+    }
+    this.pbrPlaceholderCanvas = ph;
 
     this.input = new StageInput(canvas, {
       onTogglePlay: () => this.callbacks.onTogglePlay(),
@@ -359,7 +399,13 @@ export class StageGame {
     ]);
     if (this.disposed) return;
 
+    if (startRoom) {
+      this.applyRoomFollowConfig(startRoom);
+    }
     if (hero) {
+      if (startRoom?.heroYaw !== undefined) {
+        hero.root.rotation.y = startRoom.heroYaw;
+      }
       this.stageCamera.snapFollowTo(hero.root.position, this.roomRoot);
     }
 
@@ -392,10 +438,11 @@ export class StageGame {
 
   /** Stream active room + sightline neighbors cleanly and dispose far rooms without texture leaks. */
   private async syncStreamedRooms(force = false): Promise<void> {
-    if (!this.manifest || !this.activeRoom) return;
+    const targetRoom = this.streamingTargetRoom ?? this.activeRoom;
+    if (!this.manifest || !targetRoom) return;
     const hero = this.getHero();
-    const hx = hero ? hero.root.position.x : this.activeRoom.center[0];
-    const hz = hero ? hero.root.position.z : this.activeRoom.center[2];
+    const hx = hero ? hero.root.position.x : targetRoom.center[0];
+    const hz = hero ? hero.root.position.z : targetRoom.center[2];
     if (
       !force &&
       Number.isFinite(this.lastStreamX) &&
@@ -406,11 +453,10 @@ export class StageGame {
     this.lastStreamX = hx;
     this.lastStreamZ = hz;
 
-    const gen = ++this.streamGeneration;
     const maxNeighbors = this.manifest.maxStreamedNeighbors ?? 4;
-    const desiredUrls = new Set<string>([this.activeRoom.glb]);
+    const desiredUrls = new Set<string>([targetRoom.glb]);
 
-    const neighborUrls = [...(this.activeRoom.neighbors ?? [])];
+    const neighborUrls = [...(targetRoom.neighbors ?? [])];
     neighborUrls.sort((a, b) => {
       const ra = this.manifest!.rooms.find((r) => r.glb === a);
       const rb = this.manifest!.rooms.find((r) => r.glb === b);
@@ -424,13 +470,13 @@ export class StageGame {
 
     const defaultRoom = this.manifest.rooms.find((r) => r.id === this.manifest!.defaultRoomId);
     const isHubSightline =
-      this.activeRoom.id === this.manifest.defaultRoomId ||
-      this.activeRoom.zoneCode === "Z-03" ||
-      this.activeRoom.zoneCode === "Z-05";
-    this.lookdev.trackActiveRoom(this.activeRoom.center, isHubSightline);
+      targetRoom.id === this.manifest.defaultRoomId ||
+      targetRoom.zoneCode === "Z-03" ||
+      targetRoom.zoneCode === "Z-05";
+    this.lookdev.trackActiveRoom(targetRoom.center, isHubSightline);
 
     // Ensure Z-01 stays loaded whenever it is listed as a neighbor (never cropped out by distance).
-    if (defaultRoom && this.activeRoom.neighbors?.includes(defaultRoom.glb)) {
+    if (defaultRoom && targetRoom.neighbors?.includes(defaultRoom.glb)) {
       desiredUrls.add(defaultRoom.glb);
     }
 
@@ -439,10 +485,91 @@ export class StageGame {
       this.desiredRoomUrls.add(u);
     }
 
-    // Unload & dispose any room GLB (and its props) that left the streaming window.
+    const hidePrefixes = this.manifest.hideNodePrefixes ?? [];
+    const rt = this.manifest.roomTransform;
+    const matMaps = this.manifest.materialMaps;
+
+    const loads: Promise<void>[] = [];
+    for (const url of desiredUrls) {
+      if (this.mountedRoomGlbs.has(url)) continue;
+      const inFlight = this.loadingRoomPromises.get(url);
+      if (inFlight) {
+        loads.push(inFlight);
+        continue;
+      }
+      const job = this.loader
+        .loadAsync(url)
+        .then((gltf) => {
+          this.loadingRoomPromises.delete(url);
+          if (this.disposed || !this.desiredRoomUrls.has(url) || this.mountedRoomGlbs.has(url)) {
+            disposeObject3D(gltf.scene);
+            return;
+          }
+          const mountGroup = new THREE.Group();
+          mountGroup.name = `RoomGLB_${url}`;
+          if (rt) {
+            mountGroup.rotation.y = rt.rotationY;
+            gltf.scene.position.set(-rt.origin[0], -rt.origin[1], -rt.origin[2]);
+          }
+          mountGroup.add(gltf.scene);
+          mountGroup.updateMatrixWorld(true);
+
+          gltf.scene.traverse((obj) => {
+            if (hidePrefixes.some((prefix) => obj.name.startsWith(prefix))) {
+              obj.visible = false;
+            }
+            if (
+              obj.name.startsWith("STATION_") ||
+              obj.name.startsWith("PROP_") ||
+              obj.name.startsWith("CAM_") ||
+              obj.name.startsWith("PERCH_")
+            ) {
+              this.discoveredAnchors.set(obj.name, obj);
+            }
+            const mesh = obj as THREE.Mesh;
+            if (mesh.isMesh) {
+              mesh.receiveShadow = true;
+              mesh.castShadow = false;
+              if (matMaps) {
+                this.applyExplicitPbrMaps(mesh, matMaps);
+              }
+            }
+          });
+
+          mergeStaticMeshesByMaterial(gltf.scene);
+          this.canonicalizeRoomMaterials(mountGroup);
+          mountGroup.updateMatrixWorld(true);
+          this.mountedRoomGlbs.set(url, mountGroup);
+        })
+        .catch((err) => {
+          this.loadingRoomPromises.delete(url);
+          console.warn(`[StageGame] Room GLB load failed (${url}):`, err);
+        });
+      this.loadingRoomPromises.set(url, job);
+      loads.push(job);
+    }
+
+    // Mount props for all desired rooms whose props are not yet mounted.
+    for (const room of this.manifest.rooms) {
+      if (
+        desiredUrls.has(room.glb) &&
+        !this.mountedPropsByRoom.has(room.id) &&
+        !this.loadingPropRooms.has(room.id)
+      ) {
+        const hasProps = this.manifest.props.some((p) => p.roomId === room.id);
+        if (hasProps) {
+          this.loadingPropRooms.add(room.id);
+          loads.push(this.mountRoomProps(room, 0));
+        }
+      }
+    }
+
+    await Promise.all(loads);
+    if (this.disposed) return;
+
+    // Unload departed room GLBs & props AFTER desired rooms finish loading to prevent blank transition frames.
     for (const [url, group] of this.mountedRoomGlbs) {
       if (!this.desiredRoomUrls.has(url)) {
-        this.roomRoot.remove(group);
         this.disposeRoomGroup(group);
         this.mountedRoomGlbs.delete(url);
       }
@@ -457,88 +584,147 @@ export class StageGame {
       }
     }
 
-    const hidePrefixes = this.manifest.hideNodePrefixes ?? [];
-    const rt = this.manifest.roomTransform;
-    const matMaps = this.manifest.materialMaps;
-
-    const loads: Promise<void>[] = [];
-    for (const url of desiredUrls) {
-      if (this.mountedRoomGlbs.has(url) || this.loadingRoomGlbs.has(url)) continue;
-      this.loadingRoomGlbs.add(url);
-      loads.push(
-        this.loader
-          .loadAsync(url)
-          .then((gltf) => {
-            this.loadingRoomGlbs.delete(url);
-            if (this.disposed || !this.desiredRoomUrls.has(url) || this.mountedRoomGlbs.has(url)) {
-              disposeObject3D(gltf.scene);
-              return;
-            }
-            const mountGroup = new THREE.Group();
-            mountGroup.name = `RoomGLB_${url}`;
-            if (rt) {
-              mountGroup.rotation.y = rt.rotationY;
-              gltf.scene.position.set(-rt.origin[0], -rt.origin[1], -rt.origin[2]);
-            }
-            mountGroup.add(gltf.scene);
-            mountGroup.updateMatrixWorld(true);
-
-            gltf.scene.traverse((obj) => {
-              if (hidePrefixes.some((prefix) => obj.name.startsWith(prefix))) {
-                obj.visible = false;
-              }
-              if (
-                obj.name.startsWith("STATION_") ||
-                obj.name.startsWith("PROP_") ||
-                obj.name.startsWith("CAM_") ||
-                obj.name.startsWith("PERCH_")
-              ) {
-                this.discoveredAnchors.set(obj.name, obj);
-              }
-              const mesh = obj as THREE.Mesh;
-              if (mesh.isMesh) {
-                mesh.receiveShadow = true;
-                mesh.castShadow = false;
-                if (matMaps) {
-                  this.applyExplicitPbrMaps(mesh, matMaps);
-                }
-              }
-            });
-
-            // Consolidate static meshes sharing identical materials within the GLB to keep draw calls low.
-            mergeStaticMeshesByMaterial(gltf.scene);
-
-            this.roomRoot.add(mountGroup);
-            mountGroup.updateMatrixWorld(true);
-            this.mountedRoomGlbs.set(url, mountGroup);
-          })
-          .catch((err) => {
-            this.loadingRoomGlbs.delete(url);
-            console.warn(`[StageGame] Room GLB load failed (${url}):`, err);
-          }),
-      );
-    }
-
-    // Mount props for all desired rooms whose props are not yet mounted.
-    for (const room of this.manifest.rooms) {
-      if (
-        desiredUrls.has(room.glb) &&
-        !this.mountedPropsByRoom.has(room.id) &&
-        !this.loadingPropRooms.has(room.id)
-      ) {
-        const hasProps = this.manifest.props.some((p) => p.roomId === room.id);
-        if (hasProps) {
-          this.loadingPropRooms.add(room.id);
-          loads.push(this.mountRoomProps(room, gen));
-        }
-      }
-    }
-
-    await Promise.all(loads);
-    if (this.disposed) return;
-
+    this.syncRoomMarkers();
+    this.rebuildMergedRoomBatch();
     this.syncSocketVisibility();
     this.lookdev.syncRoomEmissives(this.roomRoot);
+  }
+
+  private applyRoomFollowConfig(room: WorldRoomSpec): void {
+    const fc = this.manifest?.followCamera;
+    if (!fc && !room.followOffset && !room.followFov) return;
+    this.stageCamera.configureFollow(
+      room.followFov ?? fc?.fov ?? 38,
+      room.followOffset ?? fc?.offset ?? [0, 2.25, 5.1],
+      fc?.lookHeight ?? 0.78,
+    );
+  }
+
+  private canonicalizeRoomMaterials(group: THREE.Group): void {
+    group.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+      const mat = mesh.material;
+      if (!(mat instanceof THREE.MeshStandardMaterial)) return;
+      if (!mat.name || mat.name.includes("SetDressingAtlas") || mat.name === "Mat_MarqueeCream") {
+        return;
+      }
+
+      const key = [
+        mat.name,
+        mat.transparent ? "t" : "o",
+        mat.depthWrite ? "dw" : "nw",
+        mat.side,
+        mat.color.getHexString(),
+        mat.emissive.getHexString(),
+        mat.roughness.toFixed(3),
+        mat.metalness.toFixed(3),
+        mat.opacity.toFixed(3),
+        mat.alphaTest.toFixed(3),
+        mat.map?.uuid ?? "",
+        mat.normalMap?.uuid ?? "",
+        mat.roughnessMap?.uuid ?? "",
+        mat.emissiveMap?.uuid ?? "",
+      ].join("|");
+      const canonical = this.sharedRoomMats.get(key);
+      if (canonical && canonical !== mat) {
+        mesh.material = canonical;
+        const std = mat;
+        if (std.map && this.pbrTextureSet.has(std.map)) std.map = null;
+        if (std.normalMap && this.pbrTextureSet.has(std.normalMap)) std.normalMap = null;
+        if (std.roughnessMap && this.pbrTextureSet.has(std.roughnessMap)) std.roughnessMap = null;
+        mat.dispose();
+      } else if (!canonical) {
+        this.sharedRoomMats.set(key, mat);
+        this.sharedRoomMatSet.add(mat);
+      }
+    });
+  }
+
+  private syncRoomMarkers(): void {
+    this.roomMarkersRoot.clear();
+    for (const url of this.mountedRoomGlbs.keys()) {
+      const marker = new THREE.Group();
+      marker.name = `RoomGLB_${url}`;
+      this.roomMarkersRoot.add(marker);
+    }
+  }
+
+  private normalizeGeometryForBatch(src: THREE.BufferGeometry, worldMatrix: THREE.Matrix4): THREE.BufferGeometry {
+    const g = src.index ? src.toNonIndexed() : src.clone();
+    g.applyMatrix4(worldMatrix);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) ensureBoxUvs(g);
+    for (const attr of Object.keys(g.attributes)) {
+      if (attr !== "position" && attr !== "normal" && attr !== "uv") {
+        g.deleteAttribute(attr);
+      }
+    }
+    g.clearGroups();
+    g.morphAttributes = {};
+    return g;
+  }
+
+  private rebuildMergedRoomBatch(): void {
+    while (this.mergedRoomBatch.children.length > 0) {
+      const child = this.mergedRoomBatch.children[0]!;
+      this.mergedRoomBatch.remove(child);
+      child.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh && m.geometry) {
+          m.geometry.dispose();
+        }
+      });
+    }
+
+    const buckets = new Map<
+      string,
+      { mat: THREE.Material; noAo: boolean; geos: THREE.BufferGeometry[] }
+    >();
+
+    for (const roomGroup of this.mountedRoomGlbs.values()) {
+      roomGroup.updateMatrixWorld(true);
+      roomGroup.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh || !mesh.geometry || !this.isAncestorVisible(mesh)) return;
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const noAo = Boolean(mesh.userData.s404NoAO);
+        if (mats.length === 1 && mats[0]) {
+          const mat = mats[0];
+          const key = `${mat.uuid}|${noAo ? 1 : 0}`;
+          let bucket = buckets.get(key);
+          if (!bucket) {
+            bucket = { mat, noAo, geos: [] };
+            buckets.set(key, bucket);
+          }
+          bucket.geos.push(this.normalizeGeometryForBatch(mesh.geometry, mesh.matrixWorld));
+        } else {
+          // Keep rare multi-material primitives intact cleanly.
+          const clone = new THREE.Mesh(this.normalizeGeometryForBatch(mesh.geometry, mesh.matrixWorld), mats);
+          clone.receiveShadow = true;
+          clone.castShadow = false;
+          clone.userData.s404NoAO = noAo;
+          this.mergedRoomBatch.add(clone);
+        }
+      });
+    }
+
+    for (const { mat, noAo, geos } of buckets.values()) {
+      if (geos.length === 0) continue;
+      const merged = geos.length === 1 ? geos[0]! : mergeGeometries(geos, false);
+      if (geos.length > 1) {
+        for (const slice of geos) slice.dispose();
+      }
+      if (!merged) continue;
+      const outMesh = new THREE.Mesh(merged, mat);
+      outMesh.name = `Batch_${mat.name || mat.uuid}`;
+      outMesh.receiveShadow = true;
+      outMesh.castShadow = false;
+      if (mat.transparent) outMesh.renderOrder = 2;
+      if (noAo) outMesh.userData.s404NoAO = true;
+      this.mergedRoomBatch.add(outMesh);
+    }
+    this.mergedRoomBatch.updateMatrixWorld(true);
   }
 
   private syncSocketVisibility(): void {
@@ -552,39 +738,61 @@ export class StageGame {
     this.socketsOverlay.setVisibleZones(this.visibleZoneCodes);
   }
 
-  /** Detach cached PBR textures before calling `disposeObject3D` so room swaps leak 0 GPU textures. */
+  /** Detach shared PBR textures & canonical shared materials before disposing room geometry/atlases cleanly. */
   private disposeRoomGroup(group: THREE.Group): void {
     const shared = this.pbrTextureSet;
+    const sharedMats = this.sharedRoomMatSet;
+    const dummyMat = new THREE.MeshBasicMaterial();
     group.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      if (!Array.isArray(mesh.material) && sharedMats.has(mesh.material)) {
+        mesh.material = dummyMat;
+        return;
+      }
+      const nextMats: THREE.Material[] = [];
+      let swapped = false;
       for (const m of mats) {
+        if (sharedMats.has(m)) {
+          swapped = true;
+          nextMats.push(dummyMat);
+          continue;
+        }
         const std = m as THREE.MeshStandardMaterial;
         if (std.map && shared.has(std.map)) std.map = null;
         if (std.normalMap && shared.has(std.normalMap)) std.normalMap = null;
         if (std.roughnessMap && shared.has(std.roughnessMap)) std.roughnessMap = null;
+        nextMats.push(m);
       }
+      if (swapped) mesh.material = nextMats;
     });
     disposeObject3D(group);
+    dummyMat.dispose();
   }
 
   /** Fast-travel the 1 hero to a room from the Room selector while keeping connected walking live. */
-  async switchRoom(roomId: string, immediateCamera = false): Promise<void> {
+  async switchRoom(roomId: string, _immediateCamera = false): Promise<void> {
     if (!this.manifest) return;
     const room = this.manifest.rooms.find((r) => r.id === roomId) ?? this.manifest.rooms[0];
     if (!room) return;
 
+    const rawCamId = this.preSingSnapshot
+      ? this.preSingSnapshot.cameraState.activePresetId
+      : this.stageCamera.getActivePresetId();
+    const prevCamId = rawCamId === "perform" ? "wide" : rawCamId;
     this.performanceToken++;
     this.performanceActive = false;
     this.preSingSnapshot = null;
+    this.scaleTweenActive = false;
+    this.scaleTweenTargetIds.clear();
     this.input.setMovementLocked(false);
     this.walkTargetActive = false;
     this.waypointMesh.visible = false;
     if (this.despawningGuests || this.spawnedGuestIds.size > 0) {
       this.finalizeDespawnGuests();
     }
-    this.activeRoom = room;
+    this.streamingTargetRoom = room;
     this.emitVisibleCastIfChanged();
 
     const hero = this.getHero();
@@ -598,21 +806,29 @@ export class StageGame {
         target[2],
       );
       hero.root.position.set(sample.x, sample.y, sample.z);
+      if (room.heroYaw !== undefined) {
+        hero.root.rotation.y = room.heroYaw;
+      }
       hero.root.visible = true;
       this.heroHiddenForSong = false;
       this.floorPlane.constant = -sample.y;
     }
 
-    this.emitUi();
     await this.syncStreamedRooms(true);
-    if (this.disposed) return;
+    if (this.disposed || this.streamingTargetRoom !== room) return;
 
-    if (hero) {
-      if (immediateCamera) {
-        this.stageCamera.snapFollowTo(hero.root.position, this.roomRoot);
-      } else {
+    this.activeRoom = room;
+    this.streamingTargetRoom = null;
+    this.applyRoomFollowConfig(room);
+    if (prevCamId !== "follow") {
+      const preservedSpec = this.resolveCameraSpec(prevCamId);
+      if (preservedSpec) {
+        this.stageCamera.applyPreset(preservedSpec, true);
+      } else if (hero) {
         this.stageCamera.snapFollowTo(hero.root.position, this.roomRoot);
       }
+    } else if (hero) {
+      this.stageCamera.snapFollowTo(hero.root.position, this.roomRoot);
     }
     this.emitUi();
   }
@@ -689,6 +905,18 @@ export class StageGame {
       cur = cur.parent;
     }
     return true;
+  }
+
+  /** Detect whether a mounted prop stands directly downstage (+Z) in front of a riser/stage anchor. */
+  private isForwardPropSightlineBlocked(x: number, floorY: number, z: number): boolean {
+    if (this.propsRoot.children.length === 0) return false;
+    this.obsProbeOrigin.set(x, floorY + 0.36, z);
+    this.obsProbeDir.set(0, 0, 1);
+    this.raycaster.set(this.obsProbeOrigin, this.obsProbeDir);
+    this.raycaster.near = 0.05;
+    this.raycaster.far = 0.95;
+    const hits = this.raycaster.intersectObjects(this.propsRoot.children, true);
+    return hits.some((h) => this.isAncestorVisible(h.object));
   }
 
   /**
@@ -774,16 +1002,24 @@ export class StageGame {
     nextZ: number,
     radius = 0.22,
   ) {
+    // Stepping down a low riser lip (e.g. Z-01/03 0.297m drum riser) places the trailing ring
+    // probe briefly over the ledge behind the heels; keep obstacle checks above the higher slab.
+    const stepFloorY = (toY: number) =>
+      curY - toY > 0.08 && curY - toY <= 0.42 ? Math.max(curY, toY) : toY;
+
     const navFull = this.navmesh.resolveMove(curX, curY, curZ, nextX, nextZ, radius);
     const curInsideObs = this.hitsRoomOrPropObstacle(curX, curY, curZ, radius * 0.92);
-    if (!this.hitsRoomOrPropObstacle(navFull.x, navFull.y, navFull.z, radius) || curInsideObs) {
+    if (
+      !this.hitsRoomOrPropObstacle(navFull.x, stepFloorY(navFull.y), navFull.z, radius) ||
+      curInsideObs
+    ) {
       return navFull;
     }
 
     const slideX = this.navmesh.resolveMove(curX, curY, curZ, nextX, curZ, radius);
     if (
       Math.hypot(slideX.x - curX, slideX.z - curZ) > 1e-4 &&
-      !this.hitsRoomOrPropObstacle(slideX.x, slideX.y, slideX.z, radius)
+      !this.hitsRoomOrPropObstacle(slideX.x, stepFloorY(slideX.y), slideX.z, radius)
     ) {
       return slideX;
     }
@@ -791,7 +1027,7 @@ export class StageGame {
     const slideZ = this.navmesh.resolveMove(curX, curY, curZ, curX, nextZ, radius);
     if (
       Math.hypot(slideZ.x - curX, slideZ.z - curZ) > 1e-4 &&
-      !this.hitsRoomOrPropObstacle(slideZ.x, slideZ.y, slideZ.z, radius)
+      !this.hitsRoomOrPropObstacle(slideZ.x, stepFloorY(slideZ.y), slideZ.z, radius)
     ) {
       return slideZ;
     }
@@ -953,7 +1189,7 @@ export class StageGame {
     );
     this.projChestVec.project(this.stageCamera.camera);
     if (this.projChestVec.z < -1 || this.projChestVec.z > 1) return false;
-    if (Math.abs(this.projChestVec.x) > 0.96 || Math.abs(this.projChestVec.y) > 1.02) return false;
+    if (Math.abs(this.projChestVec.x) > 1.04 || Math.abs(this.projChestVec.y) > 1.02) return false;
     return true;
   }
 
@@ -1017,9 +1253,25 @@ export class StageGame {
       if (this.disposed || perfToken !== this.performanceToken || !this.performanceActive) return;
     }
 
-    // Two-scene split: enter compact Performance Stage scale (`2.5x`) while performing.
-    if (this.manifest.scale.metersPer100Du["2.5x"] && this.scaleMode !== "2.5x") {
-      this.setScaleMode("2.5x");
+    // Two-scene split: target Performance Stage scale (`2.5x`); pre-mounted cast tween smoothly with camera.
+    const fromScaleMeters = this.scaleTweenActive
+      ? this.scaleTweenCurrentMeters
+      : (this.manifest.scale.metersPer100Du[this.scaleMode] ?? 1.05);
+    const targetScaleMode = this.manifest.scale.metersPer100Du["2.5x"] ? "2.5x" : this.scaleMode;
+    const toScaleMeters = this.manifest.scale.metersPer100Du[targetScaleMode] ?? fromScaleMeters;
+    const preMountedIds = new Set<string>();
+    for (const ent of this.performers.values()) {
+      if (ent.isMounted()) {
+        preMountedIds.add(ent.id);
+      } else {
+        ent.setTargetHeight((ent.spec.heightDu / 100) * toScaleMeters);
+      }
+    }
+    this.scaleTweenActive = false;
+    this.scaleTweenTargetIds.clear();
+    if (this.scaleMode !== targetScaleMode) {
+      this.scaleMode = targetScaleMode;
+      this.emitUi();
     }
 
     // Resolve unique valid manifest cast IDs for this song.
@@ -1113,9 +1365,21 @@ export class StageGame {
           : undefined;
         if (emptyAnchor) {
           emptyAnchor.getWorldPosition(this.worldPosVec);
-          tx = this.worldPosVec.x;
-          ty = this.worldPosVec.y;
-          tz = this.worldPosVec.z;
+          const anchorY = this.worldPosVec.y;
+          const riserFallbackClear =
+            entity.spec.roomId === activeRoomId &&
+            entity.spec.position[1] >= 0.25 &&
+            this.isForwardPropSightlineBlocked(this.worldPosVec.x, anchorY, this.worldPosVec.z) &&
+            !this.isForwardPropSightlineBlocked(
+              entity.spec.position[0],
+              entity.spec.position[1],
+              entity.spec.position[2],
+            );
+          if (!riserFallbackClear) {
+            tx = this.worldPosVec.x;
+            ty = anchorY;
+            tz = this.worldPosVec.z;
+          }
         } else if (entity.spec.roomId !== activeRoomId) {
           const jsonAnchor = this.stationAnchors.get(castId);
           if (jsonAnchor && jsonAnchor.worldId === activeRoomId) {
@@ -1173,32 +1437,60 @@ export class StageGame {
 
       rawSlots.forEach((slot, idx) => {
         const { castId, entity, tx, ty, tz } = slot;
-        const spot = this.navmesh.findStandableSpot(
-          roomCenter[0],
-          ty,
-          roomCenter[2],
+        const isElevatedRiser = ty >= 0.25;
+        const anchorX = isElevatedRiser ? tx : roomCenter[0];
+        const anchorY = isElevatedRiser ? ty : 0;
+        const anchorZ = isElevatedRiser ? tz : roomCenter[2];
+        const clearRadius = isElevatedRiser ? 0.16 : 0.24;
+        const rawSpot = this.navmesh.findStandableSpot(
+          anchorX,
+          anchorY,
+          anchorZ,
           tx,
           tz,
-          0.24,
+          clearRadius,
           occupiedSpots,
-          0.66,
-          (sx, sy, sz) => !this.hitsRoomOrPropObstacle(sx, sy, sz, 0.24),
+          isElevatedRiser ? 0.48 : 0.66,
+          (sx, sy, sz) =>
+            (!isElevatedRiser || sy >= 0.2) &&
+            !this.hitsRoomOrPropObstacle(sx, sy, sz, clearRadius),
         );
+        const spot =
+          isElevatedRiser && rawSpot.y < 0.2
+            ? { ...rawSpot, x: tx, y: ty, z: tz }
+            : rawSpot;
         occupiedSpots.push({ x: spot.x, z: spot.z });
 
         entity.root.position.set(spot.x, spot.y, spot.z);
         entity.root.rotation.y = Math.atan2(-spot.x * 0.35, 6.8 - spot.z);
         placedEntities.push(entity);
 
-        if (castId !== this.heroId) {
-          entity.root.visible = false;
-          this.spawnedGuestIds.add(castId);
-        }
-
         const delay = Math.min(0.28, 0.02 + idx * 0.02);
         if (!entity.isMounted()) {
-          mountJobs.push(runTimedMount(entity, delay, idx + 1));
+          if (castId !== this.heroId) {
+            entity.root.visible = false;
+            this.spawnedGuestIds.add(castId);
+          }
+          mountJobs.push(
+            runTimedMount(entity, delay, idx + 1).then(() => {
+              if (
+                !this.disposed &&
+                perfToken === this.performanceToken &&
+                this.performanceActive &&
+                entity.isMounted()
+              ) {
+                entity.root.visible = true;
+                entity.setFolded(false, 0, idx + 1);
+                this.emitVisibleCastIfChanged();
+                this.emitUi();
+              }
+            }),
+          );
         } else {
+          if (castId !== this.heroId) {
+            this.spawnedGuestIds.add(castId);
+          }
+          entity.root.visible = true;
           entity.setFolded(false, delay, idx + 1);
         }
       });
@@ -1275,14 +1567,31 @@ export class StageGame {
         placedEntities.push(entity);
 
         if (entity.id !== this.heroId) {
-          entity.root.visible = false;
           this.spawnedGuestIds.add(entity.id);
         }
 
         const delay = Math.min(0.28, 0.02 + idx * 0.02);
         if (!entity.isMounted()) {
-          mountJobs.push(runTimedMount(entity, delay, idx + 1));
+          if (entity.id !== this.heroId) {
+            entity.root.visible = false;
+          }
+          mountJobs.push(
+            runTimedMount(entity, delay, idx + 1).then(() => {
+              if (
+                !this.disposed &&
+                perfToken === this.performanceToken &&
+                this.performanceActive &&
+                entity.isMounted()
+              ) {
+                entity.root.visible = true;
+                entity.setFolded(false, 0, idx + 1);
+                this.emitVisibleCastIfChanged();
+                this.emitUi();
+              }
+            }),
+          );
         } else {
+          entity.root.visible = true;
           entity.setFolded(false, delay, idx + 1);
         }
       });
@@ -1304,6 +1613,25 @@ export class StageGame {
       return;
     }
 
+    if (Math.abs(toScaleMeters - fromScaleMeters) > 1e-4) {
+      this.scaleTweenTargetIds.clear();
+      for (const e of placedEntities) {
+        if (preMountedIds.has(e.id)) {
+          this.scaleTweenTargetIds.add(e.id);
+        }
+      }
+      if (this.scaleTweenTargetIds.size > 0) {
+        this.scaleTweenFromMeters = fromScaleMeters;
+        this.scaleTweenToMeters = toScaleMeters;
+        this.scaleTweenCurrentMeters = fromScaleMeters;
+        this.scaleTweenElapsed = 0;
+        this.scaleTweenActive = true;
+      }
+      const baseLook = this.manifest.followCamera?.lookHeight ?? 0.78;
+      const scaleFactor = Math.max(0.45, Math.min(1.2, toScaleMeters / 1.05));
+      this.stageCamera.setFollowLookHeight(baseLook * scaleFactor);
+    }
+
     const castPositions: { x: number; y: number; z: number; height: number }[] = [];
     this.castCenterVec.set(0, 0, 0);
     let visibleCastCount = 0;
@@ -1311,8 +1639,7 @@ export class StageGame {
     placedEntities.forEach((e, idx) => {
       e.root.visible = true;
       e.setFolded(false, Math.min(0.24, 0.02 + idx * 0.02), idx + 1);
-      const scaleM = this.manifest?.scale.metersPer100Du[this.scaleMode] ?? 0.635;
-      const height = (e.spec.heightDu / 100) * scaleM;
+      const height = (e.spec.heightDu / 100) * toScaleMeters;
       castPositions.push({
         x: e.root.position.x,
         y: e.root.position.y,
@@ -1335,14 +1662,15 @@ export class StageGame {
     }
 
     if (isDefaultStageRoom) {
+      const isPortrait = (this.stageCamera.camera.aspect || 16 / 9) < 0.75;
       this.camDirVec.set(0, 0, 1);
       this.stageCamera.enterPerformanceFraming(this.castCenterVec, this.camDirVec, maxRadius, {
-        maxCameraZ: 7.45,
-        fov: 44,
-        camHeight: 2.38,
+        maxCameraZ: isPortrait ? 8.85 : 7.45,
+        fov: isPortrait ? 48 : 44,
+        camHeight: isPortrait ? 2.45 : 2.38,
         castPositions,
         occluderRoot: this.roomRoot,
-        marginFraction: 0.84,
+        marginFraction: isPortrait ? 0.76 : 0.84,
       });
     } else {
       this.camDirVec.subVectors(this.stageCamera.camera.position, this.castCenterVec);
@@ -1399,12 +1727,27 @@ export class StageGame {
       const snap = this.preSingSnapshot;
       this.preSingSnapshot = null;
       if (this.scaleMode !== snap.scaleMode && this.manifest?.scale.metersPer100Du[snap.scaleMode]) {
+        const fromMeters = this.scaleTweenActive
+          ? this.scaleTweenCurrentMeters
+          : (this.manifest.scale.metersPer100Du[this.scaleMode] ?? 0.635);
         const targetMeters = this.manifest.scale.metersPer100Du[snap.scaleMode]!;
         this.scaleMode = snap.scaleMode;
+        this.scaleTweenTargetIds.clear();
         for (const entity of this.performers.values()) {
           if (this.pinCast || !this.spawnedGuestIds.has(entity.id)) {
-            entity.setTargetHeight((entity.spec.heightDu / 100) * targetMeters);
+            if (entity.isMounted() && entity.root.visible) {
+              this.scaleTweenTargetIds.add(entity.id);
+            } else {
+              entity.setTargetHeight((entity.spec.heightDu / 100) * targetMeters);
+            }
           }
+        }
+        if (Math.abs(targetMeters - fromMeters) > 1e-4 && this.scaleTweenTargetIds.size > 0) {
+          this.scaleTweenFromMeters = fromMeters;
+          this.scaleTweenToMeters = targetMeters;
+          this.scaleTweenCurrentMeters = fromMeters;
+          this.scaleTweenElapsed = 0;
+          this.scaleTweenActive = true;
         }
         const baseLook = this.manifest.followCamera?.lookHeight ?? 0.78;
         const scaleFactor = Math.max(0.45, Math.min(1.2, targetMeters / 1.05));
@@ -1513,7 +1856,20 @@ export class StageGame {
       this.getCamerasForActiveRoom()[0];
     if (!raw) return undefined;
 
-    const anchor = raw.anchorName ? this.discoveredAnchors.get(raw.anchorName) : undefined;
+    if (raw.id === "wide" && this.activeRoom?.wideCamera) {
+      return {
+        ...raw,
+        fov: this.activeRoom.wideCamera.fov,
+        position: this.activeRoom.wideCamera.position,
+        target: this.activeRoom.wideCamera.target,
+      };
+    }
+
+    const anchorRoomId = raw.roomId ?? this.manifest.defaultRoomId;
+    const anchor =
+      raw.anchorName && this.activeRoom?.id === anchorRoomId
+        ? this.discoveredAnchors.get(raw.anchorName)
+        : undefined;
     if (anchor) {
       anchor.getWorldPosition(this.worldPosVec);
       return {
@@ -1586,6 +1942,8 @@ export class StageGame {
     if (!this.manifest) return;
     const metersPer100Du = this.manifest.scale.metersPer100Du[mode];
     if (!metersPer100Du) return;
+    this.scaleTweenActive = false;
+    this.scaleTweenTargetIds.clear();
     this.scaleMode = mode;
     for (const entity of this.performers.values()) {
       entity.setTargetHeight((entity.spec.heightDu / 100) * metersPer100Du);
@@ -1727,15 +2085,58 @@ export class StageGame {
         const key = `${url}|${rx}x${ry}|${isColor ? 1 : 0}`;
         const existing = this.pbrCache.get(key);
         if (existing) return existing;
-        const tex = this.textureLoader.load(url);
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(rx, ry);
-        tex.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
-        if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
-        this.pbrCache.set(key, tex);
-        this.pbrTextureSet.add(tex);
-        return tex;
+
+        const baseKey = `${url}|${isColor ? 1 : 0}`;
+        let baseEntry = this.pbrBaseCache.get(baseKey);
+        const maxAniso = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+        if (!baseEntry) {
+          const baseTex = new THREE.Texture<unknown>(this.pbrPlaceholderCanvas);
+          baseTex.wrapS = THREE.RepeatWrapping;
+          baseTex.wrapT = THREE.RepeatWrapping;
+          baseTex.repeat.set(rx, ry);
+          baseTex.anisotropy = maxAniso;
+          if (isColor) baseTex.colorSpace = THREE.SRGBColorSpace;
+          baseTex.needsUpdate = true;
+
+          const entry = {
+            tex: baseTex,
+            clones: new Set<THREE.Texture>(),
+            loaded: false,
+          };
+          this.imageLoader.load(
+            url,
+            (image) => {
+              if (this.disposed) return;
+              entry.loaded = true;
+              baseTex.image = image;
+              baseTex.needsUpdate = true;
+              for (const c of entry.clones) {
+                c.needsUpdate = true;
+              }
+            },
+            undefined,
+            (err) => {
+              console.warn(`[StageGame] PBR image load failed (${url}):`, err);
+            },
+          );
+          this.pbrBaseCache.set(baseKey, entry);
+          this.pbrCache.set(key, baseTex);
+          this.pbrTextureSet.add(baseTex);
+          return baseTex;
+        }
+
+        // Reuse the decoded source image across repeat variants so Three.js WebGLTextures shares one GPU texture.
+        const clone = baseEntry.tex.clone();
+        clone.wrapS = THREE.RepeatWrapping;
+        clone.wrapT = THREE.RepeatWrapping;
+        clone.repeat.set(rx, ry);
+        clone.anisotropy = maxAniso;
+        if (isColor) clone.colorSpace = THREE.SRGBColorSpace;
+        clone.needsUpdate = true;
+        baseEntry.clones.add(clone);
+        this.pbrCache.set(key, clone);
+        this.pbrTextureSet.add(clone);
+        return clone;
       };
 
       if (spec.albedo && !mat.map) {
@@ -1854,6 +2255,25 @@ export class StageGame {
       }
       if (allFolded || this.despawnElapsed >= 0.34 || performance.now() - this.despawnStartMs >= 360) {
         this.finalizeDespawnGuests();
+      }
+    }
+
+    // 1b. Step smooth 1:1 <-> 2.5x scale transition in lockstep with StageCamera transition.
+    if (this.scaleTweenActive) {
+      this.scaleTweenElapsed += dt;
+      const rawT = Math.min(1, this.scaleTweenElapsed / this.scaleTweenDuration);
+      const t = 1 - Math.pow(1 - rawT, 3);
+      const curMeters = THREE.MathUtils.lerp(this.scaleTweenFromMeters, this.scaleTweenToMeters, t);
+      this.scaleTweenCurrentMeters = curMeters;
+      for (const id of this.scaleTweenTargetIds) {
+        const entity = this.performers.get(id);
+        if (entity) {
+          entity.setTargetHeight((entity.spec.heightDu / 100) * curMeters);
+        }
+      }
+      if (rawT >= 1) {
+        this.scaleTweenActive = false;
+        this.scaleTweenTargetIds.clear();
       }
     }
 
@@ -1996,6 +2416,10 @@ export class StageGame {
     const viewW = this.canvas.clientWidth;
     const viewH = this.canvas.clientHeight;
     const beatProgress = ((beat % 1) + 1) % 1;
+    let activeCaption: StageHudCaption | null = null;
+    const captionSpeakers: string[] = [];
+    let captionText = "";
+    let captionColor = "#FBBF24";
 
     for (const entity of this.performers.values()) {
       if (!entity.root.visible) continue;
@@ -2005,10 +2429,19 @@ export class StageGame {
       }
       entity.update(dt, elapsed, lvl, heroWalking && entity === hero, beatProgress, performing || this.performanceActive);
 
-      if (performing && piece && this.isEntityOnScreen(entity)) {
+      if (performing && piece) {
         const track = piece.tracks.find((t) => canonicalCastId(t.id) === entity.id);
         const text = track ? bubbleForTrack(piece, track, beat) : null;
         if (text) {
+          if (!captionText || captionText === text) {
+            captionText = text;
+            if (!captionSpeakers.includes(entity.spec.displayName)) {
+              captionSpeakers.push(entity.spec.displayName);
+            }
+            if (captionSpeakers.length === 1) captionColor = entity.spec.color;
+          }
+        }
+        if (this.isEntityOnScreen(entity)) {
           entity.getHeadWorldPosition(this.projVec).project(this.stageCamera.camera);
           const inFront = this.projVec.z >= -1 && this.projVec.z <= 1;
           if (inFront) {
@@ -2016,7 +2449,7 @@ export class StageGame {
               id: entity.id,
               name: entity.spec.displayName,
               color: entity.spec.color,
-              text,
+              text: text ?? "",
               xPx: (this.projVec.x * 0.5 + 0.5) * viewW,
               yPx: (-this.projVec.y * 0.5 + 0.5) * viewH,
               visible: true,
@@ -2026,8 +2459,33 @@ export class StageGame {
       }
     }
 
+    if (performing && piece) {
+      if (!captionText) {
+        for (const tr of piece.tracks) {
+          const text = bubbleForTrack(piece, tr, beat);
+          if (text) {
+            const cid = canonicalCastId(tr.id);
+            const ent = this.performers.get(cid);
+            const spName = ent?.spec.displayName ?? cid.toUpperCase();
+            if (!captionText || captionText === text) {
+              captionText = text;
+              if (!captionSpeakers.includes(spName)) captionSpeakers.push(spName);
+              if (captionSpeakers.length === 1 && ent) captionColor = ent.spec.color;
+            }
+          }
+        }
+      }
+      if (captionText) {
+        activeCaption = {
+          speaker: captionSpeakers.join(" · "),
+          color: captionColor,
+          text: captionText,
+        };
+      }
+    }
+
     this.emitVisibleCastIfChanged();
-    this.callbacks.onFrameOverlay(this.bubbleBuffer, masterLevel);
+    this.callbacks.onFrameOverlay(this.bubbleBuffer, masterLevel, activeCaption);
   }
 
   private render(): void {
@@ -2190,16 +2648,31 @@ export class StageGame {
     this.input.dispose();
     this.stageCamera.dispose();
     this.disposePerformers();
+    for (const child of [...this.mergedRoomBatch.children]) {
+      this.mergedRoomBatch.remove(child);
+      child.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh && m.geometry) m.geometry.dispose();
+      });
+    }
     for (const group of this.mountedRoomGlbs.values()) {
-      this.roomRoot.remove(group);
       this.disposeRoomGroup(group);
     }
     this.mountedRoomGlbs.clear();
+    for (const mat of this.sharedRoomMats.values()) {
+      if (mat.map && this.pbrTextureSet.has(mat.map)) mat.map = null;
+      if (mat.normalMap && this.pbrTextureSet.has(mat.normalMap)) mat.normalMap = null;
+      if (mat.roughnessMap && this.pbrTextureSet.has(mat.roughnessMap)) mat.roughnessMap = null;
+      mat.dispose();
+    }
+    this.sharedRoomMats.clear();
+    this.sharedRoomMatSet.clear();
     this.mountedPropsByRoom.clear();
     this.clearGroup(this.propsRoot);
     this.socketsOverlay.dispose();
     for (const tex of this.pbrCache.values()) tex.dispose();
     this.pbrCache.clear();
+    this.pbrBaseCache.clear();
     this.pbrTextureSet.clear();
     this.waypointMesh.geometry.dispose();
     (this.waypointMesh.material as THREE.Material).dispose();

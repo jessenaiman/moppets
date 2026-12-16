@@ -12,7 +12,7 @@
   "navmeshUrl": "/worlds/studio-404/v8-rooms/studio-404-navmesh-collision.json",
   "socketsUrl": "/worlds/studio-404/v8-rooms/sockets-v8.json",
   "stationAnchorsUrl": "/worlds/studio-404/v8-rooms/cast-station-anchors.json",
-  "maxStreamedNeighbors": 4,
+  "maxStreamedNeighbors": 5,
   "excludeSongWorldIds": [
     "winter-farm",
     "pig-pen-yard",
@@ -119,6 +119,17 @@
         "color": "#ffb469",
         "intensity": 3.4,
         "distance": 7.0
+      },
+      {
+        "id": "z03-crossover-warm",
+        "position": [
+          0.0,
+          2.55,
+          -7.75
+        ],
+        "color": "#ffb469",
+        "intensity": 4.2,
+        "distance": 7.5
       },
       {
         "id": "z02-booth-warm",
@@ -581,7 +592,8 @@
         "/worlds/studio-404/v8-rooms/Z03_CRT_Wall_Crossover.glb",
         "/worlds/studio-404/v8-rooms/Z02_Z09_Z10_North_Wing.glb",
         "/worlds/studio-404/v8-rooms/Z04_Z07_South_Wing.glb",
-        "/worlds/studio-404/v8-rooms/Z05_Auditorium.glb"
+        "/worlds/studio-404/v8-rooms/Z05_Auditorium.glb",
+        "/worlds/studio-404/v8-rooms/Z11_Deep_Archive_Vault.glb"
       ],
       "center": [
         0.0,
@@ -616,17 +628,37 @@
         0.6
       ],
       "spawn": [
-        -8.2,
+        -8.15,
         0.0,
-        1.55
+        2.25
       ],
+      "heroYaw": 0.35,
       "walkBounds": {
         "minX": -10.4,
         "maxX": -5.8,
         "minZ": -0.8,
         "maxZ": 4.5
       },
-      "defaultCameraId": "wide"
+      "defaultCameraId": "wide",
+      "followOffset": [
+        -1.55,
+        1.75,
+        2.35
+      ],
+      "followFov": 50,
+      "wideCamera": {
+        "fov": 54,
+        "position": [
+          -9.55,
+          1.85,
+          4.45
+        ],
+        "target": [
+          -6.75,
+          1.05,
+          1.35
+        ]
+      }
     },
     {
       "id": "s404-crt-riser",
@@ -647,7 +679,7 @@
       "spawn": [
         0.0,
         0.0,
-        -7.25
+        -6.15
       ],
       "walkBounds": {
         "minX": -5.2,
@@ -655,7 +687,26 @@
         "minZ": -9.3,
         "maxZ": -1.0
       },
-      "defaultCameraId": "wide"
+      "defaultCameraId": "wide",
+      "followOffset": [
+        0.0,
+        2.35,
+        6.2
+      ],
+      "followFov": 52,
+      "wideCamera": {
+        "fov": 52,
+        "position": [
+          0.0,
+          2.35,
+          0.2
+        ],
+        "target": [
+          0.0,
+          1.35,
+          -6.35
+        ]
+      }
     },
     {
       "id": "s404-workbench",
@@ -673,17 +724,37 @@
         -1.2
       ],
       "spawn": [
-        6.95,
+        8.25,
         0.0,
-        1.45
+        3.45
       ],
+      "heroYaw": 1.15,
       "walkBounds": {
         "minX": 5.8,
         "maxX": 10.22,
         "minZ": -4.8,
         "maxZ": 4.8
       },
-      "defaultCameraId": "wide"
+      "defaultCameraId": "wide",
+      "followOffset": [
+        -2.15,
+        1.82,
+        1.25
+      ],
+      "followFov": 50,
+      "wideCamera": {
+        "fov": 52,
+        "position": [
+          6.15,
+          1.95,
+          4.65
+        ],
+        "target": [
+          9.65,
+          0.92,
+          3.45
+        ]
+      }
     },
     {
       "id": "s404-auditorium",
@@ -693,7 +764,8 @@
       "neighbors": [
         "/worlds/studio-404/v8-rooms/Z01_Center_Soundstage.glb",
         "/worlds/studio-404/v8-rooms/Z06_Lobby_Atrium.glb",
-        "/worlds/studio-404/v8-rooms/Z03_CRT_Wall_Crossover.glb"
+        "/worlds/studio-404/v8-rooms/Z03_CRT_Wall_Crossover.glb",
+        "/worlds/studio-404/v8-rooms/Z11_Deep_Archive_Vault.glb"
       ],
       "center": [
         0.0,
@@ -702,8 +774,8 @@
       ],
       "spawn": [
         0.0,
-        0.0,
-        6.2
+        -0.758,
+        11.4
       ],
       "walkBounds": {
         "minX": -6.8,
@@ -711,7 +783,26 @@
         "minZ": 5.6,
         "maxZ": 21.0
       },
-      "defaultCameraId": "wide"
+      "defaultCameraId": "wide",
+      "followOffset": [
+        -2.2,
+        2.55,
+        4.6
+      ],
+      "followFov": 48,
+      "wideCamera": {
+        "fov": 50,
+        "position": [
+          -2.2,
+          1.9,
+          16.0
+        ],
+        "target": [
+          0.0,
+          -0.1,
+          9.2
+        ]
+      }
     },
     {
       "id": "s404-habitat-map",
@@ -795,7 +886,7 @@
     },
     {
       "id": "s404-quiet-box",
-      "label": "Quiet Box",
+      "label": "Moppet Experiment Room",
       "zoneCode": "Z-09",
       "glb": "/worlds/studio-404/v8-rooms/Z02_Z09_Z10_North_Wing.glb",
       "neighbors": [
@@ -808,17 +899,37 @@
         -3.65
       ],
       "spawn": [
-        -7.15,
+        -9.45,
         0.0,
-        -4.2
+        -3.65
       ],
+      "heroYaw": -1.57,
       "walkBounds": {
         "minX": -10.25,
         "maxX": -5.8,
         "minZ": -5.6,
         "maxZ": -1.5
       },
-      "defaultCameraId": "wide"
+      "defaultCameraId": "wide",
+      "followOffset": [
+        1.95,
+        1.55,
+        1.35
+      ],
+      "followFov": 50,
+      "wideCamera": {
+        "fov": 52,
+        "position": [
+          -6.75,
+          1.65,
+          -2.55
+        ],
+        "target": [
+          -9.65,
+          0.85,
+          -3.75
+        ]
+      }
     },
     {
       "id": "makers-bridge",
@@ -1022,6 +1133,20 @@
       "heightDu": 100,
       "defaultMode": "papercraft",
       "cutoutUrl": "/worlds/studio-404/cutouts/tabby.webp",
+      "cutoutBackUrl": "/cast/tabby/cardboard-cutout-back.png",
+      "rotoscope": {
+        "walk": [
+          "/cast/tabby/rotoscope/walk_1.png",
+          "/cast/tabby/rotoscope/walk_2.png",
+          "/cast/tabby/rotoscope/walk_3.png",
+          "/cast/tabby/rotoscope/walk_4.png"
+        ],
+        "sing": [
+          "/cast/tabby/rotoscope/sing_front.png",
+          "/cast/tabby/rotoscope/sing_left34.png",
+          "/cast/tabby/rotoscope/sing_right34.png"
+        ]
+      },
       "glbUrl": "/cast/tabby/tabby-3d.glb",
       "roomId": "theater",
       "anchorName": "STATION_tabby",
@@ -1062,12 +1187,13 @@
       "cutoutUrl": "/worlds/studio-404/cutouts/click.webp",
       "glbUrl": "/cast/click/click-3d.glb",
       "roomId": "theater",
+      "anchorName": "STATION_click",
       "position": [
-        0.0,
+        -0.8,
         0.297,
-        -3.6
+        -3.18
       ],
-      "yaw": 0.0,
+      "yaw": 0.12,
       "onStageDefault": false
     },
     {
@@ -1097,6 +1223,7 @@
       "heightDu": 98,
       "defaultMode": "papercraft",
       "cutoutUrl": "/worlds/studio-404/cutouts/clacker.webp",
+      "cutoutBackUrl": "/cast/clacker/cardboard-cutout-back.png",
       "glbUrl": "/cast/clacker/clacker-3d.glb",
       "roomId": "theater",
       "anchorName": "STATION_clacker",

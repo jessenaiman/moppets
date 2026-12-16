@@ -227,9 +227,16 @@ export class SocketsOverlay {
     this.root.add(this.crtInstancedMesh);
 
     const list = raw.sockets ?? [];
+    const suppressedSocketIds = new Set([
+      "z02-on-air",
+      "z02-standby",
+      "z02-booth-mon-l",
+      "z02-booth-mon-r",
+    ]);
     let crtVarietyIdx = 0;
 
     for (const spec of list) {
+      if (suppressedSocketIds.has(spec.id)) continue;
       NORMAL_VEC.set(spec.normal[0], spec.normal[1], spec.normal[2]);
       if (NORMAL_VEC.lengthSq() < 1e-4) NORMAL_VEC.set(0, 0, 1);
       NORMAL_VEC.normalize();

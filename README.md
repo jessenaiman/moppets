@@ -62,12 +62,12 @@ scripts/qa-browser.sh --url http://127.0.0.1:5317/
   - Live Entity Spec API (Character/Location/Scene/Prop/Asset + NB3 Preset Matrix): `http://127.0.0.1:5173/api/entity-spec?universe=<studio404|farm>&id=<slug>`
 - **Scotty Task & Review Board (`:34111`):** `http://localhost:34111/p/moppet-choir` (backed by `bd`; control panel rule sheet `moppet-choir-lqs`)
 - **404-Studio Episode Workspace:** `/run/media/jesse/Speedy/magic-studio-assets/projects/404-studio/`
-- **Repo Tooling (`tools/`, `scripts/nedo/`):** [tools/](tools/) (`23` scripts incl. `build-reader.ts`, `character-pack-factory.mjs`, `polish-cast-gflow.ts`, `render-blender-cutouts.py`, `song-bridge.ts`, `moppet-flow-roster.json`) and [scripts/nedo/](scripts/nedo/) (`prepare_garment.py`, `apply_and_render_qa.py`)
+- **Repo Tooling (`tools/`, `scripts/nedo/`):** [tools/](tools/) (`22` scripts incl. `build-reader.ts`, `character-pack-factory.mjs`, `render-blender-cutouts.py`, `song-bridge.ts`, `moppet-flow-roster.json`) and [scripts/nedo/](scripts/nedo/) (`prepare_garment.py`, `apply_and_render_qa.py`)
 
 ## Documentation
 
 - Canonical external references & Studio 404 World/Character Bibles: [AGENTS.md](AGENTS.md)
-- Character Production Factory Schema (`00534fba` / 1:1 Real-World Scale (`cm`/`m`/`ft'in"`) / NB3 specs): [`CHARACTER_PRODUCTION_TOOL_SCHEMA.md`](/run/media/jesse/Speedy/magic-studio-assets/bibles/_shared/CHARACTER_PRODUCTION_TOOL_SCHEMA.md)
+- Flow Character & World Production Tool Specs (`version: 1`, 1:1 Real-World Scale `cm`/`m`/`ft'in"` / NB3 & Omni 1.2 Flash specs): [`FLOW_CHARACTER_TOOL_SPEC.md`](/run/media/jesse/Speedy/magic-studio-assets/bibles/_shared/FLOW_CHARACTER_TOOL_SPEC.md) · [`FLOW_WORLD_TOOL_SPEC.md`](/run/media/jesse/Speedy/magic-studio-assets/bibles/_shared/FLOW_WORLD_TOOL_SPEC.md)
 - Design Docs live Markdown server guide: [`design-docs/README.md`](/run/media/jesse/Speedy/magic-studio-assets/design-docs/README.md)
 - Upstream CHIMERA vocal-tract engine, song & language front-end docs: [CHIMERA README](https://github.com/jamesondh/chimera-vocal-synth/blob/main/README.md) (installed locally at [node_modules/chimera-voice/README.md](node_modules/chimera-voice/README.md) & `node_modules/chimera-voice/docs/`)
 
