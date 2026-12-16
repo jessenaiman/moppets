@@ -1,5 +1,5 @@
 import {renderButton} from './still.js'
-import coatImage from './art/coat.png'
+import coatImage from './pieces/coat.png'
 import * as T from 'three'
 import {heading,choices,ready,section,note,tool,host} from './study.js'
 import {studio} from './stage.js'
@@ -18,7 +18,7 @@ export function open(){
  const view=section('View')
  const selectView=choices(view,[['Front','Front'],['Quarter','¾'],['Rear','Back'],['Stitches','Pocket'],['Both','Beside Tabby']],initial,frame)
  const choose=samples(suit,request,'Detached coat only. The back pattern is provisional. The GLB includes your current swatches.',save)
- note(document.querySelector('#controls'),'<a href="./reference.html">8K reference guide ↗</a>')
+ note(document.querySelector('#controls'),'<a href="./reference.html">Individual pieces ↗</a>')
  const ray=new T.Raycaster(),canvas=renderer.domElement
  let start=null
  canvas.addEventListener('pointerdown',e=>{start=[e.clientX,e.clientY]})

@@ -1,6 +1,6 @@
 <!doctype html><html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tabby · 8K reference sheets</title>
+<title>Tabby · Costume pieces</title>
 <link rel="stylesheet" href="./style.css">
 <style>
 main{display:block;max-width:1200px;margin:auto;padding:4vw;height:auto}h1{margin-bottom:18px}h2{font-size:16px;color:#784223}strong{font-weight:650}p{font-size:16px;max-width:69ch}
@@ -31,18 +31,99 @@ footer{border-top:1px solid var(--line);padding:22px 0}footer p{font-size:14px}
 .compare h2{margin-bottom:9px}
 @media(max-width:730px){.compare{grid-template-columns:1fr;gap:4px}}
 @media print{.compare,.downloads{display:none}}
+
+.drawer{margin:30px 0;border-top:1px solid var(--line);padding-top:16px}
+.drawer .row{align-items:baseline}.drawer h2{margin-right:auto}
+.drawer .row a,.links>a:not(.action){font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.links{margin-top:20px;align-items:center;gap:16px}.assets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(146px,44%),1fr));gap:12px}
+.assets figure{min-width:0}.grab{display:block;padding:9px;border-radius:6px;background:#ede7d8;transition:background .16s}
+.grab:hover{background:#d3dfd3}.grab img{width:100%;height:clamp(136px,15vw,214px);display:block;object-fit:contain;background:none;cursor:grab}
+.assets figcaption{font:13px system-ui;color:var(--ink);padding-bottom:3px}
+.assets figcaption a:hover{text-decoration:underline}
+#wardrobe .grab img{height:150px}
+article figure img{background:#ede7d8}
 </style>
 <header><a class="wordmark" href="./">Studio 404</a><span class="dept">Wardrobe</span><nav><a href="./?view=base">Chassis</a><a href="./?view=wardrobe">Coat</a><a href="http://127.0.0.1:5173/doc/characters/studio404/tabby/character-sheet.md">Edit Tabby ↗</a></nav></header>
 <main>
-<div id="kicker">Tabby &nbsp; / &nbsp; Studio 404</div><h1>8K reference sheets</h1>
-<p>Download a full-size JPEG for Design Docs. These five local upscales preserve the original framing. Keep the source next to each candidate and label it as an upscale.</p>
-<div class="downloads">
-<a download data-sheet="0A-Bare">0A · Bare ↓<span>7680 × 4320</span></a>
-<a download data-sheet="0B-Pieces">0B · Pieces ↓<span>7680 × 4320</span></a>
-<a download data-sheet="Dressed">Dressed ↓<span>7680 × 4320</span></a>
-<a download data-sheet="Coat">Coat ↓<span>8192 × 8192</span></a>
-<a download data-sheet="Seams">Seams ↓<span>7680 × 5734</span></a>
-</div>
+<div id="kicker">Tabby &nbsp; / &nbsp; Studio 404</div><h1>Tabby’s parts</h1>
+<p>Grab any piece by its picture, or click its name to save the transparent PNG. The 8K source sheets are available separately for close-up sampling.</p>
+<div class="row links"><a class="action" href="./">See Tabby on stage ↗</a><a href="#base">Bare</a><a href="#dressed">Dressed</a><a href="#coat">Coat</a><a href="#cuff">Stitches</a><a href="#origin">Sources</a></div>
+<section class="drawer" id="wardrobe"><div class="row"><h2>0B · Detached wardrobe</h2><a href="http://127.0.0.1:5173/bibles/characters/studio404/tabby/uploads/2026-12-10T18-22-58-695Z_tabby_step0B_detached_wardrobe.jpg" target="_blank">Original ↗</a><a download data-sheet="0B-Pieces">8K source ↓</a></div>
+<div class="assets">
+ <figure id="body-png"><a class="grab" target="_blank" data-piece="body" title="Open Undressed chassis" draggable="true"><img alt="Undressed chassis" src="./previews/body.png" loading="lazy"></a>
+ <figcaption><a data-piece="body" download="body.png">Undressed chassis ↓</a></figcaption></figure>
+ <figure id="jacket-png"><a class="grab" target="_blank" data-piece="jacket" title="Open Stage jacket" draggable="true"><img alt="Stage jacket" src="./previews/jacket.png" loading="lazy"></a>
+ <figcaption><a data-piece="jacket" download="jacket.png">Stage jacket ↓</a></figcaption></figure>
+ <figure id="vest-png"><a class="grab" target="_blank" data-piece="vest" title="Open Waistcoat" draggable="true"><img alt="Waistcoat" src="./previews/vest.png" loading="lazy"></a>
+ <figcaption><a data-piece="vest" download="vest.png">Waistcoat ↓</a></figcaption></figure>
+ <figure id="trousers-png"><a class="grab" target="_blank" data-piece="trousers" title="Open Patchwork trousers" draggable="true"><img alt="Patchwork trousers" src="./previews/trousers.png" loading="lazy"></a>
+ <figcaption><a data-piece="trousers" download="trousers.png">Patchwork trousers ↓</a></figcaption></figure>
+ <figure id="collar-png"><a class="grab" target="_blank" data-piece="collar" title="Open Coiled collar" draggable="true"><img alt="Coiled collar" src="./previews/collar.png" loading="lazy"></a>
+ <figcaption><a data-piece="collar" download="collar.png">Coiled collar ↓</a></figcaption></figure>
+ <figure id="ear-curled-png"><a class="grab" target="_blank" data-piece="ear-curled" title="Open Curled ear" draggable="true"><img alt="Curled ear" src="./previews/ear-curled.png" loading="lazy"></a>
+ <figcaption><a data-piece="ear-curled" download="ear-curled.png">Curled ear ↓</a></figcaption></figure>
+ <figure id="ear-tall-png"><a class="grab" target="_blank" data-piece="ear-tall" title="Open Upright ear" draggable="true"><img alt="Upright ear" src="./previews/ear-tall.png" loading="lazy"></a>
+ <figcaption><a data-piece="ear-tall" download="ear-tall.png">Upright ear ↓</a></figcaption></figure>
+ <figure id="hand-plug-png"><a class="grab" target="_blank" data-piece="hand-plug" title="Open Plug hand" draggable="true"><img alt="Plug hand" src="./previews/hand-plug.png" loading="lazy"></a>
+ <figcaption><a data-piece="hand-plug" download="hand-plug.png">Plug hand ↓</a></figcaption></figure>
+ <figure id="hand-cuff-png"><a class="grab" target="_blank" data-piece="hand-cuff" title="Open Cuff hand" draggable="true"><img alt="Cuff hand" src="./previews/hand-cuff.png" loading="lazy"></a>
+ <figcaption><a data-piece="hand-cuff" download="hand-cuff.png">Cuff hand ↓</a></figcaption></figure>
+ <figure id="paw-purple-png"><a class="grab" target="_blank" data-piece="paw-purple" title="Open Purple wrap and paw" draggable="true"><img alt="Purple wrap and paw" src="./previews/paw-purple.png" loading="lazy"></a>
+ <figcaption><a data-piece="paw-purple" download="paw-purple.png">Purple wrap and paw ↓</a></figcaption></figure>
+ <figure id="paw-denim-png"><a class="grab" target="_blank" data-piece="paw-denim" title="Open Denim wrap and paw" draggable="true"><img alt="Denim wrap and paw" src="./previews/paw-denim.png" loading="lazy"></a>
+ <figcaption><a data-piece="paw-denim" download="paw-denim.png">Denim wrap and paw ↓</a></figcaption></figure>
+ <figure id="toast-face-png"><a class="grab" target="_blank" data-piece="toast-face" title="Open Toast front" draggable="true"><img alt="Toast front" src="./previews/toast-face.png" loading="lazy"></a>
+ <figcaption><a data-piece="toast-face" download="toast-face.png">Toast front ↓</a></figcaption></figure>
+ <figure id="toast-edge-png"><a class="grab" target="_blank" data-piece="toast-edge" title="Open Toast profile" draggable="true"><img alt="Toast profile" src="./previews/toast-edge.png" loading="lazy"></a>
+ <figcaption><a data-piece="toast-edge" download="toast-edge.png">Toast profile ↓</a></figcaption></figure>
+ <figure id="lead-png"><a class="grab" target="_blank" data-piece="lead" title="Open Ribbon lead" draggable="true"><img alt="Ribbon lead" src="./previews/lead.png" loading="lazy"></a>
+ <figcaption><a data-piece="lead" download="lead.png">Ribbon lead ↓</a></figcaption></figure>
+ <figure id="washer-png"><a class="grab" target="_blank" data-piece="washer" title="Open Washer" draggable="true"><img alt="Washer" src="./previews/washer.png" loading="lazy"></a>
+ <figcaption><a data-piece="washer" download="washer.png">Washer ↓</a></figcaption></figure>
+ <figure id="bolt-png"><a class="grab" target="_blank" data-piece="bolt" title="Open Long screw" draggable="true"><img alt="Long screw" src="./previews/bolt.png" loading="lazy"></a>
+ <figcaption><a data-piece="bolt" download="bolt.png">Long screw ↓</a></figcaption></figure>
+ <figure id="socket-png"><a class="grab" target="_blank" data-piece="socket" title="Open Socket fastener" draggable="true"><img alt="Socket fastener" src="./previews/socket.png" loading="lazy"></a>
+ <figcaption><a data-piece="socket" download="socket.png">Socket fastener ↓</a></figcaption></figure>
+ <figure id="screw-png"><a class="grab" target="_blank" data-piece="screw" title="Open Brass screw" draggable="true"><img alt="Brass screw" src="./previews/screw.png" loading="lazy"></a>
+ <figcaption><a data-piece="screw" download="screw.png">Brass screw ↓</a></figcaption></figure>
+</div></section>
+<section class="drawer" id="base"><div class="row"><h2>0A · Bare chassis</h2><a href="http://127.0.0.1:5173/bibles/characters/studio404/tabby/uploads/2026-12-10T18-22-58-695Z_tabby_step0A_unstyled_base_blank.jpg" target="_blank">Original ↗</a><a download data-sheet="0A-Bare">8K source ↓</a></div>
+<div class="assets">
+ <figure id="bare-front-png"><a class="grab" target="_blank" data-piece="bare-front" title="Open Bare front" draggable="true"><img alt="Bare front" src="./previews/bare-front.png" loading="lazy"></a>
+ <figcaption><a data-piece="bare-front" download="bare-front.png">Bare front ↓</a></figcaption></figure>
+ <figure id="bare-profile-png"><a class="grab" target="_blank" data-piece="bare-profile" title="Open Bare left facing" draggable="true"><img alt="Bare left facing" src="./previews/bare-profile.png" loading="lazy"></a>
+ <figcaption><a data-piece="bare-profile" download="bare-profile.png">Bare left facing ↓</a></figcaption></figure>
+ <figure id="bare-back-png"><a class="grab" target="_blank" data-piece="bare-back" title="Open Bare rear" draggable="true"><img alt="Bare rear" src="./previews/bare-back.png" loading="lazy"></a>
+ <figcaption><a data-piece="bare-back" download="bare-back.png">Bare rear ↓</a></figcaption></figure>
+ <figure id="bare-reverse-png"><a class="grab" target="_blank" data-piece="bare-reverse" title="Open Bare right facing" draggable="true"><img alt="Bare right facing" src="./previews/bare-reverse.png" loading="lazy"></a>
+ <figcaption><a data-piece="bare-reverse" download="bare-reverse.png">Bare right facing ↓</a></figcaption></figure>
+</div></section>
+<section class="drawer" id="dressed"><div class="row"><h2>Dressed turnaround</h2><a href="http://127.0.0.1:5173/bibles/characters/studio404/tabby/uploads/2026-12-10T18-16-07-553Z_tabby_base_chassis_4view_v2.jpg" target="_blank">Original ↗</a><a download data-sheet="Dressed">8K source ↓</a></div>
+<div class="assets">
+ <figure id="stage-front-png"><a class="grab" target="_blank" data-piece="stage-front" title="Open Dressed front" draggable="true"><img alt="Dressed front" src="./previews/stage-front.png" loading="lazy"></a>
+ <figcaption><a data-piece="stage-front" download="stage-front.png">Dressed front ↓</a></figcaption></figure>
+ <figure id="stage-profile-png"><a class="grab" target="_blank" data-piece="stage-profile" title="Open Dressed left facing" draggable="true"><img alt="Dressed left facing" src="./previews/stage-profile.png" loading="lazy"></a>
+ <figcaption><a data-piece="stage-profile" download="stage-profile.png">Dressed left facing ↓</a></figcaption></figure>
+ <figure id="stage-back-png"><a class="grab" target="_blank" data-piece="stage-back" title="Open Dressed rear" draggable="true"><img alt="Dressed rear" src="./previews/stage-back.png" loading="lazy"></a>
+ <figcaption><a data-piece="stage-back" download="stage-back.png">Dressed rear ↓</a></figcaption></figure>
+ <figure id="stage-reverse-png"><a class="grab" target="_blank" data-piece="stage-reverse" title="Open Dressed right facing" draggable="true"><img alt="Dressed right facing" src="./previews/stage-reverse.png" loading="lazy"></a>
+ <figcaption><a data-piece="stage-reverse" download="stage-reverse.png">Dressed right facing ↓</a></figcaption></figure>
+</div></section>
+<section class="drawer" id="coat"><div class="row"><h2>Signature coat</h2><a href="http://127.0.0.1:5173/bibles/characters/studio404/tabby/img/tabby_wardrobe_mustard_patchwork_coat.png" target="_blank">Original ↗</a><a download data-sheet="Coat">8K source ↓</a></div>
+<div class="assets">
+ <figure id="coat-png"><a class="grab" target="_blank" data-piece="coat" title="Open Coat detail" draggable="true"><img alt="Coat detail" src="./previews/coat.png" loading="lazy"></a>
+ <figcaption><a data-piece="coat" download="coat.png">Coat detail ↓</a></figcaption></figure>
+</div></section>
+<section class="drawer" id="cuff"><div class="row"><h2>Seam details</h2><a href="http://127.0.0.1:5173/bibles/characters/studio404/tabby/flow-ready/04_tabby_cuff_spool_and_paw_macro.jpg" target="_blank">Original ↗</a><a download data-sheet="Seams">8K source ↓</a></div>
+<div class="assets">
+ <figure id="stitch-cuff-png"><a class="grab" target="_blank" data-piece="stitch-cuff" title="Open Rolled sleeve" draggable="true"><img alt="Rolled sleeve" src="./previews/stitch-cuff.png" loading="lazy"></a>
+ <figcaption><a data-piece="stitch-cuff" download="stitch-cuff.png">Rolled sleeve ↓</a></figcaption></figure>
+ <figure id="d-ring-png"><a class="grab" target="_blank" data-piece="d-ring" title="Open D-ring detail" draggable="true"><img alt="D-ring detail" src="./previews/d-ring.png" loading="lazy"></a>
+ <figcaption><a data-piece="d-ring" download="d-ring.png">D-ring detail ↓</a></figcaption></figure>
+ <figure id="seam-png"><a class="grab" target="_blank" data-piece="seam" title="Open Button placket and patches" draggable="true"><img alt="Button placket and patches" src="./previews/seam.png" loading="lazy"></a>
+ <figcaption><a data-piece="seam" download="seam.png">Button placket and patches ↓</a></figcaption></figure>
+</div></section>
+<div id="origin"></div>
 <div class="compare">
 <figure>
 <div class="split"><img src="./proof/pocket-before.png" alt="Enlarged original seam"><img src="./proof/pocket-after.jpg" alt="Upscaled seam">
@@ -50,7 +131,7 @@ footer{border-top:1px solid var(--line);padding:22px 0}footer p{font-size:14px}
 <figcaption><span>Original enlarged</span><span>8K upscale</span></figcaption>
 </figure>
 <div><h2>The rose pocket</h2>
-<p>Drag the divider to inspect the top seam. A local Real-ESRGAN pass added fine detail. Blending it with the source kept the felt grain visible. Use the original for dye matching and stitch counts.</p>
+<p>Drag the divider to inspect the top seam. The original prompts are unavailable. The local upscales and cutouts used no text prompts. A local Real-ESRGAN pass added fine detail. Blending it with the source kept the felt grain visible. Use the original for dye matching and stitch counts.</p>
 <p style="margin-top:14px">For a fresh view of the geometry, use <strong>Render 8K</strong> in the 3D study.</p>
 <a class="action" style="margin-top:13px" href="./?view=wardrobe&beside">See the separate 3D pieces ↗</a></div>
 </div>
@@ -62,13 +143,13 @@ footer{border-top:1px solid var(--line);padding:22px 0}footer p{font-size:14px}
 <output aria-live="polite">Drop a file here to check its dimensions. No upload or save.</output>
 </div>
 <article>
-<section><h2>0A &nbsp; Bare chassis</h2><figure><a href="art/base.jpg"><img src="art/base.jpg" alt="Four elevations showing Tabby without outer garments"></a><figcaption>1344 × 756 · 02 Base Anatomy / 05 Bare Base 3-View</figcaption></figure><p>Keep a common floor line, height and camera distance. Show the elbows, knees, shoulder caps and tail socket. Leave the head and ears in frame.</p>
+<section><h2>0A &nbsp; Bare chassis</h2><figure><a href="art/base.jpg"><img src="thumbs/base.png" alt="Four elevations showing Tabby without outer garments"></a><figcaption>1344 × 756 · 02 Base Anatomy / 05 Bare Base 3-View</figcaption></figure><p>Keep a common floor line, height and camera distance. Show the elbows, knees, shoulder caps and tail socket. Leave the head and ears in frame.</p>
 <details><summary>Suggested direction</summary><p>Show Tabby’s bare frame from front, left, rear and right. Match the approved proportions. Keep both ears and every hinge visible against neutral grey. Align all four soles.</p></details></section>
-<section><h2>0B &nbsp; Detached wardrobe</h2><figure><a href="art/wardrobe.jpg"><img src="art/wardrobe.jpg" alt="Clothing and removable pieces laid out individually"></a><figcaption>1344 × 756 · 05 Removable Parts</figcaption></figure><p>Keep each item separate. Label the jacket, waistcoat, leg wraps, cable collar and cuff spool. Mark left and right from Tabby’s point of view.</p>
+<section><h2>0B &nbsp; Detached wardrobe</h2><figure><a href="art/wardrobe.jpg"><img src="thumbs/parts.png" alt="Clothing and removable pieces laid out individually"></a><figcaption>1344 × 756 · 05 Removable Parts</figcaption></figure><p>Keep each item separate. Label the jacket, waistcoat, leg wraps, cable collar and cuff spool. Mark left and right from Tabby’s point of view.</p>
 <details><summary>Suggested direction</summary><p>Lay out the wardrobe and removable hardware on grey. Keep the garment edges clear. Preserve the palette, two buttons and mismatched cuffs. Separate the character and costume references.</p></details></section>
-<section><h2>01 &nbsp; Coat master · first priority</h2><figure><a href="art/coat.png"><img src="art/coat.png" alt="Detached mustard coat with slate lapels, rose and denim patch pockets"></a><figcaption>Approved 1024 × 1024 · 03 Signature Look</figcaption></figure><p>One straight-on front, one back and, if available, an open lining view. For a native 8K export, fill the frame with the garment. Preserve seam edges, buttonholes and pocket mouths.</p>
+<section><h2>01 &nbsp; Coat master · first priority</h2><figure><a href="art/coat.png"><img src="thumbs/coat.png" alt="Detached mustard coat with slate lapels, rose and denim patch pockets"></a><figcaption>Approved 1024 × 1024 · 03 Signature Look</figcaption></figure><p>One straight-on front, one back and, if available, an open lining view. For a native 8K export, fill the frame with the garment. Preserve seam edges, buttonholes and pocket mouths.</p>
 <details><summary>Suggested direction</summary><p>Photograph only Tabby’s coat, straight on, sleeves spread. Show worn mustard felt, rose pocket, slate denim, olive insert, raw edges, lapels and both buttons. Use soft neutral light.</p></details></section>
-<section><h2>02 &nbsp; Material and joint details</h2><figure><a href="art/cuff.jpg"><img src="art/cuff.jpg" alt="Patchwork seam, cuff and button detail reference"></a><figcaption>1200 × 896 · 02 Joint Craft / 06 Material Swatches</figcaption></figure><p>One close-up per fabric under the same light. Include a known-size ruler beside the weave. Use Section 04 for the left cuff spool and clasp. Keep stitch and button close-ups separate.</p>
+<section><h2>02 &nbsp; Material and joint details</h2><figure><a href="art/cuff.jpg"><img src="thumbs/cuff.png" alt="Patchwork seam, cuff and button detail reference"></a><figcaption>1200 × 896 · 02 Joint Craft / 06 Material Swatches</figcaption></figure><p>One close-up per fabric under the same light. Include a known-size ruler beside the weave. Use Section 04 for the left cuff spool and clasp. Keep stitch and button close-ups separate.</p>
 <details><summary>Suggested direction</summary><p>Frame one flat swatch edge to edge, with a ruler alongside. Keep fibres in focus. Preserve yarn direction and dye variations. Use diffuse light, then repeat under side light.</p></details></section>
 </article>
 <footer><div class="row"><a class="action" href="http://127.0.0.1:5173/doc/characters/studio404/tabby/character-sheet.md">Open Tabby’s document ↗</a><a class="action" id="turn" href="art/turn.jpg">Check the tail and back ↗</a></div><p style="margin-top:16px">Label each piece with its view, pixel dimensions and source. For example, “Tabby · coat front · 8192 × 8192 · local upscale”. Mark any upscale. Enlarging an animation frame cannot restore the original yarn structure. Keep the original reference alongside new candidates.</p>
@@ -77,7 +158,10 @@ footer{border-top:1px solid var(--line);padding:22px 0}footer p{font-size:14px}
 <script type="module">
 import turnaround from './art/turn.jpg'
 document.querySelector('#turn').href=turnaround
-for(const image of document.querySelectorAll('article figure img'))image.closest('a').href=image.src
+const originals=import.meta.glob('./art/*',{query:'?url',import:'default',eager:true})
+for(const a of document.querySelectorAll('article figure a'))a.href=originals['./'+a.getAttribute('href')]
+const pieces=import.meta.glob('./pieces/*.png',{query:'?url',import:'default',eager:true})
+for(const a of document.querySelectorAll('[data-piece]'))a.href=pieces['./pieces/'+a.dataset.piece+'.png']
 const files=import.meta.glob('./upscaled/*.jpg',{query:'?url',import:'default',eager:true})
 for(const link of document.querySelectorAll('[data-sheet]')){
  const file='Tabby-'+link.dataset.sheet+'-upscale-8K.jpg'
