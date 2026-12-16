@@ -1,0 +1,1029 @@
+{
+  "schemaVersion": 1,
+  "kind": "rigging.clip-features-v1",
+  "provenance": {
+    "provider": "character",
+    "version": "0.1.0"
+  },
+  "figureHeight": 0.96,
+  "clipCount": 11,
+  "scaleTripwire": {
+    "limit": 0.0,
+    "tripped": false,
+    "clips": [],
+    "note": "A non-zero scaleDelta means the source rig scales joints, which changes what Stage R2 may legally do to skin weights. Surface it before anything else proceeds."
+  },
+  "clips": [
+    {
+      "sourceName": "Stand",
+      "features": {
+        "sourceName": "Stand",
+        "figureHeight": 0.96,
+        "sampleCount": 49,
+        "duration": 1.0,
+        "travel": 0.0,
+        "rise": 0.0,
+        "speed": 0.0,
+        "handRange": 0.30068490726596836,
+        "footRange": 0.19286657859973588,
+        "headRise": 0.0,
+        "scaleDelta": 0.0,
+        "scalesJoints": false,
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "landmarkRanges": {
+          "hip": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "head": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hand.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hand.r": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.r": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "classification": {
+        "labels": [
+          "idle",
+          "in-place"
+        ],
+        "primary": "idle",
+        "reasons": {
+          "idle": "travel 0.0000 < 0.02 and rise 0.0000 < 0.02",
+          "in-place": "travel 0.0000 < 0.3"
+        },
+        "thresholds": {
+          "idleTravel": 0.02,
+          "idleRise": 0.02,
+          "inPlaceTravel": 0.3,
+          "walkSpeed": 0.3,
+          "runSpeed": 0.6,
+          "dashSpeed": 1.5,
+          "jumpRise": 0.15,
+          "leapTravel": 0.5,
+          "plantedFootRange": 0.1,
+          "gestureHandRange": 0.4,
+          "provenance": "single-subject (11 clips, one rig, H = 1.0)"
+        }
+      },
+      "loop": {
+        "loop": true,
+        "reason": "poseReturn 0.000 deg <= 0.5 and ||hip(T) - hip(0)|| 0.0000H <= 0.01H",
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "poseReturnLimit": 0.5,
+        "hipTolerance": 0.01
+      },
+      "name": {
+        "sourceName": "Stand",
+        "id": "idle",
+        "label": "idle",
+        "measured": "travel 0.000H, rise 0.000H",
+        "inferred": false,
+        "loop": true
+      }
+    },
+    {
+      "sourceName": "Arms out",
+      "features": {
+        "sourceName": "Arms out",
+        "figureHeight": 0.96,
+        "sampleCount": 49,
+        "duration": 1.0,
+        "travel": 0.0,
+        "rise": 0.0,
+        "speed": 0.0,
+        "handRange": 0.5891677675033026,
+        "footRange": 0.19286657859973588,
+        "headRise": 0.0,
+        "scaleDelta": 0.0,
+        "scalesJoints": false,
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "landmarkRanges": {
+          "hip": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "head": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hand.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hand.r": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.r": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "classification": {
+        "labels": [
+          "idle",
+          "in-place",
+          "gesture"
+        ],
+        "primary": "idle",
+        "reasons": {
+          "idle": "travel 0.0000 < 0.02 and rise 0.0000 < 0.02",
+          "in-place": "travel 0.0000 < 0.3",
+          "gesture": "handRange 0.5892 >= 0.4 while in-place"
+        },
+        "thresholds": {
+          "idleTravel": 0.02,
+          "idleRise": 0.02,
+          "inPlaceTravel": 0.3,
+          "walkSpeed": 0.3,
+          "runSpeed": 0.6,
+          "dashSpeed": 1.5,
+          "jumpRise": 0.15,
+          "leapTravel": 0.5,
+          "plantedFootRange": 0.1,
+          "gestureHandRange": 0.4,
+          "provenance": "single-subject (11 clips, one rig, H = 1.0)"
+        }
+      },
+      "loop": {
+        "loop": true,
+        "reason": "poseReturn 0.000 deg <= 0.5 and ||hip(T) - hip(0)|| 0.0000H <= 0.01H",
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "poseReturnLimit": 0.5,
+        "hipTolerance": 0.01
+      },
+      "name": {
+        "sourceName": "Arms out",
+        "id": "idle",
+        "label": "idle",
+        "measured": "travel 0.000H, rise 0.000H, handRange 0.589H",
+        "inferred": false,
+        "loop": true
+      }
+    },
+    {
+      "sourceName": "Walk around",
+      "features": {
+        "sourceName": "Walk around",
+        "figureHeight": 0.96,
+        "sampleCount": 49,
+        "duration": 8.800000190734863,
+        "travel": 0.432173807413188,
+        "rise": 0.006514641351220973,
+        "speed": 0.049110658868871955,
+        "handRange": 0.7858913138936485,
+        "footRange": 0.5471934774023582,
+        "headRise": 0.006499256962946033,
+        "scaleDelta": 0.0,
+        "scalesJoints": false,
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "landmarkRanges": {
+          "hip": [
+            0.4270930498504233,
+            0.006514641351220973,
+            0.42709305035136114
+          ],
+          "head": [
+            0.441473860016504,
+            0.006499256962946033,
+            0.44147386290198354
+          ],
+          "hand.l": [
+            0.1661758111292274,
+            0.018681184239202966,
+            0.16617581393085004
+          ],
+          "hand.r": [
+            0.7858913138936485,
+            0.02030391691494853,
+            0.7858913133904432
+          ],
+          "foot.l": [
+            0.24726525747210576,
+            0.02441409995641996,
+            0.24726525598298793
+          ],
+          "foot.r": [
+            0.5471934741581301,
+            0.024414104084224553,
+            0.5471934774023582
+          ]
+        }
+      },
+      "classification": {
+        "labels": [],
+        "primary": null,
+        "reasons": {},
+        "thresholds": {
+          "idleTravel": 0.02,
+          "idleRise": 0.02,
+          "inPlaceTravel": 0.3,
+          "walkSpeed": 0.3,
+          "runSpeed": 0.6,
+          "dashSpeed": 1.5,
+          "jumpRise": 0.15,
+          "leapTravel": 0.5,
+          "plantedFootRange": 0.1,
+          "gestureHandRange": 0.4,
+          "provenance": "single-subject (11 clips, one rig, H = 1.0)"
+        }
+      },
+      "loop": {
+        "loop": true,
+        "reason": "poseReturn 0.000 deg <= 0.5 and ||hip(T) - hip(0)|| 0.0000H <= 0.01H",
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "poseReturnLimit": 0.5,
+        "hipTolerance": 0.01
+      },
+      "name": {
+        "sourceName": "Walk around",
+        "id": "walk-around",
+        "label": "Walk around",
+        "measured": "travel 0.432H, rise 0.007H, speed 0.049 H/s",
+        "inferred": false,
+        "loop": true
+      }
+    },
+    {
+      "sourceName": "Walk in place",
+      "features": {
+        "sourceName": "Walk in place",
+        "figureHeight": 0.96,
+        "sampleCount": 49,
+        "duration": 1.100000023841858,
+        "travel": 0.016772536338686122,
+        "rise": 0.00793793400378293,
+        "speed": 0.015247759977410177,
+        "handRange": 0.384019084970521,
+        "footRange": 0.17165746844956617,
+        "headRise": 0.007960861778094169,
+        "scaleDelta": 0.0,
+        "scalesJoints": false,
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "landmarkRanges": {
+          "hip": [
+            0.030775341050757413,
+            0.00793793400378293,
+            0.0
+          ],
+          "head": [
+            0.05064563078686002,
+            0.007960861778094169,
+            0.012058294414948165
+          ],
+          "hand.l": [
+            0.054657036665882626,
+            0.02514980593320305,
+            0.1232445681501596
+          ],
+          "hand.r": [
+            0.05449857916741969,
+            0.027372310431356475,
+            0.12478015500806984
+          ],
+          "foot.l": [
+            3.456305794202521e-06,
+            0.029911848901560442,
+            0.09368070568213223
+          ],
+          "foot.r": [
+            3.4563138174576137e-06,
+            0.02991184886248711,
+            0.09368070673332035
+          ]
+        }
+      },
+      "classification": {
+        "labels": [
+          "idle",
+          "in-place"
+        ],
+        "primary": "idle",
+        "reasons": {
+          "idle": "travel 0.0168 < 0.02 and rise 0.0079 < 0.02",
+          "in-place": "travel 0.0168 < 0.3"
+        },
+        "thresholds": {
+          "idleTravel": 0.02,
+          "idleRise": 0.02,
+          "inPlaceTravel": 0.3,
+          "walkSpeed": 0.3,
+          "runSpeed": 0.6,
+          "dashSpeed": 1.5,
+          "jumpRise": 0.15,
+          "leapTravel": 0.5,
+          "plantedFootRange": 0.1,
+          "gestureHandRange": 0.4,
+          "provenance": "single-subject (11 clips, one rig, H = 1.0)"
+        }
+      },
+      "loop": {
+        "loop": true,
+        "reason": "poseReturn 0.000 deg <= 0.5 and ||hip(T) - hip(0)|| 0.0000H <= 0.01H",
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "poseReturnLimit": 0.5,
+        "hipTolerance": 0.01
+      },
+      "name": {
+        "sourceName": "Walk in place",
+        "id": "idle",
+        "label": "idle",
+        "measured": "travel 0.017H, rise 0.008H",
+        "inferred": false,
+        "loop": true
+      }
+    },
+    {
+      "sourceName": "Listen",
+      "features": {
+        "sourceName": "Listen",
+        "figureHeight": 0.96,
+        "sampleCount": 49,
+        "duration": 3.4000000953674316,
+        "travel": 0.0,
+        "rise": 0.0,
+        "speed": 0.0,
+        "handRange": 0.5222549270663492,
+        "footRange": 0.19286657859973588,
+        "headRise": 0.0008475566272685836,
+        "scaleDelta": 0.0,
+        "scalesJoints": false,
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "landmarkRanges": {
+          "hip": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "head": [
+            0.014148672242306332,
+            0.0008475566272685836,
+            0.011023870719356938
+          ],
+          "hand.l": [
+            0.019094025021624324,
+            0.015440600096785762,
+            0.0
+          ],
+          "hand.r": [
+            0.002229770936550251,
+            8.01385693915968e-10,
+            0.021157813886050696
+          ],
+          "foot.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.r": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "classification": {
+        "labels": [
+          "idle",
+          "in-place",
+          "gesture"
+        ],
+        "primary": "idle",
+        "reasons": {
+          "idle": "travel 0.0000 < 0.02 and rise 0.0000 < 0.02",
+          "in-place": "travel 0.0000 < 0.3",
+          "gesture": "handRange 0.5223 >= 0.4 while in-place"
+        },
+        "thresholds": {
+          "idleTravel": 0.02,
+          "idleRise": 0.02,
+          "inPlaceTravel": 0.3,
+          "walkSpeed": 0.3,
+          "runSpeed": 0.6,
+          "dashSpeed": 1.5,
+          "jumpRise": 0.15,
+          "leapTravel": 0.5,
+          "plantedFootRange": 0.1,
+          "gestureHandRange": 0.4,
+          "provenance": "single-subject (11 clips, one rig, H = 1.0)"
+        }
+      },
+      "loop": {
+        "loop": true,
+        "reason": "poseReturn 0.000 deg <= 0.5 and ||hip(T) - hip(0)|| 0.0000H <= 0.01H",
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "poseReturnLimit": 0.5,
+        "hipTolerance": 0.01
+      },
+      "name": {
+        "sourceName": "Listen",
+        "id": "idle",
+        "label": "idle",
+        "measured": "travel 0.000H, rise 0.000H, handRange 0.522H",
+        "inferred": false,
+        "loop": true
+      }
+    },
+    {
+      "sourceName": "Cuff reach",
+      "features": {
+        "sourceName": "Cuff reach",
+        "figureHeight": 0.96,
+        "sampleCount": 49,
+        "duration": 3.200000047683716,
+        "travel": 0.0,
+        "rise": 0.0,
+        "speed": 0.0,
+        "handRange": 0.5138972754000901,
+        "footRange": 0.19286657859973588,
+        "headRise": 0.00031913015104261905,
+        "scaleDelta": 0.0,
+        "scalesJoints": false,
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "landmarkRanges": {
+          "hip": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "head": [
+            0.009431486743640824,
+            0.00031913015104261905,
+            0.0032305187807494034
+          ],
+          "hand.l": [
+            0.1106603554353135,
+            0.2131533318168116,
+            0.10826926396606248
+          ],
+          "hand.r": [
+            0.024072503167016167,
+            0.018959149087182173,
+            0.0
+          ],
+          "foot.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.r": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "classification": {
+        "labels": [
+          "idle",
+          "in-place",
+          "gesture"
+        ],
+        "primary": "idle",
+        "reasons": {
+          "idle": "travel 0.0000 < 0.02 and rise 0.0000 < 0.02",
+          "in-place": "travel 0.0000 < 0.3",
+          "gesture": "handRange 0.5139 >= 0.4 while in-place"
+        },
+        "thresholds": {
+          "idleTravel": 0.02,
+          "idleRise": 0.02,
+          "inPlaceTravel": 0.3,
+          "walkSpeed": 0.3,
+          "runSpeed": 0.6,
+          "dashSpeed": 1.5,
+          "jumpRise": 0.15,
+          "leapTravel": 0.5,
+          "plantedFootRange": 0.1,
+          "gestureHandRange": 0.4,
+          "provenance": "single-subject (11 clips, one rig, H = 1.0)"
+        }
+      },
+      "loop": {
+        "loop": true,
+        "reason": "poseReturn 0.000 deg <= 0.5 and ||hip(T) - hip(0)|| 0.0000H <= 0.01H",
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "poseReturnLimit": 0.5,
+        "hipTolerance": 0.01
+      },
+      "name": {
+        "sourceName": "Cuff reach",
+        "id": "idle",
+        "label": "idle",
+        "measured": "travel 0.000H, rise 0.000H, handRange 0.514H",
+        "inferred": false,
+        "loop": true
+      }
+    },
+    {
+      "sourceName": "Curtain bow",
+      "features": {
+        "sourceName": "Curtain bow",
+        "figureHeight": 0.96,
+        "sampleCount": 49,
+        "duration": 3.799999952316284,
+        "travel": 0.0,
+        "rise": 0.0,
+        "speed": 0.0,
+        "handRange": 0.584689835897477,
+        "footRange": 0.19286657859973588,
+        "headRise": 0.039738479333353144,
+        "scaleDelta": 0.0,
+        "scalesJoints": false,
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "landmarkRanges": {
+          "hip": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "head": [
+            0.0,
+            0.039738479333353144,
+            0.1991634846703307
+          ],
+          "hand.l": [
+            0.09251090374250652,
+            0.1411604343190184,
+            0.03495114836248529
+          ],
+          "hand.r": [
+            0.09251090374250652,
+            0.1411604343190184,
+            0.03495114836248529
+          ],
+          "foot.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.r": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "classification": {
+        "labels": [
+          "idle",
+          "in-place",
+          "gesture"
+        ],
+        "primary": "idle",
+        "reasons": {
+          "idle": "travel 0.0000 < 0.02 and rise 0.0000 < 0.02",
+          "in-place": "travel 0.0000 < 0.3",
+          "gesture": "handRange 0.5847 >= 0.4 while in-place"
+        },
+        "thresholds": {
+          "idleTravel": 0.02,
+          "idleRise": 0.02,
+          "inPlaceTravel": 0.3,
+          "walkSpeed": 0.3,
+          "runSpeed": 0.6,
+          "dashSpeed": 1.5,
+          "jumpRise": 0.15,
+          "leapTravel": 0.5,
+          "plantedFootRange": 0.1,
+          "gestureHandRange": 0.4,
+          "provenance": "single-subject (11 clips, one rig, H = 1.0)"
+        }
+      },
+      "loop": {
+        "loop": true,
+        "reason": "poseReturn 0.000 deg <= 0.5 and ||hip(T) - hip(0)|| 0.0000H <= 0.01H",
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "poseReturnLimit": 0.5,
+        "hipTolerance": 0.01
+      },
+      "name": {
+        "sourceName": "Curtain bow",
+        "id": "idle",
+        "label": "idle",
+        "measured": "travel 0.000H, rise 0.000H, handRange 0.585H",
+        "inferred": false,
+        "loop": true
+      }
+    },
+    {
+      "sourceName": "Ear flick",
+      "features": {
+        "sourceName": "Ear flick",
+        "figureHeight": 0.96,
+        "sampleCount": 49,
+        "duration": 2.4000000953674316,
+        "travel": 0.0,
+        "rise": 0.0,
+        "speed": 0.0,
+        "handRange": 0.5891677675033026,
+        "footRange": 0.19286657859973588,
+        "headRise": 0.00017953752871578688,
+        "scaleDelta": 0.0,
+        "scalesJoints": false,
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "landmarkRanges": {
+          "hip": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "head": [
+            0.0074792938165514486,
+            0.00017953752871578688,
+            0.0
+          ],
+          "hand.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hand.r": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.r": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "classification": {
+        "labels": [
+          "idle",
+          "in-place",
+          "gesture"
+        ],
+        "primary": "idle",
+        "reasons": {
+          "idle": "travel 0.0000 < 0.02 and rise 0.0000 < 0.02",
+          "in-place": "travel 0.0000 < 0.3",
+          "gesture": "handRange 0.5892 >= 0.4 while in-place"
+        },
+        "thresholds": {
+          "idleTravel": 0.02,
+          "idleRise": 0.02,
+          "inPlaceTravel": 0.3,
+          "walkSpeed": 0.3,
+          "runSpeed": 0.6,
+          "dashSpeed": 1.5,
+          "jumpRise": 0.15,
+          "leapTravel": 0.5,
+          "plantedFootRange": 0.1,
+          "gestureHandRange": 0.4,
+          "provenance": "single-subject (11 clips, one rig, H = 1.0)"
+        }
+      },
+      "loop": {
+        "loop": true,
+        "reason": "poseReturn 0.000 deg <= 0.5 and ||hip(T) - hip(0)|| 0.0000H <= 0.01H",
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "poseReturnLimit": 0.5,
+        "hipTolerance": 0.01
+      },
+      "name": {
+        "sourceName": "Ear flick",
+        "id": "idle",
+        "label": "idle",
+        "measured": "travel 0.000H, rise 0.000H, handRange 0.589H",
+        "inferred": false,
+        "loop": true
+      }
+    },
+    {
+      "sourceName": "Tail swish",
+      "features": {
+        "sourceName": "Tail swish",
+        "figureHeight": 0.96,
+        "sampleCount": 49,
+        "duration": 3.200000047683716,
+        "travel": 0.0,
+        "rise": 0.0,
+        "speed": 0.0,
+        "handRange": 0.5891677675033026,
+        "footRange": 0.19286657859973588,
+        "headRise": 0.0,
+        "scaleDelta": 0.0,
+        "scalesJoints": false,
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "landmarkRanges": {
+          "hip": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "head": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hand.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hand.r": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.r": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "classification": {
+        "labels": [
+          "idle",
+          "in-place",
+          "gesture"
+        ],
+        "primary": "idle",
+        "reasons": {
+          "idle": "travel 0.0000 < 0.02 and rise 0.0000 < 0.02",
+          "in-place": "travel 0.0000 < 0.3",
+          "gesture": "handRange 0.5892 >= 0.4 while in-place"
+        },
+        "thresholds": {
+          "idleTravel": 0.02,
+          "idleRise": 0.02,
+          "inPlaceTravel": 0.3,
+          "walkSpeed": 0.3,
+          "runSpeed": 0.6,
+          "dashSpeed": 1.5,
+          "jumpRise": 0.15,
+          "leapTravel": 0.5,
+          "plantedFootRange": 0.1,
+          "gestureHandRange": 0.4,
+          "provenance": "single-subject (11 clips, one rig, H = 1.0)"
+        }
+      },
+      "loop": {
+        "loop": true,
+        "reason": "poseReturn 0.000 deg <= 0.5 and ||hip(T) - hip(0)|| 0.0000H <= 0.01H",
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "poseReturnLimit": 0.5,
+        "hipTolerance": 0.01
+      },
+      "name": {
+        "sourceName": "Tail swish",
+        "id": "idle",
+        "label": "idle",
+        "measured": "travel 0.000H, rise 0.000H, handRange 0.589H",
+        "inferred": false,
+        "loop": true
+      }
+    },
+    {
+      "sourceName": "Paw wave",
+      "features": {
+        "sourceName": "Paw wave",
+        "figureHeight": 0.96,
+        "sampleCount": 49,
+        "duration": 3.5999999046325684,
+        "travel": 0.0,
+        "rise": 0.0,
+        "speed": 0.0,
+        "handRange": 0.5843311212811382,
+        "footRange": 0.19286657859973588,
+        "headRise": 0.0010296109054056212,
+        "scaleDelta": 0.0,
+        "scalesJoints": false,
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "landmarkRanges": {
+          "hip": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "head": [
+            0.017886538004156422,
+            0.0010296109054056212,
+            0.0
+          ],
+          "hand.l": [
+            0.08983029384843856,
+            0.2510243345979908,
+            0.020380618997661998
+          ],
+          "hand.r": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.r": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "classification": {
+        "labels": [
+          "idle",
+          "in-place",
+          "gesture"
+        ],
+        "primary": "idle",
+        "reasons": {
+          "idle": "travel 0.0000 < 0.02 and rise 0.0000 < 0.02",
+          "in-place": "travel 0.0000 < 0.3",
+          "gesture": "handRange 0.5843 >= 0.4 while in-place"
+        },
+        "thresholds": {
+          "idleTravel": 0.02,
+          "idleRise": 0.02,
+          "inPlaceTravel": 0.3,
+          "walkSpeed": 0.3,
+          "runSpeed": 0.6,
+          "dashSpeed": 1.5,
+          "jumpRise": 0.15,
+          "leapTravel": 0.5,
+          "plantedFootRange": 0.1,
+          "gestureHandRange": 0.4,
+          "provenance": "single-subject (11 clips, one rig, H = 1.0)"
+        }
+      },
+      "loop": {
+        "loop": true,
+        "reason": "poseReturn 0.000 deg <= 0.5 and ||hip(T) - hip(0)|| 0.0000H <= 0.01H",
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "poseReturnLimit": 0.5,
+        "hipTolerance": 0.01
+      },
+      "name": {
+        "sourceName": "Paw wave",
+        "id": "idle",
+        "label": "idle",
+        "measured": "travel 0.000H, rise 0.000H, handRange 0.584H",
+        "inferred": false,
+        "loop": true
+      }
+    },
+    {
+      "sourceName": "Coat pull",
+      "features": {
+        "sourceName": "Coat pull",
+        "figureHeight": 0.96,
+        "sampleCount": 49,
+        "duration": 2.9000000953674316,
+        "travel": 0.0,
+        "rise": 0.0,
+        "speed": 0.0,
+        "handRange": 0.5891677675033026,
+        "footRange": 0.19286657859973588,
+        "headRise": 0.0,
+        "scaleDelta": 0.0,
+        "scalesJoints": false,
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "landmarkRanges": {
+          "hip": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "head": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hand.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hand.r": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.l": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "foot.r": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "classification": {
+        "labels": [
+          "idle",
+          "in-place",
+          "gesture"
+        ],
+        "primary": "idle",
+        "reasons": {
+          "idle": "travel 0.0000 < 0.02 and rise 0.0000 < 0.02",
+          "in-place": "travel 0.0000 < 0.3",
+          "gesture": "handRange 0.5892 >= 0.4 while in-place"
+        },
+        "thresholds": {
+          "idleTravel": 0.02,
+          "idleRise": 0.02,
+          "inPlaceTravel": 0.3,
+          "walkSpeed": 0.3,
+          "runSpeed": 0.6,
+          "dashSpeed": 1.5,
+          "jumpRise": 0.15,
+          "leapTravel": 0.5,
+          "plantedFootRange": 0.1,
+          "gestureHandRange": 0.4,
+          "provenance": "single-subject (11 clips, one rig, H = 1.0)"
+        }
+      },
+      "loop": {
+        "loop": true,
+        "reason": "poseReturn 0.000 deg <= 0.5 and ||hip(T) - hip(0)|| 0.0000H <= 0.01H",
+        "poseReturn": 0.0,
+        "hipReturn": 0.0,
+        "poseReturnLimit": 0.5,
+        "hipTolerance": 0.01
+      },
+      "name": {
+        "sourceName": "Coat pull",
+        "id": "idle",
+        "label": "idle",
+        "measured": "travel 0.000H, rise 0.000H, handRange 0.589H",
+        "inferred": false,
+        "loop": true
+      }
+    }
+  ]
+}

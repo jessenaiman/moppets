@@ -51,3 +51,8 @@ small{display:block;font-size:12px;color:var(--soft);line-height:1.5;margin-top:
  #tools button.narrow[aria-pressed=true]{background:var(--ochre);color:#242421}
  #tools button{padding:9px 8px;font-size:12px}
 }
+
+.motion-strip{display:flex;gap:10px;align-items:center;margin-top:12px}
+.motion-strip label{flex:1;margin:0;min-width:0;font-size:12px}
+.motion-strip output{font:var(--mono);min-width:32px}
+.motion-strip button{font-size:12px;padding:7px 9px}

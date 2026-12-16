@@ -34,22 +34,27 @@ function buildHead(head:Node,m:Finishes){
 }
 function limbs(body:Node,lower:Node,m:Finishes,s:number){
  const id=s>0?'L':'R'
- const shoulder=join(body,'Shoulder'+id,68*s,392,0)
+ const collar=join(body,'Clavicle'+id,31*s,398,0)
+ const shoulder=join(collar,'Shoulder'+id,37*s,-6,0)
  shoulder.rotation.z=s*.62
  joint(shoulder,m,18)
  disc(shoulder,'Shoulder socket',m.dark,0,0,0,16,27,'x')
  egg(shoulder,'Shoulder joint',m.bronze,0,0,0,18)
  loft(shoulder,'Upper arm',m.blank,[[-70,14,15],[-67,19,19],[-23,21,21],[-13,18,18],[-10,13,13]])
- const elbow=join(shoulder,'Elbow'+id,0,-78,0)
+ const upper=join(shoulder,'UpperRoll'+id,0,-38,0)
+ const elbow=join(upper,'Elbow'+id,0,-40,0)
  elbow.rotation.z=-.066*s
  joint(elbow,m,16)
  egg(elbow,'Elbow ball',m.brass,0,0,0,16)
  loft(elbow,'Forearm',m.blank,[[-54,15,14],[-51,18,17],[-14,19,18],[-9,16,17]])
- const hand=join(elbow,'Wrist'+id,0,-65,0)
+ const lowerArm=join(elbow,'ForearmRoll'+id,0,-32,0)
+ const hand=join(lowerArm,'Wrist'+id,0,-33,0)
  hand.rotation.z=-.23*s;disc(hand,'Wrist post',m.bronze,0,6,0,12,25,'y')
  ring(hand,'End ferrule',m.brass,0,-3,0,13,2.6,'y')
- loft(hand,'Palm',m.ivory,[[-67,4,6,6,8*s],[-62,13,15,6,9*s],[-45,16,26,2,9*s],[-26,20,30,0,4*s],[-9,17,20,0,0],[-5,11,14]])
- egg(hand,'Thumb',m.ivory,-s*15,-27,16,10,20,12).rotation.z=-s*.32
+ const paw=join(hand,'Paw'+id,0,-12,0)
+ loft(paw,'Palm',m.ivory,[[-55,4,6,6,8*s],[-50,13,15,6,9*s],[-33,16,26,2,9*s],[-14,20,30,0,4*s],[3,17,20,0,0],[7,11,14]])
+ const thumb=join(paw,'Thumb'+id,-12*s,-6,14)
+ egg(thumb,'Thumb pad',m.ivory,-s*3,-9,2,10,20,12).rotation.z=-s*.32
  const hip=join(lower,'Hip'+id,46*s,259,0);hip.rotation.z=s*.095
  loft(hip,'Thigh',m.blank,[[-115,24,28],[-110,32,34],[-60,35,38],[-16,34,38],[7,30,33],[15,16,23]])
  const knee=join(hip,'Knee'+id,0,-120,0)
@@ -67,13 +72,40 @@ function limbs(body:Node,lower:Node,m:Finishes,s:number){
   p.z-=dent*9;p.y-=dent*Math.max(0,p.y-29)*.116
  })
 }
+// One wound five-ply cord, seated against the shoulder. The lower
+// course sags at the throat, and the free end tucks under the wrap.
+function cableCollar(parent:Node){
+ const scarf=join(parent,'Cable collar',0,425,0)
+ const twist=new T.MeshStandardMaterial({name:'Wool cord',color:0x89756a,roughness:.94})
+ const edge=new T.MeshStandardMaterial({name:'Heather thread',color:0xad9d87,roughness:.92})
+ const under=new T.MeshStandardMaterial({name:'Cord recess',color:0x54453c,roughness:.98})
+ const turns=4.35
+ const strand=(rad:number,offset:number,phase:number)=>{
+  const points=[]
+  for(let i=0;i<=384;i++){
+   const t=i/384,a=(t*turns+.25)*2*pi
+   const braid=phase+2*pi*6*t
+   const r=60+1.6*Math.sin(3*a+.66)+1.3*Math.cos(2*a+.9)+rad*Math.sin(braid)
+   const drift=3.35*Math.sin(a+.78)*Math.cos(t*pi)+2*Math.sin(2*a+.84)
+   points.push([r*Math.sin(a),-17+36*t+drift+offset+rad*Math.cos(braid),(r-1)*Math.cos(a)])
+  }
+  return points
+ }
+ disc(scarf,'Cord backing',under,0,-.4,0,56,36,'y')
+ tube(scarf,'Wrapped core',under,strand(0,0,0),4.72,372,12)
+ for(let j=0;j<5;j++)tube(scarf,'Heather ply '+j,j===2?edge:twist,strand(3.32,0,2*pi*j/5),2.11,494,7)
+ for(let i=0;i<4;i++){
+  const x=39+i*4
+  tube(scarf,'Tucked end',i===1?edge:twist,[[x,-10,-35],[x+6,-21,-41],[x+14,-34,-38],[x+22,-41,-32]],2.4,18,8)
+ }
+}
 export function createTabbyModel(){
  const root=new T.Group();root.name='Tabby';root.scale.setScalar(unit)
  const m=surfaces(),lower=join(root,'Chassis'),pivot=join(lower,'UpperFrame',0,249,0),body=join(pivot,'Bust',0,-249,0)
  loft(body,'Torso',m.blank,[[207,10,19],[216,30,39],[236,61,59],[254,79,64],[279,80,67],[336,72,59],[385,66,51],[408,61,46],[421,52,42],[424,43,36]],.91)
  const neck=join(body,'Neck',0,425,0)
  disc(neck,'Neck bearing',m.bronze,0,6,0,42,45,'y')
- for(let i=-2;i<3;i++)ring(neck,'Neck coil '+i,m.cable,0,i*6.8,0,59,4.6,'y').scale.y=.78
+ cableCollar(body)
  const head=join(neck,'Tablet',0,118,0)
  buildHead(head,m)
  limbs(body,lower,m,1);limbs(body,lower,m,-1)

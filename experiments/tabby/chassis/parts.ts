@@ -4,8 +4,10 @@ export const V=T.Vector3
 export type Node=T.Object3D
 export type Coat=T.Material
 export const pi=Math.PI
+const pivots=new Set(['Chassis','UpperFrame','Bust','Neck','Tablet','CurledEar','UprightEar','EyeL','EyeR','RibbonTail','TailMiddle','TailEnd','RibbonPlug','Button 1','Button 2'])
+for(const s of ['L','R'])for(const j of ['Hip','Knee','Foot','Clavicle','Shoulder','UpperRoll','Elbow','ForearmRoll','Wrist','Paw','Thumb'])pivots.add(j+s)
 export function join(p:Node,name:string,x=0,y=0,z=0){
- const n=new T.Group()
+ const n=pivots.has(name)?new T.Bone():new T.Group()
  n.name=name;n.position.set(x,y,z);p.add(n);return n
 }
 export function add(p:Node,name:string,m:Coat,g:T.BufferGeometry,x=0,y=0,z=0){

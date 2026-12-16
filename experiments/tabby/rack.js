@@ -51,13 +51,13 @@ export function open(){
   orbit.maxPolarAngle=both?1.54:Math.PI-.01
   stage.frame(both?'Both':v==='Stitches'?'GarmentDetail':'Garment',v==='Rear'?Math.PI:v==='Quarter'?-.127:v==='Stitches'?-.59:0)
  }
- async function save(source){
+ async function save(){
   const button=document.getElementById('save')
   button.disabled=true;button.textContent='Saving…';spin(false)
   try{
    const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js')
    const bytes=await new GLTFExporter().parseAsync(suit.root,{binary:true,trs:true})
-   const a=document.createElement('a');a.download='Tabby-coat-'+source+'.glb';a.href=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));a.click()
+   const a=document.createElement('a');a.download='Tabby-coat.glb';a.href=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   }catch(e){document.getElementById('bench-note').textContent='Export failed. '+e.message}
   finally{button.disabled=false;button.textContent='Save GLB ↓'}

@@ -58,7 +58,8 @@ export function makeCoat(body){
  // Build two cloth faces and close each cut edge. UV distances approximate
  // the width and length in millimetres, so smaller pieces retain the weave.
  function panel(name,key,w,h,point,{seams='',thickness=2.9,backing=false,r=.79}={}){
-  const U=Math.max(8,Math.ceil(w/5)),H=Math.max(6,Math.ceil(h/5)),N=(U+1)*(H+1)
+  const pitch=/collar|lapel|sleeve|Turnback/i.test(name)?2.4:5
+  const U=Math.max(8,Math.ceil(w/pitch)),H=Math.max(6,Math.ceil(h/pitch)),N=(U+1)*(H+1)
   const pos=[],uv=[],ix=[]
   const A=point(.5,.5,0),du=point(.51,.5,0).sub(A),dv=point(.5,.51,0).sub(A)
   const reverse=du.cross(dv).dot(point(.5,.5,1).sub(A))<0
@@ -82,7 +83,14 @@ export function makeCoat(body){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setIndex(ix);g.computeVertexNormals()
   const obj=add(carrier,name,cloth[key],g)
-  if(backing){
+  if(backing&&fitted&&name==='Open stage coat'){
+   // One surface = one set of morph weights in glTF. Darken the inner
+   // face with vertex colour instead of splitting a moving mesh into primitives.
+   const colours=new Float32Array(6*N)
+   colours.fill(1,0,3*N);colours.fill(.16,3*N)
+   g.setAttribute('color',new T.BufferAttribute(colours,3))
+   obj.userData.lined=true
+  }else if(backing){
    g.addGroup(0,panelFaces/2,0);g.addGroup(panelFaces/2,panelFaces/2,1)
    g.addGroup(panelFaces,ix.length-panelFaces,0);obj.material=[cloth[key],lining]
   }
@@ -93,6 +101,13 @@ export function makeCoat(body){
    const horiz=k==='t'||k==='b'
    sew((t,offset)=>horiz?point(lerp(padX,1-padX,t),k==='t'?1-padY:padY,.54+offset):point(k==='l'?padX:1-padX,lerp(padY,1-padY,t),.5+offset),Math.max(2,Math.floor((horiz?w-6:h-6)/6.6)),r)
   }
+ }
+ // Roll the free edge instead of ending the cloth in a knife edge.
+ function binding(name,key,fn,count,r){
+  const line=new T.CatmullRomCurve3(Array.from({length:count+1},(_,i)=>fn(i/count)))
+  const trim=add(carrier,name,cloth[key],new T.TubeGeometry(line,count*2,r,9))
+  trim.userData.panel=key
+  patches.push(trim)
  }
  function form(a,t,lift=0){
   const edge=Math.max(0,1-t)
@@ -106,13 +121,31 @@ export function makeCoat(body){
  function opening(v){return .19+.054*(1-v)+.1*Math.max(0,v-.72)*3.56}
  const shell=fitted?'fawn':'gold'
  if(fitted){
+  carrier=join(root,'Waistcoat')
   // Overlapped waistcoat panels sit inside the open placket.
   for(const [i,[key,low,high]] of [['fawn',.02,.21],['gold',.205,.36],['olive',.355,.795],['rose',.79,1.01]].entries()){
    panel('Waistcoat '+i,key,81,(high-low)*210,(u,v,z)=>{
     const t=lerp(low,high,v)+.117*(u-.5)*(1-.6*v)*sin(PI*lerp(low,high,v))
-    return form((u-.5)*1.11,t,z-2.6+.36*sin(12*t))
+    const a=(u-.5)*1.48
+    const pos=form(a,t,z-3)
+    // Follow the smaller underlying bust, with a folded centre overlap.
+    const waist=Math.sin(Math.PI*t)
+    pos.z=(56+12*waist+3.7*Math.exp(-((t-.32)**2)/.022)+z+2.6*Math.exp(-((u-.54)**2)/.002))*Math.cos(a)+1
+    pos.x=(62+18*waist+z)*Math.sin(a)
+    return pos
    },{seams:'t',thickness:2})
   }
+  panel('Vest overlap','olive',9,123,(u,v,z)=>{
+   const t=.24+.55*v
+   return new V(8*u-1,207+211*t,62+12*sin(PI*t)+2.7*Math.exp(-((t-.32)**2)/.022)+z)
+  },{seams:'r',thickness:2,r:.53})
+  for(const t of [.38,.59]){
+   const y=207+211*t,z=62+12*sin(PI*t)+2.7*Math.exp(-((t-.32)**2)/.022)
+   disc(carrier,'Vest snap',button,2,y,z+1,4.1,2)
+   ring(carrier,'Snap ridge',edge,2,y,z+2,3.45,.5)
+   disc(carrier,'Snap recess',dark,2,y,z+2,1.1,.8)
+  }
+  carrier=root
  }
  panel('Open stage coat',shell,528,210,(u,v,z)=>form(lerp(opening(v),2*PI-opening(v),u),v,z),{seams:'lrb',backing:true,thickness:5})
  function block(name,key,a,b,minV,maxV,lift=2.4,seams='bl',pocket=false){
@@ -153,34 +186,49 @@ export function makeCoat(body){
    const a=side*lerp(.426,1.96,u)
    return new V((61.2+3*v+z)*sin(a),409+(fitted?12:38)*v-5*cos(a),(48.4+6*v+z)*cos(a))
   },{seams:'rtb'})
-  panel('Falling collar '+side,'slate',56,47,(u,v,z)=>{
-   const a=side*lerp(.406-.08*v,1.42+.365*v,u)
-   const q=form(a,.994,2.6)
-   const fall=side<0?39:47
-   return new V(q.x*(1+.106*(1-v)),q.y-(1-v)*(fall-27*u)+3.1*sin(u*PI)-7.6*sin(u*PI)*(1-v),q.z+z+9+(1-v)*(19-7*u)+9*sin(v*PI)*(1-u))
-  },{seams:'lb',thickness:4.2})
-  panel('Turned lapel '+side,side<0?(fitted?'cream':'gold'):'slate',45,65,(u,v,z)=>{
-   const a=side*lerp(.193+.188*v,.228+.531*Math.sin(v*PI*.77),u)
-   const q=form(a,.585+.364*v+.118*u*(1-v),7+z+7.7*sin(v*PI)+u*2.4)
-   q.z+=3*sin(u*PI)*v-4*v*v
+  const facing=(u,v,z)=>{
+   const a=side*lerp(.45+.06*v,1.39+.41*v,u)
+   const q=form(a,.994,3.7)
+   const length=side<0?35:43
+   const roll=Math.sin(v*PI)
+   q.x*=1+.14*(1-v)+.046*roll
+   q.y+=7*v-(1-v)*(length-30*u)-6*sin(u*PI)*(1-v)+2.3*sin(5*u)
+   q.z+=z+5+(1-v)*(20-5*u)+11*roll*(1-.35*u)+4*cos(u*PI)
    return q
-  },{seams:'br',thickness:3.8})
+  }
+  panel('Falling collar '+side,'slate',74,52,facing,{seams:'lbr',thickness:5.1,r:.93})
+  binding('Rolled denim edge '+side,'slate',u=>facing(u,.008,-1.7),27,2.05)
+  const key=side<0?(fitted?'cream':'gold'):'slate'
+  const lapel=(u,v,z)=>{
+   const a=side*lerp(.169+.191*v,.2+.609*Math.sin(v*PI*.82),u)
+   const q=form(a,.586+.357*v+.15*u*(1-v),7+z+9*sin(v*PI)+u*2.4)
+   q.z+=4+4*sin(u*PI)*v+7*u*sin(PI*v)
+   return q
+  }
+  panel('Turned lapel '+side,key,48,70,lapel,{seams:'br',thickness:4.3})
+  binding('Lapel edge '+side,key,u=>lapel(u,.014,-1),20,1.61)
   if(fitted){
    const suffix=side===1?'L':'R'
    const upper=mount('Shoulder'+suffix,'Upper sleeve '+suffix)
-   egg(upper,'Shoulder easing',cloth.fawn,-side*2,-3,0,30,27,29)
+   egg(upper,'Shoulder easing',cloth.fawn,-side*2,-3,0,27,26,27)
    function sleeve(name,key,base,top,width,seams){
     panel(name+' '+suffix,key,2*PI*width,top-base,(u,v,z)=>{
-     const a=2*PI*u
-     const radius=width+z+1.05*sin(a*5+v*1.7)+.58*sin(9*a+3*v)+1.7*(1-v)
+     const a=2*PI*u+side*PI/2
+     const fold=Math.exp(-(((v-.28-.067*sin(a*2))/.25)**2))
+     const easing=base===-83?1.8*v*v+1.1*cos(v*5+.3)-1.9-3.5*Math.exp(-v*10):.65*Math.sin(v*PI)
+     const radius=width+z+0.6*sin(a*5+v*1.7)+.35*sin(9*a+3*v)+.74*(1-v)+easing+.83*fold*sin(15*v+a*2)
      return new V(radius*sin(a),lerp(base,top,v)+.94*cos(3*a+.3),radius*cos(a))
     },{seams,backing:true,thickness:4})
    }
-   sleeve('Outer sleeve','fawn',-83,1,28,'bl')
-   egg(upper,'Ease at elbow',cloth.fawn,0,-78,0,28,26,28)
+   sleeve('Outer sleeve','fawn',-83,1,26,'bl')
+   egg(upper,'Ease at elbow',cloth.fawn,0,-78,0,25,24,25)
    mount('Elbow'+suffix,'Lower sleeve '+suffix)
-   sleeve('Rolled sleeve',side<0?'rose':'fawn',-45,9,30,'tb')
-   sleeve('Turnback','fawn',-49,-38,32.5,'b')
+   sleeve('Rolled sleeve',side<0?'rose':'fawn',-45,9,28.6,'tb')
+   sleeve('Turnback','fawn',-47,-36,31,'b')
+   binding('Rolled wrist '+suffix,'fawn',u=>{
+    const a=2*PI*u
+    return new V(30.5*sin(a),-46+.7*cos(a*3),30.5*cos(a))
+   },46,1.56)
    carrier=root
    continue
   }
@@ -208,7 +256,7 @@ export function makeCoat(body){
   }
  }
  for(const [piece,stitches] of threads){
-  add(piece,'Topstitching',stitch,mergeGeometries(stitches))
+  add(piece,piece===root?'JacketSeams':piece.name+' thread',stitch,mergeGeometries(stitches))
   stitches.forEach(g=>g.dispose())
  }
  return {root,layers,patches,cloth,settings,refresh}

@@ -43,11 +43,11 @@ footer{border-top:1px solid var(--line);padding:22px 0}footer p{font-size:14px}
 #wardrobe .grab img{height:150px}
 article figure img{background:#ede7d8}
 </style>
-<header><a class="wordmark" href="./">Studio 404</a><span class="dept">Wardrobe</span><nav><a href="./?view=base">Chassis</a><a href="./?view=wardrobe">Coat</a><a href="http://127.0.0.1:5173/doc/characters/studio404/tabby/character-sheet.md">Edit Tabby ↗</a></nav></header>
+<header><a class="wordmark" href="./index.html">Studio 404</a><span class="dept">Wardrobe</span><nav><a href="./index.html?view=base">Chassis</a><a href="./index.html?view=wardrobe">Coat</a><a target="_blank" href="http://127.0.0.1:5173/doc/characters/studio404/tabby/character-sheet.md">Edit Tabby ↗</a></nav></header>
 <main>
 <div id="kicker">Tabby &nbsp; / &nbsp; Studio 404</div><h1>Tabby’s parts</h1>
 <p>Grab any piece by its picture, or click its name to save the transparent PNG. The 8K source sheets are available separately for close-up sampling.</p>
-<div class="row links"><a class="action" href="./">See Tabby on stage ↗</a><a href="#base">Bare</a><a href="#dressed">Dressed</a><a href="#coat">Coat</a><a href="#cuff">Stitches</a><a href="#origin">Sources</a></div>
+<div class="row links"><a class="action" href="./index.html">See Tabby on stage ↗</a><a href="#base">Bare</a><a href="#dressed">Dressed</a><a href="#coat">Coat</a><a href="#cuff">Stitches</a><a href="#origin">Sources</a></div>
 <section class="drawer" id="wardrobe"><div class="row"><h2>0B · Detached wardrobe</h2><a href="http://127.0.0.1:5173/bibles/characters/studio404/tabby/uploads/2026-12-10T18-22-58-695Z_tabby_step0B_detached_wardrobe.jpg" target="_blank">Original ↗</a><a download data-sheet="0B-Pieces">8K source ↓</a></div>
 <div class="assets">
  <figure id="body-png"><a class="grab" target="_blank" data-piece="body" title="Open Undressed chassis" draggable="true"><img alt="Undressed chassis" src="./previews/body.png" loading="lazy"></a>
@@ -133,7 +133,7 @@ article figure img{background:#ede7d8}
 <div><h2>The rose pocket</h2>
 <p>Drag the divider to inspect the top seam. The original prompts are unavailable. The local upscales and cutouts used no text prompts. A local Real-ESRGAN pass added fine detail. Blending it with the source kept the felt grain visible. Use the original for dye matching and stitch counts.</p>
 <p style="margin-top:14px">For a fresh view of the geometry, use <strong>Render 8K</strong> in the 3D study.</p>
-<a class="action" style="margin-top:13px" href="./?view=wardrobe&beside">See the separate 3D pieces ↗</a></div>
+<a class="action" style="margin-top:13px" href="./index.html?view=wardrobe&beside">See the separate 3D pieces ↗</a></div>
 </div>
 <h2>Where the pieces go</h2>
 <p>Open Tabby’s character sheet and choose a section. Each image below links to the original reference. The dressed turnaround belongs in Section 05 under Signature 4-View.</p>
@@ -152,20 +152,25 @@ article figure img{background:#ede7d8}
 <section><h2>02 &nbsp; Material and joint details</h2><figure><a href="art/cuff.jpg"><img src="thumbs/cuff.png" alt="Patchwork seam, cuff and button detail reference"></a><figcaption>1200 × 896 · 02 Joint Craft / 06 Material Swatches</figcaption></figure><p>One close-up per fabric under the same light. Include a known-size ruler beside the weave. Use Section 04 for the left cuff spool and clasp. Keep stitch and button close-ups separate.</p>
 <details><summary>Suggested direction</summary><p>Frame one flat swatch edge to edge, with a ruler alongside. Keep fibres in focus. Preserve yarn direction and dye variations. Use diffuse light, then repeat under side light.</p></details></section>
 </article>
-<footer><div class="row"><a class="action" href="http://127.0.0.1:5173/doc/characters/studio404/tabby/character-sheet.md">Open Tabby’s document ↗</a><a class="action" id="turn" href="art/turn.jpg">Check the tail and back ↗</a></div><p style="margin-top:16px">Label each piece with its view, pixel dimensions and source. For example, “Tabby · coat front · 8192 × 8192 · local upscale”. Mark any upscale. Enlarging an animation frame cannot restore the original yarn structure. Keep the original reference alongside new candidates.</p>
+<footer><div class="row"><a class="action" target="_blank" href="http://127.0.0.1:5173/doc/characters/studio404/tabby/character-sheet.md">Open Tabby’s document ↗</a><a class="action" id="turn" href="art/turn.jpg">Check the tail and back ↗</a></div><p style="margin-top:16px">Label each piece with its view, pixel dimensions and source. For example, “Tabby · coat front · 8192 × 8192 · local upscale”. Mark any upscale. Enlarging an animation frame cannot restore the original yarn structure. Keep the original reference alongside new candidates.</p>
 <small>0A and 0B follow the studio’s draft character workflow. Priorities and suggested directions are Splice’s recommendations. No editor content changes on this page.</small></footer>
 </main>
 <script type="module">
-import turnaround from './art/turn.jpg'
-document.querySelector('#turn').href=turnaround
-const originals=import.meta.glob('./art/*',{query:'?url',import:'default',eager:true})
-for(const a of document.querySelectorAll('article figure a'))a.href=originals['./'+a.getAttribute('href')]
-const pieces=import.meta.glob('./pieces/*.png',{query:'?url',import:'default',eager:true})
-for(const a of document.querySelectorAll('[data-piece]'))a.href=pieces['./pieces/'+a.dataset.piece+'.png']
-const files=import.meta.glob('./upscaled/*.jpg',{query:'?url',import:'default',eager:true})
+const dataRoot='/bibles/characters/studio404/tabby/img/tabby-pieces-v1/'
+const inDocs=import.meta.env.MODE==='design-docs'
+document.querySelector('#turn').href=document.querySelector('#dressed .row a').href
+document.querySelectorAll('article figure a').forEach((a,i)=>{
+ const sheet=['base','wardrobe','coat','cuff'][i]
+ a.href=document.querySelector('#'+sheet+' .row a').href
+ a.target='_blank'
+})
+const media=import.meta.env.MODE==='design-docs'?{}:(await import('./media.js')).default
+for(const a of document.querySelectorAll('[data-piece]')){
+ a.href=inDocs?dataRoot+'items/'+a.dataset.piece+'.png':media['./pieces/'+a.dataset.piece+'.png']
+}
 for(const link of document.querySelectorAll('[data-sheet]')){
  const file='Tabby-'+link.dataset.sheet+'-upscale-8K.jpg'
- link.href=files['./upscaled/'+file]
+ link.href=inDocs?dataRoot+'upscaled/'+file:media['./upscaled/'+file]
  link.download=file
 }
 const slider=document.querySelector('.split input')

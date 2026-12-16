@@ -1,34 +1,35 @@
+import {coatClip} from './fabric-motion.js'
 import * as T from 'three'
 import {join,egg,loft,tube,ring,disc} from './chassis/parts.ts'
 import {makeCoat} from './coat.js'
-import pink from './samples/rose.jpg'
-import blue from './samples/slate.jpg'
-import yellow from './samples/mustard.jpg'
+import atlas from './samples/weaves.png'
+import {bindTabby} from './chassis/skin.ts'
 
-// Retain the local yarn contrast from a small sample. Separate it from
-// lighting and dye so a single card can be used at several fabric colours.
-async function grain(url){
- const img=new Image()
- img.src=url
- await img.decode()
- const c=document.createElement('canvas');c.width=c.height=256
+// A central crop omits the seams between the four new reference fabrics.
+// Local contrast is measured against a blurred copy so that dye stays editable.
+function grain(img,x,y,contrast){
+ const c=document.createElement('canvas');c.width=c.height=512
  const ctx=c.getContext('2d',{willReadFrequently:true})
- ctx.drawImage(img,0,0,256,256)
- const fibre=ctx.getImageData(0,0,256,256)
- ctx.filter='blur(7px)';ctx.drawImage(c,0,0)
- const base=ctx.getImageData(0,0,256,256).data,d=fibre.data
+ ctx.drawImage(img,x*627+34,y*627+34,559,559,0,0,512,512)
+ const fibre=ctx.getImageData(0,0,512,512)
+ ctx.filter='blur(11px)';ctx.drawImage(c,0,0)
+ const base=ctx.getImageData(0,0,512,512).data,d=fibre.data
  for(let i=0;i<d.length;i+=4){
-  const value=218+(d[i]+d[i+1]+d[i+2]-base[i]-base[i+1]-base[i+2])*.66
+  const value=211+(d[i]+d[i+1]+d[i+2]-base[i]-base[i+1]-base[i+2])*contrast
   d[i]=d[i+1]=d[i+2]=value
  }
  ctx.putImageData(fibre,0,0)
  const tile=new T.CanvasTexture(c)
- tile.wrapS=tile.wrapT=T.MirroredRepeatWrapping
+ tile.wrapS=tile.wrapT=T.RepeatWrapping
  tile.anisotropy=8;tile.colorSpace=T.SRGBColorSpace
  return tile
 }
-export async function costume(body){
- const [rose,slate,ochre]=await Promise.all([pink,blue,yellow].map(grain))
+export async function prepareCostume(){
+ const img=new Image()
+ img.src=atlas;await img.decode()
+ return [grain(img,0,1,.43),grain(img,1,0,.26),grain(img,1,1,.45),grain(img,0,0,.48)]
+}
+export function costume(body,[rose,slate,ochre,wool]){
  const {layers,cloth}=makeCoat(body)
  const groups=[...layers]
  function sample(material,tile,x,y){
@@ -41,8 +42,11 @@ export async function costume(body){
  }
  const fabrics=new Map()
  for(const [key,mat] of Object.entries(cloth)){
-  const dye=key==='rose'?rose:key==='slate'?slate:ochre
-  const cloth=sample(mat,dye,1.64,1.64)
+  const dye=key==='rose'?rose:key==='slate'?slate:key==='gold'?ochre:wool
+  const cloth=sample(mat,dye,1.82,1.82)
+  cloth.sheen=key==='slate'?.43:.72
+  // Preserve the warp and weft on the denim. Felt has softer, random relief.
+  cloth.normalScale.setScalar(key==='slate'?.97:.53)
   cloth.color.multiplyScalar(key==='fawn'?.81:.9)
   fabrics.set(mat,cloth)
  }
@@ -50,6 +54,7 @@ export async function costume(body){
   if(!o.isMesh)return
   const finish=m=>fabrics.get(m)??m
   o.material=Array.isArray(o.material)?o.material.map(finish):finish(o.material)
+  if(o.userData.lined){o.material=o.material.clone();o.material.vertexColors=true}
  })
  const thread=new T.MeshStandardMaterial({color:0xdfae78,name:'Hand stitching'})
  const brass=new T.MeshStandardMaterial({color:0xb38853,roughness:.34,metalness:.7,name:'Cuff brass'})
@@ -87,6 +92,8 @@ export async function costume(body){
    const patch=loft(high,'Knee darn',flax,[[-118,11,4,36,14],[-114,16,6,36,14],[-39,19,6,36,14],[-35,10,4,36,14]],.42)
    patch.rotation.y=-.05
   }
+  // The soft overlap hides the hinge through the whole bend.
+  egg(low,'Knee gusset',left?pinkWrap:dark,0,3,0,36,35,38)
   wrap(low,left?pinkWrap:dark,-92,108,35)
   if(left){
    wrap(low,sea,3,15,37,.083)
@@ -116,11 +123,17 @@ export async function costume(body){
  body.traverse(o=>{
   if(!o.isMesh||Array.isArray(o.material))return
   const m=o.material
+  if(m.name==='Wool cord'||m.name==='Heather thread'){
+   const cord=sample(m,wool,42,.49)
+   cord.bumpScale=.00033
+   o.material=cord
+   return
+  }
   const tabby=o.name.includes('EarFabric')
   if(!['Unpainted shell','Muzzle','Rose insert','Heart'].includes(m.name)&&!(tabby&&m.name==='Joint seats'))return
   const type=m.name+'-'+tabby
   if(!finishMap.has(type)){
-   const mat=sample(m,m.name==='Rose insert'||m.name==='Heart'?rose:ochre,tabby?3:5,tabby?2:2.5)
+   const mat=sample(m,m.name==='Rose insert'||m.name==='Heart'?rose:wool,tabby?3:5,tabby?2:2.5)
    mat.color.multiplyScalar(tabby?.94:.89)
    if(tabby&&m.name==='Joint seats')mat.color.setHex(0x79503a)
    mat.roughness=.92
@@ -128,5 +141,8 @@ export async function costume(body){
   }
   o.material=finishMap.get(type)
  })
- return {show(on){groups.forEach(g=>g.visible=on)},groups}
+ const runtime=body.userData.sculptRuntime
+ runtime.setClothClip(coatClip(layers[0]))
+ const items=bindTabby(body,groups)
+ return {show(on){items.forEach(g=>g.visible=on)},groups:items}
 }

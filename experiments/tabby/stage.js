@@ -44,11 +44,12 @@ export function studio(origin=0){
   const plane=new T.Mesh(new T.PlaneGeometry(.254,.328),mat)
   plane.position.set(origin+.093*side,.00003,.018);plane.rotation.x=-Math.PI/2;pads.add(plane)
  }
- let view='Full',angle=-.17,animate
+ let view='Full',angle=-.17,animate,scale=1
  function frame(which='Full',azimuth=-.17){
   orbit.autoRotate=false;view=which;angle=azimuth
   const [x,y,z,h,w,tilt]={
-   Full:[origin,.565,0,1.35,.79,.047],Head:[0,.768,0,.675,.54,.005],Body:[0,.36,0,.68,.61,.025],
+   Full:[origin,.525*scale,0,1.35*Math.max(scale,1),Math.max(.92,.94*scale),.047],Head:[0,.768*scale,0,.675*scale,.54*scale,.005],Body:[0,.36*scale,0,.68*scale,.61*scale,.025],
+   Legs:[0,.22*scale,0,.56*scale,.48*scale,.077],
    Garment:[0,.407,0,.421,.538,-.138],GarmentDetail:[-.081,.329,.091,.178,.19,.05],
    Both:[0,.565,0,1.35,1.21,.042],
    Coat:[-.075,.395,.034,.532,.51,.031],
@@ -79,5 +80,5 @@ export function studio(origin=0){
   fill.position.x=cool?-1.5:1.5;request()
  }
  if(location.search.includes("test"))Object.assign(window,{scene,camera,renderer,orbit,T})
- return {scene,pads,floor,camera,renderer,orbit,request,frame,lighting,setMotion:fn=>{animate=fn;request()},adapter}
+ return {scene,pads,floor,setScale:s=>scale=s,camera,renderer,orbit,request,frame,lighting,setMotion:fn=>{animate=fn;request()},adapter}
 }
