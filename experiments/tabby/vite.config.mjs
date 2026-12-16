@@ -7,6 +7,9 @@ const here = fileURLToPath(new URL('.',import.meta.url))
 const samples = join(homedir(), '.agents/skills/threejs-procedural-materials')
 const cast = resolve(here,'../../public/cast/tabby')
 export default defineConfig({
+  build:{rolldownOptions:{
+    input:{study:join(here,'index.html'),reference:join(here,'reference.html')},
+  }},
   cacheDir:resolve(here,'../../.img2threejs/tabby-vite'),
   resolve:{
     dedupe:['three'],

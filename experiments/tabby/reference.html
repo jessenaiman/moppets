@@ -1,0 +1,113 @@
+<!doctype html><html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tabby · 8K reference sheets</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+main{display:block;max-width:1200px;margin:auto;padding:4vw;height:auto}h1{margin-bottom:18px}h2{font-size:16px;color:#784223}strong{font-weight:650}p{font-size:16px;max-width:69ch}
+article{display:grid;grid-template-columns:1fr 1fr;gap:30px 3vw;margin:36px 0}
+article section{display:flex;flex-direction:column;border-top:2px solid var(--ink);padding-top:17px}figure img{width:100%;aspect-ratio:16/9;background:#808080;object-fit:contain;display:block}figcaption{font:var(--mono);padding:8px 0 12px;color:var(--soft)}.row{align-items:start;gap:12px;flex-wrap:wrap}.steps{margin:16px 0;list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0}.steps li{border:1px solid var(--line);padding:8px 10px;font-size:13px;border-radius:5px}
+input{max-width:100%;display:block}
+#measure{display:flex;align-items:center;gap:1em;flex-wrap:wrap;margin-top:22px;border:1px dashed #ac956f;border-radius:8px;padding:14px}
+#measure.active{background:#f3d099}#measure button{background:var(--blue);color:white}output{font:var(--mono);overflow-wrap:anywhere;flex:1;min-width:215px}
+@media print{#measure{display:none}}summary{cursor:pointer;color:#7e4916;font-weight:600;padding-top:10px}details p,li{font-size:14px;line-height:1.6}details p{padding-top:8px}
+.action{font-size:14px;display:inline-block;padding:11px 16px;color:var(--paper);background:var(--ink);border-radius:6px}
+footer{border-top:1px solid var(--line);padding:22px 0}footer p{font-size:14px}
+@media(max-width:740px){article{grid-template-columns:1fr}main{padding:24px 18px}.dept{display:none}}
+@media print{header,.action,details,footer{display:none}article{grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}main{padding:0}h1{font-size:34px}p,li{font-size:11px}h2{font-size:12px}section{break-inside:avoid}}
+
+.downloads{display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:7px;margin:18px 0 26px}
+.downloads a{padding:12px 14px;background:var(--blue);font-size:14px;color:white;border-radius:5px}
+.downloads a:hover{background:#794421}
+.downloads span{display:block;font:var(--mono);color:#ddd7ce;margin-top:5px;font-size:11px}
+.compare{display:grid;grid-template-columns:minmax(0,1.48fr) 1fr;gap:28px;align-items:center;margin-bottom:30px}
+.split{position:relative;aspect-ratio:1728/880;border-radius:7px;overflow:hidden;--lineX:50%}
+.split img{position:absolute;width:100%;height:100%;display:block}
+.split img+img{clip-path:inset(0 0 0 var(--lineX))}
+.split:after{pointer-events:none;content:"";position:absolute;top:0;bottom:0;left:var(--lineX);background:white;width:2px}
+.split input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.split:focus-within{outline:3px solid var(--ochre);outline-offset:2px}
+.split:before{content:"↔";position:absolute;left:var(--lineX);top:50%;transform:translate(-50%,-50%);background:white;z-index:2;pointer-events:none;padding:6px 8px;border-radius:40px}
+.compare figcaption{display:flex;justify-content:space-between}
+.compare h2{margin-bottom:9px}
+@media(max-width:730px){.compare{grid-template-columns:1fr;gap:4px}}
+@media print{.compare,.downloads{display:none}}
+</style>
+<header><a class="wordmark" href="./">Studio 404</a><span class="dept">Wardrobe</span><nav><a href="./?view=base">Chassis</a><a href="./?view=wardrobe">Coat</a><a href="http://127.0.0.1:5173/doc/characters/studio404/tabby/character-sheet.md">Edit Tabby ↗</a></nav></header>
+<main>
+<div id="kicker">Tabby &nbsp; / &nbsp; Studio 404</div><h1>8K reference sheets</h1>
+<p>Download a full-size JPEG for Design Docs. These five local upscales preserve the original framing. Keep the source next to each candidate and label it as an upscale.</p>
+<div class="downloads">
+<a download data-sheet="0A-Bare">0A · Bare ↓<span>7680 × 4320</span></a>
+<a download data-sheet="0B-Pieces">0B · Pieces ↓<span>7680 × 4320</span></a>
+<a download data-sheet="Dressed">Dressed ↓<span>7680 × 4320</span></a>
+<a download data-sheet="Coat">Coat ↓<span>8192 × 8192</span></a>
+<a download data-sheet="Seams">Seams ↓<span>7680 × 5734</span></a>
+</div>
+<div class="compare">
+<figure>
+<div class="split"><img src="./proof/pocket-before.png" alt="Enlarged original seam"><img src="./proof/pocket-after.jpg" alt="Upscaled seam">
+<input type="range" min="0" max="100" value="50" aria-label="Reveal the original on the left and the upscale on the right"></div>
+<figcaption><span>Original enlarged</span><span>8K upscale</span></figcaption>
+</figure>
+<div><h2>The rose pocket</h2>
+<p>Drag the divider to inspect the top seam. A local Real-ESRGAN pass added fine detail. Blending it with the source kept the felt grain visible. Use the original for dye matching and stitch counts.</p>
+<p style="margin-top:14px">For a fresh view of the geometry, use <strong>Render 8K</strong> in the 3D study.</p>
+<a class="action" style="margin-top:13px" href="./?view=wardrobe&beside">See the separate 3D pieces ↗</a></div>
+</div>
+<h2>Where the pieces go</h2>
+<p>Open Tabby’s character sheet and choose a section. Each image below links to the original reference. The dressed turnaround belongs in Section 05 under Signature 4-View.</p>
+<ol class="steps"><li>1 &nbsp; Select a section in Design Docs</li><li>2 &nbsp; Insert Image</li><li>3 &nbsp; Add a label and source</li><li>4 &nbsp; Save or Ctrl+S</li></ol>
+<div id="measure">
+<button type="button">Check a local image</button><input type="file" accept="image/*" hidden>
+<output aria-live="polite">Drop a file here to check its dimensions. No upload or save.</output>
+</div>
+<article>
+<section><h2>0A &nbsp; Bare chassis</h2><figure><a href="art/base.jpg"><img src="art/base.jpg" alt="Four elevations showing Tabby without outer garments"></a><figcaption>1344 × 756 · 02 Base Anatomy / 05 Bare Base 3-View</figcaption></figure><p>Keep a common floor line, height and camera distance. Show the elbows, knees, shoulder caps and tail socket. Leave the head and ears in frame.</p>
+<details><summary>Suggested direction</summary><p>Show Tabby’s bare frame from front, left, rear and right. Match the approved proportions. Keep both ears and every hinge visible against neutral grey. Align all four soles.</p></details></section>
+<section><h2>0B &nbsp; Detached wardrobe</h2><figure><a href="art/wardrobe.jpg"><img src="art/wardrobe.jpg" alt="Clothing and removable pieces laid out individually"></a><figcaption>1344 × 756 · 05 Removable Parts</figcaption></figure><p>Keep each item separate. Label the jacket, waistcoat, leg wraps, cable collar and cuff spool. Mark left and right from Tabby’s point of view.</p>
+<details><summary>Suggested direction</summary><p>Lay out the wardrobe and removable hardware on grey. Keep the garment edges clear. Preserve the palette, two buttons and mismatched cuffs. Separate the character and costume references.</p></details></section>
+<section><h2>01 &nbsp; Coat master · first priority</h2><figure><a href="art/coat.png"><img src="art/coat.png" alt="Detached mustard coat with slate lapels, rose and denim patch pockets"></a><figcaption>Approved 1024 × 1024 · 03 Signature Look</figcaption></figure><p>One straight-on front, one back and, if available, an open lining view. For a native 8K export, fill the frame with the garment. Preserve seam edges, buttonholes and pocket mouths.</p>
+<details><summary>Suggested direction</summary><p>Photograph only Tabby’s coat, straight on, sleeves spread. Show worn mustard felt, rose pocket, slate denim, olive insert, raw edges, lapels and both buttons. Use soft neutral light.</p></details></section>
+<section><h2>02 &nbsp; Material and joint details</h2><figure><a href="art/cuff.jpg"><img src="art/cuff.jpg" alt="Patchwork seam, cuff and button detail reference"></a><figcaption>1200 × 896 · 02 Joint Craft / 06 Material Swatches</figcaption></figure><p>One close-up per fabric under the same light. Include a known-size ruler beside the weave. Use Section 04 for the left cuff spool and clasp. Keep stitch and button close-ups separate.</p>
+<details><summary>Suggested direction</summary><p>Frame one flat swatch edge to edge, with a ruler alongside. Keep fibres in focus. Preserve yarn direction and dye variations. Use diffuse light, then repeat under side light.</p></details></section>
+</article>
+<footer><div class="row"><a class="action" href="http://127.0.0.1:5173/doc/characters/studio404/tabby/character-sheet.md">Open Tabby’s document ↗</a><a class="action" id="turn" href="art/turn.jpg">Check the tail and back ↗</a></div><p style="margin-top:16px">Label each piece with its view, pixel dimensions and source. For example, “Tabby · coat front · 8192 × 8192 · local upscale”. Mark any upscale. Enlarging an animation frame cannot restore the original yarn structure. Keep the original reference alongside new candidates.</p>
+<small>0A and 0B follow the studio’s draft character workflow. Priorities and suggested directions are Splice’s recommendations. No editor content changes on this page.</small></footer>
+</main>
+<script type="module">
+import turnaround from './art/turn.jpg'
+document.querySelector('#turn').href=turnaround
+for(const image of document.querySelectorAll('article figure img'))image.closest('a').href=image.src
+const files=import.meta.glob('./upscaled/*.jpg',{query:'?url',import:'default',eager:true})
+for(const link of document.querySelectorAll('[data-sheet]')){
+ const file='Tabby-'+link.dataset.sheet+'-upscale-8K.jpg'
+ link.href=files['./upscaled/'+file]
+ link.download=file
+}
+const slider=document.querySelector('.split input')
+slider.oninput=()=>slider.parentElement.style.setProperty('--lineX',slider.value+'%')
+const zone=document.querySelector('#measure')
+const input=zone.querySelector('input')
+const result=zone.querySelector('output')
+let requested=0
+async function check(file){
+ if(!file)return
+ const id=++requested
+ const img=new Image()
+ const url=URL.createObjectURL(file)
+ result.textContent='Reading dimensions…'
+ try{
+  img.src=url
+  await img.decode()
+  if(id===requested)result.textContent=file.name+' · '+img.naturalWidth+' × '+img.naturalHeight+' px · Local preview only'
+ }catch{
+  if(id===requested)result.textContent='Cannot read this image. Try a PNG, JPEG or WebP.'
+ }finally{URL.revokeObjectURL(url)}
+}
+zone.querySelector('button').onclick=()=>input.click()
+input.onchange=()=>check(input.files[0])
+zone.ondragover=e=>{e.preventDefault();zone.classList.add('active')}
+zone.ondragleave=()=>zone.classList.remove('active')
+zone.ondrop=e=>{e.preventDefault();zone.classList.remove('active');check(e.dataTransfer.files[0])}
+</script>
+</html>

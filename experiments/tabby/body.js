@@ -1,3 +1,7 @@
+import {renderButton} from './still.js'
+import baseImage from './art/base.jpg'
+import wardrobeImage from './art/wardrobe.jpg'
+import chassisUrl from './Tabby-chassis.glb?url'
 import * as T from 'three'
 import {heading,choices,section,note,ready,tool} from './study.js'
 import {studio} from './stage.js'
@@ -29,9 +33,10 @@ export async function open(){
  })
  moves.subscribe(id=>{select(id);if(id==='idle')stage.setMotion(null)})
  note(section('Construction'),'Rigid joints · Y up · Feet on the floor. <a href="?view=wardrobe&beside">See the coat beside Tabby ↗</a>')
- note(document.querySelector('#params section:last-child'),'<a href="http://127.0.0.1:5174/#/demo/tabby">Inspect and explode parts ↗</a> &nbsp; <a href="./Tabby-chassis.glb" download>Chassis GLB ↓</a><br><a href="./reference.html">8K reference guide ↗</a>')
- document.querySelector('#evidence').innerHTML='<a href="art/base.jpg" target="_blank"><img src="art/base.jpg" alt="Base" style="width:100%">Four bare views ↗</a><a href="art/wardrobe.jpg" target="_blank"><img src="art/wardrobe.jpg" style="width:100%">Detached wardrobe ↗</a>'
+ note(document.querySelector('#params section:last-child'),'<a href="http://127.0.0.1:5174/#/demo/tabby">Inspect and explode parts ↗</a> &nbsp; <a href="' + chassisUrl + '" download>Chassis GLB ↓</a><br><a href="./reference.html">8K reference guide ↗</a>')
+ document.querySelector('#evidence').innerHTML='<a href="' + baseImage + '" target="_blank"><img src="' + baseImage + '" alt="Base" style="width:100%">Four bare views ↗</a><a href="' + wardrobeImage + '" target="_blank"><img src="' + wardrobeImage + '" style="width:100%">Detached wardrobe ↗</a>'
  stage.frame('Full',0)
+ renderButton(stage,'chassis')
  ready('Model · WebGL')
  if(location.search.includes('test'))Object.assign(window,{stage,body})
 }
