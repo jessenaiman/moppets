@@ -1,0 +1,117 @@
+import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+
+// Batch fixed hardware by finish within each independent joint. The named
+// carrier lets the native parts inspector move the whole piece as one.
+export function finishAssembly(root:T.Group){
+ const assemblies=new Set<string>(['UpperFrame','Tablet','Neck','EyeR','EyeL','UprightEar','CurledEar','RibbonTail','RibbonPlug'])
+ for(const prefix of ['Hip','Knee','Foot','Shoulder','Elbow','Wrist'])for(const side of ['L','R'])assemblies.add(prefix+side)
+ const sources=new Map<T.Object3D,T.Mesh[]>()
+ root.traverse(o=>{
+  if(!(o instanceof T.Mesh))return
+  let part=o.parent!
+  while(part.parent&&part!==root&&!assemblies.has(part.name))part=part.parent
+  if(!sources.has(part))sources.set(part,[])
+  sources.get(part)!.push(o)
+ })
+ root.updateMatrixWorld(true)
+ const parts:T.Object3D[]=[]
+ for(const [joint,pieces] of sources){
+  const inv=joint.matrixWorld.clone().invert()
+  const group=new T.Group()
+  group.name=joint.name.replace(/([a-z])([A-Z])/g,'$1 $2')+' assembly'
+  joint.add(group);parts.push(group)
+  const finishes=new Map<T.Material,T.BufferGeometry[]>()
+  for(const piece of pieces){
+   if(Array.isArray(piece.material))throw Error('Each part needs a single finish.')
+   const g=piece.geometry.clone().applyMatrix4(inv.clone().multiply(piece.matrixWorld))
+   if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i))
+   if(!finishes.has(piece.material))finishes.set(piece.material,[])
+   finishes.get(piece.material)!.push(g)
+   piece.removeFromParent();piece.geometry.dispose()
+  }
+  for(const [m,geo] of finishes){
+   const piece=new T.Mesh(mergeGeometries(geo),m)
+   piece.castShadow=piece.receiveShadow=!m.transparent
+   group.add(piece)
+   geo.forEach(g=>g.dispose())
+  }
+ }
+ return parts
+}
+export function performances(root:T.Group,parts:T.Object3D[]){
+ const get=(id:string)=>root.getObjectByName(id)!
+ const joints=['Neck','ShoulderL','ShoulderR','ElbowL','ElbowR','WristL','WristR','CurledEar','UprightEar','UpperFrame','RibbonTail'].map(get)
+ const rest=joints.map(o=>o.rotation.clone())
+ const takes:[string,string,number][]=[['listen','Listen',3.4],['reach','Cuff reach',3.2],['bow','Curtain bow',3.8]]
+ function phase(t:number,start:number,end:number){
+  const u=T.MathUtils.clamp((t-start)/(end-start),0,1);return u*u*(3-2*u)
+ }
+ function apply(action:string,t:number){
+  joints.forEach((j,i)=>j.rotation.copy(rest[i]))
+  const [neck,l,r,el,er,wl,wr,earR,earL,top,tail]=joints
+  const hold=(a:number,b:number,c:number,d:number)=>phase(t,a,b)-phase(t,c,d)
+  if(action==='listen'){
+   const notice=hold(.21,.49,1.83,2.66),tilt=hold(.44,.91,2,2.62)
+   earR.rotation.z+=.14*notice-.046*hold(.52,.66,.75,.95)
+   earL.rotation.z-=.115*hold(.3,.65,1.93,2.7)
+   neck.rotation.y+=.285*tilt-.072*hold(1.07,1.32,1.53,1.72)
+   neck.rotation.z+=.093*tilt;neck.rotation.x-=.071*notice
+   l.rotation.z+=.12*tilt;er.rotation.x-=.21*tilt
+   tail.rotation.y+=.23*hold(.72,1.38,2.3,3.27)
+  }else if(action==='reach'){
+   const offer=hold(.37,.91,2.14,2.98),curl=hold(.56,1.16,2.28,3.13)
+   l.rotation.z+=1.05*offer-.147*hold(.06,.29,.36,.6)
+   l.rotation.y-=.31*offer
+   el.rotation.x-=.59*curl;wl.rotation.z+=.28*curl
+   r.rotation.z-=.14*curl;wr.rotation.z-=.13*curl
+   neck.rotation.y+=.33*hold(.18,.69,2.32,2.88)
+   neck.rotation.z-=.064*offer
+   tail.rotation.y-=.28*hold(.52,1.22,2.38,3.12)
+  }else{
+   const bend=hold(.7,1.51,2.21,3.14)-.17*hold(.14,.43,.62,1)-.09*hold(2.92,3.18,3.27,3.69)
+   const flourish=hold(.17,.66,1,1.69)+.26*hold(2.3,2.85,2.93,3.42)
+   top.rotation.x+=.4*bend;neck.rotation.x+=.13*bend
+   l.rotation.z+=.84*flourish;r.rotation.z-=.84*flourish
+   el.rotation.x+=.34*bend;er.rotation.x+=.34*bend
+   earR.rotation.x+=.16*hold(1.04,1.76,2.4,3.43)
+   tail.rotation.x+=.2*bend
+  }
+ }
+ const clips=takes.map(([id,title,duration])=>{
+  const times:number[]=[],values=joints.map(()=>[] as number[])
+  for(let f=0;f<=Math.round(duration*30);f++){
+   const t=f/30;apply(id,t);times.push(t)
+   joints.forEach((n,i)=>values[i].push(...n.quaternion.toArray()))
+  }
+  const tracks=values.flatMap((data,i)=>data.some((x,j)=>Math.abs(x-data[j%4])>1e-6)?
+   [new T.QuaternionKeyframeTrack(joints[i].name+'.quaternion',times,data)]:[])
+  return new T.AnimationClip(title,duration,tracks)
+ })
+ apply('',0)
+ root.animations=clips
+ const mixer=new T.AnimationMixer(root)
+ const observers=new Set<(id:string)=>void>()
+ let active='idle',remaining=0
+ function stop(){
+  mixer.stopAllAction();apply('',0);remaining=0;active='idle';observers.forEach(fn=>fn(active))
+ }
+ function play(id:string){
+  stop()
+  const i=takes.findIndex(t=>t[0]===id);if(i<0)return
+  active=id;remaining=clips[i].duration
+  mixer.clipAction(clips[i]).reset().setLoop(T.LoopOnce,1).play()
+  observers.forEach(fn=>fn(active))
+ }
+ const controller={
+  actions:takes.map(([id,label])=>({id,label,loop:false})),play,stop,
+  get active(){return active},
+  subscribe(fn:(id:string)=>void){observers.add(fn);fn(active);return ()=>observers.delete(fn)}
+ }
+ root.userData.tick=(dt:number)=>{
+  if(active==='idle')return
+  mixer.update(dt);remaining-=dt
+  if(remaining<=0)stop()
+ }
+ Object.defineProperty(root.userData,'sculptRuntime',{value:{animationController:controller,parts}})
+}
