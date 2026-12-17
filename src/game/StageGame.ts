@@ -9,12 +9,13 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { audio } from "../audio/audio.ts";
-import { bubbleForTrack } from "../choir/bubbles.ts";
+import { bubbleForTrack, speechDetailForTrack } from "../choir/bubbles.ts";
+import { resolveActiveDirectedTake } from "../choir/songCasting.ts";
 import { livePlaybackClock } from "../choir/ensemble.ts";
 import { liveTelemetry } from "../choir/live.ts";
 import { moppetStore } from "../choir/store.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";
-import { getLiveVocalTiming, vocalLevelAt } from "../choir/vocalTiming.ts";
+import { getLiveVocalTiming, vocalArticAt, vocalLevelAt } from "../choir/vocalTiming.ts";
 import { canonicalCastId } from "../choir/voiceColors.ts";
 import { Loop } from "../core/Loop.ts";
 import { ensureBoxUvs, mergeStaticMeshesByMaterial } from "../core/MeshMerge.ts";
@@ -32,6 +33,7 @@ import {
 import { PerformerEntity } from "../entities/PerformerEntity.ts";
 import { StageLookdev } from "../stage/lighting/StageLookdev.ts";
 import { SocketsOverlay } from "../stage/rooms/SocketsOverlay.ts";
+import { archiveFittings } from "../stage/rooms/ArchiveFittings.ts";
 import { NavmeshSystem } from "../systems/NavmeshSystem.ts";
 import { StageCamera, type StageCameraRestoreState } from "../systems/StageCamera.ts";
 import { StageInput } from "../systems/StageInput.ts";
@@ -40,6 +42,7 @@ import { createSeededRandom } from "../utils/random.ts";
 import { paperTextures, type PaperTextureBundle } from "../vendor/papercraft/paperkit-3d.js";
 
 export interface StageHudBubble {
+  readonly wordIndex: number;
   readonly id: string;
   readonly name: string;
   readonly color: string;
@@ -67,6 +70,8 @@ export interface StageUiSnapshot {
   readonly scaleMode: string;
   readonly heroId: string;
   readonly heroName: string;
+  readonly heroMotions: readonly { id: string; label: string }[];
+  readonly heroMotion: string;
   readonly selectedPerformerId: string;
   readonly folded: boolean;
   readonly pinCast: boolean;
@@ -160,7 +165,6 @@ export class StageGame {
     { tex: THREE.Texture; clones: Set<THREE.Texture>; loaded: boolean }
   >();
   private readonly pbrTextureSet = new Set<THREE.Texture>();
-  private readonly pbrPlaceholderCanvas: HTMLCanvasElement;
   private readonly sharedRoomMats = new Map<string, THREE.MeshStandardMaterial>();
   private readonly sharedRoomMatSet = new Set<THREE.Material>();
   private readonly visibleZoneCodes = new Set<string>();
@@ -179,6 +183,7 @@ export class StageGame {
   private despawnStartMs = 0;
   private pinCast = false;
   private performanceActive = false;
+  private dialogueShot?: WorldRoomSpec["dialogueShot"];
   private performanceToken = 0;
   private preSingSnapshot: PreSingSnapshot | null = null;
   private readonly visibleCastIds = new Set<string>();
@@ -262,15 +267,6 @@ export class StageGame {
     this.scene.add(this.waypointMesh);
 
     this.paper = paperTextures(this.renderer, { color: "#f6efe2", seed: 404, unitsPerTile: 1.5 });
-    const ph = document.createElement("canvas");
-    ph.width = 1;
-    ph.height = 1;
-    const phCtx = ph.getContext("2d");
-    if (phCtx) {
-      phCtx.fillStyle = "#808080";
-      phCtx.fillRect(0, 0, 1, 1);
-    }
-    this.pbrPlaceholderCanvas = ph;
 
     this.input = new StageInput(canvas, {
       onTogglePlay: () => this.callbacks.onTogglePlay(),
@@ -363,7 +359,9 @@ export class StageGame {
     this.disposePerformers();
     this.spawnedGuestIds.clear();
     const metersPer100Du = manifest.scale.metersPer100Du[this.scaleMode] ?? 1.05;
+    const params = new URLSearchParams(window.location.search);
     const defaultHero =
+      manifest.cast.find((c) => c.id === params.get("hero")) ??
       manifest.cast.find((c) => c.id === manifest.defaultHeroId) ??
       manifest.cast.find((c) => c.onStageDefault) ??
       manifest.cast[0];
@@ -379,12 +377,14 @@ export class StageGame {
     }
 
     const startRoom =
+      manifest.rooms.find((r) => r.id === params.get("room") || r.zoneCode === params.get("room")) ??
       manifest.rooms.find((r) => r.id === manifest.defaultRoomId) ?? manifest.rooms[0] ?? null;
     this.activeRoom = startRoom;
 
     const hero = this.getHero();
     if (hero) {
-      const spawn = manifest.heroSpawn ?? startRoom?.spawn ?? startRoom?.center ?? [0, 0, 1.35];
+      const spawn = (startRoom?.id === manifest.defaultRoomId ? manifest.heroSpawn : null) ??
+        startRoom?.spawn ?? startRoom?.center ?? [0, 0, 1.35];
       const ground = this.navmesh.sampleAt(spawn[0], spawn[1], spawn[2]);
       hero.root.position.set(ground.x, ground.y, ground.z);
       hero.root.rotation.y = 0;
@@ -473,7 +473,7 @@ export class StageGame {
       targetRoom.id === this.manifest.defaultRoomId ||
       targetRoom.zoneCode === "Z-03" ||
       targetRoom.zoneCode === "Z-05";
-    this.lookdev.trackActiveRoom(targetRoom.center, isHubSightline);
+    this.lookdev.trackActiveRoom(targetRoom.center, isHubSightline, targetRoom.keyLight);
 
     // Ensure Z-01 stays loaded whenever it is listed as a neighbor (never cropped out by distance).
     if (defaultRoom && targetRoom.neighbors?.includes(defaultRoom.glb)) {
@@ -497,12 +497,17 @@ export class StageGame {
         loads.push(inFlight);
         continue;
       }
-      const job = this.loader
-        .loadAsync(url)
-        .then((gltf) => {
+      const fittingsDir = this.manifest.rooms.find(r => r.glb === url)?.archiveFittings;
+      const fittings = fittingsDir ? archiveFittings(fittingsDir).catch(error => {
+        console.warn("Archive fitting load failed", error);
+        return null;
+      }) : null;
+      const job = Promise.all([this.loader.loadAsync(url), fittings])
+        .then(([gltf, dressing]) => {
           this.loadingRoomPromises.delete(url);
           if (this.disposed || !this.desiredRoomUrls.has(url) || this.mountedRoomGlbs.has(url)) {
             disposeObject3D(gltf.scene);
+            if (dressing) disposeObject3D(dressing);
             return;
           }
           const mountGroup = new THREE.Group();
@@ -538,6 +543,10 @@ export class StageGame {
 
           mergeStaticMeshesByMaterial(gltf.scene);
           this.canonicalizeRoomMaterials(mountGroup);
+          if (dressing) {
+            dressing.rotation.y = -mountGroup.rotation.y;
+            mountGroup.add(dressing);
+          }
           mountGroup.updateMatrixWorld(true);
           this.mountedRoomGlbs.set(url, mountGroup);
         })
@@ -590,13 +599,18 @@ export class StageGame {
     this.lookdev.syncRoomEmissives(this.roomRoot);
   }
 
-  private applyRoomFollowConfig(room: WorldRoomSpec): void {
+  private applyRoomFollowConfig(room: WorldRoomSpec, walking = false): void {
     const fc = this.manifest?.followCamera;
     if (!fc && !room.followOffset && !room.followFov) return;
+    const offset = room.followOffset ?? fc?.offset ?? [0, 2.25, 5.1];
+    const fit = fc?.fitHero
+      ? THREE.MathUtils.clamp((this.getHero()?.spec.heightDu ?? 100) / 100, 0.76, 1.85)
+      : 1;
     this.stageCamera.configureFollow(
       room.followFov ?? fc?.fov ?? 38,
-      room.followOffset ?? fc?.offset ?? [0, 2.25, 5.1],
-      fc?.lookHeight ?? 0.78,
+      [offset[0] * fit, offset[1] * fit, offset[2] * fit],
+      (room.followLookHeight ?? fc?.lookHeight ?? 0.78) * fit,
+      walking,
     );
   }
 
@@ -719,7 +733,12 @@ export class StageGame {
       const outMesh = new THREE.Mesh(merged, mat);
       outMesh.name = `Batch_${mat.name || mat.uuid}`;
       outMesh.receiveShadow = true;
-      outMesh.castShadow = false;
+      const surface = this.manifest?.materialMaps?.[mat.name];
+      if (surface?.worldUv) {
+        merged.deleteAttribute("uv");
+        ensureBoxUvs(merged);
+      }
+      outMesh.castShadow = surface?.castsShadow === true;
       if (mat.transparent) outMesh.renderOrder = 2;
       if (noAo) outMesh.userData.s404NoAO = true;
       this.mergedRoomBatch.add(outMesh);
@@ -783,6 +802,7 @@ export class StageGame {
     const prevCamId = rawCamId === "perform" ? "wide" : rawCamId;
     this.performanceToken++;
     this.performanceActive = false;
+    this.dialogueShot = undefined;
     this.preSingSnapshot = null;
     this.scaleTweenActive = false;
     this.scaleTweenTargetIds.clear();
@@ -1008,10 +1028,10 @@ export class StageGame {
       curY - toY > 0.08 && curY - toY <= 0.42 ? Math.max(curY, toY) : toY;
 
     const navFull = this.navmesh.resolveMove(curX, curY, curZ, nextX, nextZ, radius);
-    const curInsideObs = this.hitsRoomOrPropObstacle(curX, curY, curZ, radius * 0.92);
+    // An unobstructed step needs no second sweep at the old position.
     if (
       !this.hitsRoomOrPropObstacle(navFull.x, stepFloorY(navFull.y), navFull.z, radius) ||
-      curInsideObs
+      this.hitsRoomOrPropObstacle(curX, curY, curZ, radius * 0.92)
     ) {
       return navFull;
     }
@@ -1257,7 +1277,9 @@ export class StageGame {
     const fromScaleMeters = this.scaleTweenActive
       ? this.scaleTweenCurrentMeters
       : (this.manifest.scale.metersPer100Du[this.scaleMode] ?? 1.05);
-    const targetScaleMode = this.manifest.scale.metersPer100Du["2.5x"] ? "2.5x" : this.scaleMode;
+    const dialogue = moppetStore.getState().piece.kind === "skit" && songCastIds.length <= 2;
+    const twoShot = dialogue ? this.activeRoom?.dialogueShot : undefined;
+    const targetScaleMode = dialogue ? this.scaleMode : this.manifest.scale.metersPer100Du["2.5x"] ? "2.5x" : this.scaleMode;
     const toScaleMeters = this.manifest.scale.metersPer100Du[targetScaleMode] ?? fromScaleMeters;
     const preMountedIds = new Set<string>();
     for (const ent of this.performers.values()) {
@@ -1496,7 +1518,9 @@ export class StageGame {
       });
     } else {
       // Clear flat-pocket choral arc staging in Z-02..Z-11, sorted shortest-front to tallest-back.
-      const pocket = this.findBestClearPocket(this.activeRoom!, hero.root.position);
+      const pocket = twoShot
+        ? { x: twoShot.center[0], y: twoShot.center[1], z: twoShot.center[2], ...this.activeRoom!.walkBounds }
+        : this.findBestClearPocket(this.activeRoom!, hero.root.position);
       if (pocketBounds) {
         pocketBounds = {
           minX: Math.min(pocketBounds.minX, pocket.minX - 0.35),
@@ -1506,7 +1530,9 @@ export class StageGame {
         };
       }
 
-      this.camDirVec.subVectors(this.stageCamera.camera.position, new THREE.Vector3(pocket.x, pocket.y, pocket.z));
+      if (twoShot) this.camDirVec.fromArray(twoShot.camera);
+      else this.camDirVec.copy(this.stageCamera.camera.position);
+      this.camDirVec.sub(new THREE.Vector3(pocket.x, pocket.y, pocket.z));
       this.camDirVec.y = 0;
       if (this.camDirVec.lengthSq() < 1e-4) {
         this.camDirVec.set(0, 0, 1);
@@ -1535,7 +1561,7 @@ export class StageGame {
         const row = Math.floor(idx / cols);
         const col = idx % cols;
         const rowCount = Math.min(cols, sortedEntities.length - row * cols);
-        const spacing = Math.min(0.76, availWidth / Math.max(1, rowCount));
+        const spacing = Math.min(twoShot?.spacing ?? (dialogue ? 0.94 : 0.76), availWidth / Math.max(1, rowCount));
         const staggerOffset = rows > 1 ? (row % 2 === 1 ? spacing * 0.44 : -spacing * 0.14) : 0;
         const lateral = (col - (rowCount - 1) * 0.5) * spacing + staggerOffset;
         const depthOffset = (row - (rows - 1) * 0.12) * 0.62 + Math.abs(lateral) * 0.1;
@@ -1661,7 +1687,10 @@ export class StageGame {
       maxRadius = Math.max(maxRadius, e.root.position.distanceTo(this.castCenterVec));
     }
 
-    if (isDefaultStageRoom) {
+    this.dialogueShot = twoShot;
+    if (twoShot) {
+      this.frameDialogue(twoShot);
+    } else if (isDefaultStageRoom) {
       const isPortrait = (this.stageCamera.camera.aspect || 16 / 9) < 0.75;
       this.camDirVec.set(0, 0, 1);
       this.stageCamera.enterPerformanceFraming(this.castCenterVec, this.camDirVec, maxRadius, {
@@ -1679,6 +1708,7 @@ export class StageGame {
       this.camDirVec.normalize();
       this.stageCamera.enterPerformanceFraming(this.castCenterVec, this.camDirVec, maxRadius, {
         roomBounds: pocketBounds,
+        ...(dialogue ? { camHeight: 0.94, fov: 38, distance: 3.4 } : {}),
         castPositions,
         occluderRoot: this.roomRoot,
         marginFraction: 0.78,
@@ -1691,6 +1721,9 @@ export class StageGame {
       const dz = this.worldPosVec.z - e.root.position.z;
       if (Math.hypot(dx, dz) > 0.1) {
         e.root.rotation.y = Math.atan2(dx, dz);
+        if (dialogue && placedEntities.length === 2) {
+          e.root.rotation.y += placedEntities[0] === e ? 0.22 : -0.22;
+        }
       }
       e.setFacingFlip(1);
     }
@@ -1706,11 +1739,25 @@ export class StageGame {
     this.emitUi();
   }
 
+  private frameDialogue(shot: NonNullable<WorldRoomSpec["dialogueShot"]>, immediate = false): void {
+    // Keep both actors in the measured aisle as the viewport changes shape.
+    const { camera, center, spacing } = shot;
+    const distance = Math.hypot(camera[0] - center[0], camera[2] - center[2]);
+    const halfWidth = spacing / 2 + 0.44;
+    const fit = 2 * Math.atan(halfWidth / (distance * this.stageCamera.camera.aspect));
+    this.stageCamera.applyPreset({
+      id: "perform", label: "Dialogue", position: camera,
+      target: [center[0], center[1] + 0.55, center[2]],
+      fov: Math.max(shot.fov, THREE.MathUtils.radToDeg(fit)),
+    }, immediate);
+  }
+
   /** Fold & dispose spawned song guests when stopping and cleanly restore Walk (`1:1`) + camera elevation. */
   stopPerformance(): void {
     this.performanceToken++;
     const wasPerforming = this.performanceActive;
     this.performanceActive = false;
+    this.dialogueShot = undefined;
     this.input.setMovementLocked(false);
 
     if (!wasPerforming && this.despawningGuests && !this.preSingSnapshot) {
@@ -1837,7 +1884,8 @@ export class StageGame {
     if (this.disposed) return;
 
     if (this.stageCamera.isFollowing()) {
-      this.stageCamera.enableFollow(nextHero.root.position, true);
+      if (this.activeRoom) this.applyRoomFollowConfig(this.activeRoom);
+      this.stageCamera.enableFollow(nextHero.root.position, true, this.roomRoot);
     }
     this.emitUi();
   }
@@ -1987,7 +2035,13 @@ export class StageGame {
     this.emitUi();
   }
 
-  /** Flip mode across ALL 22 cast (both visible/mounted now and future spawned guests). */
+  previewHeroMotion(id: string): void {
+    if (this.performanceActive) return;
+    this.getHero()?.setPreviewMotion(id);
+    this.emitUi();
+  }
+
+  /** Flip the whole cast, including performers mounted later. */
   async setAllPerformersMode(mode: PerformerRenderMode): Promise<void> {
     if (mode === "glb") {
       this.folded = false;
@@ -2090,14 +2144,14 @@ export class StageGame {
         let baseEntry = this.pbrBaseCache.get(baseKey);
         const maxAniso = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
         if (!baseEntry) {
-          const baseTex = new THREE.Texture<unknown>(this.pbrPlaceholderCanvas);
+          // Allocate GPU storage only after decode. A one-pixel placeholder fixes
+          // the immutable texture allocation at 1x1 for the lifetime of the map.
+          const baseTex = new THREE.Texture();
           baseTex.wrapS = THREE.RepeatWrapping;
           baseTex.wrapT = THREE.RepeatWrapping;
           baseTex.repeat.set(rx, ry);
           baseTex.anisotropy = maxAniso;
           if (isColor) baseTex.colorSpace = THREE.SRGBColorSpace;
-          baseTex.needsUpdate = true;
-
           const entry = {
             tex: baseTex,
             clones: new Set<THREE.Texture>(),
@@ -2126,13 +2180,14 @@ export class StageGame {
         }
 
         // Reuse the decoded source image across repeat variants so Three.js WebGLTextures shares one GPU texture.
-        const clone = baseEntry.tex.clone();
+        const clone = new THREE.Texture();
+        clone.source = baseEntry.tex.source;
         clone.wrapS = THREE.RepeatWrapping;
         clone.wrapT = THREE.RepeatWrapping;
         clone.repeat.set(rx, ry);
         clone.anisotropy = maxAniso;
         if (isColor) clone.colorSpace = THREE.SRGBColorSpace;
-        clone.needsUpdate = true;
+        if (baseEntry.loaded) clone.needsUpdate = true;
         baseEntry.clones.add(clone);
         this.pbrCache.set(key, clone);
         this.pbrTextureSet.add(clone);
@@ -2226,6 +2281,9 @@ export class StageGame {
       const h = Math.max(1, Math.floor(this.canvas.clientHeight));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.lookdev.resize(w, h, dpr);
+      if (this.dialogueShot && this.stageCamera.getActivePresetId() === "perform") {
+        this.frameDialogue(this.dialogueShot, true);
+      }
     }
 
     if (this.pausedForScreenshot) {
@@ -2293,7 +2351,7 @@ export class StageGame {
         }
       }
 
-      const walkSpeed = 3.4;
+      const walkSpeed = hero.getWalkSpeed();
       let moveDx = 0;
       let moveDz = 0;
 
@@ -2326,7 +2384,6 @@ export class StageGame {
       }
 
       if (Math.abs(moveDx) > 1e-5 || Math.abs(moveDz) > 1e-5) {
-        heroWalking = true;
         const res = this.resolveHeroStep(
           hero.root.position.x,
           hero.root.position.y,
@@ -2337,6 +2394,7 @@ export class StageGame {
 
         const actualDx = res.x - hero.root.position.x;
         const actualDz = res.z - hero.root.position.z;
+        heroWalking = Math.hypot(actualDx, actualDz) > 1e-4;
         hero.root.position.set(res.x, res.y, res.z);
         this.floorPlane.constant = -res.y;
 
@@ -2376,6 +2434,9 @@ export class StageGame {
         if (res.worldId && this.manifest && res.worldId !== this.activeRoom?.id) {
           const nextRoom = this.manifest.rooms.find((r) => r.id === res.worldId);
           if (nextRoom) {
+            if (this.activeRoom?.followLookHeight != null || nextRoom.followLookHeight != null) {
+              this.applyRoomFollowConfig(nextRoom, true);
+            }
             this.activeRoom = nextRoom;
             void this.syncStreamedRooms(true);
             this.emitUi();
@@ -2410,6 +2471,8 @@ export class StageGame {
 
     // 4. Update camera FIRST so performer screen visibility & bubbles project against exact current frame camera.
     this.stageCamera.update(dt, hero?.root.position, this.roomRoot);
+    this.lookdev.focusOn(this.stageCamera.isFollowing() ? hero?.root.position :
+      this.performanceActive && piece.kind === "skit" ? this.castCenterVec : undefined);
 
     // 5. Update visible performers, gate CHIMERA screen visibility, and project live speech bubbles.
     this.bubbleBuffer.length = 0;
@@ -2427,11 +2490,17 @@ export class StageGame {
       if (liveKeyLvl > lvl && entity.id === liveKeyId) {
         lvl = liveKeyLvl;
       }
-      entity.update(dt, elapsed, lvl, heroWalking && entity === hero, beatProgress, performing || this.performanceActive);
+      const take = performing && piece?.kind === "skit"
+        ? resolveActiveDirectedTake(piece, entity.id, entity.id, beat, playSec, bs, LEAD_IN)
+        : null;
+      entity.update(dt, elapsed, lvl, heroWalking && entity === hero, beatProgress, performing || this.performanceActive,
+        performing ? vocalArticAt(timing, entity.id, playSec) : undefined,
+        take?.clipKey.replaceAll("-", " "));
 
       if (performing && piece) {
         const track = piece.tracks.find((t) => canonicalCastId(t.id) === entity.id);
-        const text = track ? bubbleForTrack(piece, track, beat) : null;
+        const detail = speechDetailForTrack(piece, track, beat);
+        const text = detail?.text;
         if (text) {
           if (!captionText || captionText === text) {
             captionText = text;
@@ -2446,6 +2515,7 @@ export class StageGame {
           const inFront = this.projVec.z >= -1 && this.projVec.z <= 1;
           if (inFront) {
             this.bubbleBuffer.push({
+              wordIndex: detail?.words.findIndex(w => beat >= w.startBeat && beat < w.endBeat) ?? -1,
               id: entity.id,
               name: entity.spec.displayName,
               color: entity.spec.color,
@@ -2508,6 +2578,8 @@ export class StageGame {
       scaleMode: this.scaleMode,
       heroId: this.heroId,
       heroName: hero?.spec.displayName ?? "",
+      heroMotions: hero?.getMotions() ?? [],
+      heroMotion: hero?.getPreviewMotion() ?? "",
       selectedPerformerId: this.selectedPerformerId,
       folded: this.folded,
       pinCast: this.pinCast,

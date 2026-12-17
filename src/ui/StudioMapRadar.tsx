@@ -74,18 +74,21 @@ export function StudioMapRadar({
   }, [activeRoomId]);
 
   const activeLayout = ZONE_BLUEPRINT[activeZoneCode];
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const preview = rooms.find(room => room.id === (previewId ?? activeRoomId));
+  const previewUrl = (code: string) => "/worlds/studio-404/map/" + code + ".webp";
 
   return (
     <aside
       data-testid="studio-map-radar"
       style={{ bottom: "var(--dock-offset, 68px)" }}
-      className="absolute left-3 z-30 flex max-h-[min(68vh,calc(100%-var(--dock-offset,68px)-56px))] w-[356px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-lg border border-amber-300/30 bg-[#171310]/96 shadow-2xl backdrop-blur-md"
+      className="absolute left-3 z-30 flex max-h-[min(86vh,calc(100%-var(--dock-offset,68px)-56px))] w-[356px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-lg border border-amber-300/30 bg-[#161a1b]/95 shadow-2xl backdrop-blur-md"
     >
       <div className="flex items-center justify-between border-b border-stone-800 px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Compass className="h-4 w-4 shrink-0 text-amber-300" />
           <span className="truncate text-xs font-semibold uppercase tracking-wider text-amber-100">
-            Studio 404 · 11-Zone Radar
+            Studio 404 · Set map
           </span>
         </div>
         <button
@@ -98,7 +101,17 @@ export function StudioMapRadar({
         </button>
       </div>
 
-      <div className="flex-1 space-y-2.5 overflow-y-auto p-3 text-xs">
+      <div className="flex-1 space-y-2 overflow-y-auto p-2.5 text-xs" onMouseLeave={() => setPreviewId(null)}>
+        {preview && ZONE_BLUEPRINT[preview.zoneCode] && (
+          <button type="button" className="relative block w-full overflow-hidden rounded-md border border-amber-100/20 text-left"
+            onClick={() => onSelectRoom(preview.id)} title={"Go to " + preview.label}>
+            <img className="h-[clamp(84px,15vh,146px)] w-full object-cover" alt="" src={previewUrl(preview.zoneCode)} />
+            <span className="absolute inset-x-0 bottom-0 flex items-baseline gap-2 bg-gradient-to-t from-black/95 to-transparent px-3 pt-6 pb-2">
+              <span className="font-mono text-[11px] text-amber-300">{preview.zoneCode}</span>
+              <span className="text-base font-semibold text-amber-50">{preview.label}</span>
+            </span>
+          </button>
+        )}
         <div className="flex items-center justify-between gap-2 rounded border border-stone-800 bg-[#110f0d] px-2.5 py-1.5 text-[11px]">
           <span className="truncate font-semibold text-emerald-300">
             {heroName} @ {activeZoneCode}
@@ -109,7 +122,7 @@ export function StudioMapRadar({
         </div>
 
         {/* T-Shaped 4-Level Architectural Floorplan Schematic */}
-        <div className="rounded border border-stone-800 bg-[#0d0b09] p-1.5">
+        <div className="rounded border border-stone-700 bg-[#101516] p-1">
           <svg
             viewBox="0 0 300 248"
             className="h-auto w-full select-none"
@@ -137,6 +150,7 @@ export function StudioMapRadar({
                   key={room.id}
                   onClick={() => onSelectRoom(room.id)}
                   className="cursor-pointer"
+                  onMouseEnter={() => setPreviewId(room.id)}
                 >
                   <title>{`${room.zoneCode} · ${room.label} (${box.level}) — click to warp`}</title>
                   <rect
@@ -145,7 +159,7 @@ export function StudioMapRadar({
                     width={box.w}
                     height={box.h}
                     rx={4}
-                    fill={isActive ? "#2a2013" : "#181410"}
+                    fill={isActive ? "#164638" : "#272a29"}
                     stroke={isActive ? "#34d399" : palette.stroke}
                     strokeWidth={isActive ? 2.2 : 1.1}
                     strokeOpacity={isActive ? 1 : 0.65}
@@ -155,7 +169,7 @@ export function StudioMapRadar({
                     y={box.y + box.h / 2 - 2}
                     textAnchor="middle"
                     fill={isActive ? "#a7f3d0" : "#f5e8d0"}
-                    fontSize="8.5"
+                    fontSize="9"
                     fontWeight="700"
                     fontFamily="ui-monospace, SFMono-Regular, monospace"
                   >
@@ -165,8 +179,8 @@ export function StudioMapRadar({
                     x={box.x + box.w / 2}
                     y={box.y + box.h / 2 + 8}
                     textAnchor="middle"
-                    fill={isActive ? "#fde68a" : "#a8a29e"}
-                    fontSize="7"
+                    fill={isActive ? "#fde68a" : "#e3d5c1"}
+                    fontSize="8"
                   >
                     {box.shortLabel}
                   </text>
@@ -178,15 +192,15 @@ export function StudioMapRadar({
             {activeLayout && (
               <g pointerEvents="none">
                 <circle
-                  cx={activeLayout.x + activeLayout.w / 2}
-                  cy={activeLayout.y + 7}
+                  cx={activeLayout.x + 8}
+                  cy={activeLayout.y + 8}
                   r={4.5}
                   fill="#34d399"
                   fillOpacity="0.28"
                 />
                 <circle
-                  cx={activeLayout.x + activeLayout.w / 2}
-                  cy={activeLayout.y + 7}
+                  cx={activeLayout.x + 8}
+                  cy={activeLayout.y + 8}
                   r={2.4}
                   fill="#34d399"
                 />
@@ -211,7 +225,7 @@ export function StudioMapRadar({
         </div>
 
         {/* Clickable 11-Zone Directory */}
-        <div className="grid grid-cols-2 gap-1">
+        <div className="grid grid-cols-2 gap-1" onBlur={() => setPreviewId(null)}>
           {rooms.map((room) => {
             const box = ZONE_BLUEPRINT[room.zoneCode];
             const isActive = room.id === activeRoomId;
@@ -221,15 +235,19 @@ export function StudioMapRadar({
                 type="button"
                 data-testid={`radar-zone-${room.zoneCode}`}
                 onClick={() => onSelectRoom(room.id)}
-                className={`flex items-center justify-between gap-1 rounded border px-2 py-1 text-left text-[11px] transition ${
+                onMouseEnter={() => setPreviewId(room.id)}
+                onFocus={() => setPreviewId(room.id)}
+                aria-current={isActive ? "location" : undefined}
+                title={room.label}
+                className={`flex items-center justify-between gap-1 rounded border px-1.5 py-1 text-left text-[11px] transition ${
                   isActive
                     ? "border-emerald-400/70 bg-emerald-950/50 text-emerald-100"
                     : "border-stone-800 bg-stone-900/70 text-stone-300 hover:border-amber-400/50 hover:text-amber-100"
                 }`}
               >
-                <span className="truncate font-medium">
+                <span className="min-w-0 font-medium leading-tight">
                   <span className="font-mono text-[10px] text-amber-300">{room.zoneCode}</span>{" "}
-                  {room.label}
+                  {box?.shortLabel ?? room.label}
                 </span>
                 {box && (
                   <span className={`shrink-0 rounded border px-1 text-[9px] font-bold ${LEVEL_COLORS[box.level].badge}`}>

@@ -7,8 +7,8 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { PerformerRenderMode, WorldCastSpec } from "../core/WorldData.ts";
-import { createWattModel } from "../stage/cast/watt/createWattModel.ts";
-import type { WattAnimationController } from "../stage/cast/watt/wattAnimations.ts";
+import { studioModels, type StudioModel } from "../stage/cast/studioModels.ts";
+import type { VocalArticSample } from "../choir/vocalTiming.ts";
 import { disposeObject3D } from "../utils/dispose.ts";
 import {
   hinge,
@@ -240,9 +240,10 @@ export class PerformerEntity {
   private mixer: THREE.AnimationMixer | null = null;
   private actions = new Map<string, THREE.AnimationAction>();
   private activeActionKey = "";
+  private previewMotion = "";
   private proceduralRig: ProceduralPoseRig | null = null;
-  private wattController: WattAnimationController | null = null;
-  private customTick: ((dt: number) => void) | null = null;
+  private studioModel: StudioModel | null = null;
+  private mouth: THREE.Object3D | null = null;
   private singClipHoldTimer = 0;
   private glbPopProgress = 1;
   private glbPopVelocity = 0;
@@ -293,8 +294,26 @@ export class PerformerEntity {
     return this.mode;
   }
 
+  getMotions() {
+    if (this.studioModel) return this.studioModel.motions;
+    return Array.from(this.actions, ([id, action]) => ({ id, label: action.getClip().name }));
+  }
+
+  getWalkSpeed(): number {
+    const speed = this.studioModel?.walkSpeed;
+    return speed ? speed * this.mountedScaleRatio : 3.4;
+  }
+
+  setPreviewMotion(id: string): void {
+    this.previewMotion = this.getMotions().some(m => m.id === id) ? id : "";
+  }
+
+  getPreviewMotion(): string {
+    return this.previewMotion;
+  }
+
   setModePreference(mode: PerformerRenderMode): void {
-    this.mode = mode === "glb" && !this.spec.glbUrl ? "papercraft" : mode;
+    this.mode = mode === "glb" && !this.spec.glbUrl && !this.spec.model ? "papercraft" : mode;
     if (this.mode === "glb") {
       this.folded = false;
       this.foldLayer = 0;
@@ -356,7 +375,7 @@ export class PerformerEntity {
     opts?: { startFolded?: boolean; popUpDelaySec?: number; foldLayer?: number },
   ): Promise<void> {
     const resolvedMode: PerformerRenderMode =
-      mode === "glb" && !this.spec.glbUrl ? "papercraft" : mode;
+      mode === "glb" && !this.spec.glbUrl && !this.spec.model ? "papercraft" : mode;
     this.mode = resolvedMode;
     const token = ++this.loadToken;
     const startFolded = opts?.startFolded ?? false;
@@ -464,14 +483,19 @@ export class PerformerEntity {
       return;
     }
 
-    // GLB mode via standard GLTFLoader + wrapper normalization (plus custom studio procedural cast like Watt).
-    const isWattProcedural = this.id === "watt";
-    if (!isWattProcedural && !this.spec.glbUrl) return;
+    const factory = this.spec.model && studioModels[this.spec.model];
+    if (!factory && !this.spec.glbUrl) return;
     try {
       let scene: THREE.Object3D;
       let animations: readonly THREE.AnimationClip[] = [];
-      if (isWattProcedural) {
-        scene = createWattModel({ castShadow: true, receiveShadow: true });
+      if (factory) {
+        const model = await factory();
+        if (token !== this.loadToken) {
+          disposeObject3D(model.root);
+          return;
+        }
+        this.studioModel = model;
+        scene = model.root;
       } else {
         const gltf = await loader.loadAsync(this.spec.glbUrl!);
         if (token !== this.loadToken) {
@@ -486,15 +510,16 @@ export class PerformerEntity {
       wrapper.rotation.order = "YXZ";
       wrapper.add(scene);
 
-      scene.updateMatrixWorld(true);
-      scratchBox.setFromObject(scene);
+      // Keep authored transforms and clip targets intact. Normalize the parent only.
+      wrapper.updateMatrixWorld(true);
+      scratchBox.setFromObject(scene, true);
       scratchBox.getSize(scratchSize);
       scratchBox.getCenter(scratchCenter);
 
       const rawHeight = Math.max(0.01, scratchSize.y);
       const scale = this.targetHeightMeters / rawHeight;
-      scene.scale.setScalar(scale);
-      scene.position.set(
+      wrapper.scale.setScalar(scale);
+      wrapper.position.set(
         -scratchCenter.x * scale,
         -scratchBox.min.y * scale,
         -scratchCenter.z * scale,
@@ -507,7 +532,7 @@ export class PerformerEntity {
           mesh.castShadow = true;
           mesh.receiveShadow = true;
           mesh.frustumCulled = false;
-          if (!isWattProcedural) {
+          if (!factory && !this.spec.authoredRig) {
             const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
             for (const mat of mats) {
               if (mat) conditionTripoPbrMaterial(mat);
@@ -530,25 +555,27 @@ export class PerformerEntity {
         this.glbPopActive = false;
       }
 
-      if (isWattProcedural) {
-        const runtime = scene.userData.sculptRuntime as
-          | { animationController?: WattAnimationController }
-          | undefined;
-        this.wattController = runtime?.animationController ?? null;
-        this.customTick =
-          typeof scene.userData.tick === "function"
-            ? (scene.userData.tick as (dt: number) => void)
-            : null;
-        this.wattController?.play("idle");
+      if (this.studioModel) {
+        this.studioModel.animate(0, "idle");
       } else if (animations.length > 0) {
         stripHorizontalRootMotion(animations);
         this.mixer = new THREE.AnimationMixer(scene);
         this.actions.clear();
+        // A gesture can animate just one shoulder or the ears. Fill unkeyed
+        // joints from the authored standing pose so the other arm stays down.
+        const rest = animations.find(clip => clip.name === "Stand");
         for (const clip of animations) {
+          if (rest && this.spec.authoredRig && clip !== rest) {
+            const keys = new Set(clip.tracks.map(track => track.name));
+            for (const track of rest.tracks) {
+              if (!keys.has(track.name)) clip.tracks.push(track.clone());
+            }
+          }
           const key = clip.name.toLowerCase();
           this.actions.set(key, this.mixer.clipAction(clip));
         }
-        this.playBestClip(["idle", "stand", "rest"], true);
+        this.mouth = this.spec.mouthNode ? scene.getObjectByName(this.spec.mouthNode) ?? null : null;
+        this.playBestClip(["idle", "listen", "watching", "stand", "rest"], true);
       } else {
         this.proceduralRig = buildProceduralPoseRig(wrapper, scene);
       }
@@ -611,6 +638,8 @@ export class PerformerEntity {
     isWalking: boolean,
     beat = 0,
     isPerforming = false,
+    articulation?: VocalArticSample,
+    actingCue?: string,
   ): void {
     if (!this.root.visible) return;
     const safeDt = Math.min(Math.max(dt, 0), 0.05);
@@ -699,30 +728,30 @@ export class PerformerEntity {
       }
     }
 
-    if (this.wattController) {
-      if (isWalking) {
-        this.wattController.play("walk-cycle");
-      } else if (singing || this.singClipHoldTimer > 0) {
-        this.wattController.play("sing-visemes");
-      } else {
-        this.wattController.play("idle");
-      }
-    }
-    if (this.customTick) {
-      this.customTick(safeDt);
-    }
+    const preview = !isPerforming && !isWalking ? this.previewMotion : "";
+    this.studioModel?.animate(safeDt, isWalking ? "walk" : singing || this.singClipHoldTimer > 0 ? "perform" : "idle", preview, actingCue);
+    this.studioModel?.articulate?.(isPerforming ? articulation : undefined, vocalLevel);
 
     if (this.mixer) {
       if (isWalking) {
-        this.playBestClip(["walk", "run", "move"]);
+        this.playBestClip(["walk in place", "walk", "run", "move", "watching"]);
+      } else if (preview) {
+        this.playBestClip([preview]);
+      } else if (actingCue) {
+        this.playBestClip([actingCue, "listen", "idle", "stand"]);
       } else if (singing || this.singClipHoldTimer > 0) {
-        this.playBestClip(["sing", "talk", "perform", "play", "idle"]);
+        this.playBestClip(["sing", "talk", "perform", "play", "proud", "paw wave", "idle"]);
       } else {
-        this.playBestClip(["idle", "stand", "rest"]);
+        this.playBestClip(["idle", "listen", "watching", "stand", "rest"]);
       }
       this.mixer.update(safeDt);
+      if (this.mouth && articulation && isPerforming) {
+        const openness = vocalLevel > 0 ? THREE.MathUtils.clamp(articulation.open, 0, 1) : 0;
+        this.mouth.scale.y = 0.27 + 1.04 * openness;
+        this.mouth.scale.x = 1 - 0.27 * articulation.round;
+      }
     } else if (this.proceduralRig) {
-      // Clip-less GLBs (e.g. tabby-3d.glb): drive relaxed breathing, singing nod & beat sway instead of frozen T-pose.
+      // Clip-less GLBs use breathing, singing nod and beat sway.
       const breath = Math.sin(elapsed * 1.9 + this.phaseOffset);
       const singOsc = Math.sin(elapsed * 8.4 + this.phaseOffset);
       const beatNod = isPerforming ? Math.sin(beat * Math.PI * 2 + this.phaseOffset) : 0;
@@ -783,7 +812,8 @@ export class PerformerEntity {
           : 0;
     const foldProgress = this.hingeHandle ? this.hingeHandle.spring.p : this.folded ? 0 : 1;
     const foldLift = this.hingeHandle ? (1 - foldProgress) * (0.035 + this.foldLayer * 0.014) : 0;
-    this.visualAnchor.position.y = foldLift + (this.folded ? 0 : hop);
+    const grounded = this.mode === "glb" && (this.spec.authoredRig || this.studioModel);
+    this.visualAnchor.position.y = foldLift + (this.folded || grounded ? 0 : hop);
 
     // Keep grounded contact shadow natural while standing and ultra-soft when folded flat [F].
     const shadowTarget = this.folded ? 0.28 : this.selected ? 0.92 : 0.78;
@@ -793,7 +823,7 @@ export class PerformerEntity {
   getHeadWorldPosition(out: THREE.Vector3): THREE.Vector3 {
     out.set(
       this.root.position.x,
-      this.root.position.y + this.targetHeightMeters + 0.16,
+      this.root.position.y + this.targetHeightMeters + 0.04,
       this.root.position.z,
     );
     return out;
@@ -804,9 +834,10 @@ export class PerformerEntity {
     this.mixer = null;
     this.actions.clear();
     this.activeActionKey = "";
+    this.previewMotion = "";
     this.proceduralRig = null;
-    this.wattController = null;
-    this.customTick = null;
+    this.studioModel = null;
+    this.mouth = null;
     this.singClipHoldTimer = 0;
     this.glbPopActive = false;
     this.glbPopProgress = 1;

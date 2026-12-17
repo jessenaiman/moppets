@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-11-26T20:01:07.715Z",
   "version": 5,
-  "studio404Count": 20,
+  "studio404Count": 23,
   "aliases": {
     "tracking": "tracker",
     "moonbeam": "moonbell",
@@ -9,6 +9,57 @@
     "spool": "thrum"
   },
   "characters": {
+    "splice": {
+      "id": "splice",
+      "displayName": "Splice",
+      "role": "Backstage Cutting-Bench Editor",
+      "color": "#FBBF24",
+      "heightDu": 88,
+      "scaleFactor": 0.88,
+      "portraitUrl": "/worlds/studio-404/cutouts/splice.webp",
+      "renderMode": "glb",
+      "model3d": {
+        "url": "/cast/splice/splice-3d.glb",
+        "scale": 1,
+        "yOffset": 0,
+        "yawOffsetDeg": 0
+      },
+      "clips": {}
+    },
+    "carbon": {
+      "id": "carbon",
+      "displayName": "Carbon",
+      "role": "Forensic Auditor",
+      "color": "#F59E0B",
+      "heightDu": 124,
+      "scaleFactor": 1.24,
+      "portraitUrl": "/worlds/studio-404/cutouts/carbon.webp",
+      "renderMode": "glb",
+      "model3d": {
+        "url": "/cast/carbon/carbon-3d.glb",
+        "scale": 1,
+        "yOffset": 0,
+        "yawOffsetDeg": 0
+      },
+      "clips": {}
+    },
+    "midge": {
+      "id": "midge",
+      "displayName": "Midge",
+      "role": "Room tone meter",
+      "color": "#71E5D0",
+      "heightDu": 86,
+      "scaleFactor": 0.86,
+      "portraitUrl": "/cast/midge/portrait.png",
+      "renderMode": "glb",
+      "model3d": {
+        "url": "/cast/midge/midge-3d.glb",
+        "scale": 1,
+        "yOffset": 0,
+        "yawOffsetDeg": 0
+      },
+      "clips": {}
+    },
     "chip": {
       "id": "chip",
       "bibleDir": "Chip",

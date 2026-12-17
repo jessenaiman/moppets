@@ -1,0 +1,14 @@
+{
+  "admitted": true,
+  "reasons": [],
+  "provenance": {
+    "viewpoint": "reference",
+    "sourcePath": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/snowball/flow-ready/snowball_core_seed.jpg",
+    "width": 1344,
+    "height": 756,
+    "foregroundCoverage": 0.5039,
+    "largestComponentFraction": 0.8381,
+    "pHash": 13827102996927890084,
+    "duplicateOfHash": null
+  }
+}

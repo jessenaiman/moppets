@@ -205,6 +205,17 @@ export class SingerCore {
     // out of both the audio and the visual envelope, including partial hops.
     const skip = Math.min(n,Math.max(0,this.firstGestureFrame-this.rendered));
     if(skip<n) this.stem.set(new Float32Array(this.x.memory.buffer,p+skip*4,n-skip),this.rendered+skip);
+    // Amplitude modulation of the spoken signal only. Absolute sample phase stays
+    // continuous across worklet blocks, and the carrier is silent between words.
+    const mod = this.cfg.speech && this.voice.speechModulation;
+    if (mod) {
+      const step = 2 * Math.PI * mod.hz / this.cfg.sampleRate;
+      const depth = Math.min(1, Math.max(0, mod.depth));
+      const trim = 1 / Math.sqrt(1 + depth * depth * 0.5);
+      for (let i = this.rendered + skip; i < this.rendered + n; i++) {
+        this.stem[i] *= trim * (1 + depth * Math.sin(step * i));
+      }
+    }
     this.rendered += n;
     if (this.wantTele) {
       const index = this.rendered / hop - 1;

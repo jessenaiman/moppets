@@ -14,6 +14,7 @@ export const tabby = new MoppetCharacter({
   vibrato: 28,
   register: [60, 75],
   level: 0.8,
+  speechModulation: { hz: 42, depth: 0.56 },
   lyrics: introLyrics("tabby"),
   prop: "scope",
   seat: 4,

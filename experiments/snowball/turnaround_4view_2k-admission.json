@@ -1,0 +1,16 @@
+{
+  "admitted": false,
+  "reasons": [
+    "mask coherence: largest connected blob is 0.28 of foreground < 0.6 (fragmented/scattered subject — ambiguous)"
+  ],
+  "provenance": {
+    "viewpoint": "turnaround_4view_2k",
+    "sourcePath": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/snowball/flow-ready/snowball_turnaround_4view_2k.jpg",
+    "width": 1344,
+    "height": 756,
+    "foregroundCoverage": 0.3146,
+    "largestComponentFraction": 0.2758,
+    "pHash": 15055173498143039667,
+    "duplicateOfHash": null
+  }
+}

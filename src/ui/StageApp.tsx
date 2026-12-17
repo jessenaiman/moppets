@@ -92,13 +92,9 @@ function formatScaleOptionLabel(mode: string): string {
 
 interface BubbleDomNode {
   readonly root: HTMLDivElement;
-  readonly railEl: HTMLDivElement;
-  readonly pipsEl: HTMLDivElement;
-  readonly nameSpan: HTMLSpanElement;
-  readonly countSpan: HTMLSpanElement;
-  readonly textSpan: HTMLDivElement;
-  readonly tailEl: HTMLDivElement;
-  lastColorsKey: string;
+  readonly body: HTMLDivElement;
+  readonly wordSpans: HTMLSpanElement[];
+  currentWord: number;
 }
 
 function activeSongCastIds(): string[] {
@@ -262,17 +258,25 @@ export function StageApp() {
     const castIds = activeSongCastIds();
     stagingRef.current = true;
     setStagingPerformance(true);
-    void game
-      .startPerformance(castIds)
-      .then(() => {
+    // Unlock audio inside the actual click. Waiting for a 3D download first
+    // loses user activation on browsers with strict autoplay policies.
+    const start = useAudio.getState().start();
+    const room = getSongCastSpec(moppetStore.getState().piece.title)?.roomId;
+    const move = room && room !== uiRef.current?.roomId ? game.switchRoom(room) : Promise.resolve();
+    void Promise.all([start, move])
+      .then(async () => {
         if (token !== playRequestTokenRef.current) return;
-        const snap = uiRef.current;
-        if (snap) {
-          const visibleIds = new Set(snap.cast.filter((c) => c.visible).map((c) => c.id));
-          setOnScreenCastIds(visibleIds);
-          if (visibleIds.size === 0) return;
-        }
-        void play(() => useAudio.getState().start());
+        await game.startPerformance(castIds);
+        if (token !== playRequestTokenRef.current) return;
+        // startPerformance publishes the mounted cast synchronously. A React
+        // snapshot here can still contain the previous hero and mute the new cast.
+        await play(() => useAudio.getState().start());
+        if (useEnsemble.getState().status === "idle") game.stopPerformance();
+      })
+      .catch((error) => {
+        if (token !== playRequestTokenRef.current) return;
+        game.stopPerformance();
+        useEnsemble.setState({ status: "idle", message: String(error) });
       })
       .finally(() => {
         if (token === playRequestTokenRef.current) {
@@ -402,91 +406,48 @@ export function StageApp() {
         let node = map.get(g.key);
         if (!node) {
           const root = document.createElement("div");
-          root.className =
-            "pointer-events-none absolute left-0 top-0 rounded-[3px] border text-xs shadow-xl backdrop-blur-sm";
-          root.style.background = "linear-gradient(180deg, #1d1813 0%, #15120f 100%)";
-          root.style.color = "#F4ECE0";
-          root.style.maxWidth = `${maxBubbleWidth}px`;
-          root.style.minWidth = "124px";
-          root.style.willChange = "transform";
-          root.style.boxShadow =
-            "0 10px 24px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 240, 214, 0.08)";
-
-          // Left vertical Studio 404 cue-rail accent stripe
-          const railEl = document.createElement("div");
-          railEl.className = "pointer-events-none absolute inset-y-0 left-0 w-[3px] rounded-l-[2px]";
-
-          // Top registration header strip (Dymo/cue-card tape)
-          const headerEl = document.createElement("div");
-          headerEl.className =
-            "flex items-center justify-between gap-2 border-b border-stone-800/90 bg-[#221c16]/90 pl-2.5 pr-2 py-0.5";
-
-          const leftHdr = document.createElement("div");
-          leftHdr.className = "flex min-w-0 items-center gap-1.5";
-          const pipsEl = document.createElement("div");
-          pipsEl.className = "flex shrink-0 items-center gap-0.5";
-          const nameSpan = document.createElement("span");
-          nameSpan.className = "truncate text-[10px] font-bold uppercase tracking-[0.09em]";
-          leftHdr.append(pipsEl, nameSpan);
-
-          const countSpan = document.createElement("span");
-          countSpan.className =
-            "shrink-0 rounded-[2px] border border-amber-300/25 bg-[#16120e] px-1 py-0 text-[9px] font-mono font-semibold text-amber-200/85";
-          headerEl.append(leftHdr, countSpan);
-
-          const textSpan = document.createElement("div");
-          textSpan.className = "pl-2.5 pr-2.5 py-1.5 text-[12px] font-medium leading-snug text-[#F6EFE2]";
-
-          const tailEl = document.createElement("div");
-          tailEl.className = "pointer-events-none absolute h-2 w-2";
-          tailEl.style.background = "#171310";
-
-          root.append(railEl, headerEl, textSpan, tailEl);
-          layer.appendChild(root);
-          node = { root, railEl, pipsEl, nameSpan, countSpan, textSpan, tailEl, lastColorsKey: "" };
+          root.className = "speech-balloon";
+          root.setAttribute("role", "status");
+          const body = document.createElement("div");
+          body.className = "speech-body";
+          const speaker = document.createElement("div");
+          speaker.className = "speech-name";
+          speaker.textContent = g.speakerLabel;
+          const swatches = g.speakerColors.map(color => {
+            const dot = document.createElement("i");
+            dot.style.backgroundColor = color;
+            return dot;
+          });
+          speaker.prepend(...swatches);
+          if (g.count > 1) speaker.append(" · " + g.count + " VOICES");
+          const line = document.createElement("div");
+          const wordSpans = g.text.split(/\s+/).map((word, i) => {
+            const span = document.createElement("span");
+            span.textContent = word;
+            if (i) line.append(" ");
+            line.append(span);
+            return span;
+          });
+          body.append(speaker, line);
+          root.append(body);
+          layer.append(root);
+          node = { root, body, wordSpans, currentWord: -1 };
           map.set(g.key, node);
         }
-
-        node.root.style.display = "block";
-        node.root.style.maxWidth = `${maxBubbleWidth}px`;
-        node.root.style.borderColor = g.count > 1 ? "rgba(217, 167, 92, 0.55)" : g.accentColor;
-
-        const colorsKey = g.speakerColors.join("|");
-        if (node.lastColorsKey !== colorsKey) {
-          node.lastColorsKey = colorsKey;
-          node.railEl.style.background =
-            g.speakerColors.length > 1
-              ? `linear-gradient(180deg, ${g.speakerColors.join(", ")})`
-              : g.accentColor;
-          node.pipsEl.replaceChildren(
-            ...g.speakerColors.slice(0, 4).map((col) => {
-              const pip = document.createElement("span");
-              pip.className = "inline-block h-1.5 w-1.5 rounded-full";
-              pip.style.backgroundColor = col;
-              return pip;
-            }),
-          );
-        }
-
-        if (node.nameSpan.textContent !== g.speakerLabel) {
-          node.nameSpan.textContent = g.speakerLabel;
-          node.nameSpan.style.color = g.count > 1 ? "#FDE68A" : g.accentColor;
-        }
-        const badgeText = g.count > 1 ? `${g.count} VOICES` : "";
-        if (node.countSpan.textContent !== badgeText) {
-          node.countSpan.textContent = badgeText;
-        }
-        node.countSpan.style.display = g.count > 1 ? "inline-block" : "none";
-
-        if (node.textSpan.textContent !== g.text) {
-          node.textSpan.textContent = g.text;
+        node.root.style.maxWidth = maxBubbleWidth + "px";
+        const word = bubbles.find(b => b.text === g.text)?.wordIndex ?? -1;
+        if (word !== node.currentWord) {
+          node.wordSpans[node.currentWord]?.classList.remove("speaking");
+          node.wordSpans[word]?.classList.add("speaking");
+          node.currentWord = word;
         }
         active.push({ g, node });
       }
 
       for (const [id, node] of map) {
         if (!seen.has(id)) {
-          node.root.style.display = "none";
+          node.root.remove();
+          map.delete(id);
         }
       }
 
@@ -505,43 +466,9 @@ export function StageApp() {
       for (const { g, node } of active) {
         const pos = byId.get(g.key);
         if (!pos) continue;
-        const borderCol = g.count > 1 ? "rgba(217, 167, 92, 0.55)" : g.accentColor;
         node.root.style.transform = `translate3d(${Math.round(pos.leftPx)}px, ${Math.round(pos.topPx)}px, 0)`;
-
-        node.tailEl.style.top = "";
-        node.tailEl.style.bottom = "";
-        node.tailEl.style.left = "";
-        node.tailEl.style.right = "";
-        node.tailEl.style.borderTop = "none";
-        node.tailEl.style.borderRight = "none";
-        node.tailEl.style.borderBottom = "none";
-        node.tailEl.style.borderLeft = "none";
-
-        if (pos.tailSide === "top") {
-          node.tailEl.style.top = "-4.5px";
-          node.tailEl.style.left = `${Math.round(pos.tailOffsetPx)}px`;
-          node.tailEl.style.transform = "translateX(-50%) rotate(45deg)";
-          node.tailEl.style.borderTop = `1px solid ${borderCol}`;
-          node.tailEl.style.borderLeft = `1px solid ${borderCol}`;
-        } else if (pos.tailSide === "left") {
-          node.tailEl.style.left = "-4.5px";
-          node.tailEl.style.top = `${Math.round(pos.tailOffsetPx)}px`;
-          node.tailEl.style.transform = "translateY(-50%) rotate(45deg)";
-          node.tailEl.style.borderBottom = `1px solid ${borderCol}`;
-          node.tailEl.style.borderLeft = `1px solid ${borderCol}`;
-        } else if (pos.tailSide === "right") {
-          node.tailEl.style.right = "-4.5px";
-          node.tailEl.style.top = `${Math.round(pos.tailOffsetPx)}px`;
-          node.tailEl.style.transform = "translateY(-50%) rotate(45deg)";
-          node.tailEl.style.borderTop = `1px solid ${borderCol}`;
-          node.tailEl.style.borderRight = `1px solid ${borderCol}`;
-        } else {
-          node.tailEl.style.bottom = "-4.5px";
-          node.tailEl.style.left = `${Math.round(pos.tailOffsetPx)}px`;
-          node.tailEl.style.transform = "translateX(-50%) rotate(45deg)";
-          node.tailEl.style.borderRight = `1px solid ${borderCol}`;
-          node.tailEl.style.borderBottom = `1px solid ${borderCol}`;
-        }
+        node.body.dataset.tail = pos.tailSide;
+        node.body.style.setProperty("--tail", Math.round(pos.tailOffsetPx) + "px");
       }
     },
     [],
@@ -724,7 +651,7 @@ export function StageApp() {
                 ? `Performing (${onstageCount} onstage) · Space Stop`
                 : isPlaying
                   ? "Staging cast… · Space Stop"
-                  : "Drag-Orbit · WASD / Gamepad · Space Sing"}
+                  : piece.kind === "skit" ? "Drag-Orbit · WASD / Gamepad · Space Play" : "Drag-Orbit · WASD / Gamepad · Space Sing"}
             </span>
             {ensembleMessage && (
               <span className="truncate border-l border-stone-700 pl-2 text-[11px] text-amber-300">
@@ -781,7 +708,7 @@ export function StageApp() {
                   : "border-sky-400/35 bg-sky-950/50 text-sky-200 hover:bg-sky-900/60"
               }`}
             >
-              All 3D GLB
+              All 3D
             </button>
             <button
               type="button"
@@ -825,6 +752,25 @@ export function StageApp() {
             </select>
           </div>
 
+          {ui.heroMotions.length > 0 && (
+            <label className="flex items-center gap-3 border-b border-stone-800 px-3 py-2 text-xs text-amber-100">
+              Motion
+              <select
+                aria-label={ui.heroName + " motion"}
+                data-testid="hero-motion"
+                disabled={ui.performing}
+                className="min-w-0 flex-1 rounded border border-stone-700 bg-[#221d18] px-2 py-1 text-stone-100 disabled:opacity-50"
+                value={ui.heroMotion}
+                onChange={(e) => {
+                  gameRef.current?.previewHeroMotion(e.currentTarget.value);
+                  e.currentTarget.blur();
+                }}
+              >
+                <option value="">Automatic</option>
+                {ui.heroMotions.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </select>
+            </label>
+          )}
           <div className="flex-1 space-y-1 overflow-y-auto p-2">
             {ui.cast.map((c) => (
               <div
@@ -914,7 +860,7 @@ export function StageApp() {
             ) : (
               <Play className="h-3.5 w-3.5 fill-current" />
             )}
-            <span>{isPlaying ? "Stop" : "Sing"}</span>
+            <span>{isPlaying ? "Stop" : piece.kind === "skit" ? "Play" : "Sing"}</span>
           </button>
 
           {/* Honest Live VU Meter (DOM ref transform, 0 React re-renders) */}

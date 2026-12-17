@@ -19,6 +19,7 @@ export type MoppetSource = Pick<
   Partial<Pick<VoiceSource, "fry" | "vibratoRate">>;
 
 export interface MoppetVoice {
+  speechModulation?: { hz: number; depth: number };
   id: string;
   name: string;
   role: string;
@@ -96,6 +97,7 @@ export const BASE_MOPPET_SOURCE: Readonly<MoppetSource> = DEFAULTS.source;
 export const BASE_MOPPET_ARTIC: Readonly<MoppetArtic> = DEFAULTS.artic;
 
 export interface MoppetCharacterSpec {
+  speechModulation?: MoppetVoice["speechModulation"];
   id: string;
   name: string;
   role: string;
@@ -135,6 +137,7 @@ export class MoppetCharacter implements Moppet {
   constructor(spec: MoppetCharacterSpec) {
     const body: BodyMix = { ...PRESETS.male, ...spec.body };
     this.voice = {
+      speechModulation: spec.speechModulation,
       id: spec.id,
       name: spec.name,
       role: spec.role,

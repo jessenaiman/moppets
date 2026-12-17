@@ -193,7 +193,7 @@ class Session {
     readonly voices: MoppetVoice[],
     sampleRate: number,
     paced: boolean,
-    connectToMixer = true,
+    readonly connectToMixer = true,
   ) {
     sessionsMade++;
     this.sampleRate = sampleRate;
@@ -719,7 +719,7 @@ export async function play(start: () => Promise<void>, startSec = 0): Promise<vo
     return;
   }
   const sr = audioPort.sampleRate();
-  if (!sessionFresh() || session!.sampleRate !== sr) {
+  if (!sessionFresh() || !session?.connectToMixer || session.sampleRate !== sr) {
     disposeSession();
     try {
       const requested = piece, voices = voicesProvider();

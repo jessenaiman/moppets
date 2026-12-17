@@ -163,3 +163,70 @@
 .vextab-playback-ink ellipse {
   filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.9));
 }
+
+/* The outer anchor follows the camera. The paper moves independently of layout. */
+.speech-balloon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  min-width: 126px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 0 #291709) drop-shadow(0 6px 9px #0006);
+}
+.speech-body {
+  color: #28231d;
+  background: #fff3cf;
+  padding: 10px 19px 13px;
+  font: 650 clamp(15px, 1.5vw, 20px)/1.24 Fraunces, Georgia, serif;
+  border-radius: 25px 24px 22px 27px / 25px 21px 28px 24px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-align: center;
+  transform-origin: var(--tail) bottom;
+  animation: speech-arrive 275ms ease-out both;
+}
+.speech-body::after {
+  content: "";
+  position: absolute;
+  background: inherit;
+  width: 20px;
+  height: 16px;
+  clip-path: polygon(0 0, 100% 0, 30% 100%);
+  left: clamp(15px, var(--tail) - 10px, 100% - 35px);
+  bottom: -14px;
+}
+.speech-body[data-tail="top"] { transform-origin: var(--tail) top }
+.speech-body[data-tail="top"]::after { top: -14px; rotate: 180deg }
+.speech-body:is([data-tail="left"],[data-tail="right"])::after {
+  top: clamp(15px, var(--tail) - 8px, 100% - 31px);
+}
+.speech-body[data-tail="left"]::after { left: -15px; rotate: 90deg }
+.speech-body[data-tail="right"]::after { left: auto; right: -15px; rotate: -90deg }
+.speech-name {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  color: #795129;
+  font: 700 10px/1.5 "JetBrains Mono", monospace;
+  letter-spacing: 0.1em;
+  margin-bottom: 2px;
+}
+.speech-name i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid #32190477;
+  border-radius: 50%;
+}
+.speech-body span { display:inline-block; }
+.speech-body .speaking { color: #af3912; animation: speech-stress 220ms ease-out; }
+@keyframes speech-arrive {
+  0% { opacity: 0; transform: scale(.68) rotate(-3deg) }
+  62% { opacity: 1; transform: scale(1.035) rotate(.75deg) }
+  100% { opacity: 1; transform: scale(1) }
+}
+@keyframes speech-stress { 45% { transform: translateY(-2px) rotate(-2deg) } }
+@media (prefers-reduced-motion: reduce) {
+  .speech-body, .speech-body .speaking { animation: none }
+}

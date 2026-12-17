@@ -53,6 +53,8 @@ export class StageCamera {
   private readonly unoccludedPos = new THREE.Vector3(0, 2.25, 6.45);
   private currentOcclusionDist = 5.6;
   private snapCollisionNextFrame = true;
+  private orbiting = false;
+  private reframeDelay = 0;
 
   private transitioning = false;
   private transitionElapsed = 0;
@@ -82,9 +84,17 @@ export class StageCamera {
   private readonly scratchCandPos = new THREE.Vector3();
   private startFov = 38;
   private endFov = 38;
+  private framingArrival = false;
 
   private readonly onControlStart = () => {
+    this.framingArrival = false;
+    this.orbiting = true;
     this.transitioning = false;
+  };
+
+  private readonly onControlEnd = () => {
+    this.orbiting = false;
+    this.reframeDelay = 0.6;
   };
 
   constructor(domElement: HTMLElement, aspect: number) {
@@ -104,13 +114,16 @@ export class StageCamera {
     this.unoccludedPos.copy(this.camera.position);
 
     this.controls.addEventListener("start", this.onControlStart);
+    this.controls.addEventListener("end", this.onControlEnd);
   }
 
-  configureFollow(fov: number, offset: readonly [number, number, number], lookHeight: number): void {
+  configureFollow(fov: number, offset: readonly [number, number, number], lookHeight: number, walking = false): void {
     this.defaultFollowOffset.set(offset[0], offset[1], offset[2]);
     this.followLookHeight = lookHeight;
     this.followFov = fov;
     this.endFov = fov;
+    this.framingArrival = walking && this.followEnabled && !this.orbiting;
+    if (this.framingArrival) return;
     if (Math.abs(this.camera.fov - fov) > 0.01) {
       this.camera.fov = fov;
       this.camera.updateProjectionMatrix();
@@ -346,7 +359,7 @@ export class StageCamera {
     let bestY = Math.min(baseOffset.y, maxCamY);
     let bestZ = baseOffset.z;
 
-    for (const deltaAng of [0.65, -0.65, 1.25, -1.25, 1.9, -1.9, 2.6, -2.6, Math.PI]) {
+    for (const deltaAng of [0.65, -0.65, 1.25, -1.25, Math.PI / 2, -Math.PI / 2, 1.9, -1.9, 2.6, -2.6, Math.PI]) {
       const a = baseAngle + deltaAng;
       const candY = Math.min(baseOffset.y * 0.78, Math.max(1.15, maxCamY));
       const cand = this.scratchVec.set(Math.cos(a) * horizLen, candY, Math.sin(a) * horizLen);
@@ -526,6 +539,7 @@ export class StageCamera {
       maxCameraZ?: number;
       fov?: number;
       camHeight?: number;
+      distance?: number;
       roomBounds?: { readonly minX: number; readonly maxX: number; readonly minZ: number; readonly maxZ: number };
       castPositions?: readonly { readonly x: number; readonly y: number; readonly z: number; readonly height?: number }[];
       occluderRoot?: THREE.Object3D;
@@ -546,7 +560,7 @@ export class StageCamera {
     const isPortrait = (this.camera.aspect || 16 / 9) < 0.75;
     const baseFov = opts?.fov ?? (isIndoor ? 44 : 40);
     const maxDist = isIndoor ? 4.4 : isPortrait ? 9.6 : 8.4;
-    const rawDist = Math.max(2.7, Math.min(maxDist, 2.75 + castRadius * 1.25));
+    const rawDist = opts?.distance ?? Math.max(2.7, Math.min(maxDist, 2.75 + castRadius * 1.25));
     const camHeight =
       opts?.camHeight ??
       Math.max(1.45, Math.min(isIndoor ? 2.05 : 2.55, 1.38 + castRadius * 0.25));
@@ -673,6 +687,7 @@ export class StageCamera {
   }
 
   applyPreset(spec: WorldCameraSpec, immediate = false): void {
+    this.framingArrival = false;
     this.activePresetId = spec.id;
     this.followEnabled = false;
     this.endPos.set(spec.position[0], spec.position[1], spec.position[2]);
@@ -752,6 +767,24 @@ export class StageCamera {
         this.deltaTarget.subVectors(this.desiredTarget, this.controls.target).multiplyScalar(alpha);
         this.controls.target.add(this.deltaTarget);
         this.camera.position.add(this.deltaTarget);
+        // Retain the operator's yaw across the threshold. Resetting to the
+        // room's default yaw would also turn the camera-relative WASD vector.
+        if (this.framingArrival) {
+          const offset = this.orbitOffset.subVectors(this.camera.position, this.controls.target);
+          const xy = Math.hypot(offset.x, offset.z);
+          const desired = Math.hypot(this.defaultFollowOffset.x, this.defaultFollowOffset.z);
+          const alpha = 1 - Math.exp(-dt * 3.5);
+          const ratio = THREE.MathUtils.lerp(xy, desired, alpha) / Math.max(.001, xy);
+          offset.x *= ratio;
+          offset.z *= ratio;
+          offset.y = THREE.MathUtils.lerp(offset.y, this.defaultFollowOffset.y, alpha);
+          this.camera.position.addVectors(this.controls.target, offset);
+          this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, this.followFov, alpha);
+          this.camera.updateProjectionMatrix();
+          if (Math.abs(xy - desired) < .002 && Math.abs(this.camera.fov - this.followFov) < .02) {
+            this.framingArrival = false;
+          }
+        }
       }
 
       this.controls.update();
@@ -760,6 +793,24 @@ export class StageCamera {
 
     if (occluderRoot) {
       this.applyWallOcclusion(dt, occluderRoot);
+      this.reframeDelay -= dt;
+      // If the camera is trapped between two shelving bays, look down the
+      // open aisle. Preserve manual orbit and close zooms selected by the user.
+      if (heroPos && this.followEnabled && !this.transitioning && !this.orbiting &&
+          this.currentOcclusionDist < 1.45 && this.reframeDelay <= 0 &&
+          this.unoccludedPos.distanceTo(this.controls.target) > 2.2) {
+        this.reframeDelay = 0.7;
+        const offset = this.orbitOffset.subVectors(this.unoccludedPos, this.controls.target);
+        const open = this.findOpenFollowOffset(this.desiredTarget, offset, occluderRoot);
+        if (open.distanceToSquared(offset) > 0.2) {
+          this.controls.target.copy(this.desiredTarget);
+          this.camera.position.copy(this.desiredTarget).add(open);
+          this.flushControlsInstant();
+          this.unoccludedPos.copy(this.camera.position);
+          this.snapCollisionNextFrame = true;
+          this.applyWallOcclusion(dt, occluderRoot);
+        }
+      }
     }
   }
 
@@ -818,11 +869,15 @@ export class StageCamera {
       [0, 0, -0.18],
     ];
 
+    // Scale side probes to the current lens. Fixed 1.08 m offsets can cross a
+    // shelving upright outside the view and push a two-shot into the actors.
+    const halfWidth = fullDist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect;
+    const clearance = Math.min(1, Math.max(0.36, halfWidth * 0.36));
     for (const [tx, cx, cy] of bundles) {
       this.probeTarget.copy(this.rayOrigin).addScaledVector(this.raySide, tx);
       this.probeCam
         .copy(this.unoccludedPos)
-        .addScaledVector(this.raySide, cx)
+        .addScaledVector(this.raySide, cx * clearance)
         .addScaledVector(this.rayUp, cy);
 
       this.probeDelta.subVectors(this.probeCam, this.probeTarget);
@@ -916,6 +971,7 @@ export class StageCamera {
 
   dispose(): void {
     this.controls.removeEventListener("start", this.onControlStart);
+    this.controls.removeEventListener("end", this.onControlEnd);
     this.controls.dispose();
   }
 }

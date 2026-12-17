@@ -681,6 +681,12 @@ export function clampProjectedBubblesToViewport(
       }
     }
 
+    // Clamping a card to the safe area can move it past its original anchor.
+    // Aim the tail from the final edge, not from the pre-clamp candidate.
+    if (item.anchorY >= best.topPx + h) best.tailSide = "bottom";
+    else if (item.anchorY < best.topPx) best.tailSide = "top";
+    else if (item.anchorX < best.leftPx) best.tailSide = "left";
+    else if (item.anchorX > best.leftPx + w) best.tailSide = "right";
     let tailOffsetPx: number;
     if (best.tailSide === "left" || best.tailSide === "right") {
       const minY = Math.min(tailMargin, h * 0.5);

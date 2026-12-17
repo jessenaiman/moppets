@@ -147,12 +147,42 @@ const INDIRECT_COMPOSITE_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D tAO;
   uniform vec3 uAoTint;
   uniform float uIntensity;
+  uniform sampler2D tSceneDepth;
+  uniform mat4 uProjectionInverse;
+  uniform float uFocus;
+  uniform float uBlur;
+  uniform vec2 uSensor;
 
   varying vec2 vUv;
 
   void main() {
     vec4 hdr = texture2D(tDiffuse, vUv);
     float ao = texture2D(tAO, vUv).r;
+
+    // Reuse the AO prepass, keeping the actor and the floor under it in focus.
+    // Sample only past the focus plane to keep foreground silhouettes out of the blur.
+    if (uBlur > 0.0) {
+      float d = texture2D(tSceneDepth, vUv).r;
+      vec4 view = uProjectionInverse * vec4(vUv*2.0-1.0, d*2.0-1.0, 1.0);
+      float z = -view.z / view.w;
+      float coc = smoothstep(0.12, 0.81, 1.0 - uFocus/max(z, 0.01));
+      if (coc > 0.025) {
+        vec2 radius = uBlur * coc / vec2(uSensor.x/uSensor.y * 720.0,720.0);
+        vec3 sum = hdr.rgb;
+        float weight = 1.0;
+        for(int i=0;i<12;i++) {
+          float angle = float(i)*2.39996323;
+          vec2 uv = vUv + vec2(cos(angle),sin(angle))*sqrt((float(i)+0.5)/12.0)*radius;
+          float tapDepth = texture2D(tSceneDepth,uv).r;
+          float w = smoothstep(d-0.002,d-0.00025,tapDepth);
+          sum += texture2D(tDiffuse,uv).rgb*w;
+          weight += w;
+        }
+        hdr.rgb = sum / weight;
+      }
+      vec2 corner = (vUv-0.5)*2.0;
+      hdr.rgb *= 1.0-0.28*smoothstep(0.25,1.85,dot(corner,corner));
+    }
 
     float lum = dot(hdr.rgb, vec3(0.2126, 0.7152, 0.0722));
     // Indirect-only protection: bright direct spotlights, highlights, and HDR emissives stay untouched.
@@ -272,6 +302,11 @@ export class ContactAoPass extends Pass {
         tAO: { value: this.aoBlurRT.texture },
         uAoTint: { value: new THREE.Color(0x4a2814) },
         uIntensity: { value: 0.72 },
+        tSceneDepth: { value: depthTex },
+        uProjectionInverse: { value: camera.projectionMatrixInverse },
+        uFocus: { value: 0 },
+        uBlur: { value: 0 },
+        uSensor: { value: new THREE.Vector2(fullW, fullH) },
       },
       vertexShader: CONTACT_AO_VERTEX_SHADER,
       fragmentShader: INDIRECT_COMPOSITE_FRAGMENT_SHADER,
@@ -282,6 +317,11 @@ export class ContactAoPass extends Pass {
     this.fsQuad = new FullScreenQuad(this.aoMat);
   }
 
+  setFocus(distance: number, blur: number): void {
+    this.compositeMat.uniforms.uFocus.value = distance;
+    this.compositeMat.uniforms.uBlur.value = blur;
+  }
+
   setTint(hexOrColor: string | THREE.Color, intensity = 0.72): void {
     const c = this.compositeMat.uniforms.uAoTint.value as THREE.Color;
     if (typeof hexOrColor === "string") c.set(hexOrColor);
@@ -290,6 +330,7 @@ export class ContactAoPass extends Pass {
   }
 
   override setSize(width: number, height: number): void {
+    this.compositeMat.uniforms.uSensor.value.set(width, height);
     const hw = Math.max(2, Math.floor(width * 0.5));
     const hh = Math.max(2, Math.floor(height * 0.5));
     if (hw === this.halfWidth && hh === this.halfHeight) return;

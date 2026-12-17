@@ -43,9 +43,13 @@ export interface WorldLightingPresetOverride {
   readonly socketEmissiveScale?: number;
   readonly paperShadowLeak?: string;
   readonly paperWrap?: number;
+  readonly aoTint?: string;
+  readonly aoIntensity?: number;
 }
 
 export interface WorldLightingConfig {
+  /** Background circle of confusion in pixels at 720p. Omit for a deep-focus set. */
+  readonly backgroundBlur?: number;
   readonly defaultPreset?: LightingPresetId;
   readonly background: string;
   readonly exposure: number;
@@ -97,6 +101,9 @@ export interface WorldRoomTransform {
 }
 
 export interface WorldMaterialPbrSpec {
+  /** Project tiles in metres on merged architectural surfaces, leaving atlas UVs alone. */
+  readonly worldUv?: boolean;
+  readonly castsShadow?: boolean;
   readonly albedo?: string;
   readonly normal?: string;
   readonly roughness?: string;
@@ -109,6 +116,13 @@ export interface WorldMaterialPbrSpec {
 }
 
 export interface WorldRoomSpec {
+  readonly archiveFittings?: string;
+  readonly dialogueShot?: {
+    readonly center: Vec3Tuple;
+    readonly camera: Vec3Tuple;
+    readonly spacing: number;
+    readonly fov: number;
+  };
   readonly id: string;
   readonly label: string;
   readonly zoneCode: string;
@@ -125,6 +139,8 @@ export interface WorldRoomSpec {
   readonly defaultCameraId?: string;
   readonly followOffset?: Vec3Tuple;
   readonly followFov?: number;
+  readonly followLookHeight?: number;
+  readonly keyLight?: WorldFresnelSpec;
   readonly heroYaw?: number;
   readonly wideCamera?: {
     readonly fov: number;
@@ -150,6 +166,9 @@ export interface WorldCastRotoscopeSpec {
 }
 
 export interface WorldCastSpec {
+  readonly model?: keyof typeof import("../stage/cast/studioModels.ts").studioModels;
+  readonly authoredRig?: boolean;
+  readonly mouthNode?: string;
   readonly id: string;
   readonly displayName: string;
   readonly role: string;
@@ -181,6 +200,7 @@ export interface WorldManifest {
   readonly excludeSongWorldIds?: readonly string[];
   readonly includeSongWorldIds?: readonly string[];
   readonly followCamera?: {
+    readonly fitHero?: boolean;
     readonly fov: number;
     readonly offset: Vec3Tuple;
     readonly lookHeight: number;

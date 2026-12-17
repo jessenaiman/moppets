@@ -1,0 +1,14 @@
+{
+  "admitted": true,
+  "reasons": [],
+  "provenance": {
+    "viewpoint": "sheet-3",
+    "sourcePath": "/run/media/jesse/Speedy/Work/moppet-choir/experiments/snowball/views/plate-3.png",
+    "width": 336,
+    "height": 756,
+    "foregroundCoverage": 0.3809,
+    "largestComponentFraction": 0.9619,
+    "pHash": 12729042441101307801,
+    "duplicateOfHash": null
+  }
+}

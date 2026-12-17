@@ -1,0 +1,427 @@
+{
+  "width": 1536,
+  "height": 3072,
+  "cols": 3,
+  "rows": 6,
+  "count": 18,
+  "atlas_webp": "vault-faces.webp",
+  "padding_px": 16,
+  "uv_origin": "bottom-left",
+  "px_origin": "top-left",
+  "entries": [
+    {
+      "id": "kraft-index",
+      "index": 0,
+      "aspect_w_over_h": 1.15,
+      "source": "fronts/00.png",
+      "reference": "Zone11_Deep_Archive_Stacks_Pneumatic_35mm.jpg",
+      "sheet": "B1",
+      "px": [
+        16,
+        16,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.010416666666666666,
+        "v0": 0.8385416666666666,
+        "u1": 0.3229166666666667,
+        "v1": 0.9947916666666666
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "parcel-twine",
+      "index": 1,
+      "aspect_w_over_h": 1.25,
+      "source": "fronts/01.png",
+      "reference": "nb3_z11_deep_archive_4angle_2k.jpg",
+      "sheet": "A1",
+      "px": [
+        528,
+        16,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.34375,
+        "v0": 0.8385416666666666,
+        "u1": 0.65625,
+        "v1": 0.9947916666666666
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "reel-carton",
+      "index": 2,
+      "aspect_w_over_h": 1.23,
+      "source": "fronts/02.png",
+      "reference": "nb3_z11_deep_archive_4angle_2k.jpg",
+      "sheet": "B2",
+      "px": [
+        1040,
+        16,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.6770833333333334,
+        "v0": 0.8385416666666666,
+        "u1": 0.9895833333333334,
+        "v1": 0.9947916666666666
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "kraft-173",
+      "index": 3,
+      "aspect_w_over_h": 1.12,
+      "source": "fronts/03.png",
+      "reference": "Zone11_Deep_Archive_Stacks_Pneumatic_35mm.jpg",
+      "sheet": "B3",
+      "px": [
+        16,
+        528,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.010416666666666666,
+        "v0": 0.671875,
+        "u1": 0.3229166666666667,
+        "v1": 0.828125
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "four-manila-binders",
+      "index": 4,
+      "aspect_w_over_h": 0.98,
+      "source": "fronts/04.png",
+      "reference": "nb3_z11_deep_archive_4angle_2k.jpg",
+      "sheet": "C1",
+      "px": [
+        528,
+        528,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.34375,
+        "v0": 0.671875,
+        "u1": 0.65625,
+        "v1": 0.828125
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "five-charcoal-binders",
+      "index": 5,
+      "aspect_w_over_h": 1.07,
+      "source": "fronts/05.png",
+      "reference": "nb3_z11_deep_archive_4angle_2k.jpg",
+      "sheet": "C2",
+      "px": [
+        1040,
+        528,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.6770833333333334,
+        "v0": 0.671875,
+        "u1": 0.9895833333333334,
+        "v1": 0.828125
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "record-sleeves",
+      "index": 6,
+      "aspect_w_over_h": 0.83,
+      "source": "fronts/06.png",
+      "reference": "nb3_z11_deep_archive_4angle_2k.jpg",
+      "sheet": "C3",
+      "px": [
+        16,
+        1040,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.010416666666666666,
+        "v0": 0.5052083333333333,
+        "u1": 0.3229166666666667,
+        "v1": 0.6614583333333333
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "three-kraft-folders",
+      "index": 7,
+      "aspect_w_over_h": 0.85,
+      "source": "fronts/07.png",
+      "reference": "nb3_z11_deep_archive_4angle_2k.jpg",
+      "sheet": "C4",
+      "px": [
+        528,
+        1040,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.34375,
+        "v0": 0.5052083333333333,
+        "u1": 0.65625,
+        "v1": 0.6614583333333333
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "walnut-radio",
+      "index": 8,
+      "aspect_w_over_h": 1.71,
+      "source": "fronts/08.png",
+      "reference": "Loc11_ArchiveStacks_Var3_DormantShelvesLowAngle.jpg",
+      "sheet": "D1",
+      "px": [
+        1040,
+        1040,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.6770833333333334,
+        "v0": 0.5052083333333333,
+        "u1": 0.9895833333333334,
+        "v1": 0.6614583333333333
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "bench-scope",
+      "index": 9,
+      "aspect_w_over_h": 0.86,
+      "source": "Loc08_SparkPit_Var2_OscilloscopeBenchCU.jpg",
+      "reference": "Loc08_SparkPit_Var2_OscilloscopeBenchCU.jpg",
+      "corners": [
+        [
+          290,
+          238
+        ],
+        [
+          485,
+          239
+        ],
+        [
+          489,
+          488
+        ],
+        [
+          292,
+          495
+        ]
+      ],
+      "gamma": 1.13,
+      "px": [
+        16,
+        1552,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.010416666666666666,
+        "v0": 0.33854166666666663,
+        "u1": 0.3229166666666667,
+        "v1": 0.49479166666666663
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "road-case",
+      "index": 10,
+      "aspect_w_over_h": 1.42,
+      "source": "fronts/10.png",
+      "reference": "Loc11_ArchiveStacks_Var3_DormantShelvesLowAngle.jpg",
+      "sheet": "D2",
+      "px": [
+        528,
+        1552,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.34375,
+        "v0": 0.33854166666666663,
+        "u1": 0.65625,
+        "v1": 0.49479166666666663
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "standby-crt",
+      "index": 11,
+      "aspect_w_over_h": 1.24,
+      "source": "fronts/11.png",
+      "reference": "Loc11_ArchiveStacks_Var1_RollingAisleWide_REC.jpg",
+      "sheet": "A2",
+      "px": [
+        1040,
+        1552,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.6770833333333334,
+        "v0": 0.33854166666666663,
+        "u1": 0.9895833333333334,
+        "v1": 0.49479166666666663
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "archive-index",
+      "index": 12,
+      "aspect_w_over_h": 1.34,
+      "source": "z11_01_archive_ledger_index_card.webp",
+      "reference": "z11_01_archive_ledger_index_card.webp",
+      "corners": [
+        [
+          33,
+          32
+        ],
+        [
+          1167,
+          32
+        ],
+        [
+          1167,
+          864
+        ],
+        [
+          33,
+          864
+        ]
+      ],
+      "gamma": 1,
+      "px": [
+        16,
+        2064,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.010416666666666666,
+        "v0": 0.171875,
+        "u1": 0.3229166666666667,
+        "v1": 0.328125
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "flat-film-tins",
+      "index": 13,
+      "aspect_w_over_h": 1.6,
+      "source": "fronts/13.png",
+      "reference": "nb3_z11_deep_archive_4angle_2k.jpg",
+      "sheet": "D3",
+      "px": [
+        528,
+        2064,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.34375,
+        "v0": 0.171875,
+        "u1": 0.65625,
+        "v1": 0.328125
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "tape-reel",
+      "index": 14,
+      "aspect_w_over_h": 1,
+      "source": "fronts/14.png",
+      "reference": "nb3_z11_deep_archive_4angle_2k.jpg",
+      "sheet": "D4",
+      "px": [
+        1040,
+        2064,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.6770833333333334,
+        "v0": 0.171875,
+        "u1": 0.9895833333333334,
+        "v1": 0.328125
+      },
+      "shape": "disc"
+    },
+    {
+      "id": "oak-card-catalog",
+      "index": 15,
+      "aspect_w_over_h": 1.68,
+      "source": "fronts/15.png",
+      "reference": "nb3_z11_deep_archive_4angle_2k.jpg",
+      "sheet": "A3",
+      "px": [
+        16,
+        2576,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.010416666666666666,
+        "v0": 0.00520833333333337,
+        "u1": 0.3229166666666667,
+        "v1": 0.16145833333333337
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "pneumatic-receiver",
+      "index": 16,
+      "aspect_w_over_h": 0.92,
+      "source": "fronts/receiver.png",
+      "reference": "Loc11_ArchiveStacks_Var2_PneumaticStationNook.jpg",
+      "sheet": "A4",
+      "px": [
+        528,
+        2576,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.34375,
+        "v0": 0.00520833333333337,
+        "u1": 0.65625,
+        "v1": 0.16145833333333337
+      },
+      "shape": "rectangle"
+    },
+    {
+      "id": "archive-door",
+      "index": 17,
+      "aspect_w_over_h": 1.6,
+      "source": "fronts/door.png",
+      "reference": "nb3_z11_deep_archive_4angle_2k.jpg",
+      "sheet": "B4",
+      "px": [
+        1040,
+        2576,
+        480,
+        480
+      ],
+      "uv": {
+        "u0": 0.6770833333333334,
+        "v0": 0.00520833333333337,
+        "u1": 0.9895833333333334,
+        "v1": 0.16145833333333337
+      },
+      "shape": "rectangle"
+    }
+  ]
+}

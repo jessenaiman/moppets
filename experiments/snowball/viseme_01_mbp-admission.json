@@ -1,0 +1,14 @@
+{
+  "admitted": true,
+  "reasons": [],
+  "provenance": {
+    "viewpoint": "viseme_01_mbp",
+    "sourcePath": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/snowball/flow-ready/snowball_viseme_01_mbp.jpg",
+    "width": 1344,
+    "height": 756,
+    "foregroundCoverage": 0.7008,
+    "largestComponentFraction": 0.996,
+    "pHash": 18170046100129065642,
+    "duplicateOfHash": null
+  }
+}

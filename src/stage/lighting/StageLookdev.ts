@@ -13,6 +13,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import type {
   LightingPresetId,
   Vec3Tuple,
+  WorldFresnelSpec,
   WorldLightingConfig,
   WorldLightingPresetOverride,
 } from "../../core/WorldData.ts";
@@ -168,8 +169,8 @@ function mergePreset(
     socketEmissiveScale: ov.socketEmissiveScale ?? base.socketEmissiveScale,
     paperShadowLeak: ov.paperShadowLeak ?? base.paperShadowLeak,
     paperWrap: ov.paperWrap ?? base.paperWrap,
-    aoTint: base.aoTint,
-    aoIntensity: base.aoIntensity,
+    aoTint: ov.aoTint ?? base.aoTint,
+    aoIntensity: ov.aoIntensity ?? base.aoIntensity,
   };
 }
 
@@ -246,6 +247,7 @@ interface ActivePractical {
 
 type ZoneLightingMode =
   | "stage"
+  | "archive"
   | "crt_riser"
   | "auditorium"
   | "lobby_atrium"
@@ -258,6 +260,7 @@ type ZoneLightingMode =
 
 function classifyZoneMode(roomCenter: Vec3Tuple, isHubSightline: boolean): ZoneLightingMode {
   const [x, y, z] = roomCenter;
+  if (z < -9) return "archive";
   if (y < -1.5) return "spark_pit";
   if (z > 21.0) return "lobby_atrium";
   if (z > 4.5 && z < 21.0) return "auditorium";
@@ -310,6 +313,10 @@ export class StageLookdev {
   private activeHubSightline = true;
   private activeZoneMode: ZoneLightingMode = "stage";
   private activeZoneHemiBoost = 0;
+  private activeKey?: WorldFresnelSpec;
+  private archZ?: number;
+  private roomWeight = 1;
+  private readonly focusPoint = new THREE.Vector3();
 
   private lastRenderMs = 0;
   private elapsedSec = 0;
@@ -437,6 +444,7 @@ export class StageLookdev {
       this.practicalGroup.remove(child);
     }
     this.practicals.length = 0;
+    this.archZ = lighting.practicals?.find(p => p.id === "z03-archive-arch")?.position[2];
 
     for (const p of lighting.practicals ?? []) {
       const isSparkLipLight = p.id === "z08-spark-cool";
@@ -524,7 +532,20 @@ export class StageLookdev {
     this.northBayBenchLight.intensity = 0;
     this.activeZoneHemiBoost = 0;
 
-    if (this.activeZoneMode === "stage") {
+    if (this.activeZoneMode === "archive") {
+      this.zoneBounceSpot.color.setHex(0xb8defd);
+      this.zoneBounceSpot.position.set(-0.6, 3.65, -17.7);
+      this.zoneBounceSpot.target.position.set(0.2, 0, -15.2);
+      this.zoneBounceSpot.angle = 0.83;
+      this.zoneBounceSpot.intensity = 12 * scale;
+      this.zoneRimLight.color.setHex(0x94bdda);
+      this.zoneRimLight.position.set(1.3, 2.3, -16.6);
+      this.zoneRimLight.intensity = 5 * scale;
+      this.northBayBenchLight.color.setHex(0xffb35f);
+      this.northBayBenchLight.position.set(0.55, 1.10, -17.94);
+      this.northBayBenchLight.intensity = 0.52 * scale;
+      this.activeZoneHemiBoost = 0.025 * scale;
+    } else if (this.activeZoneMode === "stage") {
       // Lift Z-01/Z-03 rear rack wall & proscenium shadow bounce so rear walls never fall into #030305 void.
       this.zoneRimLight.color.setHex(warmBounce);
       this.zoneRimLight.position.set(0.0, 3.05, -5.05);
@@ -643,14 +664,28 @@ export class StageLookdev {
       this.activeZoneHemiBoost = 0.16 * scale;
     }
 
-    this.hemiLight.intensity = this.resolved.hemiIntensity + this.activeZoneHemiBoost;
+    // At the archive doorway the shared practical provides the continuous
+    // light. The movable instruments change aim only while faded out.
+    this.zoneBounceSpot.intensity *= this.roomWeight;
+    this.zoneRimLight.intensity *= this.roomWeight;
+    this.northBayBenchLight.intensity *= this.roomWeight;
+    this.hemiLight.intensity = this.resolved.hemiIntensity + this.activeZoneHemiBoost * this.roomWeight;
+    this.fresnels[1].intensity = this.resolved.fresnelIntensity * this.roomWeight;
+    if (this.activeKey) {
+      const key = this.fresnels[1];
+      key.position.fromArray(this.activeKey.position);
+      key.target.position.fromArray(this.activeKey.target);
+      key.target.updateMatrixWorld();
+      key.angle = this.activeKey.angle ?? 0.59;
+      key.penumbra = this.activeKey.penumbra ?? 0.65;
+    }
   }
 
   private syncVolumetricRig(): void {
     const beamScale = this.presetId === "arena_2900k" ? 0.85 : this.presetId === "lobby_2800k" ? 0.55 : 0.0;
     this.beams.syncSpot(0, this.fresnels[0], beamScale, 6.2);
-    this.beams.syncSpot(1, this.fresnels[1], beamScale, 6.2);
-    this.beams.syncSpot(2, this.zoneBounceSpot, beamScale * 0.4, 7.2);
+    this.beams.syncSpot(1, this.fresnels[1], beamScale * this.roomWeight, 6.2);
+    this.beams.syncSpot(2, this.zoneBounceSpot, beamScale * 0.4 * this.roomWeight, 7.2);
 
     this.dustMotes.setAnchor(
       this.activeRoomCenter[0],
@@ -679,7 +714,8 @@ export class StageLookdev {
    * Keep Z-01 warmly lit when viewed across portals while aiming one shadow-casting Fresnel
    * onto the active wing/vault room when exploring outside the main soundstage.
    */
-  trackActiveRoom(roomCenter: Vec3Tuple, isHubSightlineRoom: boolean): void {
+  trackActiveRoom(roomCenter: Vec3Tuple, isHubSightlineRoom: boolean, key?: WorldFresnelSpec): void {
+    this.activeKey = key;
     this.activeRoomCenter = roomCenter;
     this.activeHubSightline = isHubSightlineRoom;
     this.activeZoneMode = classifyZoneMode(roomCenter, isHubSightlineRoom);
@@ -708,6 +744,29 @@ export class StageLookdev {
 
     this.applyZoneFillLights();
     this.syncVolumetricRig();
+  }
+
+  focusOn(position?: THREE.Vector3): void {
+    const atArch = this.activeZoneMode === "archive" || this.activeZoneMode === "crt_riser";
+    const weight = atArch && this.archZ !== undefined && position
+      ? THREE.MathUtils.smoothstep(Math.abs(position.z - this.archZ), .20, 2.05)
+      : 1;
+    if (this.roomWeight !== weight) {
+      this.roomWeight = weight;
+      this.applyZoneFillLights();
+      this.syncVolumetricRig();
+    }
+    const blur = this.worldLighting?.backgroundBlur ?? 0;
+    if (!position || !blur) {
+      this.contactAoPass.setFocus(0, 0);
+      return;
+    }
+    const camera = this.renderPass.camera;
+    camera.updateMatrixWorld();
+    this.focusPoint.copy(position);
+    this.focusPoint.y += 0.52;
+    this.focusPoint.applyMatrix4(camera.matrixWorldInverse);
+    this.contactAoPass.setFocus(Math.max(0.35, -this.focusPoint.z), blur);
   }
 
   /** Upgrade streamed room materials, fix Z-06 threshold/Z-02 glass/Z-04 deck/bulbs, and gate Z-08 sparks. */

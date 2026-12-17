@@ -1,0 +1,17 @@
+kind: skit
+id: room-tone
+title: Midge & Tabby · Room Tone
+world: studio-404
+about: Two archivists try to record ten seconds of absolute silence.
+
+[scene 1]
+tabby: "Midge, what are you doing?" ; do tilt ; take paw-wave
+midge: "Recording ten seconds of silence." ; do nod ; take proud-introduction
+tabby: "How much have you got?" ; do tilt ; take ear-flick
+midge: "So far? Three hours of you asking." ; do shrug ; take confused-double-take
+tabby: "Sorry. I'll be quiet." ; do nod ; take cuff-reach
+
+[scene 2]
+midge: "There! Perfect." ; do cheer ; take excited-discovery
+tabby: "Can I hear it?" ; do tilt ; take listen
+midge: "You just did." ; do bow ; take proud-introduction

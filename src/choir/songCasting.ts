@@ -24,6 +24,7 @@ export interface TimedDirectedTake {
 }
 
 export interface SongCastSpec {
+  readonly roomId?: string;
   readonly worldId?: string;
   readonly voiceToCast?: Readonly<Record<string, string>>;
   readonly voiceDisplayOverrides?: Readonly<Record<string, { name: string; role?: string }>>;

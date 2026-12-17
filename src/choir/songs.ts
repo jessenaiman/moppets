@@ -64,6 +64,7 @@ const SONG_ORDER: readonly string[] = [
   "jenny-penny-recess-bell.song",
   "rafter-three-midnight-rag.song",
   "toby-toasty-feathers-chrome.song",
+  "skit-room-tone.song",
   "skit-rerun.song",
   "skit-toaster.song",
   "skit-pocket-watch-court.song",

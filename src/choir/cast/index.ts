@@ -1,5 +1,5 @@
 /**
- * The canonical 20 Studio 404 characters, in stage order — 1-to-1 with the 20 Character Master Bibles.
+ * Studio 404 voice profiles in stage order, including spoken roles.
  */
 import { MoppetCharacter, type Moppet, type MoppetVoice } from "./moppet.ts";
 import { neon } from "./neon.ts";
@@ -21,6 +21,7 @@ import { click } from "./click.ts";
 import { fuzz } from "./fuzz.ts";
 import { moonbell } from "./moonbell.ts";
 import { thrum } from "./thrum.ts";
+import { midge } from "./midge.ts";
 
 export {
   neon,
@@ -42,6 +43,7 @@ export {
   fuzz,
   moonbell,
   thrum,
+  midge,
 };
 export {
   MoppetCharacter,
@@ -75,6 +77,7 @@ export const MOPPETS: readonly MoppetCharacter[] = [
   fuzz,
   moonbell,
   thrum,
+  midge,
 ].map(MoppetCharacter.from);
 
 const byId = new Map(MOPPETS.map((m) => [m.voice.id, m]));

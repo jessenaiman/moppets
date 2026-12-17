@@ -1,0 +1,182 @@
+{
+  "name": "Gruff",
+  "frame": {
+    "front": "camera-facing side in the reference image",
+    "up": "image up direction",
+    "scaleReference": "Metres. Feet at y=0, crown at y=1.50, pupils circa 1.26."
+  },
+  "definition": [
+    "The rendered model matches the reference silhouette, primary proportions, visible component hierarchy, material response, and most recognizable local features for the selected fidelity tier.",
+    "Measure 1.50 m from soles to crown, center the eyes near 1.26 m, and compare the broad stance with the dressed orthographic source.",
+    "Loop hands meet pole and string on the same controls that drive the sleeve. Preserve the inside of each elbow, the dark coil gap, and the free lower edges of the coat.",
+    "The left ochre patch and paired mint cuffs follow the garment. The floor lead stays socketed."
+  ],
+  "materials": {
+    "cable_plum": "#6D4456",
+    "cable_charcoal": "#1e1d20",
+    "denim_coat": "#32364E",
+    "mint_cord": "#7A958E",
+    "metal_xlr": "#9aa0a6",
+    "eye_gloss": "#0b0b0e"
+  },
+  "parts": [
+    {
+      "id": "cable_mountain_torso",
+      "features": [
+        "cable_mountain_torso_detail"
+      ]
+    },
+    {
+      "id": "cable_head_dome",
+      "features": [
+        "cream_crown_crest_feat",
+        "brow",
+        "smile"
+      ]
+    },
+    {
+      "id": "denim_coat_shell",
+      "features": [
+        "denim_coat_shell_detail",
+        "hem",
+        "pockets"
+      ]
+    },
+    {
+      "id": "arm_l",
+      "features": [
+        "arm_l_detail",
+        "fold"
+      ]
+    },
+    {
+      "id": "arm_r",
+      "features": [
+        "arm_r_detail"
+      ]
+    },
+    {
+      "id": "leg_l",
+      "features": [
+        "leg_l_detail"
+      ]
+    },
+    {
+      "id": "leg_r",
+      "features": [
+        "leg_r_detail"
+      ]
+    },
+    {
+      "id": "cable_wrap_lower",
+      "features": [
+        "cable_wrap_lower_detail"
+      ]
+    },
+    {
+      "id": "cable_wrap_mid",
+      "features": [
+        "cable_wrap_mid_detail"
+      ]
+    },
+    {
+      "id": "cable_wrap_upper",
+      "features": [
+        "cable_wrap_upper_detail"
+      ]
+    },
+    {
+      "id": "chest_patchbay_plate",
+      "features": [
+        "rainbow_ribbon_feat",
+        "ac_plug_feat",
+        "rca_yellow_feat",
+        "rca_red_feat"
+      ]
+    },
+    {
+      "id": "mint_cuff_l",
+      "features": [
+        "mint_cuff_l_feat"
+      ]
+    },
+    {
+      "id": "mint_cuff_r",
+      "features": [
+        "mint_cuff_r_detail"
+      ]
+    },
+    {
+      "id": "cable_hand_l",
+      "features": [
+        "cable_hand_l_detail"
+      ]
+    },
+    {
+      "id": "cable_hand_r",
+      "features": [
+        "cable_hand_r_detail",
+        "twist"
+      ]
+    },
+    {
+      "id": "cable_boot_l",
+      "features": [
+        "cable_boot_l_detail",
+        "bootturn"
+      ]
+    },
+    {
+      "id": "cable_boot_r",
+      "features": [
+        "cable_boot_r_detail"
+      ]
+    },
+    {
+      "id": "floor_xlr_tail",
+      "features": [
+        "floor_xlr_feat",
+        "jack"
+      ]
+    },
+    {
+      "id": "cream_crown_crest",
+      "features": [
+        "cream_crown_crest_detail"
+      ]
+    },
+    {
+      "id": "eye_l",
+      "features": [
+        "eye_l_gloss"
+      ]
+    },
+    {
+      "id": "eye_r",
+      "features": [
+        "eye_r_detail"
+      ]
+    },
+    {
+      "id": "mustard_chest_patch",
+      "features": [
+        "mustard_patch_feat"
+      ]
+    },
+    {
+      "id": "xlr_chest_plug",
+      "features": [
+        "xlr_chest_feat"
+      ]
+    }
+  ],
+  "sourceImage": "/run/media/jesse/Speedy/magic-studio-assets/bibles/characters/studio404/gruff/img/gruff_staged_front_v3.png",
+  "performanceBudget": {
+    "qualityPriority": "reference-fidelity",
+    "targetTriangles": 250000,
+    "maxDrawCalls": 160,
+    "textureSize": 2048,
+    "fpsTarget": 30,
+    "optimizationPolicy": "Reach accepted visual fidelity first, then optimize without removing reference-critical geometry or surface layers."
+  }
+}
