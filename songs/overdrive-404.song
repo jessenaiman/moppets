@@ -15,22 +15,22 @@ finale: "Four oh four!" = 7 7 7/2
 
 [intro]
 click: "One, two, three, four!" = 4/.5 5/.5 6 7/1.6 | I 4 ; do nod ; cam wide
-  + gruff @0: "One, two, three, four!" = 0/.5 0/.5 2 0/1.6 ; move right 3
+  + gruff @0: "One, two, three, four!" = 0/.5 0/.5 2 0/1.6 ; move right 3 ; react tilt
 
 [verse 1]
 neon: "Three seconds flat, no spark, no hiss" = 4 4/.5 5/.5 4 2 4 5 4/1.6 | I 4, V 4 ; do tilt ; cam wide
 clacker: "Press one quick key and call it bliss" = 4 4/.5 5/.5 4 2 1 0 2/1.6 | VI 4, V 4 ; do nod ; cam two-shot
 fuzz: "This old tube amp still cracks and glows" = 4/.5 5/.5 4 2 4 5 7 5/1.6 | IV 4, V 4 ; take shred ; cam low-angle
 gruff: "Tape hiss and dust in both stage shows" = 0/.5 0/.5 2 4 4 2 0 2/1.6 | I 4, IV 4 ; do nod ; cam closeup
-click: "Count four, hit play, we steal the floor!" = 7 5/.5 4/.5 2 4 5 7 7/1.6 | IV 4, V 4 ; jump 1.5 ; cam wide
+click: "Count four, hit play, we steal the floor!" = 7 5/.5 4/.5 2 4 5 7 7/1.6 | IV 4, V 4 ; jump 1.5 ; react gasp ; cam wide
 
 [chorus, choir]
-neon: "Overdrive four oh four, crank up the sound!" = 7/.5 7/.5 7/.5 5/.5 4 4/.5 5/.5 7 5 4/1.6 | I 4, VI 4 ; do cheer ; dance 8 ; cam wide
-  + click: "Overdrive four oh four, crank up the sound!" = 9/.5 9/.5 9/.5 7/.5 6 6/.5 7/.5 9 7 6/1.6 ; dance 8
-  + gruff: "Overdrive four oh four, crank up the sound!" = 0/.5 0/.5 0/.5 2/.5 4 4/.5 2/.5 0 2 0/1.6 ; dance 8
-neon: "Old school gear wakes up and shakes the whole ground!" = 4/.5 4/.5 5/.5 4/.5 2 4 5 4 7 7/.6 | IV 4, V 4 ; jump 1.5 ; cam low-angle
-  + fuzz: "Old school gear wakes up and shakes the whole ground!" = 2/.5 2/.5 4/.5 2/.5 0 2 4 2 5 5/.6 ; take shred
+neon: "Overdrive four oh four, crank up the sound!" = 7/.5 7/.5 7/.5 5/.5 4 4/.5 5/.5 7 5 4/1.6 | I 4, VI 4 ; do cheer ; dance 8 ; react laugh ; cam wide
+  + click: "Overdrive four oh four, crank up the sound!" = 9/.5 9/.5 9/.5 7/.5 6 6/.5 7/.5 9 7 6/1.6 ; dance 8 ; react cheer
+  + gruff: "Overdrive four oh four, crank up the sound!" = 0/.5 0/.5 0/.5 2/.5 4 4/.5 2/.5 0 2 0/1.6 ; dance 8 ; react laugh
+neon: "Old school gear wakes up and shakes the whole ground!" = 4/.5 4/.5 5/.5 4/.5 2 4 5 4 7 7/.6 | IV 4, V 4 ; jump 1.5 ; react shrug ; cam low-angle
+  + fuzz: "Old school gear wakes up and shakes the whole ground!" = 2/.5 2/.5 4/.5 2/.5 0 2 4 2 5 5/.6 ; take shred ; react tilt
 fuzz: "Missing one part, so we patch it with tape!" = 4/.5 5/.5 4 2/.5 4/.5 5 4 2 0 2/.6 | VI 4, IV 4 ; do laugh ; cam two-shot
-neon: "Real sparks fly loud, not a clone in a cape!" = 4 5/.5 4/.5 2/.5 4/.5 5 7 5 4 7/.6 | II 4, V 4 ; do cheer ; cam wide
+neon: "Real sparks fly loud, not a clone in a cape!" = 4 5/.5 4/.5 2/.5 4/.5 5 7 5 4 7/.6 | II 4, V 4 ; do cheer ; react gasp ; cam wide
 
 [repeat chorus]

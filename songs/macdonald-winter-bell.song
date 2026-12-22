@@ -13,39 +13,39 @@ stage: thrum, tally, clank
 finale: "Ring" on 4
 
 [ringing the schoolhouse bell]
-thrum: "Good day friends, come wave right in!" = 0/.5 2/.5 4 5 4 2 0/3 | I 4, V 4 ; take waving ; cam closeup
-  + tally @4: "E I O!" = 4 5 7/2 ; take waving
-thrum: "Warm straw hat and wool-en grin!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take happy-idle ; cam two-shot thrum+tally
-  + clank @4: "Bell is clear!" = 4 2 0/2 ; do nod
-thrum: "Walk out left along the rail!" = 0/.5 2/.5 4 5 7 5 4/3 | I 4, IV 4 ; take walk ; move left 4 ; cam wide
-thrum: "Jog right back along the trail!" = 5/.5 4/.5 2 4 2 1 0/3 | V 4, I 4 ; take running ; move center 4 ; cam wide
+thrum: "Good day friends, come wave right in!" = 0/.5 2/.5 4 5 4 2 0/3 | I 4, V 4 ; take waving ; do nod ; cam closeup
+  + tally @4: "E I O!" = 4 5 7/2 ; take waving ; react tilt
+thrum: "Warm straw hat and wool-en grin!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take happy-idle ; do laugh ; react cheer ; cam two-shot thrum+tally
+  + clank @4: "Bell is clear!" = 4 2 0/2 ; do nod ; react bow
+thrum: "Walk out left along the rail!" = 0/.5 2/.5 4 5 7 5 4/3 | I 4, IV 4 ; take walk ; move left 4 ; do nod ; cam wide
+thrum: "Jog right back along the trail!" = 5/.5 4/.5 2 4 2 1 0/3 | V 4, I 4 ; take running ; move center 4 ; do tilt ; cam wide
 
 [barn porch band & snare]
-thrum: "Strum six strings in deep warm tone!" = 0/.5 2/.5 4 5 4 2 0/3 | I 4, V 4 ; take guitar-playing ; cam closeup
-  + tally @4: "Fid-dle bright!" = 7 8 7/2 ; take playing-the-violin
-thrum: "Bow spruce strings till frost is flown!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take playing-the-violin ; cam two-shot thrum+tally
-thrum: "Roll crisp snare with hick-o-ry!" = 2/.5 4/.5 5 5 4 2 1/3 | II 4, V 4 ; take playing-drums ; cam closeup
-  + clank @4: "March in time!" = 4 5 7/2 ; do clap
+thrum: "Strum six strings in deep warm tone!" = 0/.5 2/.5 4 5 4 2 0/3 | I 4, V 4 ; take guitar-playing ; do cheer ; cam closeup
+  + tally @4: "Fid-dle bright!" = 7 8 7/2 ; take playing-the-violin ; react cheer
+thrum: "Bow spruce strings till frost is flown!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take playing-the-violin ; do bow ; react nod ; cam two-shot thrum+tally
+thrum: "Roll crisp snare with hick-o-ry!" = 2/.5 4/.5 5 5 4 2 1/3 | II 4, V 4 ; take playing-drums ; do cheer ; cam closeup
+  + clank @4: "March in time!" = 4 5 7/2 ; do cheer ; react tilt
 
 [winter jig, hops & cheers]
-thrum: "Step a farm-yard win-ter reel!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, IV 4 ; take dancing ; dance 6 ; cam closeup
-  + tally @4: "Swing right round!" = 7 5 4/2 ; take dancing
-thrum: "Clap strong hands from toe to heel!" = 7/.5 5/.5 4 5 4 2 0/3 | V 4, I 4 ; take clapping ; cam two-shot thrum+clank
-thrum: "Raise both arms with heart-y cheer!" = 4/.5 5/.5 7 8 7 5 4/3 | IV 4, I 4 ; take cheering ; celebrate 4 ; cam wide
-thrum: "Hop right up to greet the sun!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take jump ; jump 2 ; cam low-angle
-thrum: "Land right down when leap is done!" = 5/.5 4/.5 2 4 2 1 0/3 | V 4, I 4 ; take jump-down ; cam closeup
-thrum: "Spin my boots on pine wood planks!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, IV 4 ; take spin-in-place ; spin 3 ; cam closeup
-thrum: "Turn around with warm kind thanks!" = 7/.5 5/.5 4 5 4 2 0/3 | V 4, I 4 ; take turning ; cam wide
+thrum: "Step a farm-yard win-ter reel!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, IV 4 ; take dancing ; dance 6 ; do laugh ; cam closeup
+  + tally @4: "Swing right round!" = 7 5 4/2 ; take dancing ; react nod
+thrum: "Clap strong hands from toe to heel!" = 7/.5 5/.5 4 5 4 2 0/3 | V 4, I 4 ; take clapping ; do cheer ; cam two-shot thrum+clank
+thrum: "Raise both arms with heart-y cheer!" = 4/.5 5/.5 7 8 7 5 4/3 | IV 4, I 4 ; take cheering ; celebrate 4 ; do laugh ; cam wide
+thrum: "Hop right up to greet the sun!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take jump ; jump 2 ; do cheer ; cam low-angle
+thrum: "Land right down when leap is done!" = 5/.5 4/.5 2 4 2 1 0/3 | V 4, I 4 ; take jump-down ; do laugh ; cam closeup
+thrum: "Spin my boots on pine wood planks!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, IV 4 ; take spin-in-place ; spin 3 ; do cheer ; cam closeup
+thrum: "Turn around with warm kind thanks!" = 7/.5 5/.5 4 5 4 2 0/3 | V 4, I 4 ; take turning ; do tilt ; cam wide
 
 [porch bench rest & curtain call]
-thrum: "Stoop down low to tie one boot!" = 0/.5 2/.5 4 4 5 4 2/3 | I 4, V 4 ; take crouch-to-stand ; cam closeup
-thrum: "Sit at peace and hear the flute!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take sitting-idle ; cam closeup
-thrum: "Stand quite calm in gold porch glow!" = 2/.5 4/.5 5 7 5 4 2/3 | II 4, V 4 ; take idle ; cam closeup
-thrum: "Stretch and yawn as lamp-lights gleam!" = 2/.5 4/.5 5 4 2 1 0/3 | II 4, V 4 ; take yawn ; cam closeup
-thrum: "Rest my beard in win-ter dream!" = 0/.5 2/.5 4 2 1 -1 0/3 | IV 4, I 4 ; take sleeping-idle ; cam closeup
-thrum: "Wave good-bye across the yard!" = 4/.5 5/.5 7 8 7 5 4/3 | I 4, V 4 ; take wave-goodbye ; cam wide
-  + tally @2: "Wave good night!" = 7 5 4/2 ; take wave-goodbye
+thrum: "Stoop down low to tie one boot!" = 0/.5 2/.5 4 4 5 4 2/3 | I 4, V 4 ; take crouch-to-stand ; do shrug ; cam closeup
+thrum: "Sit at peace and hear the flute!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take sitting-idle ; do nod ; cam closeup
+thrum: "Stand quite calm in gold porch glow!" = 2/.5 4/.5 5 7 5 4 2/3 | II 4, V 4 ; take idle ; do shrug ; cam closeup
+thrum: "Stretch and yawn as lamp-lights gleam!" = 2/.5 4/.5 5 4 2 1 0/3 | II 4, V 4 ; take yawn ; do nod ; cam closeup
+thrum: "Rest my beard in win-ter dream!" = 0/.5 2/.5 4 2 1 -1 0/3 | IV 4, I 4 ; take sleeping-idle ; do shrug ; cam closeup
+thrum: "Wave good-bye across the yard!" = 4/.5 5/.5 7 8 7 5 4/3 | I 4, V 4 ; take wave-goodbye ; do bow ; cam wide
+  + tally @2: "Wave good night!" = 7 5 4/2 ; take wave-goodbye ; react bow
   + clank @4: "See you soon!" = 4 2 0/2 ; do nod
-thrum: "Bow together, school is blessed!" = 5/.5 4/.5 2 4 2 1 0/3 | IV 4, I 4 ; take quick-formal-bow ; do bow ; cam wide
+thrum: "Bow together, school is blessed!" = 5/.5 4/.5 2 4 2 1 0/3 | IV 4, I 4 ; take quick-formal-bow ; do bow ; react nod ; cam wide
   + tally @2: "Take a bow!" = 4 2 0/2 ; take quick-formal-bow ; do bow
   + clank @4: "Take a bow!" = 2 1 0/2 ; do bow

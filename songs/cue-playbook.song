@@ -6,6 +6,7 @@ lead: cue
 key: G
 bpm: 108
 backing: neon +0, watt +2, tabby +4, gruff +2, chip +7, clank +0, zap +4
+stage: cue, neon, tabby, gruff, clank, watt, chip, zap
 finale: "Page" on 7
 
 tune prompt = 0/.5 2/.5 4 4 5 4 2/3 | I 4, V 4

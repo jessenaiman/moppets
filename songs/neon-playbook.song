@@ -6,6 +6,7 @@ key: D
 bpm: 112
 beat: B . t K | . Pf B . | t B . K | . B t . (swing .08)
 backing: neon +0, watt +2, tabby +4, gruff +2, cue +4, chip +7
+stage: neon, cue, tabby, watt, gruff, chip, clank
 finale: "Glow" on 7
 
 tune hook = 0 2 4 5 | I 4

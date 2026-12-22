@@ -13,41 +13,41 @@ stage: neon, thrum, click
 finale: "Moo" on 4
 
 [morning bell on the porch]
-neon: "Good morn friends, wave hello!" = 4 5 7 8 7 5/3 | I 4, V 4 ; take waving ; cam closeup
-  + thrum @4: "E I O!" = 0 2 4/2 ; take waving
-neon: "Red scarf bright against the snow!" = 5/.5 4/.5 2 4 5 4 2/3 | IV 4, I 4 ; take happy-idle ; cam two-shot neon+thrum
-  + click @4: "Tick tock go!" = 7 5 4/2 ; do nod
-neon: "Walk left down the cedar boards!" = 0/.5 2/.5 4 5 7 5 4/3 | I 4, IV 4 ; take walk ; move left 4 ; cam wide
-neon: "Trot right back to strum the chords!" = 5/.5 4/.5 2 4 2 1 0/3 | V 4, I 4 ; take running ; move center 4 ; cam wide
+neon: "Good morn friends, wave hello!" = 4 5 7 8 7 5/3 | I 4, V 4 ; take waving ; do nod ; cam closeup
+  + thrum @4: "E I O!" = 0 2 4/2 ; take waving ; react tilt
+neon: "Red scarf bright against the snow!" = 5/.5 4/.5 2 4 5 4 2/3 | IV 4, I 4 ; take happy-idle ; do cheer ; react gasp ; cam two-shot neon+thrum
+  + click @4: "Tick tock go!" = 7 5 4/2 ; do nod ; react cheer
+neon: "Walk left down the cedar boards!" = 0/.5 2/.5 4 5 7 5 4/3 | I 4, IV 4 ; take walk ; move left 4 ; do nod ; react tilt ; cam wide
+neon: "Trot right back to strum the chords!" = 5/.5 4/.5 2 4 2 1 0/3 | V 4, I 4 ; take running ; move center 4 ; do tilt ; cam wide
 
 [barn dance & cowbell clap, choir]
-neon: "Swing your hooves in hoedown time!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, IV 4 ; take dancing ; dance 6 ; cam closeup
-  + thrum @4: "Swing in time!" = 0 2 4/2 ; take dancing
-neon: "Clap with Click on ev'ry rhyme!" = 7/.5 5/.5 4 5 4 2 0/3 | V 4, I 4 ; take clapping ; cam two-shot neon+click
-  + click @4: "Two four clap!" = 4 5 7/2 ; do laugh
-neon: "Raise one joyful pasture cheer!" = 2/.5 4/.5 5 7 8 7 5/3 | II 4, V 4 ; take cheer ; cam closeup
-neon: "Both hands high so all can hear!" = 4/.5 5/.5 7 8 7 5 4/3 | IV 4, I 4 ; take cheering ; celebrate 4 ; cam wide
+neon: "Swing your hooves in hoedown time!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, IV 4 ; take dancing ; dance 6 ; do laugh ; cam closeup
+  + thrum @4: "Swing in time!" = 0 2 4/2 ; take dancing ; react cheer
+neon: "Clap with Click on ev'ry rhyme!" = 7/.5 5/.5 4 5 4 2 0/3 | V 4, I 4 ; take clapping ; do cheer ; cam two-shot neon+click
+  + click @4: "Two four clap!" = 4 5 7/2 ; do laugh ; react bow
+neon: "Raise one joyful pasture cheer!" = 2/.5 4/.5 5 7 8 7 5/3 | II 4, V 4 ; take cheer ; do laugh ; react cheer ; cam closeup
+neon: "Both hands high so all can hear!" = 4/.5 5/.5 7 8 7 5 4/3 | IV 4, I 4 ; take cheering ; celebrate 4 ; do cheer ; cam wide
 
 [porch band breakdown]
-neon: "Pick the porch guitar with pride!" = 0/.5 2/.5 4 5 7 5 4/3 | I 4, V 4 ; take guitar-playing ; cam closeup
-  + thrum @4: "Boom chuck low!" = 0 -1 0/2 ; take guitar-playing
-neon: "Saw the fiddle smooth and wide!" = 5/.5 4/.5 2 4 5 4 0/3 | IV 4, I 4 ; take playing-the-violin ; cam closeup
-neon: "Beat the hayloft drums so neat!" = 2/.5 4/.5 5 5 4 2 1/3 | II 4, V 4 ; take playing-drums ; cam two-shot neon+click
-  + click @4: "Right on beat!" = 7 5 4/2 ; do nod
+neon: "Pick the porch guitar with pride!" = 0/.5 2/.5 4 5 7 5 4/3 | I 4, V 4 ; take guitar-playing ; do laugh ; cam closeup
+  + thrum @4: "Boom chuck low!" = 0 -1 0/2 ; take guitar-playing ; react gasp
+neon: "Saw the fiddle smooth and wide!" = 5/.5 4/.5 2 4 5 4 0/3 | IV 4, I 4 ; take playing-the-violin ; do cheer ; cam closeup
+neon: "Beat the hayloft drums so neat!" = 2/.5 4/.5 5 5 4 2 1/3 | II 4, V 4 ; take playing-drums ; do laugh ; cam two-shot neon+click
+  + click @4: "Right on beat!" = 7 5 4/2 ; do nod ; react tilt
 
 [spins, hops & hayloft rest]
-neon: "Hop right up above the frost!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take jump ; jump 2 ; cam low-angle
-neon: "Twirl my spots till count is lost!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, IV 4 ; take spin-in-place ; spin 3 ; cam closeup
-neon: "Turn around to greet the band!" = 7/.5 5/.5 4 5 4 2 0/3 | V 4, I 4 ; take turning ; cam wide
-neon: "Dip down low then rise to stand!" = 0/.5 2/.5 4 4 5 4 2/3 | I 4, V 4 ; take crouch-to-stand ; cam closeup
-neon: "Sit beside the warm barn door!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take sitting-idle ; cam closeup
+neon: "Hop right up above the frost!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take jump ; jump 2 ; do cheer ; cam low-angle
+neon: "Twirl my spots till count is lost!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, IV 4 ; take spin-in-place ; spin 3 ; do shrug ; cam closeup
+neon: "Turn around to greet the band!" = 7/.5 5/.5 4 5 4 2 0/3 | V 4, I 4 ; take turning ; do tilt ; cam wide
+neon: "Dip down low then rise to stand!" = 0/.5 2/.5 4 4 5 4 2/3 | I 4, V 4 ; take crouch-to-stand ; do shrug ; cam closeup
+neon: "Sit beside the warm barn door!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; take sitting-idle ; do nod ; cam closeup
 
 [twilight yawn & curtain call]
-neon: "Big cow yawn at end of day!" = 2/.5 4/.5 5 4 2 1 0/3 | II 4, V 4 ; take yawn ; cam closeup
-neon: "Dream in warm sweet golden hay!" = 0/.5 2/.5 4 2 1 -1 0/3 | IV 4, I 4 ; take sleeping-idle ; cam closeup
-neon: "Wave good-bye across the snow!" = 4/.5 5/.5 7 8 7 5 4/3 | I 4, V 4 ; take wave-goodbye ; cam wide
+neon: "Big cow yawn at end of day!" = 2/.5 4/.5 5 4 2 1 0/3 | II 4, V 4 ; take yawn ; do shrug ; cam closeup
+neon: "Dream in warm sweet golden hay!" = 0/.5 2/.5 4 2 1 -1 0/3 | IV 4, I 4 ; take sleeping-idle ; do nod ; cam closeup
+neon: "Wave good-bye across the snow!" = 4/.5 5/.5 7 8 7 5 4/3 | I 4, V 4 ; take wave-goodbye ; do bow ; cam wide
   + thrum @2: "Wave good night!" = 2 1 0/2 ; take wave-goodbye
   + click @4: "See you soon!" = 7 5 4/2 ; do nod
-neon: "Bow together nice and slow!" = 5/.5 4/.5 2 4 2 1 0/3 | IV 4, I 4 ; take quick-formal-bow ; do bow ; cam wide
+neon: "Bow together nice and slow!" = 5/.5 4/.5 2 4 2 1 0/3 | IV 4, I 4 ; take quick-formal-bow ; do bow ; react nod ; cam wide
   + thrum @2: "Take a bow!" = 0 -1 0/2 ; take quick-formal-bow ; do bow
   + click @4: "Take a bow!" = 4 2 0/2 ; do bow

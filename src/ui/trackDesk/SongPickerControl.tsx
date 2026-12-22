@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { IconMusicStaff } from "./StudioIcons.tsx";
 import { getSongWorldId } from "../../choir/songs.ts";
 import { useMoppet } from "../choirStores.ts";
@@ -106,16 +106,16 @@ function SongPickerPopover(p: {
           value={p.query}
           onChange={(e) => p.setQuery(e.target.value)}
           placeholder="Search title, key, or BPM…"
-          className="min-w-0 flex-1 bg-transparent text-xs text-[#f4ecdd] placeholder:text-[#7c6f5e] focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent text-xs text-[#f4ecdd] placeholder:text-[#9c8d79] focus:outline-none"
         />
       </div>
       <div className="max-h-[340px] space-y-3 overflow-y-auto p-2">
         {p.groups.length === 0 ? (
-          <div className="px-2 py-6 text-center text-xs text-[#9e8f7b]">No songs match “{p.query}”.</div>
+          <div className="px-2 py-6 text-center text-xs text-[var(--desk-ink-faint)]">No songs match “{p.query}”.</div>
         ) : (
           p.groups.map((g) => (
             <div key={g.heading} className="space-y-0.5">
-              <div className="flex items-center justify-between px-2 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#b89b6e]">
+              <div className="flex items-center justify-between px-2 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#d9a453]">
                 <span>{g.heading}</span>
                 <span>{g.items.length}</span>
               </div>
@@ -144,8 +144,9 @@ function useCatalogMenu(world: WorldFilter, query: string) {
       return `${e.label} ${e.title} ${e.id} ${e.keyLabel} ${Math.round(e.bpm)}`.toLowerCase().includes(q);
     });
     return groupCatalog(list);
-  }, [catalog, world, query, lesson]);
-  return { lesson, current, groups };
+  }, [catalog, world, query]);
+  const flatItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
+  return { lesson, current, groups, flatItems };
 }
 
 function WorldFilterTabs({ world, setWorld }: { world: WorldFilter; setWorld: (w: WorldFilter) => void }) {
@@ -178,25 +179,40 @@ export function SongPickerControl() {
   const [query, setQuery] = useState("");
   const setLesson = useMoppet((s) => s.setLesson);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const { lesson, current, groups } = useCatalogMenu(world, query);
+  const { lesson, current, groups, flatItems } = useCatalogMenu(world, query);
   useDismissOnOutside(open, wrapRef, () => setOpen(false));
   const meta = current && current.bpm > 0 ? `${Math.round(current.bpm)} BPM · ${current.keyLabel}` : current?.keyLabel ?? "Track";
   const handlePick = (id: string) => { setLesson(id); setOpen(false); setQuery(""); };
+  const stepSong = (delta: 1 | -1) => {
+    if (flatItems.length === 0) return;
+    const idx = flatItems.findIndex((e) => e.id === lesson);
+    const nextIdx = idx < 0 ? (delta > 0 ? 0 : flatItems.length - 1) : (idx + delta + flatItems.length) % flatItems.length;
+    setLesson(flatItems[nextIdx]!.id);
+  };
+  const stepBtnCls = "inline-flex h-[34px] w-[24px] shrink-0 items-center justify-center rounded-lg border border-[#45382b] bg-[#110e0b] text-[var(--desk-ink-muted)] transition hover:border-[#d9a453] hover:text-[#f0c16e] disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d9a453]";
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 items-center gap-1.5">
       <WorldFilterTabs world={world} setWorld={setWorld} />
-      <div ref={wrapRef} className="relative min-w-0">
-        <button type="button" data-testid="song-picker" aria-label="Song picker" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((v) => !v)}
-          className="flex h-9 min-w-[180px] max-w-[260px] items-center gap-2 rounded-lg border border-[#45382b] bg-[#110e0b] px-2.5 text-left transition hover:border-[#d9a453]/70 cursor-pointer">
-          <IconMusicStaff className="size-3.5 shrink-0 text-[#d9a453]" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs font-semibold leading-tight text-[#f4ecdd]">{current?.label ?? lesson}</span>
-            <span className="block truncate font-mono text-[10px] leading-tight text-[var(--desk-ink-faint)] tabular-nums">{meta}</span>
-          </span>
-          <ChevronDown className={`size-3.5 shrink-0 text-[#b7a994] transition-transform ${open ? "rotate-180 text-[#f0c16e]" : ""}`} />
+      <div className="flex min-w-0 items-center gap-1">
+        <button type="button" data-testid="song-prev" aria-label="Previous song" title="Previous song" disabled={flatItems.length === 0} onClick={() => stepSong(-1)} className={stepBtnCls}>
+          <ChevronLeft className="size-3.5" />
         </button>
-        {open && <SongPickerPopover groups={groups} lesson={lesson} query={query} setQuery={setQuery} onPick={handlePick} />}
+        <div ref={wrapRef} className="relative min-w-0">
+          <button type="button" data-testid="song-picker" aria-label="Song picker" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+            className="flex h-[34px] min-w-[152px] max-w-[230px] items-center gap-2 rounded-lg border border-[#45382b] bg-[#110e0b] px-2 text-left transition hover:border-[#d9a453]/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d9a453]">
+            <IconMusicStaff className="size-3.5 shrink-0 text-[#d9a453]" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-xs font-semibold leading-tight text-[#f4ecdd]">{current?.label ?? lesson}</span>
+              <span className="block truncate font-mono text-[10px] leading-tight text-[var(--desk-ink-faint)] tabular-nums">{meta}</span>
+            </span>
+            <ChevronDown className={`size-3.5 shrink-0 text-[var(--desk-ink-muted)] transition-transform ${open ? "rotate-180 text-[#f0c16e]" : ""}`} />
+          </button>
+          {open && <SongPickerPopover groups={groups} lesson={lesson} query={query} setQuery={setQuery} onPick={handlePick} />}
+        </div>
+        <button type="button" data-testid="song-next" aria-label="Next song" title="Next song" disabled={flatItems.length === 0} onClick={() => stepSong(1)} className={stepBtnCls}>
+          <ChevronRight className="size-3.5" />
+        </button>
       </div>
     </div>
   );

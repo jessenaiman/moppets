@@ -14,38 +14,38 @@ stage: moonbell, tabby, thrum
 finale: "Peace_" = 4 7/2
 
 [twilight fold pastorale]
-moonbell: "Lanterns glow beside the fold" = 0/.5 1/.5 2/.5 3/.5 4 2/.5 0/2.5 | I 3, VII 3 ; take waving ; cam closeup
-  + tabby @3: "Hush and glow!" = 4 2 0 ; take waving
-moonbell: "Woven wool keeps out the cold" = 4/.5 5/.5 6 7/.5 6/.5 5 4/2 | VI 3, I 3 ; take happy-idle ; cam two-shot moonbell+tabby
-  + thrum @3: "Warm and low!" = 0 -1 0 ; take happy-idle
-moonbell: "Wander through the silver drift" = 0/.5 1/.5 2/.5 3/.5 4/.5 5/.5 2/3 | I 3, IV 3 ; take walk ; move left 4.5 ; cam wide
-moonbell: "Follow homeward, light and swift" = 5/.5 4/.5 3/.5 2/.5 1/.5 2/.5 0/3 | VII 3, I 3 ; take running ; move center 4.5 ; cam wide
+moonbell: "Lanterns glow beside the fold" = 0/.5 1/.5 2/.5 3/.5 4 2/.5 0/2.5 | I 3, VII 3 ; take waving ; do nod ; cam closeup
+  + tabby @3: "Hush and glow!" = 4 2 0 ; take waving ; react shrug
+moonbell: "Woven wool keeps out the cold" = 4/.5 5/.5 6 7/.5 6/.5 5 4/2 | VI 3, I 3 ; take happy-idle ; do tilt ; react nod ; cam two-shot moonbell+tabby
+  + thrum @3: "Warm and low!" = 0 -1 0 ; take happy-idle ; react tilt
+moonbell: "Wander through the silver drift" = 0/.5 1/.5 2/.5 3/.5 4/.5 5/.5 2/3 | I 3, IV 3 ; take walk ; move left 4.5 ; do nod ; cam wide
+moonbell: "Follow homeward, light and swift" = 5/.5 4/.5 3/.5 2/.5 1/.5 2/.5 0/3 | VII 3, I 3 ; take running ; move center 4.5 ; do tilt ; cam wide
 
 [music-box strings & fifth drone]
-moonbell: "Cradle strings across the hill" = 4/.5 5/.5 6/.5 5/.5 7 6/.5 4/2.5 | I 3, IV 3 ; take playing-the-violin ; cam closeup
-  + thrum @3: "Deep fifth drone!" = 0 4 0 ; take guitar-playing
-moonbell: "Cedar chords grow calm and still" = 5/.5 4/.5 2 4/.5 3/.5 2 0/2 | VII 3, I 3 ; take guitar-playing ; cam closeup
-moonbell: "Brushes whisper on the snow" = 2/.5 3/.5 4/.5 3/.5 4/.5 5/.5 2/3 | IV 3, V 3 ; take playing-drums ; cam closeup
+moonbell: "Cradle strings across the hill" = 4/.5 5/.5 6/.5 5/.5 7 6/.5 4/2.5 | I 3, IV 3 ; take playing-the-violin ; do cheer ; cam closeup
+  + thrum @3: "Deep fifth drone!" = 0 4 0 ; take guitar-playing ; react nod
+moonbell: "Cedar chords grow calm and still" = 5/.5 4/.5 2 4/.5 3/.5 2 0/2 | VII 3, I 3 ; take guitar-playing ; do shrug ; cam closeup
+moonbell: "Brushes whisper on the snow" = 2/.5 3/.5 4/.5 3/.5 4/.5 5/.5 2/3 | IV 3, V 3 ; take playing-drums ; do cheer ; cam closeup
 
 [starlight fleece chorus, choir]
-moonbell: "Sway in three while embers glow" = 4/.5 5/.5 6/.5 5/.5 7/.5 6/.5 4/3 | I 3, VI 3 ; take dancing ; dance 6 ; cam closeup
-  + tabby @3: "Embers glow!" = 7/.5 5/.5 4/2 ; take dancing
-moonbell: "Each warm heartbeat keeps the time" = 6/.5 5/.5 4/.5 3/.5 4/.5 2/.5 0/3 | VII 3, I 3 ; take clapping ; cam closeup
-moonbell: "Silver bells in highland rhyme" = 2/.5 4/.5 5/.5 6/.5 5/.5 4/.5 2/3 | IV 3, VII 3 ; take cheer ; cam closeup
-moonbell: "Starlight blankets all we love!" = 4/.5 5/.5 6/.5 5/.5 7/.5 6/.5 4/3 | VI 3, I 3 ; take cheering ; celebrate 4.5 ; cam wide
+moonbell: "Sway in three while embers glow" = 4/.5 5/.5 6/.5 5/.5 7/.5 6/.5 4/3 | I 3, VI 3 ; take dancing ; dance 6 ; do laugh ; cam closeup
+  + tabby @3: "Embers glow!" = 7/.5 5/.5 4/2 ; take dancing ; react bow
+moonbell: "Each warm heartbeat keeps the time" = 6/.5 5/.5 4/.5 3/.5 4/.5 2/.5 0/3 | VII 3, I 3 ; take clapping ; do cheer ; react laugh ; cam closeup
+moonbell: "Silver bells in highland rhyme" = 2/.5 4/.5 5/.5 6/.5 5/.5 4/.5 2/3 | IV 3, VII 3 ; take cheer ; do laugh ; cam closeup
+moonbell: "Starlight blankets all we love!" = 4/.5 5/.5 6/.5 5/.5 7/.5 6/.5 4/3 | VI 3, I 3 ; take cheering ; celebrate 4.5 ; do cheer ; cam wide
 
 [stone wall bound & straw rest]
-moonbell: "Clear the stone wall in one bound" = 4/.5 5/.5 6/.5 5/.5 7/.5 6/.5 4/3 | IV 3, I 3 ; take jump ; jump 2 ; cam low-angle
-moonbell: "Spinning fleece goes round and round" = 4/.5 5/.5 6 7/.5 6/.5 5 4/2 | I 3, VI 3 ; take spin-in-place ; spin 3 ; cam closeup
-moonbell: "Turn beneath the frosted pine" = 6/.5 5/.5 4 3 2/.5 1/.5 0/2 | VII 3, I 3 ; take turning ; cam wide
-moonbell: "Kneel in clover, rise and shine" = 0/.5 1/.5 2/.5 3/.5 4/.5 2/.5 1/3 | I 3, IV 3 ; take crouch-to-stand ; cam closeup
-moonbell: "Settle down upon warm straw" = 4/.5 5/.5 6/.5 5/.5 4/.5 2/.5 0/3 | VI 3, I 3 ; take sitting-idle ; cam closeup
-moonbell: "Watch the northern lights in awe" = 2/.5 4/.5 5/.5 4/.5 5/.5 4/.5 0/3 | VII 3, I 3 ; take idle ; cam closeup
+moonbell: "Clear the stone wall in one bound" = 4/.5 5/.5 6/.5 5/.5 7/.5 6/.5 4/3 | IV 3, I 3 ; take jump ; jump 2 ; do laugh ; cam low-angle
+moonbell: "Spinning fleece goes round and round" = 4/.5 5/.5 6 7/.5 6/.5 5 4/2 | I 3, VI 3 ; take spin-in-place ; spin 3 ; do cheer ; cam closeup
+moonbell: "Turn beneath the frosted pine" = 6/.5 5/.5 4 3 2/.5 1/.5 0/2 | VII 3, I 3 ; take turning ; do tilt ; cam wide
+moonbell: "Kneel in clover, rise and shine" = 0/.5 1/.5 2/.5 3/.5 4/.5 2/.5 1/3 | I 3, IV 3 ; take crouch-to-stand ; do cheer ; cam closeup
+moonbell: "Settle down upon warm straw" = 4/.5 5/.5 6/.5 5/.5 4/.5 2/.5 0/3 | VI 3, I 3 ; take sitting-idle ; do shrug ; cam closeup
+moonbell: "Watch the northern lights in awe" = 2/.5 4/.5 5/.5 4/.5 5/.5 4/.5 0/3 | VII 3, I 3 ; take idle ; do nod ; cam closeup
 
 [counting sheep & curtain call]
-moonbell: "Sleepy yawn in amber light" = 4/.5 3/.5 2/.5 1/.5 2/.5 1/.5 0/3 | IV 3, V 3 ; take yawn ; cam closeup
-moonbell: "Counting stars through winter night" = 0/.5 2/.5 4/.5 3/.5 2/.5 1/.5 0/3 | VI 3, I 3 ; take sleeping-idle ; cam closeup
-moonbell: "Wave good night across the glen" = 4/.5 5/.5 6/.5 5/.5 7 6/.5 4/2.5 | I 3, VII 3 ; take wave-goodbye ; cam wide
-  + tabby @3: "Sweet good night!" = 6 4 2 ; take wave-goodbye
-moonbell: "Bow until we meet again!" = 5/.5 4/.5 3 2/.5 4/.5 2 0/2 | VI 3, I 3 ; take quick-formal-bow ; do bow ; cam wide
-  + tabby @3: "Meet again!" = 4 2 0 ; take quick-formal-bow ; do bow
+moonbell: "Sleepy yawn in amber light" = 4/.5 3/.5 2/.5 1/.5 2/.5 1/.5 0/3 | IV 3, V 3 ; take yawn ; do shrug ; cam closeup
+moonbell: "Counting stars through winter night" = 0/.5 2/.5 4/.5 3/.5 2/.5 1/.5 0/3 | VI 3, I 3 ; take sleeping-idle ; do nod ; cam closeup
+moonbell: "Wave good night across the glen" = 4/.5 5/.5 6/.5 5/.5 7 6/.5 4/2.5 | I 3, VII 3 ; take wave-goodbye ; do bow ; cam wide
+  + tabby @3: "Sweet good night!" = 6 4 2 ; take wave-goodbye ; react bow
+moonbell: "Bow until we meet again!" = 5/.5 4/.5 3 2/.5 4/.5 2 0/2 | VI 3, I 3 ; take quick-formal-bow ; do bow ; react nod ; cam wide
+  + tabby @3: "Meet again!" = 4 2 0 ; take quick-formal-bow ; do bow ; react cheer

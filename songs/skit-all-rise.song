@@ -3,6 +3,7 @@ id: all-rise
 title: All Rise, Lightly Browned
 world: winter-farm
 about: Cue conducts a courtroom rehearsal in the junk drawer while Tabby pops up and Gruff argues the recipe
+stage: cue, gruff, tabby
 
 [scene 1]
 cue: "Court is in session. All rise." ; do nod ; take cast ; move left 2 ; cam wide

@@ -18,11 +18,11 @@ finale: "Small" on 0
 "Tip-toe soft, creep down low" = -1/.5 0/.5 1/.5 2/.5 1/.5 0 | I 4 ; do gasp ; move forward 4 ; cam reaction
 
 [chorus]
-"Look! I am so small!" = -3/1.5 1/.5 0/.5 -1/.5 -3/2.5 | I 3, II 3 ; do gasp ; jump 1.5 ; cam closeup
-"Light as a wool sock!" = 1/1.5 0/.5 -1/.5 -3/.5 -4/2.5 | II 3, V 3 ; do tilt ; dance 6 ; cam closeup
+"Look! I am so small!" = -3/1.5 1/.5 0/.5 -1/.5 -3/2.5 | I 3, II 3 ; do gasp ; jump 1.5 ; react shrug ; cam closeup
+"Light as a wool sock!" = 1/1.5 0/.5 -1/.5 -3/.5 -4/2.5 | II 3, V 3 ; do tilt ; dance 6 ; react cheer ; cam closeup
 rest 2
-"Wait, why'd I fill the whole frame?!" = 0/.5 0/.5 1/.5 2/.5 3/.5 4/.5 2/.5 | II 4 ; do gasp ; move back 4 ; cam reaction
-"I'll scrunch down small for you!" = 4/.5 3/.5 2/.5 1/.5 -1/.5 0 | V 4 ; do nod ; move center 4 ; cam wide
+"Wait, why'd I fill the whole frame?!" = 0/.5 0/.5 1/.5 2/.5 3/.5 4/.5 2/.5 | II 4 ; do gasp ; move back 4 ; react tilt ; cam reaction
+"I'll scrunch down small for you!" = 4/.5 3/.5 2/.5 1/.5 -1/.5 0 | V 4 ; do nod ; move center 4 ; react shrug ; cam wide
 
 [verse 2]
 "I tucked my big cords tight" = 4/.5 3/.5 2/.5 0/.5 1/.5 2 | I 4 ; do nod ; move left 4 ; cam wide

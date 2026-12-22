@@ -17,15 +17,15 @@ tally: "Take four oh four!" = 4 2/.5 1/.5 0/1.5 | IV 4
 tally: "White ticker curls right past the score!" = 4 5/.5 5/.5 7/2 5 4/.5 2/.5 0/1.5 | IV 4, V 4 ; do cheer ; take ticker-cue ; cam reaction
 
 [chorus]
-deck: "Snap that yellow lid, roll four oh four!" = 0/.5 2/.5 3/.5 4/.5 5/2 4 3/.5 2/.5 0/1.5 | I 4, IV 4 ; do cheer ; jump 1.5 ; cam low-angle
-tally: "Log that cue!" = 7 5 4/1.5 | IV 4 ; jump 1.5
+deck: "Snap that yellow lid, roll four oh four!" = 0/.5 2/.5 3/.5 4/.5 5/2 4 3/.5 2/.5 0/1.5 | I 4, IV 4 ; do cheer ; jump 1.5 ; react gasp ; cam low-angle
+tally: "Log that cue!" = 7 5 4/1.5 | IV 4 ; jump 1.5 ; react cheer
 tally: "Count each beat and tap the tape once more!" = 4 5 7 5 4/.5 3/.5 2/.5 1/.5 0/1.5 | IV 4, I 4 ; do laugh ; dance 6 ; cam wide
-deck: "Keep rolling!" = 0 2 0/1.5 | I 4 ; dance 4
+deck: "Keep rolling!" = 0 2 0/1.5 | I 4 ; dance 4 ; react laugh
 
 [bridge]
 deck: "The cassette just chewed up the spool!" = 1 2 3 0/.5 -1/.5 0 2 0/1.5 | V 4, VI 4 ; do gasp ; take tape-jam ; move right 4 ; cam reaction
 rest 2
-tally: "Wait! Wind it fast, stay smooth and cool!" = 5 4 2/.5 3/1.5 4 5/.5 4/.5 2/1.5 | IV 4, V 4 ; do laugh ; move left 4 ; cam two-shot
+tally: "Wait! Wind it fast, stay smooth and cool!" = 5 4 2/.5 3/1.5 4 5/.5 4/.5 2/1.5 | IV 4, V 4 ; do laugh ; move left 4 ; react gasp ; cam two-shot
 deck: "Binder clip locked, we're back in stride!" = 0 2 3 5/.5 4/.5 3 2/.5 0/2 | I 4, V 4 ; do cheer ; move center 4 ; cam closeup
 tally: "Back in stride!" = 5 4 2/1.5 | V 4 ; move center 4
 
@@ -33,4 +33,4 @@ tally: "Back in stride!" = 5 4 2/1.5 | V 4 ; move center 4
 
 [curtain call]
 deck: "Clip the last take and bow down low" = 0 2 3 5/.5 4/.5 2 1/.5 0/2 | I 4, V 4 ; do bow ; celebrate 4 ; cam wide
-tally: "Hoot! Bow low!" = 4 2 0/1.5 | I 4 ; do bow ; celebrate 2
+tally: "Hoot! Bow low!" = 4 2 0/1.5 | I 4 ; do bow ; celebrate 2 ; react cheer

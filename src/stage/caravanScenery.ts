@@ -1,8 +1,9 @@
 import * as THREE from "three";
-import { SHARED_PLANE_VERT, SUNSET_PAPER_SKY_FRAG } from "./stageShaders.ts";
+import { SHARED_PLANE_VERT, SUNSET_PAPER_SKY_FRAG } from "./stageParticleShaders.ts";
 
 export interface CaravanScenery {
   readonly fenceGroup: THREE.Group;
+  readonly windmillSails: THREE.Group;
   readonly hillFarTex: THREE.Texture;
   readonly hillNearTex: THREE.Texture;
   readonly skyMat: THREE.ShaderMaterial;
@@ -62,6 +63,24 @@ function makeGrassTuftTex(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+function addDistantWindmill(group: THREE.Group, grainTex: THREE.Texture, track: TrackFn): THREE.Group {
+  const tower = new THREE.Mesh(
+    track(new THREE.ConeGeometry(0.32, 1.25, 4)),
+    track(new THREE.MeshStandardMaterial({ color: 0xb98268, bumpMap: grainTex, bumpScale: 0.01, roughness: 0.94 })),
+  );
+  tower.position.set(-5.2, 1.62, -3.5); tower.rotation.y = Math.PI / 4;
+  const sails = new THREE.Group(); sails.position.set(-5.2, 2.15, -3.28);
+  const sailGeo = track(new THREE.BoxGeometry(0.11, 0.62, 0.02));
+  const sailMat = track(new THREE.MeshStandardMaterial({ color: 0xf4e3c1, roughness: 0.92 }));
+  for (let i = 0; i < 4; i++) {
+    const arm = new THREE.Mesh(sailGeo, sailMat);
+    arm.position.set(Math.cos((i * Math.PI) / 2) * 0.34, Math.sin((i * Math.PI) / 2) * 0.34, 0);
+    arm.rotation.z = (i * Math.PI) / 2 + Math.PI / 2; sails.add(arm);
+  }
+  group.add(tower, sails);
+  return sails;
 }
 
 export function buildCaravanScenery(
@@ -125,6 +144,7 @@ export function buildCaravanScenery(
   }
   const rail = new THREE.Mesh(track(new THREE.BoxGeometry(46, 0.07, 0.06)), fenceMat);
   rail.position.set(0, 0.56, -1.72); fenceGroup.add(rail);
+  const windmillSails = addDistantWindmill(group, grainTex, track);
   group.add(skyMesh, ground, road, hillFar, hillNear, fenceGroup);
-  return { fenceGroup, hillFarTex, hillNearTex, skyMat };
+  return { fenceGroup, windmillSails, hillFarTex, hillNearTex, skyMat };
 }

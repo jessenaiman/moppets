@@ -8,6 +8,7 @@ key: D major
 bpm: 116
 bass: none
 breath: .25
+stage: neon, cue, clank, watt, gruff, tabby, chip, zap, folio, tracker, hertz, ozzi, deck, tally, clacker, click, fuzz, moonbell, thrum, midge, leadsinger, carbon, splice
 
 tune hello = 0 2 4 2 1 0 1 0/.75 | I 4, IV 4
 tune reply = 0 1 2 4 3 2 1 0/.75 | V 4, I 4
@@ -18,32 +19,32 @@ neon: "I hum twin notes around the clocks" = reply ; do cheer ; take alt-idle ; 
 turnaround V 4
 
 [cue]
-cue: "I am Cue—I read ev'ry line" = hello ; do tilt ; take cast ; move right 3 ; cam two-shot
+cue: "I am Cue—I read ev'ry line" = hello ; do tilt ; take cast ; move right 3 ; react nod ; cam two-shot
 cue: "I turn my scroll so friends can shine" = reply ; do bow ; take letter ; move center 3 ; cam wide
 turnaround V 4
 
 [clank]
-clank: "I am Clank—I boot up my screen" = hello ; do nod ; take clap ; move left 3 ; cam low-angle
+clank: "I am Clank—I boot up my screen" = hello ; do nod ; take clap ; move left 3 ; react tilt ; cam low-angle
 clank: "Silver tape keeps my old frame clean" = reply ; do bow ; take bow ; move center 3 ; cam wide
 turnaround V 4
 
 [watt]
-watt: "I am Watt—my red switch glows bright" = hello ; do cheer ; jump 1.5 ; move right 3 ; cam two-shot
+watt: "I am Watt—my red switch glows bright" = hello ; do cheer ; jump 1.5 ; move right 3 ; react gasp ; cam two-shot
 watt: "Plug in with me and sing tonight" = reply ; do laugh ; move center 3 ; cam wide
 turnaround V 4
 
 [gruff]
-gruff: "One string is plenty, nice and low" = hello ; do nod ; take toaster-shrug ; move wide-left 3 ; cam low-angle
+gruff: "One string is plenty, nice and low" = hello ; do nod ; take toaster-shrug ; move wide-left 3 ; react tilt ; cam low-angle
 gruff: "Hold this end tight and don’t let go" = reply ; do laugh ; move center 3 ; cam wide
 turnaround V 4
 
 [tabby]
-tabby: "I am Tabby stitched from old cloth" = hello ; do tilt ; take walk-right ; move right 3 ; cam closeup
+tabby: "I am Tabby stitched from old cloth" = hello ; do tilt ; take walk-right ; move right 3 ; react shrug ; cam closeup
 tabby: "My cracked screen purrs and keeps us warm" = reply ; do bow ; take toast ; move center 3 ; cam wide
 turnaround V 4
 
 [chip]
-chip: "I am Chip—my floppy spins bright" = hello ; do cheer ; take action ; move left 3 ; cam closeup
+chip: "I am Chip—my floppy spins bright" = hello ; do cheer ; take action ; move left 3 ; react bow ; cam closeup
 chip: "Circuit crest gleams into the night" = reply ; do nod ; take stamp ; move center 3 ; cam wide
 turnaround V 4
 
@@ -128,5 +129,5 @@ splice: "Hold still now, we are back in sync" = reply ; do bow ; move center 3 ;
 turnaround V 4
 
 [chorus]
-"We are the scraps that found a song" = hello ; do cheer ; dance 6 ; cam wide
+"We are the scraps that found a song" = hello ; do cheer ; dance 6 ; react laugh ; cam wide
 "At four oh four we all belong" = reply ; do bow ; celebrate 4 ; cam wide

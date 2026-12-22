@@ -2,18 +2,19 @@ kind: skit
 id: cast-check-3
 title: Studio Roll Call Three
 about: Click, Clacker, Deck, Folio, Midge, Cass, Carbon, Splice, and Moonbell close out the full studio roll call
+stage: click, clacker, midge, deck, folio, leadsinger, carbon, splice, moonbell
 
 [scene 1]
-click: "Metronome pendulum ticking dead on the beat." ; do nod ; move left 2 ; cam two-shot
-clacker: "Slate boards snapped clean! Scene three take one is in the log." ; do cheer ; jump 1.5 ; cam closeup
-midge: "Room tone steady at zero. Archive air feels calm up here." ; do tilt ; move center 2 ; cam closeup
+click: "Metronome pendulum ticking dead on the beat." ; do nod ; move left 2 ; take happy-idle ; cam two-shot
+clacker: "Slate boards snapped clean! Scene three take one is in the log." ; do cheer ; jump 1.5 ; take clapping ; cam closeup
+midge: "Room tone steady at zero. Archive air feels calm up here." ; do tilt ; move center 2 ; take listen ; cam closeup
 
 [scene 2]
-deck: "Cassette deck heads cleaned and spinning smooth at speed." ; do nod ; move wide-left 2 ; cam low-angle
-folio: "Lead sheets bound in order. Every page fits inside the margin." ; do tilt ; move wide-right 2 ; cam two-shot
-leadsinger: "Twin EQ bars lit and live. Zero playback on my deck." ; do cheer ; jump 1.5 ; cam closeup
+deck: "Cassette deck heads cleaned and spinning smooth at speed." ; do nod ; move wide-left 2 ; take logging-clip ; cam low-angle
+folio: "Lead sheets bound in order. Every page fits inside the margin." ; do tilt ; move wide-right 2 ; take acting-sheet ; cam two-shot
+leadsinger: "Twin EQ bars lit and live. Zero playback on my deck." ; do cheer ; jump 1.5 ; take proud-introduction ; cam closeup
 
 [scene 3]
-carbon: "Forty-eight revisions logged. This stage passes the audit." ; do nod ; move wide-left 2 ; cam low-angle
-splice: "Two strips of silver tape and every reel is back in sync." ; do cheer ; move wide-right 2 ; cam two-shot
-moonbell: "Brass chime glowing softly. All twenty-three voices are home!" ; do bow ; react cheer ; celebrate 2.5 ; cam wide
+carbon: "Forty-eight revisions logged. This stage passes the audit." ; do nod ; move wide-left 2 ; take adjust-specs ; cam low-angle
+splice: "Two strips of silver tape and every reel is back in sync." ; do cheer ; move wide-right 2 ; take ticker-cue ; cam two-shot
+moonbell: "Brass chime glowing softly. All twenty-three voices are home!" ; do bow ; react cheer ; celebrate 2.5 ; take quick-formal-bow ; cam wide

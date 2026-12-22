@@ -10,30 +10,30 @@ stage: cue, watt, gruff, tabby, clank, neon
 finale: "Ding" on 7
 
 [verse 1]
-watt: "Good morning how are" = 4/.5 4/.5 5 4 2 | I 4
-cue: "pancakes made" = 7 6 4/2 | V 4 ; react gasp
-gruff: "Once upon a" = 0 2 4 5 | IV 4
-cue: "tax return" = 7 7 0/2 | I 4 ; react shrug
-tabby: "Twinkle twinkle little" = 0/.5 0/.5 4/.5 4/.5 5 5 | I 2, IV 2
-cue: "spreadsheet" = 1 1/3 | V 4 ; react gasp
-clank: "Beep boop please reboot my" = 0/.5 0/.5 0/.5 0/.5 0 0 | V 4
-cue: "grandma's cat" = 2 1 0/2 | I 4 ; react laugh
+watt: "Good morning how are" = 4/.5 4/.5 5 4 2 | I 4 ; do nod
+cue: "pancakes made" = 7 6 4/2 | V 4 ; react gasp ; take crt-answer ; do tilt
+gruff: "Once upon a" = 0 2 4 5 | IV 4 ; do nod
+cue: "tax return" = 7 7 0/2 | I 4 ; react shrug ; take toaster-shrug ; do shrug
+tabby: "Twinkle twinkle little" = 0/.5 0/.5 4/.5 4/.5 5 5 | I 2, IV 2 ; do nod
+cue: "spreadsheet" = 1 1/3 | V 4 ; react gasp ; take confused-double-take ; do shrug
+clank: "Beep boop please reboot my" = 0/.5 0/.5 0/.5 0/.5 0 0 | V 4 ; do nod
+cue: "grandma's cat" = 2 1 0/2 | I 4 ; react laugh ; take excited-discovery ; do cheer
 
 [chorus, choir]
-cue: "Ding I know just what you mean" = 7/1.5 4/.5 4 5 4 2 2/2 | I 4, VI 4 ; do nod
-cue: "Tap tap tap the guessing machine" = 2/.5 2/.5 3 1/.5 2/.5 4 5 4/3 | IV 4, V 4
+cue: "Ding I know just what you mean" = 7/1.5 4/.5 4 5 4 2 2/2 | I 4, VI 4 ; do nod ; take ticker-cue
+cue: "Tap tap tap the guessing machine" = 2/.5 2/.5 3 1/.5 2/.5 4 5 4/3 | IV 4, V 4 ; do nod
 cue: "Ding I'm very very sure" = 7/1.5 4/.5 4 5 4 5 7/2 | I 4, VI 4 ; do nod
-cue: "Then let me check and type once more" = 8 7 5 4 2 1/.5 1/.5 0/2 | II 4, V 2, I 2 ; do shrug
+cue: "Then let me check and type once more" = 8 7 5 4 2 1/.5 1/.5 0/2 | II 4, V 2, I 2 ; do shrug ; take happy-idle
 
 [verse 2]
-neon: "Rock and" = 4/2 4/2 | I 4
-cue: "potted plant" = 5 4 2/2 | V 4 ; react shrug
-watt: "Ribbit means I'm" = 4 5 4 2 | IV 4
-cue: "out of soup" = 7 7 4/2 | I 4 ; react gasp
-gruff: "Roses are red and my fur is" = 4/.5 4/.5 4/.5 2/.5 5/.5 5/.5 5/.5 4/.5 | I 2, V 2
-cue: "lemonade" = 7 5 4/2 | I 4 ; react laugh
-tabby: "Thank you so much you're" = 4/.5 4/.5 5 7 5 | II 4
-cue: "welcome" = 1/2 0/2 | V 2, I 2 ; react nod
+neon: "Rock and" = 4/2 4/2 | I 4 ; do tilt
+cue: "potted plant" = 5 4 2/2 | V 4 ; react shrug ; take toaster-shrug ; do shrug
+watt: "Ribbit means I'm" = 4 5 4 2 | IV 4 ; do nod
+cue: "out of soup" = 7 7 4/2 | I 4 ; react gasp ; take crt-answer ; do tilt
+gruff: "Roses are red and my fur is" = 4/.5 4/.5 4/.5 2/.5 5/.5 5/.5 5/.5 4/.5 | I 2, V 2 ; do nod
+cue: "lemonade" = 7 5 4/2 | I 4 ; react laugh ; take clapping ; do cheer
+tabby: "Thank you so much you're" = 4/.5 4/.5 5 7 5 | II 4 ; do nod
+cue: "welcome" = 1/2 0/2 | V 2, I 2 ; react nod ; take bow ; do bow
 rest 4
 
 [repeat chorus]

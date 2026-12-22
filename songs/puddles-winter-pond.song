@@ -13,36 +13,36 @@ stage: tabby, tally, thrum
 finale: "Glide" on 4
 
 [morning glide on the pond]
-tabby: "Glide across sil-ver ice!" = 0 2/.5 3/.5 4 5/1.5 4/1.5 | I 3, V 3 ; take waving ; cam closeup
-  + tally @3: "One two three!" = 4 5 7 ; take waving
-tabby: "Blue ging-ham looks so nice!" = 4 5/.5 6/.5 7 5/1.5 4/1.5 | IV 3, I 3 ; take happy-idle ; cam two-shot tabby+tally
-  + thrum @3: "Smooth and bright!" = 0 2 4 ; take happy-idle
-tabby: "Waltz out left by the pine!" = 0 2/.5 4/.5 5 4/1.5 2/1.5 | I 3, IV 3 ; take walk ; move left 4.5 ; cam wide
-tabby: "Skim right back down the line!" = 5 4/.5 2/.5 1 2/1.5 0/1.5 | V 3, I 3 ; take running ; move center 4.5 ; cam wide
+tabby: "Glide across sil-ver ice!" = 0 2/.5 3/.5 4 5/1.5 4/1.5 | I 3, V 3 ; take waving ; do nod ; cam closeup
+  + tally @3: "One two three!" = 4 5 7 ; take waving ; react tilt
+tabby: "Blue ging-ham looks so nice!" = 4 5/.5 6/.5 7 5/1.5 4/1.5 | IV 3, I 3 ; take happy-idle ; do tilt ; react nod ; cam two-shot tabby+tally
+  + thrum @3: "Smooth and bright!" = 0 2 4 ; take happy-idle ; react bow
+tabby: "Waltz out left by the pine!" = 0 2/.5 4/.5 5 4/1.5 2/1.5 | I 3, IV 3 ; take walk ; move left 4.5 ; do nod ; react laugh ; cam wide
+tabby: "Skim right back down the line!" = 5 4/.5 2/.5 1 2/1.5 0/1.5 | V 3, I 3 ; take running ; move center 4.5 ; do tilt ; cam wide
 
 [skating waltz & band]
-tabby: "Bow sweet strings in the snow!" = 4 5/.5 7/.5 8 7/1.5 5/1.5 | I 3, IV 3 ; take playing-the-violin ; cam closeup
-  + thrum @3: "Oom pah pah!" = 0 -1 0 ; take guitar-playing
-tabby: "Strum soft chords warm and low!" = 5 4/.5 2/.5 4 2/1.5 0/1.5 | V 3, I 3 ; take guitar-playing ; cam closeup
-tabby: "Brush crisp snare light and neat!" = 2 3/.5 4/.5 5 4/1.5 2/1.5 | II 3, V 3 ; take playing-drums ; cam closeup
+tabby: "Bow sweet strings in the snow!" = 4 5/.5 7/.5 8 7/1.5 5/1.5 | I 3, IV 3 ; take playing-the-violin ; do bow ; cam closeup
+  + thrum @3: "Oom pah pah!" = 0 -1 0 ; take guitar-playing ; react tilt
+tabby: "Strum soft chords warm and low!" = 5 4/.5 2/.5 4 2/1.5 0/1.5 | V 3, I 3 ; take guitar-playing ; do shrug ; cam closeup
+tabby: "Brush crisp snare light and neat!" = 2 3/.5 4/.5 5 4/1.5 2/1.5 | II 3, V 3 ; take playing-drums ; do cheer ; cam closeup
 
 [twirls, cheers & clapping wings, choir]
-tabby: "Sway and waltz round the shore!" = 4 5/.5 7/.5 8 7/1.5 5/1.5 | I 3, IV 3 ; take dancing ; dance 6 ; cam closeup
-  + tally @3: "Round the shore!" = 7 5 4 ; take dancing
-tabby: "Clap warm wings, pouch stays neat!" = 7 5/.5 4/.5 5 4/1.5 2/1.5 | V 3, I 3 ; take clapping ; cam closeup
-tabby: "Lift left wing high and clear!" = 2 4/.5 5/.5 7 5/1.5 4/1.5 | II 3, V 3 ; take cheer ; cam closeup
-tabby: "Both wings up with good cheer!" = 4 5/.5 7/.5 8 7/1.5 5/1.5 | IV 3, I 3 ; take cheering ; celebrate 4.5 ; cam closeup
-tabby: "Hop past white frost-ed rime!" = 4 5/.5 6/.5 7 5/1.5 4/1.5 | IV 3, I 3 ; take jump ; jump 2 ; cam low-angle
-tabby: "Pi-rou-ette right in time!" = 4 5/.5 7/.5 8 7/1.5 5/1.5 | I 3, IV 3 ; take spin-in-place ; spin 3 ; cam closeup
-tabby: "Turn with grace on the pond!" = 7 5/.5 4/.5 2 1/1.5 0/1.5 | V 3, I 3 ; take turning ; cam wide
+tabby: "Sway and waltz round the shore!" = 4 5/.5 7/.5 8 7/1.5 5/1.5 | I 3, IV 3 ; take dancing ; dance 6 ; do laugh ; cam closeup
+  + tally @3: "Round the shore!" = 7 5 4 ; take dancing ; react nod
+tabby: "Clap warm wings, pouch stays neat!" = 7 5/.5 4/.5 5 4/1.5 2/1.5 | V 3, I 3 ; take clapping ; do cheer ; cam closeup
+tabby: "Lift left wing high and clear!" = 2 4/.5 5/.5 7 5/1.5 4/1.5 | II 3, V 3 ; take cheer ; do laugh ; cam closeup
+tabby: "Both wings up with good cheer!" = 4 5/.5 7/.5 8 7/1.5 5/1.5 | IV 3, I 3 ; take cheering ; celebrate 4.5 ; do cheer ; cam closeup
+tabby: "Hop past white frost-ed rime!" = 4 5/.5 6/.5 7 5/1.5 4/1.5 | IV 3, I 3 ; take jump ; jump 2 ; do laugh ; cam low-angle
+tabby: "Pi-rou-ette right in time!" = 4 5/.5 7/.5 8 7/1.5 5/1.5 | I 3, IV 3 ; take spin-in-place ; spin 3 ; do cheer ; cam closeup
+tabby: "Turn with grace on the pond!" = 7 5/.5 4/.5 2 1/1.5 0/1.5 | V 3, I 3 ; take turning ; do tilt ; cam wide
 
 [twilight rest & curtain call]
-tabby: "Cur-tsy low by the reed!" = 0 2/.5 3/.5 4 2/1.5 1/1.5 | I 3, V 3 ; take crouch-to-stand ; cam closeup
-tabby: "Sit and rest on warm tweed!" = 4 5/.5 6/.5 5 4/1.5 2/1.5 | IV 3, I 3 ; take sitting-idle ; cam closeup
-tabby: "Stand calm in gold porch light!" = 2 4/.5 5/.5 4 2/1.5 1/1.5 | II 3, V 3 ; take idle ; cam closeup
-tabby: "Gen-tle yawn in the night!" = 2 3/.5 4/.5 2 1/1.5 0/1.5 | II 3, V 3 ; take yawn ; cam closeup
-tabby: "Dream be-side lan-tern gleam!" = 0 2/.5 4/.5 2 1/1.5 0/1.5 | IV 3, I 3 ; take sleeping-idle ; cam closeup
-tabby: "Wave good night from the bay!" = 4 5/.5 7/.5 8 7/1.5 5/1.5 | I 3, V 3 ; take wave-goodbye ; cam wide
-  + tally @3: "Sweet good night!" = 7 5 4 ; take wave-goodbye
-tabby: "Take one bow at day's end!" = 5 4/.5 2/.5 4 2/1.5 0/1.5 | IV 3, I 3 ; take quick-formal-bow ; do bow ; cam wide
-  + tally @3: "Take a bow!" = 4 2 0 ; take quick-formal-bow ; do bow
+tabby: "Cur-tsy low by the reed!" = 0 2/.5 3/.5 4 2/1.5 1/1.5 | I 3, V 3 ; take crouch-to-stand ; do shrug ; cam closeup
+tabby: "Sit and rest on warm tweed!" = 4 5/.5 6/.5 5 4/1.5 2/1.5 | IV 3, I 3 ; take sitting-idle ; do nod ; cam closeup
+tabby: "Stand calm in gold porch light!" = 2 4/.5 5/.5 4 2/1.5 1/1.5 | II 3, V 3 ; take idle ; do shrug ; cam closeup
+tabby: "Gen-tle yawn in the night!" = 2 3/.5 4/.5 2 1/1.5 0/1.5 | II 3, V 3 ; take yawn ; do nod ; cam closeup
+tabby: "Dream be-side lan-tern gleam!" = 0 2/.5 4/.5 2 1/1.5 0/1.5 | IV 3, I 3 ; take sleeping-idle ; do shrug ; cam closeup
+tabby: "Wave good night from the bay!" = 4 5/.5 7/.5 8 7/1.5 5/1.5 | I 3, V 3 ; take wave-goodbye ; do bow ; cam wide
+  + tally @3: "Sweet good night!" = 7 5 4 ; take wave-goodbye ; react bow
+tabby: "Take one bow at day's end!" = 5 4/.5 2/.5 4 2/1.5 0/1.5 | IV 3, I 3 ; take quick-formal-bow ; do bow ; react nod ; cam wide
+  + tally @3: "Take a bow!" = 4 2 0 ; take quick-formal-bow ; do bow ; react cheer

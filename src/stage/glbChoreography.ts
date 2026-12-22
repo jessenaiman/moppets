@@ -9,7 +9,17 @@ export interface GlbPerformerHandle {
   readonly id: string;
   readonly group: THREE.Group;
   readonly clipNames: readonly string[];
-  readonly step: (timeSec: number, dt: number, rms: number, singing: boolean, ctx: RideContext, directive?: string, override?: string, ride?: RiderPose) => void;
+  readonly step: (
+    timeSec: number,
+    dt: number,
+    rms: number,
+    singing: boolean,
+    ctx: RideContext,
+    directive?: string,
+    override?: string,
+    ride?: RiderPose,
+    focusX?: number,
+  ) => void;
   readonly setShadowTint: (hex: string) => void;
   readonly setRiding: (riding: boolean) => void;
   readonly dispose: () => void;
@@ -121,6 +131,29 @@ function createClipSwitcher(actor: GlbActorInstance, castIndex: number): (name: 
   };
 }
 
+function applyActorPose(
+  group: THREE.Group,
+  actorGroup: THREE.Group,
+  mark: { baseX: number; baseZ: number },
+  bobY: number,
+  stepZ: number,
+  nodPitch: number,
+  lookYaw: number,
+  sway: number,
+  singing: boolean,
+  ride?: RiderPose,
+): void {
+  if (ride) {
+    group.position.set(ride.x, ride.extraY + Math.max(0, bobY), ride.z + (singing ? 0.1 : 0));
+    group.scale.setScalar(ride.scale);
+    actorGroup.rotation.set(nodPitch * 0.65, lookYaw, sway + ride.extraTilt * 0.45);
+  } else {
+    group.position.set(mark.baseX, Math.max(0, bobY), mark.baseZ + stepZ);
+    group.scale.setScalar(1);
+    actorGroup.rotation.set(nodPitch, lookYaw, sway);
+  }
+}
+
 export function createGlbPerformer(
   actor: GlbActorInstance,
   accent: string,
@@ -138,37 +171,37 @@ export function createGlbPerformer(
   const switchClip = createClipSwitcher(actor, castIndex);
   // Non-zero fractional 1/12s phase stagger so rigs step on staggered twos instead of lockstep.
   let stepAccum = (castIndex * 0.029) % STEP_DT;
+  let steppedBeat = 0, steppedTime = 0, lookYaw = 0;
   let stepZ = 0, bobY = 0, bobVel = 0;
 
   return {
     id: actor.id, group, clipNames: actor.clipNames,
-    step(timeSec, dt, rms, singing, ctx, directive, override, ride) {
+    step(timeSec, dt, rms, singing, ctx, directive, override, ride, focusX) {
       const target = override && override !== "auto" && actor.clips.has(override)
         ? override
         : resolveAutoClip(actor.clipNames, singing, ctx.sectionName.toLowerCase(), directive);
       switchClip(target);
-      // 12 Hz stepped stop-motion twos cadence inside native AnimationMixer.
+      // 12 Hz stepped stop-motion twos cadence inside native AnimationMixer + crew nod/sway/look.
       stepAccum += dt;
       if (stepAccum >= STEP_DT) {
-        const steps = Math.floor(stepAccum * STEP_HZ);
-        const stepDt = steps * STEP_DT;
+        const stepDt = Math.floor(stepAccum * STEP_HZ) * STEP_DT;
         stepAccum -= stepDt;
         actor.mixer.update(stepDt);
+        steppedBeat = ctx.beat;
+        steppedTime = timeSec;
+        const curX = ride ? ride.x : mark.baseX;
+        const rawYaw = !singing && focusX !== undefined ? THREE.MathUtils.clamp((focusX - curX) * 0.14, -0.28, 0.28) : 0;
+        lookYaw += (rawYaw - lookYaw) * Math.min(1, stepDt * 6.5);
       }
       const bounceAmp = hasRichClips ? 0.025 : 0.05;
       bobVel += (((singing ? profile.hopFloor + rms * bounceAmp : 0) - bobY) * profile.stiffness - bobVel * profile.damping) * dt;
       bobY += bobVel * dt;
       stepZ += ((singing ? profile.stepZ * 0.65 : 0) - stepZ) * Math.min(1, dt * 8.5);
-      const sway = sampleProfileSway(profile, timeSec, mark.baseX, singing) * (hasRichClips ? 0.35 : 0.7);
-      if (ride) {
-        group.position.set(ride.x, ride.extraY + Math.max(0, bobY), ride.z + (singing ? 0.1 : 0));
-        group.scale.setScalar(ride.scale);
-        actor.group.rotation.set(0, 0, sway + ride.extraTilt * 0.45);
-      } else {
-        group.position.set(mark.baseX, Math.max(0, bobY), mark.baseZ + stepZ);
-        group.scale.setScalar(1);
-        actor.group.rotation.set(0, 0, sway);
-      }
+      const grooveT = ctx.active ? steppedBeat * Math.PI : steppedTime * 1.45;
+      const nodPitch = Math.sin(grooveT * 2 + castIndex * 0.85) * (singing ? 0.028 : 0.044);
+      const sway = sampleProfileSway(profile, steppedTime, mark.baseX, singing) * (hasRichClips ? 0.35 : 0.7)
+        + Math.sin(grooveT + castIndex * 1.15) * (singing ? 0.018 : 0.036);
+      applyActorPose(group, actor.group, mark, bobY, stepZ, nodPitch, lookYaw, sway, singing, ride);
       spotMat.opacity = singing ? 0.34 + Math.min(0.36, rms * 0.42) : 0.12;
       beamMat.opacity = singing ? 0.08 + Math.min(0.12, rms * 0.14) : 0;
     },

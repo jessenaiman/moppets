@@ -8,9 +8,9 @@ stage: cue
 finale: "Line" on 0
 
 [places]
-"Hat straight" = 0/.5 3/1.5 | I 2 ; do tilt ; move left 2 ; cam wide
-"Chin up" = 1/.5 4/1.5 | II 2 ; do nod ; move right 2 ; cam closeup
-"One foot on the mark" = 4/.5 4/.5 2/.5 1/.5 0/2 | I 4 ; do nod ; move center 3 ; cam wide
+"Hat straight" = 0/.5 3/1.5 | I 2 ; do tilt ; move left 2 ; react laugh ; cam wide
+"Chin up" = 1/.5 4/1.5 | II 2 ; do nod ; move right 2 ; react tilt ; cam closeup
+"One foot on the mark" = 4/.5 4/.5 2/.5 1/.5 0/2 | I 4 ; do nod ; move center 3 ; react shrug ; cam wide
 "I keep your words" = 0 2/.5 3/.5 4/2 | IV 4 ; do tilt ; take acting-sheet ; cam closeup
 "Safe in the dark" = 6/.75 4/.25 2 1/2 | VII 2, V 2 ; do laugh ; dance 4 ; cam wide
 
@@ -31,4 +31,4 @@ rest 2
 [invitation]
 "Need a line" = 0/.5 2/.5 4/2 | I 3 ; do nod ; take cast ; cam reaction
 rest 1
-"Stand here with me" = 5 3/.5 2/.5 0/2 | IV 2, I 2 ; do bow ; celebrate 4 ; cam wide
+"Stand here with me" = 5 3/.5 2/.5 0/2 | IV 2, I 2 ; do bow ; celebrate 4 ; react tilt ; cam wide

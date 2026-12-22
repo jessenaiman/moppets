@@ -13,26 +13,26 @@ stage: thrum, neon, tabby, fuzz, clacker
 finale: "Home_" = 2 0/3
 
 [verse 1: lantern rounds by the oak rail]
-thrum: "Swing that lantern by the cedar rail" = 0/.5 2/.5 4/.5 2/.5 0/.5 2/.5 4/.5 2/.5 0/4 | I 4, V 4 ; take walk ; cam closeup thrum
-  + fuzz @5: "Twang that steel!" = 4/.5 5/.5 7/2 ; take guitar-playing
-thrum: "Check the iron latch before the gale" = 4/.5 2/.5 0/.5 2/.5 4/.5 5/.5 4 2/.5 0/3.5 | IV 4, I 4 ; take crouch-to-stand ; cam wide
-neon: "All that counting makes the evening slow" = 4/.5 5/.5 6/.5 5/.5 4/.5 2/.5 4 5/.5 2/3.5 | II 4, V 4 ; take happy-idle ; cam closeup neon
+thrum: "Swing that lantern by the cedar rail" = 0/.5 2/.5 4/.5 2/.5 0/.5 2/.5 4/.5 2/.5 0/4 | I 4, V 4 ; take walk ; do laugh ; cam closeup thrum
+  + fuzz @5: "Twang that steel!" = 4/.5 5/.5 7/2 ; take guitar-playing ; react laugh
+thrum: "Check the iron latch before the gale" = 4/.5 2/.5 0/.5 2/.5 4/.5 5/.5 4 2/.5 0/3.5 | IV 4, I 4 ; take crouch-to-stand ; do shrug ; cam wide
+neon: "All that counting makes the evening slow" = 4/.5 5/.5 6/.5 5/.5 4/.5 2/.5 4 5/.5 2/3.5 | II 4, V 4 ; take happy-idle ; do nod ; cam closeup neon
 neon: "Grab the brass rope, let the meadow know!" = 0/.5 2/.5 4/.5 5/.5 7/.5 5/.5 4 2/.5 0/3.5 | IV 4, I 4 ; take waving ; do cheer ; cam two-shot neon+thrum
 
 [chorus: oak pasture two-step, choir]
-neon: "Pull that bell rope, let it ring_" = 4/.5 5/.5 7/1.5 5/.5 4/1.5 2/.5 4 5/2 | I 4, IV 4 ; take dancing ; dance 6 ; cam wide
-  + thrum: "Let it ring_" = 0/2 2/2 4/2 2/2 ; take dancing
-  + tabby: "Ring out clear_" = 7/2 8/2 9/2 7/2 ; take clapping
-thrum: "Two-step round the oak tree while we sing!" = 4/.5 5/.5 7/.5 5/.5 4 2/.5 4/.5 2/1.5 0/2.5 | II 4, V 4 ; take spin-in-place ; spin 3 ; cam wide
-  + fuzz @4: "Pick it clean!" = 4/.5 5/.5 7/3 ; take guitar-playing
-neon: "Boots on clover, silver moonlight bright_" = 0/.5 2/.5 4/.5 2/.5 5/.5 4/.5 2 4/.5 2/.5 0/3 | I 4, VI 4 ; take cheering ; cam two-shot neon+tabby
-thrum: "One more chorus till the morning light!" = 4/.5 5/.5 7/.5 5/.5 4/.5 2/.5 1/.5 2/.5 0/4 | II 2, V 2, I 4 ; celebrate 4 ; cam wide
-  + neon @4: "Morning light!" = 7/.5 5/.5 4/3 ; do nod
-  + tabby @4: "Morning light!" = 9/.5 7/.5 5/3 ; do cheer
+neon: "Pull that bell rope, let it ring_" = 4/.5 5/.5 7/1.5 5/.5 4/1.5 2/.5 4 5/2 | I 4, IV 4 ; take dancing ; dance 6 ; do cheer ; cam wide
+  + thrum: "Let it ring_" = 0/2 2/2 4/2 2/2 ; take dancing ; react cheer
+  + tabby: "Ring out clear_" = 7/2 8/2 9/2 7/2 ; take clapping ; react laugh
+thrum: "Two-step round the oak tree while we sing!" = 4/.5 5/.5 7/.5 5/.5 4 2/.5 4/.5 2/1.5 0/2.5 | II 4, V 4 ; take spin-in-place ; spin 3 ; do laugh ; react cheer ; cam wide
+  + fuzz @4: "Pick it clean!" = 4/.5 5/.5 7/3 ; take guitar-playing ; react laugh
+neon: "Boots on clover, silver moonlight bright_" = 0/.5 2/.5 4/.5 2/.5 5/.5 4/.5 2 4/.5 2/.5 0/3 | I 4, VI 4 ; take cheering ; do cheer ; cam two-shot neon+tabby
+thrum: "One more chorus till the morning light!" = 4/.5 5/.5 7/.5 5/.5 4/.5 2/.5 1/.5 2/.5 0/4 | II 2, V 2, I 4 ; celebrate 4 ; do nod ; react cheer ; cam wide
+  + neon @4: "Morning light!" = 7/.5 5/.5 4/3 ; do nod ; react laugh
+  + tabby @4: "Morning light!" = 9/.5 7/.5 5/3 ; do cheer ; react bow
 
 [bridge: barn fuzz & pasture turnaround]
-fuzz: "Bending sixths across the hayloft beam!" = 4/.5 5/.5 7/.5 5/.5 4/.5 2/.5 4 5 7/3 | IV 4, I 4 ; take guitar-playing ; cam closeup fuzz
-clacker: "Keys and washboard riding on the steam!" = 7/.5 5/.5 4/.5 2/.5 4/.5 5/.5 7 5/.5 4/3.5 | II 4, V 4 ; take playing-drums ; cam closeup clacker
+fuzz: "Bending sixths across the hayloft beam!" = 4/.5 5/.5 7/.5 5/.5 4/.5 2/.5 4 5 7/3 | IV 4, I 4 ; take guitar-playing ; do cheer ; react tilt ; cam closeup fuzz
+clacker: "Keys and washboard riding on the steam!" = 7/.5 5/.5 4/.5 2/.5 4/.5 5/.5 7 5/.5 4/3.5 | II 4, V 4 ; take playing-drums ; do laugh ; react shrug ; cam closeup clacker
 rest 2
 
 [repeat chorus: oak pasture two-step, choir]

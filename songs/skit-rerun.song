@@ -3,6 +3,7 @@ id: rerun
 title: Rerun Class
 world: winter-farm
 about: Vee teaches from the last surviving rerun tape while Clank, Gruff, and Pip hit meta deja-vu blocking and remote-control punchlines
+stage: neon, watt, clank, gruff
 
 [scene 1]
 neon: "Class is in session! Today's rerun is episode four oh four." ; do nod ; take walk ; move left 2 ; cam wide

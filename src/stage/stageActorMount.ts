@@ -10,6 +10,7 @@ import type { StageTextureRegistry } from "./stageTextures.ts";
 
 export interface StagePerformerEntry {
   readonly id: string;
+  readonly baseX: number;
   readonly group: THREE.Group;
   readonly clipNames: readonly string[];
   readonly step: (
@@ -21,6 +22,7 @@ export interface StagePerformerEntry {
     directive?: string,
     override?: string,
     ride?: RiderPose,
+    focusX?: number,
   ) => void;
   readonly setShadowTint: (hex: string) => void;
   readonly setRiding: (riding: boolean) => void;
@@ -33,9 +35,10 @@ export interface CastLoadSnapshot {
   readonly clipsById: Readonly<Record<string, readonly string[]>>;
 }
 
-function wrapGlb(h: GlbPerformerHandle): StagePerformerEntry {
+function wrapGlb(h: GlbPerformerHandle, baseX: number): StagePerformerEntry {
   return {
     id: h.id,
+    baseX,
     group: h.group,
     clipNames: h.clipNames,
     step: h.step,
@@ -45,9 +48,10 @@ function wrapGlb(h: GlbPerformerHandle): StagePerformerEntry {
   };
 }
 
-function wrapStandee(h: PerformerHandle): StagePerformerEntry {
+function wrapStandee(h: PerformerHandle, baseX: number): StagePerformerEntry {
   return {
     id: h.id,
+    baseX,
     group: h.group,
     clipNames: [],
     step(timeSec, dt, rms, singing, _ctx, _directive, _override, ride) {
@@ -59,9 +63,23 @@ function wrapStandee(h: PerformerHandle): StagePerformerEntry {
   };
 }
 
-/** Extract the active `.song` directive keyword (`take`, `gesture`, or blocking `action`) for `rawId` at `beat`. */
-export function readActiveDirective(piece: Piece, rawId: string, beat: number): string | undefined {
+function findRecentCue(piece: Piece, id: string, beat: number): string | undefined {
+  let bestCue: { beat: number; gesture: string } | undefined;
+  for (const c of piece.cues ?? []) {
+    if (canonicalCastId(c.who) === id && c.beat <= beat + 0.15 && beat - c.beat <= 4.5) {
+      if (!bestCue || c.beat > bestCue.beat) bestCue = c;
+    }
+  }
+  return bestCue?.gesture;
+}
+
+/** Extract the active `.song` directive keyword; non-singers prioritize `; react` cues over lingering takes. */
+export function readActiveDirective(piece: Piece, rawId: string, beat: number, isSinging = true): string | undefined {
   const id = canonicalCastId(rawId);
+  if (!isSinging) {
+    const react = findRecentCue(piece, id, beat);
+    if (react) return react;
+  }
   for (const t of piece.takes ?? []) {
     if (canonicalCastId(t.who) === id && beat >= t.beat - 0.15 && beat <= t.beat + (t.beats ?? 4)) {
       return t.take;
@@ -72,13 +90,7 @@ export function readActiveDirective(piece: Piece, rawId: string, beat: number): 
       return b.action;
     }
   }
-  let bestCue: { beat: number; gesture: string } | undefined;
-  for (const c of piece.cues ?? []) {
-    if (canonicalCastId(c.who) === id && c.beat <= beat + 0.15 && beat - c.beat <= 4) {
-      if (!bestCue || c.beat > bestCue.beat) bestCue = c;
-    }
-  }
-  return bestCue?.gesture;
+  return findRecentCue(piece, id, beat);
 }
 
 export interface StreamCastOptions {
@@ -119,7 +131,7 @@ export function streamCastPerformers(opts: StreamCastOptions): void {
     const loadStandee = async () => {
       const map = await getManifest();
       if (opts.isCancelled()) return;
-      finish(idx, wrapStandee(createPerformerStandee(rawId, accent, mark, opts.reg, opts.shared, map)));
+      finish(idx, wrapStandee(createPerformerStandee(rawId, accent, mark, opts.reg, opts.shared, map), mark.baseX));
     };
     if (!hasGlbForCast(rawId)) {
       void loadStandee();
@@ -128,7 +140,7 @@ export function streamCastPerformers(opts: StreamCastOptions): void {
     void instantiateGlbActor(rawId).then((actor) => {
       if (opts.isCancelled()) { actor?.dispose(); return; }
       if (!actor) { void loadStandee(); return; }
-      finish(idx, wrapGlb(createGlbPerformer(actor, accent, mark, idx, opts.reg, opts.shared)));
+      finish(idx, wrapGlb(createGlbPerformer(actor, accent, mark, idx, opts.reg, opts.shared), mark.baseX));
     });
   });
 }

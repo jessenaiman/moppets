@@ -9,6 +9,7 @@ export interface RideContext {
   readonly active: boolean;
   readonly dt: number;
   readonly rms: number;
+  readonly focusX?: number;
 }
 
 export interface RiderPose {
@@ -109,6 +110,7 @@ export function createCardboardHorseBackdrop(
       rig.horseGroup.rotation.z = Math.sin(b * Math.PI * (isGallop ? 2 : 1)) * (ctx.active ? (isGallop ? 0.22 : 0.14) : 0.06);
       for (const w of rig.wheels) w.rotation.z = -travel * 1.45;
       rig.fenceGroup.position.x = -((travel * 1.45) % 2.4);
+      rig.windmillSails.rotation.z = -(elapsedSec * 0.52 + travel * 0.25);
       rig.hillNearTex.offset.x = (travel * 0.032) % 1; rig.hillFarTex.offset.x = (travel * 0.014) % 1;
       rig.hornMat.emissive.set(isHornBreak ? "#ffcb47" : "#f5a538");
       rig.hornMat.emissiveIntensity = 0.5 + rms * 1.4 + (isHornBreak ? 1.85 : 0);

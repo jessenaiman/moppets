@@ -13,51 +13,51 @@ stage: watt, clacker, thrum, fuzz, zap
 finale: "Wild_" = 6 7/3
 
 [verse 1: pirate signal under the porch]
-watt: "Pocket compass on my coat, freezing in the wind" = 0/.5 1/.5 2/.5 1/.5 0/.5 2/.5 4 2/.5 1/.5 0/.5 1/.5 2/2 | I 4, I 4 ; take crouch-to-stand ; cam closeup
-watt: "Spinning wild when Rusty plays_" = 2/.5 3/.5 4/1.5 2/.5 4/.5 5/.5 4 2/3 | VII 4, I 4 ; take spin-in-place ; spin 3 ; cam two-shot watt+clacker
-  + clacker @5: "Blame the magnet!" = 4/.5 2/.5 4/.5 2/.5 ; take playing-drums
-fuzz: "Four oh four beneath the floor!" = 4/.5 4/.5 6/.5 4/.5 5/.5 6/.5 7 | IV 4 ; take guitar-playing ; do laugh ; cam closeup fuzz
-zap: "Synth waves knocking at the door!" = 7/.5 6/.5 5/.5 4/.5 5/.5 4/.5 2 | V 4 ; do cheer ; cam two-shot fuzz+zap
-thrum: "Iron loses north tonight_" = 0/.5 -1/.5 0/.5 2/.5 4/1.5 2/.5 1 0/3 | I 4, V 4 ; take guitar-playing ; cam wide
+watt: "Pocket compass on my coat, freezing in the wind" = 0/.5 1/.5 2/.5 1/.5 0/.5 2/.5 4 2/.5 1/.5 0/.5 1/.5 2/2 | I 4, I 4 ; take crouch-to-stand ; do shrug ; cam closeup
+watt: "Spinning wild when Rusty plays_" = 2/.5 3/.5 4/1.5 2/.5 4/.5 5/.5 4 2/3 | VII 4, I 4 ; take spin-in-place ; spin 3 ; do cheer ; cam two-shot watt+clacker
+  + clacker @5: "Blame the magnet!" = 4/.5 2/.5 4/.5 2/.5 ; take playing-drums ; react tilt
+fuzz: "Four oh four beneath the floor!" = 4/.5 4/.5 6/.5 4/.5 5/.5 6/.5 7 | IV 4 ; take guitar-playing ; do laugh ; react gasp ; cam closeup fuzz
+zap: "Synth waves knocking at the door!" = 7/.5 6/.5 5/.5 4/.5 5/.5 4/.5 2 | V 4 ; do cheer ; react bow ; cam two-shot fuzz+zap
+thrum: "Iron loses north tonight_" = 0/.5 -1/.5 0/.5 2/.5 4/1.5 2/.5 1 0/3 | I 4, V 4 ; take guitar-playing ; do laugh ; cam wide
 
 [pre-chorus: 50% cut & voltage build]
-clacker: "Drop the map and listen!" = 2/.5 3/.5 4/1.5 2/.5 4/.5 2/.5 | II 4 ; take happy-idle ; cam two-shot clacker+watt
+clacker: "Drop the map and listen!" = 2/.5 3/.5 4/1.5 2/.5 4/.5 2/.5 | II 4 ; take happy-idle ; do nod ; react gasp ; cam two-shot clacker+watt
 watt: "All the wires are singing_" = 4/.5 5/.5 6/.5 5/.5 4 5/.5 6/.5 7/4 | IV 4, V 4 ; take waving ; do gasp ; cam closeup
 rest 2
 
 [chorus: electric mayhem hook, choir]
-watt: "Turn the needle loose, let it spin_" = 4/.5 5/.5 7/.5 6/.5 4/2 2/.5 4/.5 6 4/2 | I 4, VI 4 ; take dancing ; dance 6 ; cam wide
-  + clacker: "Turn the needle loose, let it spin_" = 2/.5 3/.5 5/.5 4/.5 2/2 0/.5 2/.5 4 2/2 ; take clapping
-  + thrum: "Let it spin_" = -3/2 -2/2 -1 0/3 ; take clapping
-watt: "Open up the barn, bring the weird ones in!" = 7/.5 6/.5 5/.5 4/.5 2 4/.5 5/.5 6/.5 5/.5 7/3 | II 4, V 4 ; take walk ; move left 4 ; cam wide
-  + fuzz @4: "Crank that amp!" = 4/.5 5/.5 7/3 ; take guitar-playing
-watt: "Static in my ears, rhythm in my paws_" = 0/.5 2/.5 4/.5 2/.5 5 4/.5 6/.5 5/.5 4/.5 2 4/2 | I 4, VII 4 ; take running ; move center 4 ; cam wide
-watt: "Who needs north when the band breaks laws!" = 7/1.5 6/.5 5/1.5 4/.5 2/.5 4/.5 2 0/2 | VI 2, II 2, V 2, I 2 ; take cheering ; celebrate 4 ; cam wide
-  + clacker: "Who needs north when the band breaks laws!" = 4/1.5 4/.5 3/1.5 2/.5 0/.5 2/.5 0 -1/2 ; take cheering
-  + fuzz: "Who needs north when the band breaks laws!" = 2/1.5 2/.5 0/1.5 -1/.5 -2/.5 0/.5 -2 0/2 ; take guitar-playing
+watt: "Turn the needle loose, let it spin_" = 4/.5 5/.5 7/.5 6/.5 4/2 2/.5 4/.5 6 4/2 | I 4, VI 4 ; take dancing ; dance 6 ; do cheer ; cam wide
+  + clacker: "Turn the needle loose, let it spin_" = 2/.5 3/.5 5/.5 4/.5 2/2 0/.5 2/.5 4 2/2 ; take clapping ; react cheer
+  + thrum: "Let it spin_" = -3/2 -2/2 -1 0/3 ; take clapping ; react laugh
+watt: "Open up the barn, bring the weird ones in!" = 7/.5 6/.5 5/.5 4/.5 2 4/.5 5/.5 6/.5 5/.5 7/3 | II 4, V 4 ; take walk ; move left 4 ; do nod ; react cheer ; cam wide
+  + fuzz @4: "Crank that amp!" = 4/.5 5/.5 7/3 ; take guitar-playing ; react laugh
+watt: "Static in my ears, rhythm in my paws_" = 0/.5 2/.5 4/.5 2/.5 5 4/.5 6/.5 5/.5 4/.5 2 4/2 | I 4, VII 4 ; take running ; move center 4 ; do tilt ; cam wide
+watt: "Who needs north when the band breaks laws!" = 7/1.5 6/.5 5/1.5 4/.5 2/.5 4/.5 2 0/2 | VI 2, II 2, V 2, I 2 ; take cheering ; celebrate 4 ; do cheer ; cam wide
+  + clacker: "Who needs north when the band breaks laws!" = 4/1.5 4/.5 3/1.5 2/.5 0/.5 2/.5 0 -1/2 ; take cheering ; react bow
+  + fuzz: "Who needs north when the band breaks laws!" = 2/1.5 2/.5 0/1.5 -1/.5 -2/.5 0/.5 -2 0/2 ; take guitar-playing ; react cheer
 
 [bridge: 90s midi guitar & synth showdown]
-fuzz: "Plastic pick and digital bend_" = 4/.5 5/.5 6/1.5 5/.5 4/.5 2/.5 4 6 7/2 | IV 4, I 4 ; take guitar-playing ; cam closeup fuzz
+fuzz: "Plastic pick and digital bend_" = 4/.5 5/.5 6/1.5 5/.5 4/.5 2/.5 4 6 7/2 | IV 4, I 4 ; take guitar-playing ; do laugh ; cam closeup fuzz
   + watt @4: "Shred that pine!" = 2/.5 4/.5 5/3 ; take guitar-playing
-zap: "Bright green synth lines never end_!" = 7/.5 6/.5 5/1.5 4/.5 5/.5 6/.5 7 6/3 | II 4, V 4 ; do cheer ; cam closeup zap
+zap: "Bright green synth lines never end_!" = 7/.5 6/.5 5/1.5 4/.5 5/.5 6/.5 7 6/3 | II 4, V 4 ; do cheer ; react bow ; cam closeup zap
   + watt @4: "Strings catch flame!" = 4/.5 5/.5 7/3 ; take playing-the-violin
-watt: "Washboard thunder on a tin tub rim" = 4/.5 2/.5 4/.5 2/.5 1/.5 2/.5 4/1.5 5/.5 4/3 | I 4, VII 4 ; take playing-drums ; cam closeup
-watt: "Jump the rail before the lights go dim!" = 7/1.5 6/.5 5/1.5 4/.5 5/.5 4/.5 2/.5 1/.5 0/2 | IV 2, V 2, I 4 ; take jump ; jump 2 ; cam low-angle
+watt: "Washboard thunder on a tin tub rim" = 4/.5 2/.5 4/.5 2/.5 1/.5 2/.5 4/1.5 5/.5 4/3 | I 4, VII 4 ; take playing-drums ; do cheer ; cam closeup
+watt: "Jump the rail before the lights go dim!" = 7/1.5 6/.5 5/1.5 4/.5 5/.5 4/.5 2/.5 1/.5 0/2 | IV 2, V 2, I 4 ; take jump ; jump 2 ; do laugh ; cam low-angle
 
 [midnight cooldown & fake-out encore]
-watt: "Catch my breath upon the cedar stair" = 2/.5 1/.5 0/1.5 1/.5 2 4 2/.5 1/.5 0/2 | VI 4, IV 4 ; take sitting-idle ; cam closeup
-watt: "Lanterns swaying in the frosty air" = 2/.5 3/.5 4/.5 2/.5 1/.5 2/.5 4/.5 2/.5 1/4 | II 4, V 4 ; take idle ; cam closeup
-watt: "Half asleep beside the glowing door_" = 4/1.5 3/.5 2/1.5 1/.5 0/.5 -1/.5 0/.5 2/.5 1 0 | IV 4, I 4 ; take yawn ; cam closeup
-thrum: "Hush now, puppy is out cold" = 0/.5 1/.5 0/.5 -1/.5 0/.5 2/.5 0/3 | VI 4, V 2 ; take happy-idle ; cam two-shot thrum+watt
+watt: "Catch my breath upon the cedar stair" = 2/.5 1/.5 0/1.5 1/.5 2 4 2/.5 1/.5 0/2 | VI 4, IV 4 ; take sitting-idle ; do shrug ; cam closeup
+watt: "Lanterns swaying in the frosty air" = 2/.5 3/.5 4/.5 2/.5 1/.5 2/.5 4/.5 2/.5 1/4 | II 4, V 4 ; take idle ; do nod ; cam closeup
+watt: "Half asleep beside the glowing door_" = 4/1.5 3/.5 2/1.5 1/.5 0/.5 -1/.5 0/.5 2/.5 1 0 | IV 4, I 4 ; take yawn ; do shrug ; cam closeup
+thrum: "Hush now, puppy is out cold" = 0/.5 1/.5 0/.5 -1/.5 0/.5 2/.5 0/3 | VI 4, V 2 ; take happy-idle ; do nod ; cam two-shot thrum+watt
   + watt @2: "oo_" = 2 1/3 ; take sleeping-idle
 rest 1
 fuzz: "HIT IT!" = 7/.5 7/.5 | V 1 ; do laugh ; cam wide
 
 [final chorus: broadcast to 405, choir]
-watt: "Turn the needle loose, let it spin_" = 4/.5 5/.5 7/.5 6/.5 4/2 2/.5 4/.5 6 4/2 | I 4, VI 2, II 2 ; take turning ; cam wide
+watt: "Turn the needle loose, let it spin_" = 4/.5 5/.5 7/.5 6/.5 4/2 2/.5 4/.5 6 4/2 | I 4, VI 2, II 2 ; take turning ; do tilt ; cam wide
   + clacker: "Turn the needle loose, let it spin_" = 2/.5 3/.5 5/.5 4/.5 2/2 0/.5 2/.5 4 2/2 ; take wave-goodbye
   + fuzz: "Turn the needle loose, let it spin_" = 0/.5 1/.5 2/.5 1/.5 0/2 -1/.5 0/.5 2 0/2 ; take guitar-playing
-watt: "Four oh four is coming in_!" = 7/.5 6/.5 5/1.5 4/.5 5/.5 4/.5 2 0/3 | V 4, I 4 ; take quick-formal-bow ; do bow ; cam wide
+watt: "Four oh four is coming in_!" = 7/.5 6/.5 5/1.5 4/.5 5/.5 4/.5 2 0/3 | V 4, I 4 ; take quick-formal-bow ; do bow ; react cheer ; cam wide
   + clacker @4: "Loud and clear!" = 4/.5 2/.5 0/3 ; take quick-formal-bow ; do bow
   + thrum @4: "Loud and clear!" = 0/.5 -1/.5 0/3 ; take quick-formal-bow ; do bow
   + zap @4: "On the air!" = 7/.5 5/.5 4/3 ; do bow

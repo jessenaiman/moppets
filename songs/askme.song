@@ -19,23 +19,23 @@ gruff: "Gentle and warm as fresh steamed cream" = 0/.5 2/.5 4/.5 5/.5 4/2 2/.5 1
 
 [chorus, choir]
 gruff: "Ask me any kind of chore!" = 4/.5 5/.5 7/2 5/.5 4/.5 2 0/3 | I 4, IV 4 ; do cheer ; dance 6 ; cam wide
-  + watt @4: "Any chore!" = 4 5 7/2 ; jump 1.5
-gruff: "I'll lift a truck or fix a door!" = 2/.5 4/.5 5 5 4/.5 2/.5 1 2/3 | II 4, V 4 ; do laugh ; move left 4 ; cam low-angle
-  + neon @4: "Fix a door!" = 7 5 4/2 ; dance 4
-gruff: "Ask me anything—wait, what?!" = 7/.5 5/.5 4/.5 2/.5 4/2 2 0/3 | I 4, VI 4 ; do gasp ; jump 1.5 ; cam reaction
-  + clank @4: "Wait, what?!" = 0/2 2/2 ; take clap
-gruff: "Gruff stays a warm and helpful friend!" = 4/.5 5/.5 7/.5 5/.5 4/2 2/.5 1/.5 0/3 | V 4, I 4 ; do bow ; move center 4 ; celebrate 4 ; cam wide
-  + chip @4: "Gentle friend!" = 7 9 7/2 ; celebrate 4
+  + watt @4: "Any chore!" = 4 5 7/2 ; jump 1.5 ; react cheer
+gruff: "I'll lift a truck or fix a door!" = 2/.5 4/.5 5 5 4/.5 2/.5 1 2/3 | II 4, V 4 ; do laugh ; move left 4 ; react tilt ; cam low-angle
+  + neon @4: "Fix a door!" = 7 5 4/2 ; dance 4 ; react cheer
+gruff: "Ask me anything—wait, what?!" = 7/.5 5/.5 4/.5 2/.5 4/2 2 0/3 | I 4, VI 4 ; do gasp ; jump 1.5 ; react tilt ; cam reaction
+  + clank @4: "Wait, what?!" = 0/2 2/2 ; take clap ; react gasp
+gruff: "Gruff stays a warm and helpful friend!" = 4/.5 5/.5 7/.5 5/.5 4/2 2/.5 1/.5 0/3 | V 4, I 4 ; do bow ; move center 4 ; celebrate 4 ; react cheer ; cam wide
+  + chip @4: "Gentle friend!" = 7 9 7/2 ; celebrate 4 ; react laugh
 
 [verse 2]
-watt: "Help me rig a mouse trap!" = pleam ; do gasp ; move right 3.5 ; cam two-shot
+watt: "Help me rig a mouse trap!" = pleam ; do gasp ; move right 3.5 ; react tilt ; cam two-shot
 gruff: "Let's build a birdhouse!" = 0/.5 2/.5 4 2 0 | I 4 ; do shrug ; take toaster-shrug ; cam reaction
-neon: "Help me swipe a warm pie!" = pleam ; do laugh ; move left 3.5 ; cam two-shot
+neon: "Help me swipe a warm pie!" = pleam ; do laugh ; move left 3.5 ; react cheer ; cam two-shot
 gruff: "Let's bake two more now!" = 4/.5 2/.5 0 2 0 | I 4 ; do cheer ; jump 1.5 ; cam closeup
 clank: "Help me scare the black cat!" = pleam ; do tilt ; move right 3.5 ; cam reaction
 gruff: "Let's hum her a tune!" = 0/.5 2/.5 4 2 0 | I 4 ; do laugh ; dance 4 ; cam wide
 chip: "Help me reach the top shelf!" = pleam ; do cheer ; jump 1.5 ; cam low-angle
 gruff: "Climb right up on my head!" = 0/.5 2/.5 4/.5 5/.5 7 9 | IV 2, V 2 ; do bow ; celebrate 4 ; cam wide
-  + chip @2: "Way up high!" = 7/.5 9/.5 11 ; jump 1.5
+  + chip @2: "Way up high!" = 7/.5 9/.5 11 ; jump 1.5 ; react tilt
 
 [repeat chorus]

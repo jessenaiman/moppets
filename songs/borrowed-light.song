@@ -24,12 +24,12 @@ rest 1.5
 "Pull up the day" = 5/.5 6/.5 7 4/4 | II 3, VII 3 ; do cheer ; dance 6 ; cam wide
 
 [the leap]
-"Up past the lamp" = 0/.5 2/.5 4/.5 7/1.5 | I 3 ; do cheer ; jump 2.5 ; cam low-angle
-"Down on the boards" = 7/1.5 6/.5 5 3/3 | III 3, IV 3 ; do laugh ; move forward 4 ; cam closeup
+"Up past the lamp" = 0/.5 2/.5 4/.5 7/1.5 | I 3 ; do cheer ; jump 2.5 ; react tilt ; cam low-angle
+"Down on the boards" = 7/1.5 6/.5 5 3/3 | III 3, IV 3 ; do laugh ; move forward 4 ; react nod ; cam closeup
 
 [blackout]
 rest 3
-"Who lit the dark" = 4/.5 3/.5 2/.5 1/1.5 | V 3 ; do gasp ; take reach ; cam reaction
+"Who lit the dark" = 4/.5 3/.5 2/.5 1/1.5 | V 3 ; do gasp ; take reach ; react tilt ; cam reaction
 rest 1.5
-"I did" = 2/.5 0/2.5 | I 3 ; do bow ; celebrate 3 ; cam wide
+"I did" = 2/.5 0/2.5 | I 3 ; do bow ; celebrate 3 ; react nod ; cam wide
 rest 1.5

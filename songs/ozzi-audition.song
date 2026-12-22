@@ -25,15 +25,15 @@ ozzi: "Black felt vest with a bat wing seam" = chorus ; do laugh ; move center 4
 gruff: "Plug that sine wave right in my stream!" = 0 0/.5 2/.5 0 -1 -2/.5 -1/.5 0/2.6 | V 4, I 4 ; do shrug ; take toaster-shrug ; move center 4 ; cam two-shot
 
 [chorus, choir]
-ozzi: "Prince of patch bays, turn up the coil!" = chorus ; do cheer ; jump 1.5 ; cam low-angle
-  + watt @3: "Turn up the coil!" = 3 2/.5 0/.5 2/2.6 ; jump 1.5
-ozzi: "Hear the tube amp bubble and boil!" = 4/.5 4/.5 5/.5 7/.5 5 4/.5 2/.5 0/1.6 | IV 2, V 2, I 2 ; do laugh ; dance 6 ; cam wide
-gruff: "Hear it boil!" = -2/.4 0/.4 -2/.8 | I 2 ; dance 4
-watt: "All six sockets light in the dark!" = 0 2 3/.5 4/.5 2 1/.5 0/.5 1/2.6 | VI 4, V 4 ; do nod ; move wide-left 4 ; cam reaction
-ozzi: "Ride the green wave, catch ev'ry spark!" = chorus ; do laugh ; move center 4 ; cam wide
+ozzi: "Prince of patch bays, turn up the coil!" = chorus ; do cheer ; jump 1.5 ; react laugh ; cam low-angle
+  + watt @3: "Turn up the coil!" = 3 2/.5 0/.5 2/2.6 ; jump 1.5 ; react cheer
+ozzi: "Hear the tube amp bubble and boil!" = 4/.5 4/.5 5/.5 7/.5 5 4/.5 2/.5 0/1.6 | IV 2, V 2, I 2 ; do laugh ; dance 6 ; react tilt ; cam wide
+gruff: "Hear it boil!" = -2/.4 0/.4 -2/.8 | I 2 ; dance 4 ; react cheer
+watt: "All six sockets light in the dark!" = 0 2 3/.5 4/.5 2 1/.5 0/.5 1/2.6 | VI 4, V 4 ; do nod ; move wide-left 4 ; react gasp ; cam reaction
+ozzi: "Ride the green wave, catch ev'ry spark!" = chorus ; do laugh ; move center 4 ; react shrug ; cam wide
 
 [patchbay bridge]
-watt: "Yellow plug jumps to slot number three!" = 0/.5 2/.5 3 4/.5 3/.5 2 0/.5 -2/.5 1/2.6 | IV 4, II 4 ; do gasp ; move center 4 ; jump 1.5 ; cam two-shot
+watt: "Yellow plug jumps to slot number three!" = 0/.5 2/.5 3 4/.5 3/.5 2 0/.5 -2/.5 1/2.6 | IV 4, II 4 ; do gasp ; move center 4 ; jump 1.5 ; react tilt ; cam two-shot
 gruff: "Watch those patch cords wrap right past me!" = -2 0/.5 2/.5 3 2 1/.5 -1/.5 4/2.6 | VI 4, V 4 ; do shrug ; move left 4 ; cam reaction
 ozzi: "Flip the main switch—let antennas soar!" = 4/.5 5/.5 7 5 4/.5 2/.5 4 5/.5 8/2.1 | IV 4, V 4 ; do cheer ; take adjust-specs ; cam low-angle
 
@@ -41,5 +41,5 @@ ozzi: "Flip the main switch—let antennas soar!" = 4/.5 5/.5 7 5 4/.5 2/.5 4 5/
 
 [curtain call]
 ozzi: "Pull that red probe, take a bow!" = 4 5 7 5/.5 4/.5 2 0/2.6 | V 4, I 4 ; do bow ; celebrate 4 ; cam wide
-gruff: "Take a bow!" = -2/.4 0/.4 -3/.8 | I 2 ; do bow ; celebrate 2
+gruff: "Take a bow!" = -2/.4 0/.4 -3/.8 | I 2 ; do bow ; celebrate 2 ; react nod
 watt: "Lights out now!" = 0/.4 2/.4 4/.8 | I 2 ; do bow ; celebrate 2

@@ -13,47 +13,47 @@ stage: tally, deck, tabby
 finale: "Yay" on 4
 
 [hello on the porch]
-tally: "Hi there friends, wave with me!" = 4 5 7 8 7 5/3 | I 4, V 4 ; take waving ; cam wide
-  + deck @2: "Wave with me!" = 0 2 4/2 ; take waving
-deck: "Warm hearth glow in winter snow!" = 0/.5 2/.5 4 2 1 -1 0/3 | IV 4, I 4 ; take happy-idle ; cam closeup
-  + tabby @4: "Purr so warm!" = 4 5 7/2 ; do nod
-tally: "Step across the cedar floor!" = 4/.5 5/.5 7 7 8 7 5/3 | I 4, IV 4 ; take walk ; cam wide
-  + deck @0: "Step right out!" = 0 2 4/4 ; take walk ; move left 4
-deck: "Dash right back beside the door!" = 4/.5 2/.5 0 2 4 2 0/3 | V 4, I 4 ; take running ; move center 4 ; cam wide
+tally: "Hi there friends, wave with me!" = 4 5 7 8 7 5/3 | I 4, V 4 ; take waving ; do nod ; cam wide
+  + deck @2: "Wave with me!" = 0 2 4/2 ; take waving ; react tilt
+deck: "Warm hearth glow in winter snow!" = 0/.5 2/.5 4 2 1 -1 0/3 | IV 4, I 4 ; take happy-idle ; do tilt ; cam closeup
+  + tabby @4: "Purr so warm!" = 4 5 7/2 ; do nod ; react shrug
+tally: "Step across the cedar floor!" = 4/.5 5/.5 7 7 8 7 5/3 | I 4, IV 4 ; take walk ; do nod ; cam wide
+  + deck @0: "Step right out!" = 0 2 4/4 ; take walk ; move left 4 ; react tilt
+deck: "Dash right back beside the door!" = 4/.5 2/.5 0 2 4 2 0/3 | V 4, I 4 ; take running ; move center 4 ; do tilt ; cam wide
 
 [porch dance & cheer, choir]
-tally: "Bounce and dance in bright boots now!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, IV 4 ; take dancing ; dance 6 ; cam two-shot tally+deck
-  + deck @0: "Dance right now!" = 0 2 4/4 ; take dancing ; dance 6
-deck: "Clap your hands and show them how!" = 4/.5 2/.5 0 2 1 -1 0/3 | V 4, I 4 ; take clapping ; cam closeup
-  + tabby @4: "Clap along!" = 7 5 4/2 ; do laugh
-tally: "Shout one glad barnyard cheer!" = 5 7 8 7 5 4/3 | II 4, V 4 ; take cheering ; cam two-shot deck+tabby
-  + deck @2: "Hip hooray!" = 2 1 0/2 ; take cheer
-deck: "Hands up high for winter here!" = 0/.5 2/.5 4 5 4 2 0/3 | IV 4, I 4 ; take cheering ; celebrate 4 ; cam wide
+tally: "Bounce and dance in bright boots now!" = 4/.5 4/.5 5 7 8 7 5/3 | I 4, IV 4 ; take dancing ; dance 6 ; do laugh ; cam two-shot tally+deck
+  + deck @0: "Dance right now!" = 0 2 4/4 ; take dancing ; dance 6 ; react bow
+deck: "Clap your hands and show them how!" = 4/.5 2/.5 0 2 1 -1 0/3 | V 4, I 4 ; take clapping ; do cheer ; cam closeup
+  + tabby @4: "Clap along!" = 7 5 4/2 ; do laugh ; react cheer
+tally: "Shout one glad barnyard cheer!" = 5 7 8 7 5 4/3 | II 4, V 4 ; take cheering ; do laugh ; react bow ; cam two-shot deck+tabby
+  + deck @2: "Hip hooray!" = 2 1 0/2 ; take cheer ; react cheer
+deck: "Hands up high for winter here!" = 0/.5 2/.5 4 5 4 2 0/3 | IV 4, I 4 ; take cheering ; celebrate 4 ; do cheer ; cam wide
 
 [barnyard band jam]
-deck: "Strum my low porch bass in G!" = 0/.5 -1/.5 0 2 4 2 0/3 | I 4, V 4 ; take guitar-playing ; cam closeup
-tally: "Bow a sweet tune soft and free!" = 7/.5 8/.5 9 8 7 5 4/3 | IV 4, I 4 ; take playing-the-violin ; cam two-shot tally+deck
+deck: "Strum my low porch bass in G!" = 0/.5 -1/.5 0 2 4 2 0/3 | I 4, V 4 ; take guitar-playing ; do laugh ; cam closeup
+tally: "Bow a sweet tune soft and free!" = 7/.5 8/.5 9 8 7 5 4/3 | IV 4, I 4 ; take playing-the-violin ; do bow ; react nod ; cam two-shot tally+deck
   + deck @0: "Fiddle sweet!" = 2 4 0/4 ; take playing-the-violin
-deck: "Tap the barn drums on the beat!" = 2/.5 1/.5 0 2 4 2 1/3 | II 4, V 4 ; take playing-drums ; cam closeup
+deck: "Tap the barn drums on the beat!" = 2/.5 1/.5 0 2 4 2 1/3 | II 4, V 4 ; take playing-drums ; do cheer ; cam closeup
   + tabby @4: "Keep that groove!" = 5 7 8/2 ; do nod
 
 [acrobatics & storytime]
-deck: "Jump right up on nimble feet!" = 4/.5 2/.5 0 2 4 2 0/3 | IV 4, I 4 ; take jump ; jump 2 ; cam low-angle
-tally: "Spin right round upon the planks!" = 4/.5 5/.5 7 8 7 5 4/3 | I 4, IV 4 ; take spin-in-place ; cam closeup deck
+deck: "Jump right up on nimble feet!" = 4/.5 2/.5 0 2 4 2 0/3 | IV 4, I 4 ; take jump ; jump 2 ; do laugh ; cam low-angle
+tally: "Spin right round upon the planks!" = 4/.5 5/.5 7 8 7 5 4/3 | I 4, IV 4 ; take spin-in-place ; do cheer ; cam closeup deck
   + deck @0: "Spin right round!" = 0 2 4/4 ; take spin-in-place ; spin 3
-deck: "Turn to Tabby with big thanks!" = 4/.5 2/.5 0 2 1 -1 0/3 | V 4, I 4 ; take turning ; cam two-shot deck+tabby
+deck: "Turn to Tabby with big thanks!" = 4/.5 2/.5 0 2 1 -1 0/3 | V 4, I 4 ; take turning ; do tilt ; cam two-shot deck+tabby
   + tabby @4: "Mew thank you!" = 7 5 4/2 ; do laugh
-deck: "Crouch down low then pop up tall!" = 0/.5 2/.5 4 4 2 1 0/3 | I 4, V 4 ; take crouch-to-stand ; cam closeup
-tally: "Sit right down inside the hall!" = 7/.5 5/.5 4 5 7 5 4/3 | IV 4, I 4 ; take sitting-idle ; cam closeup deck
+deck: "Crouch down low then pop up tall!" = 0/.5 2/.5 4 4 2 1 0/3 | I 4, V 4 ; take crouch-to-stand ; do gasp ; cam closeup
+tally: "Sit right down inside the hall!" = 7/.5 5/.5 4 5 7 5 4/3 | IV 4, I 4 ; take sitting-idle ; do shrug ; cam closeup deck
   + deck @0: "Story time!" = 2 1 0/4 ; take sitting-idle
 
 [cozy lullaby & curtain bow]
-deck: "Stretch my arms with one big yawn!" = 2/.5 1/.5 0 2 1 -1 0/3 | II 4, V 4 ; take yawn ; cam closeup
-tally: "Rest your eyes until the dawn!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; cam closeup deck
+deck: "Stretch my arms with one big yawn!" = 2/.5 1/.5 0 2 1 -1 0/3 | II 4, V 4 ; take yawn ; do nod ; cam closeup
+tally: "Rest your eyes until the dawn!" = 4/.5 5/.5 7 5 4 2 0/3 | IV 4, I 4 ; do tilt ; react shrug ; cam closeup deck
   + deck @0: "Fast asleep!" = 0 -1 0/4 ; take sleeping-idle
-tally: "Wave good-bye from barn school's door!" = 4/.5 5/.5 7 8 7 5 4/3 | I 4, V 4 ; take wave-goodbye ; cam wide
+tally: "Wave good-bye from barn school's door!" = 4/.5 5/.5 7 8 7 5 4/3 | I 4, V 4 ; take wave-goodbye ; do bow ; react nod ; cam wide
   + deck @2: "See you soon!" = 2 1 0/2 ; take wave-goodbye
   + tabby @4: "See you soon!" = 7 5 4/2 ; do nod
-deck: "Take one proud bow on the floor!" = 4/.5 2/.5 0 2 1 -1 0/3 | IV 4, I 4 ; take quick-formal-bow ; do bow ; cam wide
+deck: "Take one proud bow on the floor!" = 4/.5 2/.5 0 2 1 -1 0/3 | IV 4, I 4 ; take quick-formal-bow ; do bow ; react cheer ; cam wide
   + tally @2: "Take a bow!" = 7 5 4/2 ; take quick-formal-bow ; do bow
   + tabby @4: "Take a bow!" = 4 2 0/2 ; do bow

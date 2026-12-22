@@ -15,15 +15,15 @@ function StudioWordmark() {
   const dotCls = playing ? "bg-[#38d49c] shadow-[0_0_8px_#38d49c]" : busy ? "bg-[#f0c16e] shadow-[0_0_8px_#f0c16e]" : "bg-[var(--desk-ink-faint)]";
   return (
     <div className="flex shrink-0 items-center gap-2 pr-1">
-      <IconTubeLogo className="size-6 shrink-0" />
+      <IconTubeLogo className="size-[24px] shrink-0" />
       <div className="flex flex-col leading-none">
         <span className="font-display text-[17px] font-bold tracking-[-0.02em] text-[#f4ecdd]">Studio 404</span>
         <span className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#d9a453]">
-          <span className={`size-1.5 rounded-full ${dotCls}`} />
+          <span className={`size-[6px] rounded-full ${dotCls}`} />
           <span>{playing ? "On Air" : busy ? "Cueing" : "Track Desk"}</span>
         </span>
       </div>
-      <span className="hidden h-7 w-px bg-[#3a3026] md:block" aria-hidden="true" />
+      <span className="hidden h-[28px] w-px bg-[#3a3026] md:block" aria-hidden="true" />
     </div>
   );
 }
@@ -49,22 +49,22 @@ function TransportDeck({ recordArmed, toggleRecord }: { recordArmed: boolean; to
   const playing = status === "playing" || status === "buffering" || status === "preparing";
   const toggleLoop = () => { const next = !loopOn; setLoopOn(next); setLoopRange(next && duration > 0 ? { startSec: 0, endSec: duration, label: "Song" } : null); };
   return (
-    <div className="flex min-w-[260px] flex-1 items-center gap-1.5 rounded-xl border border-[#3a3026] bg-[#0f0c09] px-2 py-1 shadow-[inset_0_2px_6px_rgba(0,0,0,0.65)]">
+    <div className="flex min-w-[240px] flex-1 items-center gap-1.5 rounded-xl border border-[#3a3026] bg-[#0f0c09] px-2 py-1 shadow-[inset_0_2px_6px_rgba(0,0,0,0.65)]">
       <button type="button" data-testid="transport-play" onClick={() => (playing ? pause() : void play(useAudio.getState().start))}
-        className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-bold transition cursor-pointer ${playing ? "bg-[#f0c16e] text-[#1a1209]" : "bg-[#38d49c] text-[#061811] hover:bg-[#52e0ac]"}`}>
+        className={`inline-flex h-[28px] shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-bold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d9a453] ${playing ? "bg-[#f0c16e] text-[#1a1209]" : "bg-[#38d49c] text-[#061811] hover:bg-[#52e0ac]"}`}>
         {playing ? <IconTapePause className="size-3.5" /> : <IconReelPlay className="size-3.5" />}
         <span>{playing ? "Pause" : "Play"}</span>
       </button>
       <button type="button" data-testid="transport-stop" onClick={() => stop()} title="Stop and rewind" aria-label="Stop"
-        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-[#3a3026] bg-[#1a1511] text-[#d8cdbc] hover:border-[#e06046]/70 cursor-pointer">
+        className="inline-flex size-[28px] shrink-0 items-center justify-center rounded-lg border border-[#3a3026] bg-[#1a1511] text-[#d8cdbc] hover:border-[#e06046]/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d9a453]">
         <IconStopBlock className="size-3.5" />
       </button>
       <button type="button" data-testid="transport-record" aria-pressed={recordArmed} onClick={toggleRecord} title="Arm MIDI note recording" aria-label="Record arm"
-        className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg border transition cursor-pointer ${recordArmed ? "border-[#ff6f56] bg-[#e06046]/28 text-[#ff816b] shadow-[0_0_10px_rgba(224,96,70,0.4)]" : "border-[#3a3026] bg-[#1a1511] text-[#e06046] hover:border-[#e06046]/70"}`}>
+        className={`inline-flex size-[28px] shrink-0 items-center justify-center rounded-lg border transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d9a453] ${recordArmed ? "border-[#ff6f56] bg-[#e06046]/28 text-[#ff816b] shadow-[0_0_10px_rgba(224,96,70,0.4)]" : "border-[#3a3026] bg-[#1a1511] text-[#e06046] hover:border-[#e06046]/70"}`}>
         <IconRecLamp className="size-3.5" />
       </button>
       <button type="button" data-testid="transport-loop" aria-pressed={loopOn} onClick={toggleLoop} title="Loop song" aria-label="Loop song"
-        className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg border transition cursor-pointer ${loopOn ? "border-[#d9a453] bg-[#d9a453]/20 text-[#f0c16e]" : "border-[#3a3026] bg-[#1a1511] text-[var(--desk-ink-faint)] hover:border-[#5c4934] hover:text-[#f4ecdd]"}`}>
+        className={`inline-flex size-[28px] shrink-0 items-center justify-center rounded-lg border transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d9a453] ${loopOn ? "border-[#d9a453] bg-[#d9a453]/20 text-[#f0c16e]" : "border-[#3a3026] bg-[#1a1511] text-[var(--desk-ink-faint)] hover:border-[#5c4934] hover:text-[#f4ecdd]"}`}>
         <IconTapeLoop className="size-3.5" />
       </button>
       <TimelineScrubber time={time} duration={duration} />
@@ -95,13 +95,13 @@ export function TrackTopBar(p: {
             ))}
           </div>
           <button type="button" data-testid="mixer-rail-toggle" aria-pressed={p.mixerOpen} onClick={p.toggleMixer}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition cursor-pointer ${p.mixerOpen ? "border-[#d9a453] bg-[#d9a453]/18 text-[#f4ecdd]" : "border-[#45382b] bg-[#1a1511] text-[var(--desk-ink-muted)] hover:border-[#d9a453]/70 hover:text-[#f4ecdd]"}`}>
+            className={`inline-flex h-[32px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d9a453] ${p.mixerOpen ? "border-[#d9a453] bg-[#d9a453]/18 text-[#f4ecdd]" : "border-[#45382b] bg-[#1a1511] text-[var(--desk-ink-muted)] hover:border-[#d9a453]/70 hover:text-[#f4ecdd]"}`}>
             <IconMixerFaders className="size-3.5" /><span>Mixer</span>
           </button>
           <button type="button" data-testid="stage-drawer-toggle" aria-pressed={p.stageOpen} onClick={p.toggleStage}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition cursor-pointer ${p.stageOpen ? "border-[#d9a453] bg-[#d9a453]/22 text-[#f4ecdd]" : "border-[#45382b] bg-[#1a1511] text-[var(--desk-ink-muted)] hover:border-[#d9a453]/70 hover:text-[#f4ecdd]"}`}>
+            className={`inline-flex h-[32px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d9a453] ${p.stageOpen ? "border-[#d9a453] bg-[#d9a453]/22 text-[#f4ecdd]" : "border-[#45382b] bg-[#1a1511] text-[var(--desk-ink-muted)] hover:border-[#d9a453]/70 hover:text-[#f4ecdd]"}`}>
             <IconStageCurtain className="size-3.5" /><span>Stage</span>
-            <span className={`size-1.5 rounded-full ${p.stageOpen ? "bg-[#38d49c] shadow-[0_0_6px_#38d49c]" : "bg-[var(--desk-ink-faint)]"}`} />
+            <span className={`size-[6px] rounded-full ${p.stageOpen ? "bg-[#38d49c] shadow-[0_0_6px_#38d49c]" : "bg-[var(--desk-ink-faint)]"}`} />
           </button>
         </div>
       </div>

@@ -8,9 +8,9 @@ stage: neon
 finale: "Two" on 0
 
 [after hours]
-"My left tube hums" = -3/.75 -2/.25 0 2/2 | I 4 ; do tilt ; move left 3.5 ; take walk ; cam wide
-"My right comes late" = 1/.75 2/.25 3 5/2 | IV 4 ; do nod ; move right 3.5 ; cam closeup
-"I saved your place" = 2/.75 4/.25 6 4/2 | VII 4 ; do laugh ; move center 3.5 ; cam reaction
+"My left tube hums" = -3/.75 -2/.25 0 2/2 | I 4 ; do tilt ; move left 3.5 ; take walk ; react nod ; cam wide
+"My right comes late" = 1/.75 2/.25 3 5/2 | IV 4 ; do nod ; move right 3.5 ; react gasp ; cam closeup
+"I saved your place" = 2/.75 4/.25 6 4/2 | VII 4 ; do laugh ; move center 3.5 ; react tilt ; cam reaction
 "Here by my light" = 2/.75 1/.25 -1 0/2 | V 2, I 2 ; do cheer ; dance 4 ; cam low-angle
 
 [twin take]
@@ -26,6 +26,6 @@ rest 1
 "Can you hear me" = -2/.75 -1/.25 0 1/2 | IV 4 ; do shrug ; cam reaction
 rest 2
 "Still here" = 2 0 | I 2 ; do nod ; cam closeup
-"Sing with me" = -3 -1 1/2 | V 4 ; do cheer ; move forward 3 ; cam low-angle
+"Sing with me" = -3 -1 1/2 | V 4 ; do cheer ; move forward 3 ; react bow ; cam low-angle
 
 [repeat twin take]

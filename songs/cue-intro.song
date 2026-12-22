@@ -5,6 +5,7 @@ style: cue-band
 lead: cue
 key: G
 bpm: 108
+stage: cue, neon, tabby, gruff, clank, watt, chip, zap
 finale: "Lines" on 7
 
 tune prompt = 0/.5 2/.5 4 4 5 4 2/3 | I 4, V 4

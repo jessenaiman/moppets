@@ -1,14 +1,7 @@
-export const SHARED_PLANE_VERT = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`;
-
 export const AURORA_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uRms;
+uniform float uBeat;
 varying vec2 vUv;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -29,14 +22,23 @@ void main() {
   float h = clamp(uv.y, 0.0, 1.0);
   vec3 col = mix(vec3(0.02, 0.06, 0.115), vec3(0.008, 0.016, 0.052), smoothstep(0.08, 0.9, h));
 
-  float energy = 0.85 + uRms * 0.85;
+  // Crisp twinkling high-altitude stars above horizon.
+  vec2 sUv = uv * vec2(140.0, 46.0);
+  float sId = hash(floor(sUv));
+  if (sId > 0.962 && h > 0.28) {
+    float tw = 0.35 + 0.65 * sin(uTime * (2.2 + fract(sId * 17.0) * 3.0) + sId * 42.0);
+    float d = length(fract(sUv) - 0.5);
+    col += vec3(0.75, 0.92, 1.0) * smoothstep(0.24, 0.03, d) * tw * 0.52;
+  }
+
+  float energy = 0.85 + uRms * 0.85 + 0.22 * pow(0.5 + 0.5 * cos(uBeat * 6.2831), 3.0);
   for (int i = 0; i < 3; i++) {
     float fi = float(i);
-    float sway = fbm(vec2(uv.x * (6.2 + fi * 2.3) + uTime * (0.045 + fi * 0.018), fi * 4.1));
-    float center = 0.34 + fi * 0.08 + (sway - 0.5) * 0.18 + sin(uv.x * 13.0 + uTime * 0.24 + fi * 1.4) * 0.04;
+    float sway = fbm(vec2(uv.x * (6.2 + fi * 2.3) + uTime * (0.14 + fi * 0.04), fi * 4.1));
+    float center = 0.34 + fi * 0.08 + (sway - 0.5) * 0.18 + sin(uv.x * 13.0 + uTime * 0.65 + fi * 1.4) * 0.05;
     float d = uv.y - center;
     float sharpBase = smoothstep(-0.06, 0.012, d) * exp(-max(0.0, d) * (8.5 - fi * 0.8));
-    float streaks = 0.35 + 0.65 * pow(fbm(vec2(uv.x * 58.0 - uTime * 0.09 + fi * 9.0, uv.y * 1.2)), 1.3);
+    float streaks = 0.35 + 0.65 * pow(fbm(vec2(uv.x * 58.0 - uTime * 0.28 + fi * 9.0, uv.y * 1.2)), 1.3);
     vec3 tint = i == 0 ? vec3(0.06, 0.82, 0.54) : (i == 1 ? vec3(0.12, 0.62, 0.92) : vec3(0.52, 0.22, 0.82));
     col += tint * sharpBase * streaks * (0.76 - fi * 0.14) * energy;
   }
@@ -50,14 +52,16 @@ void main() {
 export const CRT_WALL_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uRms;
+uniform float uBeat;
 varying vec2 vUv;
 
 void main() {
   vec2 uv = vUv;
   vec2 bayUv = vec2(fract(uv.x * 10.0), (uv.y - 0.36) * 2.8 + 0.5);
   float vig = 1.0 - smoothstep(0.18, 0.72, length((bayUv - 0.5) * vec2(1.0, 1.1)));
+  float beatGlow = 0.5 + 0.5 * cos(uBeat * 6.2831);
   vec3 glass = vec3(0.008, 0.028, 0.022) + vec3(0.012, 0.036, 0.028) * vig;
-  glass *= 0.86 + 0.14 * sin(uv.y * 280.0 + uTime * 2.4);
+  glass *= 0.84 + 0.16 * sin(uv.y * 280.0 + uTime * 2.8) + 0.08 * beatGlow;
 
   float grat = max(
     smoothstep(0.018, 0.0, abs(fract(uv.x * 80.0) - 0.5)),
@@ -72,8 +76,16 @@ void main() {
   float t1 = exp(-abs(uv.y - w1) * 78.0) + exp(-abs(uv.y - w1) * 22.0) * 0.24;
   float t2 = exp(-abs(uv.y - w2) * 72.0) + exp(-abs(uv.y - w2) * 18.0) * 0.18;
 
+  // Phosphor bar-graph VU columns pulsing inside the monitor bay.
+  float colId = floor(uv.x * 50.0);
+  float colX = abs(fract(uv.x * 50.0) - 0.5);
+  float hBar = (0.14 + 0.58 * uRms + 0.18 * beatGlow) * (0.45 + 0.55 * abs(sin(colId * 2.7 + uTime * 2.2)));
+  float inBar = step(0.16, uv.y) * step(uv.y, 0.16 + hBar * 0.15) * smoothstep(0.32, 0.2, colX);
+  vec3 barCol = mix(vec3(0.08, 0.82, 0.46), vec3(0.95, 0.62, 0.16), smoothstep(0.22, 0.29, uv.y));
+
   vec3 phosphor = vec3(0.14, 0.78, 0.54) * t1 * (0.68 + uRms * 0.58)
-                + vec3(0.86, 0.54, 0.16) * t2 * 0.52;
+                + vec3(0.86, 0.54, 0.16) * t2 * 0.52
+                + barCol * inBar * 0.45;
   gl_FragColor = vec4(glass + phosphor, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -83,6 +95,7 @@ void main() {
 export const RAIN_BOKEH_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uRms;
+uniform float uBeat;
 varying vec2 vUv;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.2, 289.7))) * 43758.5453); }
@@ -119,12 +132,17 @@ void main() {
     col += bCol * disc * pulse * 0.46 * warmLift;
   }
 
-  // Visible crisp diagonal rain streaks across skylight panes (reads clearly in still frames).
+  // Visible crisp diagonal rain streaks across skylight panes.
   vec2 rUv = vec2(vUv.x * 165.0 + vUv.y * 28.0, vUv.y * 14.0 + uTime * 3.8);
   vec2 rId = floor(rUv), rF = fract(rUv);
   float rH = hash(rId);
   float streak = step(0.84, rH) * smoothstep(0.08, 0.0, abs(rF.x - 0.5)) * smoothstep(0.0, 0.35, rF.y) * smoothstep(1.0, 0.55, rF.y);
-  col += vec3(0.55, 0.76, 0.86) * streak * 0.26;
+  col += vec3(0.55, 0.76, 0.86) * streak * 0.28;
+
+  // Puddle shimmer glint band echoing droplets along lower skylight sill.
+  float sillBand = smoothstep(0.15, 0.1, vUv.y) * smoothstep(0.05, 0.09, vUv.y);
+  float ripple = pow(0.5 + 0.5 * sin(vUv.x * 95.0 - uTime * 4.2 + uBeat * 2.0), 4.0);
+  col += vec3(0.32, 0.68, 0.82) * sillBand * ripple * (0.28 + uRms * 0.35);
 
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -135,6 +153,7 @@ void main() {
 export const STARLIGHT_NEBULA_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uRms;
+uniform float uBeat;
 varying vec2 vUv;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -159,70 +178,22 @@ void main() {
   vec3 magenta = vec3(0.36, 0.11, 0.32) * smoothstep(0.5, 0.86, n1 * n2 * 2.0);
   vec3 amber = vec3(0.42, 0.24, 0.09) * smoothstep(0.62, 0.9, fbm(p * 2.2 + 4.0));
   col += (teal + magenta + amber) * (0.9 + uRms * 0.42);
-  gl_FragColor = vec4(col, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}
-`;
 
-export const MOTE_POINTS_VERT = /* glsl */ `
-attribute float aPhase;
-attribute float aSize;
-attribute vec3 aColor;
-uniform float uTime;
-uniform float uSpeed;
-uniform float uDriftY;
-uniform float uRms;
-varying vec3 vColor;
-varying float vAlpha;
+  // Soft breathing crescent-moon halo tucked upper-right.
+  vec2 mUv = (vUv - vec2(0.62, 0.44)) * vec2(4.6, 1.0);
+  float md = length(mUv);
+  float haloPulse = 0.9 + 0.1 * sin(uTime * 1.1 + uBeat * 0.5);
+  col += vec3(0.65, 0.62, 0.88) * exp(-md * 7.5) * 0.38 * haloPulse;
+  float moon = smoothstep(0.068, 0.06, md) * (1.0 - smoothstep(0.056, 0.048, length(mUv - vec2(0.022, 0.012))));
+  col += vec3(1.0, 0.94, 0.82) * moon * 0.78;
 
-void main() {
-  vColor = aColor;
-  float tw = 0.45 + 0.55 * sin(uTime * (1.2 + fract(aPhase) * 2.4) + aPhase * 6.2831);
-  vAlpha = tw * (0.68 + uRms * 0.32);
-  vec3 pos = position;
-  pos.x += sin(uTime * uSpeed + aPhase * 11.0) * 0.18;
-  pos.y += mod(uTime * uDriftY + aPhase * 3.8, 3.6) - 1.8;
-  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-  gl_PointSize = clamp(aSize * (16.0 / max(2.0, -mv.z)), 1.5, 9.0);
-  gl_Position = projectionMatrix * mv;
-}
-`;
-
-export const MOTE_POINTS_FRAG = /* glsl */ `
-uniform sampler2D uSprite;
-varying vec3 vColor;
-varying float vAlpha;
-void main() {
-  vec4 tex = texture2D(uSprite, gl_PointCoord);
-  gl_FragColor = vec4(vColor * tex.rgb, tex.a * vAlpha);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}
-`;
-
-export const SUNSET_PAPER_SKY_FRAG = /* glsl */ `
-uniform float uTime;
-varying vec2 vUv;
-
-void main() {
-  float h = clamp(vUv.y, 0.0, 1.0);
-  vec3 low = vec3(0.95, 0.62, 0.34);
-  vec3 mid = vec3(0.76, 0.34, 0.3);
-  vec3 high = vec3(0.18, 0.095, 0.22);
-  vec3 col = mix(low, mid, smoothstep(0.14, 0.44, h));
-  col = mix(col, high, smoothstep(0.38, 0.78, h));
-
-  // Soft cut-paper sunset halo tucked off-center (no blinding white clip).
-  vec2 sunPos = vec2(0.58, 0.35);
-  float d = length((vUv - sunPos) * vec2(4.8, 1.0));
-  col += vec3(0.82, 0.46, 0.16) * smoothstep(0.38, 0.0, d) * 0.48;
-  float disc = smoothstep(0.095, 0.088, d);
-  col = mix(col, vec3(0.98, 0.84, 0.56), disc * 0.72);
-
-  // Subtle horizontal cardstock dusk bands gently drifting.
-  float band = smoothstep(0.015, 0.0, abs(sin(vUv.y * 24.0 + uTime * 0.05) * 0.5 - 0.12));
-  col += vec3(0.28, 0.12, 0.06) * band * (1.0 - h) * 0.16;
+  // Fine twinkling distant starfield behind parallax Points.
+  vec2 sUv = vUv * vec2(150.0, 48.0);
+  float sId = hash(floor(sUv));
+  if (sId > 0.968 && vUv.y > 0.2) {
+    float tw = 0.3 + 0.7 * sin(uTime * (1.8 + fract(sId * 13.0) * 3.0) + sId * 55.0);
+    col += vec3(0.95, 0.9, 1.0) * smoothstep(0.24, 0.02, length(fract(sUv) - 0.5)) * tw * 0.48;
+  }
 
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>

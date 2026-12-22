@@ -14,39 +14,39 @@ finale: "Roll_" = 6 7/3
 
 [cold open: transmitter check]
 neon: "Testing, testing, basement cord, glow inside the glass!" = 0/.5 1/.5 2/.5 1/.5 4/.5 2/.5 4 5/.5 4/.5 2/.5 1/.5 0/2 | I 4, I 4 ; do nod ; cam closeup neon
-watt: "Compass spinning on the porch!" = 4/.5 2/.5 4/.5 5/.5 6/.5 5/.5 4 | VII 4 ; take spin-in-place ; spin 2 ; cam closeup watt
-tabby: "Skating harmonies!" = 7/.5 6/.5 5/.5 4/.5 5/2 | IV 4 ; take dancing ; cam closeup tabby
+watt: "Compass spinning on the porch!" = 4/.5 2/.5 4/.5 5/.5 6/.5 5/.5 4 | VII 4 ; take spin-in-place ; spin 2 ; do cheer ; react tilt ; cam closeup watt
+tabby: "Skating harmonies!" = 7/.5 6/.5 5/.5 4/.5 5/2 | IV 4 ; take dancing ; do laugh ; react nod ; cam closeup tabby
 fuzz: "Plug my yardstick in the wall!" = 4/.5 5/.5 6/.5 5/.5 4/.5 2/.5 4 | V 4 ; take guitar-playing ; do laugh ; cam closeup fuzz
 gruff: "All these cables hum together" = 0/.5 -1/.5 0/.5 2/.5 4/.5 3/.5 2/.5 0/.5 | I 4 ; do nod ; cam two-shot gruff+neon
 
 [pre-chorus: countdown to air]
-zap: "Flip the master toggle!" = 7/.5 6/.5 5/.5 4/.5 5/.5 4/1.5 | II 4 ; do cheer ; cam closeup zap
-neon: "Four hundred four are tuning in_!" = 4 5/.5 4/.5 6/1.5 5/.5 7/.5 6/.5 7 8/2 | IV 4, V 4 ; do gasp ; cam wide
+zap: "Flip the master toggle!" = 7/.5 6/.5 5/.5 4/.5 5/.5 4/1.5 | II 4 ; do cheer ; react gasp ; cam closeup zap
+neon: "Four hundred four are tuning in_!" = 4 5/.5 4/.5 6/1.5 5/.5 7/.5 6/.5 7 8/2 | IV 4, V 4 ; do gasp ; react cheer ; cam wide
 rest 2
 
 [chorus: electric mayhem variety anthem, choir]
-neon: "Turn the knob up, let the signal fly_" = 7/.5 6/.5 5/.5 4/.5 2/1.5 4/.5 5/.5 6/.5 5 7/2 | I 4, VI 4 ; dance 6 ; cam wide
-  + tabby: "Turn the knob up, let the signal fly_" = 9/.5 8/.5 7/.5 6/.5 4/1.5 6/.5 7/.5 8/.5 7 9/2 ; take dancing
-  + watt: "Let it fly_" = 4/2 2/2 4 5/3 ; take cheering
-neon: "Basement to the barn, underneath one sky!" = 7/.5 6/.5 5/.5 4/.5 2 4/.5 5/.5 6/.5 5/.5 4/3 | II 4, V 4 ; cam wide
-  + fuzz @4: "Turn it up!" = 4/.5 5/.5 7/3 ; take guitar-playing
-neon: "Broken switches, borrowed parts, singing out of time" = 0/.5 2/.5 4/.5 2/.5 5/.5 4/.5 6 7/.5 6/.5 5/.5 4/.5 2/2 | I 4, VII 4 ; cam two-shot neon+watt
-neon: "Nothing stays lost when the voices rhyme!" = 7/.5 6/.5 5 4 2/.5 4/.5 5/.5 4/.5 2/3 | VI 2, II 2, V 2, I 2 ; celebrate 4 ; cam wide
-  + tabby: "Nothing stays lost when the voices rhyme!" = 9/.5 8/.5 7 6 4/.5 6/.5 7/.5 6/.5 4/3 ; take cheering
-  + watt: "Nothing stays lost when the voices rhyme!" = 4/.5 4/.5 3 2 0/.5 2/.5 3/.5 2/.5 0/3 ; take cheering
-  + fuzz: "Nothing stays lost when the voices rhyme!" = 2/.5 2/.5 0 -1 -2/.5 0/.5 1/.5 0/.5 -2/3 ; take guitar-playing
+neon: "Turn the knob up, let the signal fly_" = 7/.5 6/.5 5/.5 4/.5 2/1.5 4/.5 5/.5 6/.5 5 7/2 | I 4, VI 4 ; dance 6 ; do nod ; cam wide
+  + tabby: "Turn the knob up, let the signal fly_" = 9/.5 8/.5 7/.5 6/.5 4/1.5 6/.5 7/.5 8/.5 7 9/2 ; take dancing ; react laugh
+  + watt: "Let it fly_" = 4/2 2/2 4 5/3 ; take cheering ; react cheer
+neon: "Basement to the barn, underneath one sky!" = 7/.5 6/.5 5/.5 4/.5 2 4/.5 5/.5 6/.5 5/.5 4/3 | II 4, V 4 ; do tilt ; react laugh ; cam wide
+  + fuzz @4: "Turn it up!" = 4/.5 5/.5 7/3 ; take guitar-playing ; react cheer
+neon: "Broken switches, borrowed parts, singing out of time" = 0/.5 2/.5 4/.5 2/.5 5/.5 4/.5 6 7/.5 6/.5 5/.5 4/.5 2/2 | I 4, VII 4 ; do nod ; cam two-shot neon+watt
+neon: "Nothing stays lost when the voices rhyme!" = 7/.5 6/.5 5 4 2/.5 4/.5 5/.5 4/.5 2/3 | VI 2, II 2, V 2, I 2 ; celebrate 4 ; do shrug ; cam wide
+  + tabby: "Nothing stays lost when the voices rhyme!" = 9/.5 8/.5 7 6 4/.5 6/.5 7/.5 6/.5 4/3 ; take cheering ; react shrug
+  + watt: "Nothing stays lost when the voices rhyme!" = 4/.5 4/.5 3 2 0/.5 2/.5 3/.5 2/.5 0/3 ; take cheering ; react tilt
+  + fuzz: "Nothing stays lost when the voices rhyme!" = 2/.5 2/.5 0 -1 -2/.5 0/.5 1/.5 0/.5 -2/3 ; take guitar-playing ; react shrug
 
 [variety spotlight break]
-fuzz: "Ninety-nine overdrive, bend that note!" = 4/.5 5/.5 6 5/.5 4/.5 6 7/1.5 6/.5 5/2 | IV 4, I 4 ; take guitar-playing ; cam closeup fuzz
+fuzz: "Ninety-nine overdrive, bend that note!" = 4/.5 5/.5 6 5/.5 4/.5 6 7/1.5 6/.5 5/2 | IV 4, I 4 ; take guitar-playing ; do cheer ; cam closeup fuzz
 zap: "Laser synth line rocks the boat_!" = 7/.5 6/.5 5/1.5 4/.5 5/.5 6/.5 7 6/3 | II 4, V 4 ; do cheer ; cam closeup zap
 rest 1
 gruff: "Places, everybody!" = 0/.5 -1/.5 0/.5 2/.5 4/.5 2/.5 | V 3 ; do laugh ; cam low-angle
 
 [finale reprise, choir]
-neon: "Turn the knob up, let the signal fly_" = 7/.5 6/.5 5/.5 4/.5 2/1.5 4/.5 5/.5 6/.5 5 7/2 | I 4, VI 2, II 2 ; dance 6 ; cam wide
+neon: "Turn the knob up, let the signal fly_" = 7/.5 6/.5 5/.5 4/.5 2/1.5 4/.5 5/.5 6/.5 5 7/2 | I 4, VI 2, II 2 ; dance 6 ; do nod ; cam wide
   + tabby: "Turn the knob up, let the signal fly_" = 9/.5 8/.5 7/.5 6/.5 4/1.5 6/.5 7/.5 8/.5 7 9/2 ; take clapping
   + watt: "Turn the knob up, let the signal fly_" = 4/.5 4/.5 3/.5 2/.5 0/1.5 2/.5 3/.5 4/.5 3 5/2 ; take clapping
-neon: "Channel four oh four is live_!" = 7/.5 6/.5 5/1.5 4/.5 5/.5 6/.5 7 8/3 | V 4, I 4 ; do bow ; celebrate 4 ; cam wide
+neon: "Channel four oh four is live_!" = 7/.5 6/.5 5/1.5 4/.5 5/.5 6/.5 7 8/3 | V 4, I 4 ; do bow ; celebrate 4 ; react cheer ; cam wide
   + tabby @4: "We are live!" = 9/.5 8/.5 7/3 ; take quick-formal-bow ; do bow
   + watt @4: "We are live!" = 5/.5 4/.5 2/3 ; take quick-formal-bow ; do bow
   + fuzz @4: "Rock and roll!" = 4/.5 2/.5 0/3 ; do bow

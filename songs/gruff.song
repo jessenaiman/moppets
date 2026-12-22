@@ -31,17 +31,17 @@ gruff: "We were alone but not for long" = 4/1.5 2/0.5 0 2 3 2/0.5 1/0.5 0/1.75 |
 
 [verse 2]
 gruff: "Found a loose cable tag right here" = 0/1.5 2/0.5 4 4 7 5/0.5 4/0.5 2/1.75 | I 4, I 4 ; do tilt ; cam two-shot
-  + tabby @5: "Says: Bass End!" = 7 5 4/0.75 ; take bow
-gruff: "Looks like mine, both plugs wait right near" = 4/1.5 2/0.5 0 2 3 2/0.5 1/0.5 0/1.75 | I 4, IV 4 ; do shrug ; take toaster-shrug ; cam reaction
+  + tabby @5: "Says: Bass End!" = 7 5 4/0.75 ; take bow ; react tilt
+gruff: "Looks like mine, both plugs wait right near" = 4/1.5 2/0.5 0 2 3 2/0.5 1/0.5 0/1.75 | I 4, IV 4 ; do shrug ; take toaster-shrug ; react gasp ; cam reaction
 gruff: "Grab that copper clip, take your stand" = 0/1.5 2/0.5 4 5 7 6/0.5 5/0.5 4/1.75 | I 4, I 4 ; do nod ; cam closeup
-  + watt @5: "Hold the band!" = 4 5 7/0.75 ; jump 1.2
+  + watt @5: "Hold the band!" = 4 5 7/0.75 ; jump 1.2 ; react cheer
 gruff: "Plugged in my red cord, loud and clear" = 7/1.5 5/0.5 4 2 1 -1/0.5 -1/0.5 0/1.75 | I 4, V 2, I 2 ; do cheer ; cam low-angle
 
 [chorus 2, choir]
 gruff: "We stitched a friend from scraps of thread" = 7/1.5 7/0.5 4 4 5 4/0.5 2/0.5 0/1.75 | I 4, IV 4 ; do cheer ; dance 6 ; cam wide
-  + tabby @5: "Scraps of thread!" = 7 5 4/0.75 ; take toast
-gruff: "And lit a lamp above my head" = 4/1.5 4/0.5 2 0 1 2/0.5 1/0.5 4/1.75 | I 4, V 4 ; do nod ; cam two-shot
-  + watt @5: "Warm as toast!" = 5 4 2/0.75 ; jump 1.2
-gruff: "Now all the workshop's full of song" = 7/1.5 7/0.5 4 4 7 5/0.5 4/0.5 2/1.75 | I 4, I 4 ; do laugh ; cam low-angle
-  + neon @5: "Full of song!" = 7 5 2/0.75 ; take alt-idle
+  + tabby @5: "Scraps of thread!" = 7 5 4/0.75 ; take toast ; react laugh
+gruff: "And lit a lamp above my head" = 4/1.5 4/0.5 2 0 1 2/0.5 1/0.5 4/1.75 | I 4, V 4 ; do nod ; react cheer ; cam two-shot
+  + watt @5: "Warm as toast!" = 5 4 2/0.75 ; jump 1.2 ; react laugh
+gruff: "Now all the workshop's full of song" = 7/1.5 7/0.5 4 4 7 5/0.5 4/0.5 2/1.75 | I 4, I 4 ; do laugh ; react bow ; cam low-angle
+  + neon @5: "Full of song!" = 7 5 2/0.75 ; take alt-idle ; react cheer
 gruff: "We were alone but not for long" = 4/1.5 2/0.5 0 2 3 2/0.5 1/0.5 0/1.75 | I 4, IV 2, I 2 ; do bow ; celebrate 4 ; cam wide

@@ -13,23 +13,23 @@ stage: clacker, watt, fuzz, zap, gruff
 finale: "Pop_" = 6 7/3
 
 [verse 1: backstage misunderstanding]
-clacker: "Shining silver suit beside the stand" = 0/.5 2/.5 4/.5 2/.5 0/.5 2/.5 4/.5 5/.5 4/4 | I 4, IV 4 ; take turning ; cam closeup clacker
+clacker: "Shining silver suit beside the stand" = 0/.5 2/.5 4/.5 2/.5 0/.5 2/.5 4/.5 5/.5 4/4 | I 4, IV 4 ; take turning ; do tilt ; cam closeup clacker
 clacker: "Who invited chrome inside my band?" = 4/.5 5/.5 6/.5 5/.5 4/.5 2/.5 4/.5 2/.5 0/4 | II 4, V 4 ; do tilt ; cam two-shot clacker+watt
-watt: "No plumes at all, I just bring out the heat!" = 4/.5 5/.5 7/.5 5/.5 4/.5 2/.5 4/.5 5/.5 4/.5 2/3.5 | I 4, VII 4 ; take happy-idle ; cam closeup watt
-watt: "Watch two golden slices pop right on the beat!" = 7/.5 6/.5 5/.5 4/.5 2/.5 4/.5 5/.5 4/.5 2/.5 4/.5 5/3 | IV 4, I 4 ; take jump ; jump 2 ; cam wide
+watt: "No plumes at all, I just bring out the heat!" = 4/.5 5/.5 7/.5 5/.5 4/.5 2/.5 4/.5 5/.5 4/.5 2/3.5 | I 4, VII 4 ; take happy-idle ; do nod ; cam closeup watt
+watt: "Watch two golden slices pop right on the beat!" = 7/.5 6/.5 5/.5 4/.5 2/.5 4/.5 5/.5 4/.5 2/.5 4/.5 5/3 | IV 4, I 4 ; take jump ; jump 2 ; do gasp ; cam wide
 
 [chorus: feathers and chrome funk, choir]
-clacker: "Strut those feathers, let the chrome shine bright!" = 7/.5 6/.5 5/.5 4/.5 2/.5 4/.5 5/.5 6/.5 7/4 | I 4, IV 4 ; take dancing ; dance 6 ; cam wide
-  + watt: "Strut those feathers, let the chrome shine bright!" = 9/.5 8/.5 7/.5 6/.5 4/.5 6/.5 7/.5 8/.5 9/4 ; take cheering
-  + fuzz @4: "Crank the horn!" = 4/.5 5/.5 7/3 ; take guitar-playing
-watt: "Pop that backbeat till we own the night!" = 7/.5 6/.5 5/.5 4/.5 2/.5 4/.5 5/.5 6/.5 4/4 | II 4, V 4 ; take spin-in-place ; spin 3 ; cam wide
-clacker: "Rye and sourdough keeping funky time_" = 0/.5 2/.5 4/.5 2/.5 5/.5 4/.5 6/.5 7/.5 6/.5 5/3.5 | I 4, VII 4 ; cam two-shot clacker+fuzz
-  + zap @4: "Crisp and hot!" = 7/.5 6/.5 5/3 ; do cheer
-watt: "Four oh four has never lost its rhyme!" = 7/.5 6/.5 5/.5 4/.5 2/.5 4/.5 2/.5 1/.5 0/4 | IV 2, V 2, I 4 ; celebrate 4 ; cam wide
-  + clacker @4: "Lost its rhyme!" = 4/.5 2/.5 0/3 ; do bow
+clacker: "Strut those feathers, let the chrome shine bright!" = 7/.5 6/.5 5/.5 4/.5 2/.5 4/.5 5/.5 6/.5 7/4 | I 4, IV 4 ; take dancing ; dance 6 ; do cheer ; react bow ; cam wide
+  + watt: "Strut those feathers, let the chrome shine bright!" = 9/.5 8/.5 7/.5 6/.5 4/.5 6/.5 7/.5 8/.5 9/4 ; take cheering ; react cheer
+  + fuzz @4: "Crank the horn!" = 4/.5 5/.5 7/3 ; take guitar-playing ; react laugh
+watt: "Pop that backbeat till we own the night!" = 7/.5 6/.5 5/.5 4/.5 2/.5 4/.5 5/.5 6/.5 4/4 | II 4, V 4 ; take spin-in-place ; spin 3 ; do gasp ; react shrug ; cam wide
+clacker: "Rye and sourdough keeping funky time_" = 0/.5 2/.5 4/.5 2/.5 5/.5 4/.5 6/.5 7/.5 6/.5 5/3.5 | I 4, VII 4 ; do nod ; cam two-shot clacker+fuzz
+  + zap @4: "Crisp and hot!" = 7/.5 6/.5 5/3 ; do cheer ; react laugh
+watt: "Four oh four has never lost its rhyme!" = 7/.5 6/.5 5/.5 4/.5 2/.5 4/.5 2/.5 1/.5 0/4 | IV 2, V 2, I 4 ; celebrate 4 ; do shrug ; react tilt ; cam wide
+  + clacker @4: "Lost its rhyme!" = 4/.5 2/.5 0/3 ; do bow ; react shrug
 
 [bridge: ninety-nine club shred]
-fuzz: "Overdrive and feather boa spin!" = 4/.5 5/.5 6/.5 5/.5 4/.5 2/.5 4/.5 6/.5 7/4 | IV 4, I 4 ; take guitar-playing ; cam closeup fuzz
+fuzz: "Overdrive and feather boa spin!" = 4/.5 5/.5 6/.5 5/.5 4/.5 2/.5 4/.5 6/.5 7/4 | IV 4, I 4 ; take guitar-playing ; do cheer ; react bow ; cam closeup fuzz
 zap: "My bright laser keyboard calls them all in!" = 7/.5 6/.5 5/.5 4/.5 5/.5 6/.5 7/.5 6/.5 5/.5 7/3.5 | II 4, V 4 ; do cheer ; cam closeup zap
 
 [repeat chorus: feathers and chrome funk, choir]

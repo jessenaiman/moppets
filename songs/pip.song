@@ -13,25 +13,25 @@ tune a = 7 5 4 2 | V 4
 
 [verse 1]
 tabby: "Hello there!" = 4 5 4/2 | I 4 ; do nod ; take bow ; move left 2 ; cam two-shot
-watt: "Jello there!" = 4 5 4/2 | I 4 ; do gasp ; jump 1.5 ; cam reaction
-  + tabby @2: "Close!" = 7/2
-neon: "Nice to meet you!" = 2 4 5 4 | IV 4 ; do laugh ; take walk ; move right 2 ; cam two-shot
+watt: "Jello there!" = 4 5 4/2 | I 4 ; do gasp ; jump 1.5 ; react tilt ; cam reaction
+  + tabby @2: "Close!" = 7/2 ; react nod
+neon: "Nice to meet you!" = 2 4 5 4 | IV 4 ; do laugh ; take walk ; move right 2 ; react shrug ; cam two-shot
 watt: "Ice to eat you!" = 2 4 5 4 | IV 4 ; do cheer ; jump 1.5 ; cam reaction
-  + neon @2: "Please don't!" = 7 5/1
+  + neon @2: "Please don't!" = 7 5/1 ; react tilt
 cue: "Pass the butter!" = a ; do tilt ; take acting-sheet ; move left 2 ; cam two-shot
 watt: "Zap the shutter!" = a ; do gasp ; jump 1.5 ; move right 2 ; cam closeup
-  + cue @2: "Write that down!" = 7/0.5 5/0.5 4 ; take letter
-gruff: "Excellent frog!" = 0 2 4 7 | I 4 ; do shrug ; take toaster-shrug ; move wide-left 2 ; cam two-shot
-watt: "Bright green spark frog!" = 0 2 4 7 | I 4 ; do cheer ; jump 1.5 ; move center 2 ; cam low-angle
+  + cue @2: "Write that down!" = 7/0.5 5/0.5 4 ; take letter ; react nod
+gruff: "Excellent frog!" = 0 2 4 7 | I 4 ; do shrug ; take toaster-shrug ; move wide-left 2 ; react laugh ; cam two-shot
+watt: "Bright green spark frog!" = 0 2 4 7 | I 4 ; do cheer ; jump 1.5 ; move center 2 ; react gasp ; cam low-angle
 
 [chorus, choir]
 watt: "Ribbit, ribbit, copy me!" = 4/.5 2/.5 4/.5 2/.5 5 4 2/4 | I 4, V 4 ; do cheer ; dance 6 ; cam wide
-  + tabby @4: "Copy Pip!" = 7 5 4/2 ; take toast
-watt: "Watch close, learn fast, try again!" = 2 4/.5 5/.5 7 5 4 2/3 | IV 4, V 4 ; do nod ; move left 3 ; jump 1.5 ; cam two-shot
-  + neon @5: "Try again!" = 7 5 4 ; take alt-idle
-watt: "Ribbit, ribbit, one more time!" = 4/.5 2/.5 4/.5 2/.5 5 4 2/4 | I 4, V 4 ; do laugh ; move right 3 ; cam low-angle
-  + gruff @4: "One more time!" = 2 1 0/2 ; celebrate 4
-watt: "Now I've caught it—watch me shine!" = 4 5/.5 4/.5 2 1 1 0/3 | II 4, V 2, I 2 ; do bow ; celebrate 4 ; cam wide
+  + tabby @4: "Copy Pip!" = 7 5 4/2 ; take toast ; react cheer
+watt: "Watch close, learn fast, try again!" = 2 4/.5 5/.5 7 5 4 2/3 | IV 4, V 4 ; do nod ; move left 3 ; jump 1.5 ; react laugh ; cam two-shot
+  + neon @5: "Try again!" = 7 5 4 ; take alt-idle ; react cheer
+watt: "Ribbit, ribbit, one more time!" = 4/.5 2/.5 4/.5 2/.5 5 4 2/4 | I 4, V 4 ; do laugh ; move right 3 ; react tilt ; cam low-angle
+  + gruff @4: "One more time!" = 2 1 0/2 ; celebrate 4 ; react cheer
+watt: "Now I've caught it—watch me shine!" = 4 5/.5 4/.5 2 1 1 0/3 | II 4, V 2, I 2 ; do bow ; celebrate 4 ; react laugh ; cam wide
   + clank @4: "Watch him shine!" = 4 2 0 ; take clap
 
 [verse 2]

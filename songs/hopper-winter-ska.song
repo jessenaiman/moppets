@@ -14,40 +14,40 @@ stage: chip, watt, deck
 finale: "Spring_" = 3 4/4
 
 [verse 1: 5/4 orbital footprints]
-chip: "Count five footprints in the snow" = 0/.5 2/.5 3/.5 2/.5 4/.5 5/.5 4/2 | I 3, II 2 ; take walk ; move left 5 ; cam wide
-chip: "Three steps out and two steps home" = 2/.5 3/.5 4 5/.5 4/.5 2 0 | VI 3, V 2 ; take running ; move center 5 ; cam wide
-chip: "Planets tilt and seasons turn_" = 0/.5 2/.5 3/.5 2/.5 4/.5 3/.5 4 2 | I 3, II 2 ; take turning ; cam closeup
-  + watt @3: "Watch it turn!" = 2/.5 1/.5 0 ; take happy-idle
-chip: "Even winter learns to burn_" = 4/.5 3/.5 2/.5 1/.5 2/.5 3/.5 4 5 | IV 3, V 2 ; take crouch-to-stand ; cam two-shot chip+watt
+chip: "Count five footprints in the snow" = 0/.5 2/.5 3/.5 2/.5 4/.5 5/.5 4/2 | I 3, II 2 ; take walk ; move left 5 ; do nod ; cam wide
+chip: "Three steps out and two steps home" = 2/.5 3/.5 4 5/.5 4/.5 2 0 | VI 3, V 2 ; take running ; move center 5 ; do tilt ; cam wide
+chip: "Planets tilt and seasons turn_" = 0/.5 2/.5 3/.5 2/.5 4/.5 3/.5 4 2 | I 3, II 2 ; take turning ; do cheer ; cam closeup
+  + watt @3: "Watch it turn!" = 2/.5 1/.5 0 ; take happy-idle ; react tilt
+chip: "Even winter learns to burn_" = 4/.5 3/.5 2/.5 1/.5 2/.5 3/.5 4 5 | IV 3, V 2 ; take crouch-to-stand ; do shrug ; cam two-shot chip+watt
 
 [pre-chorus: rising lydian tension]
-watt: "Feel the ground waking" = 2 3 4 5 4 | II 3, V 2 ; take waving ; cam closeup
-chip: "Light breaks through_" = 4 5 6 7/2 | II 3, V 2 ; take happy-idle ; do gasp ; cam closeup
+watt: "Feel the ground waking" = 2 3 4 5 4 | II 3, V 2 ; take waving ; do nod ; react cheer ; cam closeup
+chip: "Light breaks through_" = 4 5 6 7/2 | II 3, V 2 ; take happy-idle ; do gasp ; react bow ; cam closeup
 
 [chorus: 5-beat sequential anthem, choir]
-chip: "Jump the shadow, chase the sun_" = 4/.5 5/.5 7/.5 6/.5 5/.5 4/.5 5 4 | I 3, II 2 ; take jump ; jump 2 ; cam low-angle
-  + watt: "Jump the shadow, chase the sun_" = 2/.5 3/.5 5/.5 4/.5 3/.5 2/.5 3 2 ; take cheering
-  + deck: "Chase the sun_" = 0/2 -1 0 2 ; take clapping
-chip: "Each new circle just begun_" = 5/.5 4/.5 3/.5 2/.5 4/.5 3/.5 2 1 | VI 3, V 2 ; take spin-in-place ; spin 3 ; cam wide
-  + watt: "Each new circle just begun_" = 3/.5 2/.5 1/.5 0/.5 2/.5 1/.5 0 -1 ; take clapping
-chip: "Dance on five and clap on four!" = 4/.5 5/.5 6 7/.5 6/.5 5 4 | I 3, II 2 ; take dancing ; dance 5 ; cam wide
-  + watt @3: "Clap on four!" = 2/.5 3/.5 2 ; take clapping
-chip: "Spring is knocking at the door!" = 7/.5 6/.5 5/.5 4/.5 3/.5 2/.5 0/2 | V 3, I 2 ; take cheering ; celebrate 5 ; cam wide
-  + watt: "Spring is knocking at the door!" = 5/.5 4/.5 3/.5 2/.5 1/.5 0/.5 -2/2 ; take cheering
+chip: "Jump the shadow, chase the sun_" = 4/.5 5/.5 7/.5 6/.5 5/.5 4/.5 5 4 | I 3, II 2 ; take jump ; jump 2 ; do cheer ; cam low-angle
+  + watt: "Jump the shadow, chase the sun_" = 2/.5 3/.5 5/.5 4/.5 3/.5 2/.5 3 2 ; take cheering ; react cheer
+  + deck: "Chase the sun_" = 0/2 -1 0 2 ; take clapping ; react laugh
+chip: "Each new circle just begun_" = 5/.5 4/.5 3/.5 2/.5 4/.5 3/.5 2 1 | VI 3, V 2 ; take spin-in-place ; spin 3 ; do laugh ; cam wide
+  + watt: "Each new circle just begun_" = 3/.5 2/.5 1/.5 0/.5 2/.5 1/.5 0 -1 ; take clapping ; react cheer
+chip: "Dance on five and clap on four!" = 4/.5 5/.5 6 7/.5 6/.5 5 4 | I 3, II 2 ; take dancing ; dance 5 ; do gasp ; react bow ; cam wide
+  + watt @3: "Clap on four!" = 2/.5 3/.5 2 ; take clapping ; react cheer
+chip: "Spring is knocking at the door!" = 7/.5 6/.5 5/.5 4/.5 3/.5 2/.5 0/2 | V 3, I 2 ; take cheering ; celebrate 5 ; do cheer ; react bow ; cam wide
+  + watt: "Spring is knocking at the door!" = 5/.5 4/.5 3/.5 2/.5 1/.5 0/.5 -2/2 ; take cheering ; react cheer
   + deck: "Spring is knocking at the door!" = 2/.5 1/.5 0/.5 -1/.5 -2/.5 -1/.5 0/2 ; take happy-idle
 
 [bridge: porch band in five]
-chip: "Upstroke rhythm on the pine" = 0/.5 2/.5 3/.5 2/.5 4/.5 5/.5 4/2 | I 3, II 2 ; take guitar-playing ; cam closeup
-chip: "Fiddle climbing past the vine" = 4/.5 3/.5 4/.5 5/.5 6/.5 5/.5 4/2 | VI 3, V 2 ; take playing-the-violin ; cam closeup
-chip: "Snare drum skipping one spare beat" = 2/.5 3/.5 4/.5 3/.5 2/.5 1/.5 2/2 | II 3, V 2 ; take playing-drums ; cam closeup
-chip: "Clapping paws and weightless feet!" = 4/.5 5/.5 6/.5 5/.5 7/.5 6/.5 4/2 | IV 3, I 2 ; take clapping ; cam closeup
+chip: "Upstroke rhythm on the pine" = 0/.5 2/.5 3/.5 2/.5 4/.5 5/.5 4/2 | I 3, II 2 ; take guitar-playing ; do laugh ; cam closeup
+chip: "Fiddle climbing past the vine" = 4/.5 3/.5 4/.5 5/.5 6/.5 5/.5 4/2 | VI 3, V 2 ; take playing-the-violin ; do cheer ; cam closeup
+chip: "Snare drum skipping one spare beat" = 2/.5 3/.5 4/.5 3/.5 2/.5 1/.5 2/2 | II 3, V 2 ; take playing-drums ; do laugh ; cam closeup
+chip: "Clapping paws and weightless feet!" = 4/.5 5/.5 6/.5 5/.5 7/.5 6/.5 4/2 | IV 3, I 2 ; take clapping ; do cheer ; cam closeup
 
 [coda: clover rest & bow]
-chip: "Rest beside the garden gate" = 4/.5 3/.5 2/.5 1/.5 0/.5 2/.5 0/2 | VI 3, II 2 ; take sitting-idle ; cam closeup
-chip: "Golden light is worth the wait" = 2/.5 3/.5 4 3/.5 2/.5 1 0 | V 3, I 2 ; take idle ; cam closeup
-chip: "Tiny yawn in silver air" = 4/.5 3/.5 2/.5 1/.5 0/.5 -1/.5 0/2 | IV 3, V 2 ; take yawn ; cam closeup
-deck: "Dream of clover warm and deep" = 0/.5 2/.5 1/.5 0/.5 -1/.5 0/.5 -2/2 | VI 3, I 2 ; take happy-idle ; cam two-shot deck+chip
+chip: "Rest beside the garden gate" = 4/.5 3/.5 2/.5 1/.5 0/.5 2/.5 0/2 | VI 3, II 2 ; take sitting-idle ; do shrug ; cam closeup
+chip: "Golden light is worth the wait" = 2/.5 3/.5 4 3/.5 2/.5 1 0 | V 3, I 2 ; take idle ; do gasp ; cam closeup
+chip: "Tiny yawn in silver air" = 4/.5 3/.5 2/.5 1/.5 0/.5 -1/.5 0/2 | IV 3, V 2 ; take yawn ; do shrug ; cam closeup
+deck: "Dream of clover warm and deep" = 0/.5 2/.5 1/.5 0/.5 -1/.5 0/.5 -2/2 | VI 3, I 2 ; take happy-idle ; do nod ; cam two-shot deck+chip
   + chip @2: "oo_" = 2 0/2 ; take sleeping-idle
-chip: "Wave goodbye, the frost is gone!" = 4/.5 5/1.5 6/.5 5/.5 4/.5 3/.5 2 | I 3, II 2 ; take wave-goodbye ; cam wide
+chip: "Wave goodbye, the frost is gone!" = 4/.5 5/1.5 6/.5 5/.5 4/.5 3/.5 2 | I 3, II 2 ; take wave-goodbye ; do bow ; cam wide
 chip: "Bow together into dawn_!" = 5/.5 4/.5 3/.5 2/.5 1/.5 0/.5 -1 0 | V 3, I 2 ; take quick-formal-bow ; do bow ; cam wide
   + watt @2: "Into dawn!" = 4/.5 2/.5 0/2 ; take quick-formal-bow ; do bow

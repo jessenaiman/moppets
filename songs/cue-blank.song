@@ -14,13 +14,13 @@ finale: "Page" on 7
 cue: "Here's the last page of my scroll..." = 4 5 4 2 1 0 -1/2 | VI 4, VII 4 ; do tilt ; take cast ; move center 3 ; cam closeup
 cue: "Wait—this last page has no words!" = 2 2 2 1 0 -1 0/2 | IV 4, VII 4 ; do shrug ; take acting-sheet ; move wide-left 4 ; cam reaction
 rest 3
-tabby: "Then we'll write it all together!" = 0/.5 2/.5 4 5 7 5 4 4/2 | I 4, VI 4 ; do nod ; take toast ; move center 4 ; cam two-shot
-  + gruff @4: "All together!" = 0 2 4/.5 2/1.5 ; take toaster-shrug ; move right 4
+tabby: "Then we'll write it all together!" = 0/.5 2/.5 4 5 7 5 4 4/2 | I 4, VI 4 ; do nod ; take toast ; move center 4 ; react cheer ; cam two-shot
+  + gruff @4: "All together!" = 0 2 4/.5 2/1.5 ; take toaster-shrug ; move right 4 ; react laugh
 
 [chorus, choir]
-cue: "All the lines you sang tonight!" = 4 5 7 5 4 2 4/2 | VI 4, VII 4 ; do cheer ; dance 6 ; cam wide
-  + chip @4: "Sang tonight!" = 7 8 9/2 ; take stamp ; jump 1.5
-  + zap @4: "Click!" = 7/4 ; take turn
-cue: "That's the page I'll keep!" = 4 5 4 2 0/4 | IV 4, I 4 ; do bow ; take letter ; move center 3 ; celebrate 4 ; cam wide
-  + neon: "Twice for me!" = 4 5 4/2 ; take walk ; celebrate 4
-  + clank @4: "Yes!" = 0/4 ; take bow ; celebrate 4
+cue: "All the lines you sang tonight!" = 4 5 7 5 4 2 4/2 | VI 4, VII 4 ; do cheer ; dance 6 ; react tilt ; cam wide
+  + chip @4: "Sang tonight!" = 7 8 9/2 ; take stamp ; jump 1.5 ; react cheer
+  + zap @4: "Click!" = 7/4 ; take turn ; react laugh
+cue: "That's the page I'll keep!" = 4 5 4 2 0/4 | IV 4, I 4 ; do bow ; take letter ; move center 3 ; celebrate 4 ; react cheer ; cam wide
+  + neon: "Twice for me!" = 4 5 4/2 ; take walk ; celebrate 4 ; react laugh
+  + clank @4: "Yes!" = 0/4 ; take bow ; celebrate 4 ; react cheer

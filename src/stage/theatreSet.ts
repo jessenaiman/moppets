@@ -6,6 +6,7 @@ import {
   type StageBackgroundId,
 } from "./stageBackgrounds.ts";
 import type { RideContext } from "./cardboardHorseBg.ts";
+import { buildProsceniumMotion } from "./stagePropsMotion.ts";
 import { type StageTextureRegistry } from "./stageTextures.ts";
 
 export interface TheatreStageHandle {
@@ -22,11 +23,7 @@ interface CutoutOpts {
   emissive?: string; emissiveIntensity?: number; receiveShadow?: boolean;
 }
 
-interface StageLights {
-  readonly hemi: THREE.HemisphereLight;
-  readonly rim: THREE.DirectionalLight;
-  readonly footLights: readonly THREE.PointLight[];
-}
+interface StageLights { readonly hemi: THREE.HemisphereLight; readonly rim: THREE.DirectionalLight; readonly frontFill: THREE.DirectionalLight; readonly footLights: readonly THREE.PointLight[] }
 
 const WORLDS = "/worlds/studio-404";
 const PBR = `${WORLDS}/pbr`;
@@ -102,14 +99,15 @@ function setupLighting(scene: THREE.Scene): StageLights {
   key.shadow.bias = -0.00018; key.shadow.normalBias = 0.025; key.shadow.radius = 2.8;
 
   const rim = new THREE.DirectionalLight("#a8c0e8", 0.56); rim.position.set(-5.2, 3.2, -3.4);
+  const frontFill = new THREE.DirectionalLight("#ffe4c4", 0.38); frontFill.position.set(-0.6, 2.1, 5.2);
   const footL = new THREE.PointLight("#ffbd6e", 0.9, 8.0, 2); footL.position.set(-2.0, 0.34, 1.45);
   const footC = new THREE.PointLight("#ffc780", 1.05, 8.5, 2); footC.position.set(0, 0.36, 1.5);
   const footR = new THREE.PointLight("#ffbd6e", 0.9, 8.0, 2); footR.position.set(2.0, 0.34, 1.45);
   const fresnelL = new THREE.PointLight("#ffbe6b", 1.35, 9.5, 2); fresnelL.position.set(-3.8, 1.65, 0.15);
   const fresnelR = new THREE.PointLight("#ffbe6b", 1.35, 9.5, 2); fresnelR.position.set(3.8, 1.65, 0.15);
 
-  scene.add(hemi, key, rim, footL, footC, footR, fresnelL, fresnelR);
-  return { hemi, rim, footLights: [footL, footC, footR] };
+  scene.add(hemi, key, rim, frontFill, footL, footC, footR, fresnelL, fresnelR);
+  return { hemi, rim, frontFill, footLights: [footL, footC, footR] };
 }
 
 function buildStageShell(
@@ -152,8 +150,8 @@ function buildDressing(
   castCount: number,
 ): { shadowMats: THREE.MeshBasicMaterial[]; curtainMats: THREE.MeshStandardMaterial[] } {
   const wide = castCount >= 4;
-  const wingX = wide ? 5.45 : 4.55, fresnelX = wide ? 4.3 : 3.35, wedgeX = wide ? 3.5 : 2.35;
-  const caseX = wide ? -3.85 : -2.6, reelX = wide ? 4.15 : 2.6, standX = wide ? 3.65 : 1.75;
+  const wingX = wide ? 5.65 : 4.55, fresnelX = wide ? 4.6 : 3.35, wedgeX = wide ? 3.55 : 2.35;
+  const caseX = wide ? -4.38 : -2.6, reelX = wide ? 4.35 : 2.6, standX = wide ? 3.85 : 1.75;
 
   const cL = addCutoutProp(scene, reg, `${WORLDS}/act01-curtain-left.webp`, { x: -wingX, y: 1.98, z: 0.48, width: 1.95, height: 3.96, tint: "#d9b4ae" });
   const cR = addCutoutProp(scene, reg, `${WORLDS}/act01-curtain-right.webp`, { x: wingX, y: 1.98, z: 0.48, width: 1.95, height: 3.96, tint: "#d9b4ae" });
@@ -175,7 +173,7 @@ function buildDressing(
   for (const [gx, rotZ] of [[-1.78, 0.03], [1.78, -0.03]] as const) {
     addCutoutProp(velvetGroup, reg, `${WORLDS}/loc07-fairy-garland.webp`, { x: gx, y: 2.52, z: -1.86, width: 2.95, height: 0.56, rotZ, alphaTest: 0.06, transparent: true, depthWrite: false, emissive: "#ffb347", emissiveIntensity: 0.18 });
   }
-  addCutoutProp(velvetGroup, reg, `${WORLDS}/loc07-road-cases.webp`, { x: caseX, y: 0.45, z: -1.48, width: 1.65, height: 0.9 });
+  addCutoutProp(velvetGroup, reg, `${WORLDS}/loc07-road-cases.webp`, { x: caseX, y: 0.45, z: -1.48, width: 1.55, height: 0.9 });
   shadowMats.push(addShadowDecal(velvetGroup, reg, shadowTex, caseX, -1.45, 1.78, 0.68, 0.5));
   addCutoutProp(velvetGroup, reg, `${WORLDS}/loc02-reel-to-reel.webp`, { x: reelX, y: 0.42, z: -1.44, width: 0.85, height: 0.84 });
   shadowMats.push(addShadowDecal(velvetGroup, reg, shadowTex, reelX, -1.42, 0.95, 0.5, 0.48));
@@ -198,6 +196,7 @@ export function buildTheatreStage(
   loader: THREE.TextureLoader,
   reg: StageTextureRegistry,
   shadowTex: THREE.Texture,
+  beamTex: THREE.Texture,
   castCount: number,
   initialBg: StageBackgroundId,
 ): TheatreStageHandle {
@@ -206,8 +205,9 @@ export function buildTheatreStage(
   const grainTex = reg.loadData(`${TEX}/paper-grain.png`, [13.7, 4.3]);
   const moteTex = reg.loadColor(`${TEX}/stage-dust-sprite.png`);
   const lights = setupLighting(scene);
-  const wingMat = buildStageShell(proscenium, velvetGroup, reg, grainTex, castCount >= 4 ? 5.45 : 4.55);
+  const wingMat = buildStageShell(proscenium, velvetGroup, reg, grainTex, castCount >= 4 ? 5.65 : 4.55);
   const { shadowMats, curtainMats } = buildDressing(proscenium, velvetGroup, reg, shadowTex, castCount);
+  const propsMotion = buildProsceniumMotion(proscenium, velvetGroup, reg, beamTex, castCount);
   let activeBg: StageBackgroundHandle | null = null, currentId: StageBackgroundId | null = null;
 
   const clearBg = () => { if (!activeBg) return; scene.remove(activeBg.group); activeBg.dispose(); activeBg = null; };
@@ -219,10 +219,11 @@ export function buildTheatreStage(
     scene.fog = new THREE.Fog(spec.fogColor, 18, 56);
     lights.hemi.color.set(spec.hemiSky); lights.hemi.groundColor.set(spec.hemiGround); lights.hemi.intensity = spec.hemiIntensity;
     lights.rim.color.set(spec.rimColor); lights.rim.intensity = spec.rimIntensity;
+    lights.frontFill.intensity = id === "sunset" ? 1.15 : id === "found-attic" ? 0.78 : 0.36;
     wingMat.color.set(spec.wingTint);
     for (const cm of curtainMats) cm.color.set(spec.wingTint);
     for (const sm of shadowMats) sm.color.set(spec.shadowTint);
-    proscenium.visible = id !== "cardboard-horse";
+    proscenium.visible = id !== "cardboard-horse" && id !== "found-attic";
     velvetGroup.visible = id === "velvet";
     activeBg = mountStageBackground(scene, loader, grainTex, moteTex, id);
     return spec.shadowTint;
@@ -235,6 +236,7 @@ export function buildTheatreStage(
         const wave = Math.sin(elapsedSec * 3.1 + i * 2.1) * 0.06 + Math.sin(elapsedSec * 7.3 + i) * 0.03;
         light.intensity = (i === 1 ? 1.05 : 0.9) + wave;
       });
+      propsMotion.update(elapsedSec, rms, ctx.beat, ctx.active);
       activeBg?.update(elapsedSec, rms, ctx);
     },
     setBackground,
