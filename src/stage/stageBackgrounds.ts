@@ -1,11 +1,16 @@
 import * as THREE from "three";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { createBakingCottageBackdrop } from "./bakingCottageBg.ts";
+import { createBellPavilionBackdrop } from "./bellPavilionBg.ts";
 import { createCardboardHorseBackdrop, type AnimatedBackdropHandle } from "./cardboardHorseBg.ts";
 import { createClubWorkshopBackdrop } from "./clubWorkshopBg.ts";
 import { createDuckPondBackdrop } from "./duckPondBg.ts";
+import { createFarmhousePorchBackdrop } from "./farmhousePorchBg.ts";
 import { createFarmSchoolBackdrop } from "./farmSchoolBg.ts";
 import { createFoundAtticBackdrop } from "./foundAtticBg.ts";
+import { createFrostyFieldsBackdrop } from "./frostyFieldsBg.ts";
+import { createHorseCorralBackdrop } from "./horseCorralBg.ts";
+import { createOakPastureBackdrop } from "./oakPastureBg.ts";
 import { makePaperMat } from "./paperCraft.ts";
 import { createPigPenBackdrop } from "./pigPenBg.ts";
 import { addHingedOverlayPlane, getBackgroundSpec, STAGE_BACKGROUNDS, saveStageBackground, tickHinges, type HingedPlane, type StageBackgroundId } from "./stageBackdropSpecs.ts";
@@ -129,6 +134,11 @@ function buildInnerBackground(loader: THREE.TextureLoader, grainTex: THREE.Textu
   if (id === "duck-pond") return createDuckPondBackdrop(grainTex, moteSprite);
   if (id === "pig-pen") return createPigPenBackdrop(grainTex, moteSprite);
   if (id === "farm-school") return createFarmSchoolBackdrop(grainTex, moteSprite);
+  if (id === "oak-pasture") return createOakPastureBackdrop(grainTex, moteSprite);
+  if (id === "farmhouse-porch") return createFarmhousePorchBackdrop(grainTex, moteSprite);
+  if (id === "bell-pavilion") return createBellPavilionBackdrop(grainTex, moteSprite);
+  if (id === "horse-corral") return createHorseCorralBackdrop(grainTex, moteSprite);
+  if (id === "frosty-fields") return createFrostyFieldsBackdrop(grainTex, moteSprite);
   if (id === "sunset") return createSunsetSky(loader);
   if (id === "aurora") return createShaderScene(AURORA_FRAG, (g, d, h) => { addHingedOverlayPlane(g, loader, d, h, `${TEX}/cut-ridge-layers.png`, { w: 28, h: 3.1, y: 1.0, z: -2.28, repeatX: 2.2, tint: "#4a6c82" }); });
   if (id === "crt-wall") return createShaderScene(CRT_WALL_FRAG, (g, d, h) => { addHingedOverlayPlane(g, loader, d, h, `${TEX}/crt-bezel-frame.png`, { w: 26, h: 2.6, y: 1.32, z: -2.3, repeatX: 5 }); });

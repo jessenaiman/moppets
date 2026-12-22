@@ -4,7 +4,8 @@ import { clampDt, FlapSpring, makePaperMat } from "./paperCraft.ts";
 export type StageBackgroundId =
   | "velvet" | "sunset" | "aurora" | "crt-wall" | "rain" | "starlight"
   | "cardboard-horse" | "found-attic" | "winter-barn" | "baking-cottage" | "club-workshop" | "duck-pond"
-  | "pig-pen" | "farm-school";
+  | "pig-pen" | "farm-school" | "oak-pasture" | "farmhouse-porch" | "bell-pavilion"
+  | "horse-corral" | "frosty-fields";
 
 export interface StageBackgroundSpec {
   readonly id: StageBackgroundId;
@@ -40,6 +41,11 @@ export const STAGE_BACKGROUNDS: readonly StageBackgroundSpec[] = [
   { id: "duck-pond", label: "Duck Pond", bgColor: "#14262c", fogColor: "#1b333a", hemiSky: "#cfe8ea", hemiGround: "#29403c", hemiIntensity: 0.78, rimColor: "#9ee2e8", rimIntensity: 0.74, shadowTint: "#122d34", wingTint: "#3b5652", moteColor: "#f0e8a8", moteCount: 50, moteSpeed: 0.2, moteDriftY: 0.04, paperScraps: ["#f6cad4", "#e8ecc8"] },
   { id: "pig-pen", label: "Pig Pen", bgColor: "#2e241b", fogColor: "#403125", hemiSky: "#f4e6d0", hemiGround: "#594330", hemiIntensity: 0.86, rimColor: "#ffcf94", rimIntensity: 0.7, shadowTint: "#2f1e14", wingTint: "#72523a", moteColor: "#ffe4b2", moteCount: 38, moteSpeed: 0.22, moteDriftY: 0.05, paperScraps: ["#e6c87a", "#b5743b"] },
   { id: "farm-school", label: "Farm School", bgColor: "#24303a", fogColor: "#324452", hemiSky: "#e6f0fa", hemiGround: "#5c4d3a", hemiIntensity: 0.88, rimColor: "#ffd292", rimIntensity: 0.72, shadowTint: "#222e3c", wingTint: "#7d3e34", moteColor: "#ffebc2", moteCount: 40, moteSpeed: 0.2, moteDriftY: 0.06, paperScraps: ["#f7f2e8", "#9e3b2b", "#e8b83a"] },
+  { id: "oak-pasture", label: "Oak Pasture", bgColor: "#22301f", fogColor: "#30422b", hemiSky: "#e8f2dc", hemiGround: "#52683a", hemiIntensity: 0.88, rimColor: "#ffdd9c", rimIntensity: 0.72, shadowTint: "#1e2e1a", wingTint: "#5a6e44", moteColor: "#fff0ba", moteCount: 42, moteSpeed: 0.22, moteDriftY: 0.06, paperScraps: ["#f6f2e8", "#88ab52"] },
+  { id: "farmhouse-porch", label: "Farmhouse Porch", bgColor: "#281e16", fogColor: "#382a1e", hemiSky: "#e4eef6", hemiGround: "#5c4630", hemiIntensity: 0.86, rimColor: "#ffcb88", rimIntensity: 0.74, shadowTint: "#241a12", wingTint: "#7a5236", moteColor: "#ffe4b2", moteCount: 38, moteSpeed: 0.2, moteDriftY: 0.08, paperScraps: ["#f4efe6", "#b8362a"] },
+  { id: "bell-pavilion", label: "Bell Pavilion", bgColor: "#1f2a36", fogColor: "#2c3a48", hemiSky: "#e8eff6", hemiGround: "#566842", hemiIntensity: 0.88, rimColor: "#ffd898", rimIntensity: 0.76, shadowTint: "#1e2634", wingTint: "#744438", moteColor: "#fff2cc", moteCount: 46, moteSpeed: 0.26, moteDriftY: 0.05, paperScraps: ["#f7f2e8", "#c99c4a"] },
+  { id: "horse-corral", label: "Horse Corral", bgColor: "#28211a", fogColor: "#3a3024", hemiSky: "#e8f0f6", hemiGround: "#6e5a3e", hemiIntensity: 0.86, rimColor: "#ffd292", rimIntensity: 0.72, shadowTint: "#281e14", wingTint: "#7d4a36", moteColor: "#ffe4b2", moteCount: 38, moteSpeed: 0.2, moteDriftY: 0.05, paperScraps: ["#ccb080", "#9e3b2b"] },
+  { id: "frosty-fields", label: "Frosty Fields", bgColor: "#1f2b3d", fogColor: "#2e3f56", hemiSky: "#e6eef8", hemiGround: "#68788a", hemiIntensity: 0.82, rimColor: "#ffd8aa", rimIntensity: 0.78, shadowTint: "#2c3858", wingTint: "#6e7a8c", moteColor: "#f0f6ff", moteCount: 54, moteSpeed: 0.26, moteDriftY: -0.24, paperScraps: ["#eef4fa", "#d8b454"] },
 ];
 
 const STORAGE_KEY = "studio404-stage-bg";

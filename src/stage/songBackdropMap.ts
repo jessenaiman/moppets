@@ -10,13 +10,13 @@ interface SongBackdropHint {
 const WORLD_BACKDROPS: Readonly<Record<string, StageBackgroundId>> = {
   "duck-pond-bridge": "duck-pond",
   "baking-cottage": "baking-cottage",
-  "oak-cow-pasture": "winter-barn",
-  "hilltop-bell-pavilion": "winter-barn",
-  "horse-stable-corral": "winter-barn",
+  "oak-cow-pasture": "oak-pasture",
+  "hilltop-bell-pavilion": "bell-pavilion",
+  "horse-stable-corral": "horse-corral",
   "school-playground": "farm-school",
-  "farmhouse-porch": "winter-barn",
+  "farmhouse-porch": "farmhouse-porch",
   "pig-pen-yard": "pig-pen",
-  "frosty-fields": "starlight",
+  "frosty-fields": "frosty-fields",
   "winter-farm": "winter-barn",
   "studio-404": "crt-wall",
 };
