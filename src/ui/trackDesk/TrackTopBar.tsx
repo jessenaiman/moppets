@@ -12,13 +12,13 @@ function StudioWordmark() {
   const status = useEnsemble((s) => s.status);
   const playing = status === "playing";
   const busy = status === "buffering" || status === "preparing" || status === "rendering";
-  const dotCls = playing ? "bg-[#38d49c] shadow-[0_0_8px_#38d49c]" : busy ? "bg-[#f0c16e] shadow-[0_0_8px_#f0c16e]" : "bg-[#8a7c69]";
+  const dotCls = playing ? "bg-[#38d49c] shadow-[0_0_8px_#38d49c]" : busy ? "bg-[#f0c16e] shadow-[0_0_8px_#f0c16e]" : "bg-[var(--desk-ink-faint)]";
   return (
     <div className="flex shrink-0 items-center gap-2 pr-1">
       <IconTubeLogo className="size-6 shrink-0" />
       <div className="flex flex-col leading-none">
         <span className="font-display text-[17px] font-bold tracking-[-0.02em] text-[#f4ecdd]">Studio 404</span>
-        <span className="mt-0.5 flex items-center gap-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#c89d5a]">
+        <span className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#d9a453]">
           <span className={`size-1.5 rounded-full ${dotCls}`} />
           <span>{playing ? "On Air" : busy ? "Cueing" : "Track Desk"}</span>
         </span>
@@ -36,7 +36,7 @@ function TimelineScrubber({ time, duration }: { time: number; duration: number }
       <span className="w-[42px] shrink-0 text-right font-mono text-[11px] font-semibold text-[#f4ecdd] tabular-nums">{formatTimecode(time, true)}</span>
       <input type="range" aria-label="Seek timeline" min={0} max={maxDur} step={0.05} value={Math.min(time, maxDur)}
         onChange={(e) => seek(Number(e.target.value))} className="desk-scrubber min-w-[60px] flex-1" style={{ "--fader-pct": pct } as CSSProperties} />
-      <span className="w-[32px] shrink-0 font-mono text-[11px] text-[#9d8e7a] tabular-nums">{formatTimecode(duration)}</span>
+      <span className="w-[32px] shrink-0 font-mono text-[11px] text-[var(--desk-ink-faint)] tabular-nums">{formatTimecode(duration)}</span>
     </div>
   );
 }
@@ -60,11 +60,11 @@ function TransportDeck({ recordArmed, toggleRecord }: { recordArmed: boolean; to
         <IconStopBlock className="size-3.5" />
       </button>
       <button type="button" data-testid="transport-record" aria-pressed={recordArmed} onClick={toggleRecord} title="Arm MIDI note recording" aria-label="Record arm"
-        className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg border transition cursor-pointer ${recordArmed ? "border-[#e06046] bg-[#e06046]/25 text-[#ff6f56] shadow-[0_0_10px_rgba(224,96,70,0.38)]" : "border-[#3a3026] bg-[#1a1511] text-[#9c4c3d] hover:border-[#e06046]/60"}`}>
+        className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg border transition cursor-pointer ${recordArmed ? "border-[#ff6f56] bg-[#e06046]/28 text-[#ff816b] shadow-[0_0_10px_rgba(224,96,70,0.4)]" : "border-[#3a3026] bg-[#1a1511] text-[#e06046] hover:border-[#e06046]/70"}`}>
         <IconRecLamp className="size-3.5" />
       </button>
       <button type="button" data-testid="transport-loop" aria-pressed={loopOn} onClick={toggleLoop} title="Loop song" aria-label="Loop song"
-        className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg border transition cursor-pointer ${loopOn ? "border-[#d9a453] bg-[#d9a453]/20 text-[#f0c16e]" : "border-[#3a3026] bg-[#1a1511] text-[#9d8e7a] hover:border-[#5c4934]"}`}>
+        className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg border transition cursor-pointer ${loopOn ? "border-[#d9a453] bg-[#d9a453]/20 text-[#f0c16e]" : "border-[#3a3026] bg-[#1a1511] text-[var(--desk-ink-faint)] hover:border-[#5c4934] hover:text-[#f4ecdd]"}`}>
         <IconTapeLoop className="size-3.5" />
       </button>
       <TimelineScrubber time={time} duration={duration} />
@@ -89,19 +89,19 @@ export function TrackTopBar(p: {
           <div role="group" aria-label="Tempo scale" className="hidden rounded-lg border border-[#3a3026] bg-[#0f0c09] p-0.5 sm:inline-flex">
             {TEMPO_SCALES.map((ts) => (
               <button key={ts} type="button" aria-pressed={tempoScale === ts} onClick={() => setTempoScale(ts)}
-                className={`rounded-md px-1.5 py-1 font-mono text-[10px] font-semibold cursor-pointer tabular-nums ${tempoScale === ts ? "bg-[#2a2219] text-[#f0c16e]" : "text-[#9d8e7a] hover:text-[#f4ecdd]"}`}>
+                className={`rounded-md px-1.5 py-1 font-mono text-[10px] font-semibold cursor-pointer tabular-nums ${tempoScale === ts ? "bg-[#2a2219] text-[#f0c16e]" : "text-[var(--desk-ink-faint)] hover:text-[#f4ecdd]"}`}>
                 {ts}×
               </button>
             ))}
           </div>
           <button type="button" data-testid="mixer-rail-toggle" aria-pressed={p.mixerOpen} onClick={p.toggleMixer}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition cursor-pointer ${p.mixerOpen ? "border-[#d9a453] bg-[#d9a453]/18 text-[#f4ecdd]" : "border-[#45382b] bg-[#1a1511] text-[#b7a994] hover:border-[#d9a453]/70"}`}>
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition cursor-pointer ${p.mixerOpen ? "border-[#d9a453] bg-[#d9a453]/18 text-[#f4ecdd]" : "border-[#45382b] bg-[#1a1511] text-[var(--desk-ink-muted)] hover:border-[#d9a453]/70 hover:text-[#f4ecdd]"}`}>
             <IconMixerFaders className="size-3.5" /><span>Mixer</span>
           </button>
           <button type="button" data-testid="stage-drawer-toggle" aria-pressed={p.stageOpen} onClick={p.toggleStage}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition cursor-pointer ${p.stageOpen ? "border-[#d9a453] bg-[#d9a453]/22 text-[#f4ecdd]" : "border-[#564532] bg-[#221c16] text-[#f0c16e] hover:border-[#f0c16e]"}`}>
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition cursor-pointer ${p.stageOpen ? "border-[#d9a453] bg-[#d9a453]/22 text-[#f4ecdd]" : "border-[#45382b] bg-[#1a1511] text-[var(--desk-ink-muted)] hover:border-[#d9a453]/70 hover:text-[#f4ecdd]"}`}>
             <IconStageCurtain className="size-3.5" /><span>Stage</span>
-            <span className={`size-1.5 rounded-full ${p.stageOpen ? "bg-[#38d49c] shadow-[0_0_6px_#38d49c]" : "bg-[#6f5d47]"}`} />
+            <span className={`size-1.5 rounded-full ${p.stageOpen ? "bg-[#38d49c] shadow-[0_0_6px_#38d49c]" : "bg-[var(--desk-ink-faint)]"}`} />
           </button>
         </div>
       </div>

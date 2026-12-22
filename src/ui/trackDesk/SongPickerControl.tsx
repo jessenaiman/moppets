@@ -65,12 +65,12 @@ function SongOptionRow({ entry, active, onPick }: { entry: CatalogEntry; active:
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-semibold">{entry.label}</span>
-        <span className="block truncate font-mono text-[10px] text-[#9e8f7b] tabular-nums">{meta}</span>
+        <span className="block truncate font-mono text-[10px] text-[var(--desk-ink-faint)] tabular-nums">{meta}</span>
       </span>
       {active ? (
         <span className="size-2 shrink-0 rounded-full bg-[#f0c16e] shadow-[0_0_6px_#f0c16e]" />
       ) : (
-        <span className="rounded border border-[#3a3026] bg-[#14110d] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[#9e8f7b]">
+        <span className="rounded border border-[#3a3026] bg-[#14110d] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--desk-ink-faint)]">
           {entry.category}
         </span>
       )}
@@ -139,7 +139,7 @@ function useCatalogMenu(world: WorldFilter, query: string) {
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = catalog.filter((e) => {
-      if (!matchesWorld(e, world) && e.id !== lesson) return false;
+      if (!matchesWorld(e, world)) return false;
       if (!q) return true;
       return `${e.label} ${e.title} ${e.id} ${e.keyLabel} ${Math.round(e.bpm)}`.toLowerCase().includes(q);
     });
@@ -153,7 +153,7 @@ function WorldFilterTabs({ world, setWorld }: { world: WorldFilter; setWorld: (w
     <div role="group" aria-label="World filter" className="hidden items-center rounded-lg border border-[#3a3026] bg-[#0f0c09] p-0.5 sm:inline-flex">
       {WORLD_OPTIONS.map((w) => (
         <button key={w.id} type="button" aria-pressed={world === w.id} onClick={() => setWorld(w.id)} title={w.label}
-          className={`rounded-md px-2 py-1 text-[11px] font-semibold transition cursor-pointer ${world === w.id ? "bg-[#2a2219] text-[#f0c16e] shadow-[inset_0_1px_0_rgba(240,193,110,0.22)]" : "text-[#9d8e7a] hover:text-[#f4ecdd]"}`}>
+          className={`rounded-md px-2 py-1 text-[11px] font-semibold transition cursor-pointer ${world === w.id ? "bg-[#2a2219] text-[#f0c16e] shadow-[inset_0_1px_0_rgba(240,193,110,0.22)]" : "text-[var(--desk-ink-faint)] hover:text-[#f4ecdd]"}`}>
           <span className="xl:hidden">{w.short}</span><span className="hidden xl:inline">{w.label}</span>
         </button>
       ))}
@@ -192,7 +192,7 @@ export function SongPickerControl() {
           <IconMusicStaff className="size-3.5 shrink-0 text-[#d9a453]" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-xs font-semibold leading-tight text-[#f4ecdd]">{current?.label ?? lesson}</span>
-            <span className="block truncate font-mono text-[10px] leading-tight text-[#9d8e7a] tabular-nums">{meta}</span>
+            <span className="block truncate font-mono text-[10px] leading-tight text-[var(--desk-ink-faint)] tabular-nums">{meta}</span>
           </span>
           <ChevronDown className={`size-3.5 shrink-0 text-[#b7a994] transition-transform ${open ? "rotate-180 text-[#f0c16e]" : ""}`} />
         </button>

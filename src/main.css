@@ -77,7 +77,7 @@
   --desk-bezel-strong: #5c4934;
   --desk-ink: #f4ecdd;
   --desk-ink-muted: #b7a994;
-  --desk-ink-faint: #8a7c69;
+  --desk-ink-faint: #a89984;
   --desk-brass: #d9a453;
   --desk-brass-lit: #f0c16e;
   --desk-mint: #38d49c;
@@ -163,7 +163,9 @@
 }
 
 .desk-fader:focus-visible {
-  outline: none;
+  outline: 2px solid var(--desk-brass);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 .desk-fader::-webkit-slider-runnable-track {
@@ -235,7 +237,9 @@
 }
 
 .desk-scrubber:focus-visible {
-  outline: none;
+  outline: 2px solid var(--desk-brass);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 .desk-scrubber::-webkit-slider-runnable-track {

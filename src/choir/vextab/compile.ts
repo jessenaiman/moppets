@@ -111,6 +111,42 @@ function appendDrumsStaff(w: WriterState, piece: Piece, band: BandPart[], mode: 
   w.out += `drums drums {\n  name "Drums" shortName "Dr." ink ${bandInk}\n${dLines.join("\n")}\n}\n\n`;
 }
 
+function avgTrackMidi(m: SingerMeta): number {
+  const evs = m.tr.events;
+  return evs.reduce((s, e) => s + e.midi, 0) / Math.max(1, evs.length);
+}
+
+function emitVocalGroup(
+  w: WriterState,
+  group: readonly SingerMeta[],
+  id: string,
+  name: string,
+  shortName: string,
+  clef: "treble" | "bass",
+  keyToken: string,
+  staffInk: string,
+  showMarks: boolean,
+): void {
+  const lex = group.flatMap((m) => toSingerItems(m, true));
+  const items = lex.length ? lex : group.flatMap((m) => toSingerItems(m, false));
+  if (!items.length) return;
+  w.out += `staff ${id} {\n  name "${name}" shortName "${shortName}" clef ${clef} key ${keyToken} ink ${staffInk}\n`;
+  emitBarMeasures(w, sliceBars(w.bars, items, true), showMarks, true);
+  w.out += "}\n\n";
+}
+
+function emitConductorVocals(w: WriterState, singerMeta: readonly SingerMeta[], keyToken: string, staffInk: string): void {
+  const high = singerMeta.filter((m) => avgTrackMidi(m) >= 55);
+  const low = singerMeta.filter((m) => avgTrackMidi(m) < 55);
+  if (high.length > 0 && low.length > 0) {
+    emitVocalGroup(w, high, "vocals_high", "Vocals", "Voc.", "treble", keyToken, staffInk, true);
+    emitVocalGroup(w, low, "vocals_low", "Low Voc.", "Low.", "bass", keyToken, staffInk, false);
+    return;
+  }
+  const clef = high.length > 0 ? "treble" : "bass";
+  emitVocalGroup(w, singerMeta, "vocals", "Vocals", "Voc.", clef, keyToken, staffInk, true);
+}
+
 export function compilePieceToVexTab(piece: Piece, opts: PieceToVexTabOptions = {}): { source: string; notes: ScoreNoteRef[] } {
   const studio404 = opts.studio404 ?? true, includeBand = opts.includeBand ?? true, mode = opts.mode ?? "conductor", isDark = opts.surface === "dark";
   const staffInk = isDark ? "#E6DEC8" : "#261F18", bandInk = isDark ? "#9E9484" : "#6B6052", chordInk = isDark ? "#E8B866" : "#8A5212";
@@ -140,10 +176,7 @@ export function compilePieceToVexTab(piece: Piece, opts: PieceToVexTabOptions = 
       emitBarMeasures(w, sliceBars(bars, items, false), idx === 0, false); w.out += "}\n\n";
     });
   } else {
-    const lex = singerMeta.flatMap((m) => toSingerItems(m, true)), items = lex.length ? lex : singerMeta.flatMap((m) => toSingerItems(m, false));
-    const clef = items.reduce((s, e) => s + e.midi, 0) / Math.max(1, items.length) < 52 ? "bass" : "treble";
-    w.out += `staff vocals {\n  name "Vocals" shortName "Voc." clef ${clef} key ${keyToken} ink ${staffInk}\n`;
-    emitBarMeasures(w, sliceBars(bars, items, true), true, true); w.out += "}\n\n";
+    emitConductorVocals(w, singerMeta, keyToken, staffInk);
   }
   if (includeBand) {
     const band = authoredBandParts(piece), upper = toBandItems(band.filter((b) => b.id !== "drums" && b.id !== "bass"), isDark);

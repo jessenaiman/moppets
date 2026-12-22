@@ -33,14 +33,14 @@ export const BLACK_KEY_OFFSETS: readonly BlackKeyDef[] = [
 ];
 
 export const KNOB_MODE_OPTIONS: readonly { id: LaunchkeyKnobMode; label: string }[] = [
-  { id: "mixer", label: "Mixer" },
-  { id: "synth", label: "Voice" },
-  { id: "mouth", label: "Mouth" },
+  { id: "mixer", label: "Levels" },
+  { id: "synth", label: "Tone" },
+  { id: "mouth", label: "Tract" },
 ];
 
 export const PAD_MODE_OPTIONS: readonly { id: LaunchkeyPadMode; label: string }[] = [
-  { id: "stage", label: "Stage" },
-  { id: "beatbox", label: "Beatbox" },
+  { id: "stage", label: "Cast" },
+  { id: "beatbox", label: "Drums" },
 ];
 
 export const SYNTH_KNOB_LABELS = ["VOL", "BRI", "TEN", "BRE", "RGH", "LRX", "SIZ", "VNT"] as const;

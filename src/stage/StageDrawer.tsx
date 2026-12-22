@@ -3,7 +3,8 @@ import * as THREE from "three";
 import { livePlaybackClock } from "../choir/ensemble.ts";
 import { fixedProsceniumMarks } from "../choir/songCasting.ts";
 import { getLiveVocalTiming, vocalLevelAt, vocalPhraseActiveAt } from "../choir/vocalTiming.ts";
-import { resolveStageVoiceColor } from "../choir/voiceColors.ts";
+import { canonicalCastId, resolveStageVoiceColor } from "../choir/voiceColors.ts";
+import { CAST } from "../choir/voices.ts";
 import { useMoppet } from "../ui/choirStores.ts";
 import { loadCastManifest, type CastManifestEntry } from "./castAssetManifest.ts";
 import { createPerformerStandee, type PerformerHandle } from "./performerStandee.ts";
@@ -107,6 +108,13 @@ function mountStage(
   };
 }
 
+const CAST_NAME_BY_ID = new Map(CAST.map((v) => [v.id, v.name]));
+
+function formatCastName(rawId: string): string {
+  const canon = canonicalCastId(rawId);
+  return CAST_NAME_BY_ID.get(canon) ?? (canon ? `${canon[0]!.toUpperCase()}${canon.slice(1)}` : rawId);
+}
+
 export default function StageDrawer({ castIds }: { castIds: readonly string[] }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const refs = useRef<StageHandlesRef>({ stage: null, performers: [] });
@@ -131,7 +139,7 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
     return () => { cancelled = true; dispose?.(); };
   }, [castKey]);
 
-  const castLabel = (castKey ? castKey.split(",") : ["neon"]).join(" · ");
+  const castLabel = (castKey ? castKey.split(",") : ["neon"]).map(formatCastName).join(" · ");
   return (
     <div data-testid="stage-drawer" className="relative h-60 shrink-0 overflow-hidden border-t border-[#433326] bg-[#1a120d]">
       <div ref={hostRef} className="h-full w-full" />

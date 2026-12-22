@@ -43,7 +43,7 @@ function KeybedKeys({ baseMidi, activeNotes, onKey }: { baseMidi: number; active
               <button key={midi} type="button" data-testid={`midi-key-${midi}`} aria-label={`${k.name}${octave}`}
                 onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); onKey(midi, true); }}
                 onPointerUp={() => onKey(midi, false)} onPointerCancel={() => onKey(midi, false)} onLostPointerCapture={() => onKey(midi, false)}
-                className={`flex h-[106px] flex-1 items-end justify-center rounded-b-[4px] border pb-1 font-mono text-[9px] font-bold transition cursor-pointer ${
+                className={`flex h-[106px] flex-1 items-end justify-center rounded-b-[4px] border pb-1 font-mono text-[10px] font-bold transition cursor-pointer ${
                   on ? "border-[#38d49c] bg-[#38d49c] text-[#061811]" : "border-[#998c77] border-b-[3px] border-b-[#a8987e] bg-gradient-to-b from-[#ede1ca] to-[#f8f0df] text-[#282017] hover:from-[#fff6e5]"
                 }`}>
                 {k.isC ? `C${octave}` : ""}
@@ -88,12 +88,12 @@ export function PlayableKeybed25({ octaveOffset, recordArmed }: { octaveOffset: 
     : controllerLast || liveLast || (recordArmed ? "Rec armed — press keys to write notes" : "25-key bed ready");
 
   return (
-    <div className="flex min-w-[330px] flex-1 flex-col justify-between gap-1.5">
+    <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#b89b6e]">
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#d9a453]">
           Keys · C{botOct}–C{topOct}{recordArmed ? " · REC" : ""}
         </span>
-        <span className={`truncate font-mono text-[10px] ${activeNotes.size > 0 ? "text-[#6be5b8]" : recordArmed ? "text-[#ffb4a3]" : "text-[#9c8d79]"}`}>
+        <span className={`truncate font-mono text-[10px] ${activeNotes.size > 0 ? "text-[#6be5b8]" : recordArmed ? "text-[#ffb4a3]" : "text-[var(--desk-ink-faint)]"}`}>
           {statusLine}
         </span>
       </div>
@@ -101,7 +101,7 @@ export function PlayableKeybed25({ octaveOffset, recordArmed }: { octaveOffset: 
       {playTarget === "voice" && liveMode === "puppet" && (
         <div className="flex flex-wrap gap-1">
           {PAD_VOWELS.map(([ipa, label], idx) => (
-            <button key={ipa} type="button" onClick={() => padVowel(idx)} className="rounded border border-[#413529] bg-[#120f0c] px-1.5 py-0.5 font-mono text-[9px] text-[#f0c16e] hover:border-[#d9a453] cursor-pointer">{label}</button>
+            <button key={ipa} type="button" onClick={() => padVowel(idx)} className="rounded border border-[#413529] bg-[#120f0c] px-1.5 py-0.5 font-mono text-[10px] text-[#f0c16e] hover:border-[#d9a453] cursor-pointer">{label}</button>
           ))}
         </div>
       )}

@@ -8,6 +8,7 @@ interface PadCell {
   label: string;
   color: string;
   active: boolean;
+  assigned: boolean;
   onPress: () => void;
   title: string;
 }
@@ -26,6 +27,7 @@ function usePadCells(): PadCell[] {
       label: pad.label,
       color: pad.color,
       active: isHot(idx),
+      assigned: true,
       title: `Beatbox ${pad.label} (MIDI ${pad.note})`,
       onPress: () => handleControl({ kind: "note", channel: 9, number: pad.note, value: 110, dawPad: idx }),
     }));
@@ -39,10 +41,11 @@ function usePadCells(): PadCell[] {
     const color = id ? resolveStageVoiceColor(id, idx) : "#493d30";
     return {
       index: idx,
-      label: v ? v.name.slice(0, 5).toUpperCase() : `P${idx + 1}`,
+      label: v ? v.name.slice(0, 7).toUpperCase() : `P${idx + 1}`,
       color,
       active: Boolean(isSel || isHot(idx)),
-      title: v ? `Select ${v.name}` : `Voice pad ${idx + 1}`,
+      assigned: Boolean(id),
+      title: v ? `Select ${v.name}` : `Unassigned pad ${idx + 1}`,
       onPress: () => handleControl({ kind: "note", channel: 0, number: 96 + idx, value: 110, dawPad: idx }),
     };
   });
@@ -51,6 +54,7 @@ function usePadCells(): PadCell[] {
     label: u.label,
     color: u.color,
     active: isHot(8 + i),
+    assigned: true,
     title: u.hint,
     onPress: () => handleControl({ kind: "note", channel: 0, number: 112 + i, value: 110, dawPad: 8 + i }),
   }));
@@ -63,15 +67,15 @@ export function VelocityPadMatrix() {
   const cells = usePadCells();
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#b89b6e]">
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#d9a453]">
           RGB Pads · 2×8
         </span>
         <div className="inline-flex rounded-md border border-[#362c22] bg-[#0e0b08] p-0.5">
           {PAD_MODE_OPTIONS.map((p) => (
             <button key={p.id} type="button" aria-pressed={padMode === p.id} onClick={() => setPadMode(p.id)}
-              className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold transition cursor-pointer ${padMode === p.id ? "bg-[#2a2219] text-[#f0c16e]" : "text-[#8f806c] hover:text-[#f4ecdd]"}`}>
+              className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold transition cursor-pointer ${padMode === p.id ? "bg-[#2a2219] text-[#f0c16e]" : "text-[var(--desk-ink-faint)] hover:text-[#f4ecdd]"}`}>
               {p.label}
             </button>
           ))}
@@ -87,10 +91,10 @@ export function VelocityPadMatrix() {
             onPointerDown={(e) => { e.preventDefault(); cell.onPress(); }}
             style={{
               borderColor: cell.active ? cell.color : `${cell.color}66`,
-              backgroundColor: cell.active ? `${cell.color}42` : `${cell.color}18`,
+              backgroundColor: cell.active ? `${cell.color}42` : cell.assigned ? `${cell.color}18` : "transparent",
               boxShadow: cell.active ? `0 0 10px ${cell.color}55, inset 0 0 0 1px ${cell.color}66` : "inset 0 1px 0 rgba(255,255,255,0.06)",
             }}
-            className="flex h-8 items-center justify-center rounded-[5px] border font-mono text-[8px] font-bold tracking-wide text-[#f4ecdd] transition active:scale-95 cursor-pointer"
+            className={`flex h-8 items-center justify-center overflow-hidden rounded-[5px] border px-0.5 font-mono text-[10px] font-bold tracking-[-0.04em] text-[#f4ecdd] transition active:scale-95 cursor-pointer ${cell.assigned ? "" : "border-dashed opacity-35"}`}
           >
             {cell.label}
           </button>

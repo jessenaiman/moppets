@@ -9,6 +9,7 @@ import { parseScore, type ScoreNoteRef } from "../../choir/vextabScore.ts";
 import { useController, useEnsemble, useMoppet } from "../choirStores.ts";
 import { scoreMeasures } from "../vextabPlayback.ts";
 import { applyDragPitch, highlightSelectedNoteSvg, seekToDraggedNote, syncPlayheadToOverlay } from "./scoreInteractions.ts";
+import { polishRenderedScoreSvg } from "./svgThemePolish.ts";
 import { parseBandTrackId, type DragState, type RenderedApi, type SelectedNote, type SheetRefs } from "./types.ts";
 
 function recordIncomingMidiNote(midi: number, velocity: number): void {
@@ -62,16 +63,18 @@ function renderScoreToHost(host: HTMLDivElement, source: string, width: number, 
 }
 
 export interface SheetEngineArgs {
-  piece: Piece; activeSource: string; notes: readonly ScoreNoteRef[]; viewTarget: string; effectiveScale: number; follow: boolean; recordArmed: boolean;
+  piece: Piece; activeSource: string; notes: readonly ScoreNoteRef[]; viewTarget: string; effectiveScale: number; follow: boolean; recordArmed: boolean; surface: "paper" | "dark";
   selectedNote: SelectedNote | null; setSelectedNote: (n: SelectedNote | null) => void;
   sourceOverride: string | null; setSourceOverride: (v: string | null) => void;
   setErrorMsg: (m: string | null) => void; setDiagCount: (n: number) => void;
 }
 
-function mountRenderedScore(a: SheetEngineArgs, refs: SheetRefs, containerWidth: number, notes: readonly ScoreNoteRef[]): void {
+function mountRenderedScore(a: SheetEngineArgs, refs: SheetRefs, containerWidth: number, notes: readonly ScoreNoteRef[]): (() => void) | undefined {
   const host = refs.scoreHost.current;
-  if (!host) return;
+  if (!host) return undefined;
   refs.overlay.current?.dispose();
+  let cancelled = false;
+  let raf = 0;
   try {
     const { doc, isConductor, rendered } = renderScoreToHost(host, a.activeSource, Math.max(940, Math.round(containerWidth / a.effectiveScale)), a.viewTarget);
     a.setDiagCount(rendered.diagnostics.length + (rendered.composition.sheet.getContinuousLayout()?.diagnostics.length ?? 0));
@@ -88,12 +91,19 @@ function mountRenderedScore(a: SheetEngineArgs, refs: SheetRefs, containerWidth:
       const wrap = host.firstElementChild as HTMLElement | null;
       if (wrap && wrap !== (svg as unknown as HTMLElement)) wrap.style.width = "100%";
       if (a.selectedNote && !a.sourceOverride) highlightSelectedNoteSvg(svg, rendered, a.selectedNote, notes);
+      polishRenderedScoreSvg(svg, a.surface);
+      void document.fonts?.ready.then(() => { if (!cancelled) polishRenderedScoreSvg(svg, a.surface); });
     }
-    requestAnimationFrame(() => syncPlayheadToOverlay(refs, useMoppet.getState().piece, a.effectiveScale, a.follow, true));
+    raf = requestAnimationFrame(() => {
+      if (cancelled) return;
+      if (svg) polishRenderedScoreSvg(svg, a.surface);
+      syncPlayheadToOverlay(refs, useMoppet.getState().piece, a.effectiveScale, a.follow, true);
+    });
   } catch (err) {
     a.setDiagCount(1);
     a.setErrorMsg(err instanceof ScoreV2Error ? `${err.line}:${err.column} — ${err.message}` : String(err));
   }
+  return () => { cancelled = true; cancelAnimationFrame(raf); };
 }
 
 export function useSheetEngine(a: SheetEngineArgs) {
@@ -112,9 +122,9 @@ export function useSheetEngine(a: SheetEngineArgs) {
   }, [a.piece.kind]);
   useEffect(() => {
     if (a.piece.kind === "skit") return;
-    mountRenderedScore(a, refs, containerWidth, notesRef.current);
-    return () => { refs.overlay.current?.dispose(); };
-  }, [a.activeSource, a.viewTarget, containerWidth, a.effectiveScale, a.piece.kind, a.selectedNote, a.sourceOverride, a.follow, refs]);
+    const cleanupPolish = mountRenderedScore(a, refs, containerWidth, notesRef.current);
+    return () => { cleanupPolish?.(); refs.overlay.current?.dispose(); };
+  }, [a.activeSource, a.viewTarget, containerWidth, a.effectiveScale, a.piece.kind, a.selectedNote, a.sourceOverride, a.follow, a.surface, refs]);
   useEffect(() => {
     if (a.piece.kind === "skit") return;
     let raf = 0; const tick = () => { raf = requestAnimationFrame(tick); syncPlayheadToOverlay(refs, a.piece, a.effectiveScale, a.follow, false); };

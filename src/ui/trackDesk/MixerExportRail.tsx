@@ -47,14 +47,14 @@ function CompactStemRow(p: {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
             <span className="truncate text-[11px] font-semibold text-[#f4ecdd]">{p.name}</span>
-            {p.isLead && <span className="rounded bg-[#d9a453]/20 px-1 font-mono text-[8px] font-bold uppercase text-[#f0c16e]">Lead</span>}
+            {p.isLead && <span className="rounded bg-[#d9a453]/20 px-1 font-mono text-[10px] font-bold uppercase text-[#f0c16e]">Lead</span>}
           </div>
-          <div className="font-mono text-[9px] text-[#8f806c] tabular-nums">{p.notes} ev · <span className={muted ? "text-[#e06046]" : "text-[#d9a453]"}>{formatDbReadout(p.level)}</span></div>
+          <div className="font-mono text-[10px] text-[var(--desk-ink-faint)] tabular-nums">{p.notes} ev · <span className={muted ? "text-[#e06046]" : "text-[#d9a453]"}>{formatDbReadout(p.level)}</span></div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <button type="button" aria-pressed={muted} aria-label={`Mute ${p.name}`} onClick={p.onMute} className={`size-5 rounded border font-mono text-[9px] font-bold cursor-pointer ${muted ? "border-[#e06046] bg-[#e06046]/25 text-[#ffb4a3]" : "border-[#413529] bg-[#120f0c] text-[#9d8e7a]"}`}>M</button>
-          <button type="button" aria-pressed={p.soloed} aria-label={`Solo ${p.name}`} onClick={p.onSolo} className={`size-5 rounded border font-mono text-[9px] font-bold cursor-pointer ${p.soloed ? "border-[#d9a453] bg-[#d9a453]/25 text-[#ffe1a6]" : "border-[#413529] bg-[#120f0c] text-[#9d8e7a]"}`}>S</button>
-          <button type="button" title={`Export stem_${p.id}.wav`} aria-label={`Export ${p.name} WAV`} onClick={p.onExport} className="flex size-5 items-center justify-center rounded border border-[#413529] bg-[#120f0c] text-[#b7a994] hover:border-[#d9a453] hover:text-[#f0c16e] cursor-pointer"><IconStemWave className="size-3" /></button>
+          <button type="button" aria-pressed={muted} aria-label={`Mute ${p.name}`} onClick={p.onMute} className={`size-[24px] rounded border font-mono text-[10px] font-bold cursor-pointer ${muted ? "border-[#e06046] bg-[#e06046]/25 text-[#ffb4a3]" : "border-[#413529] bg-[#120f0c] text-[var(--desk-ink-faint)] hover:text-[#f4ecdd]"}`}>M</button>
+          <button type="button" aria-pressed={p.soloed} aria-label={`Solo ${p.name}`} onClick={p.onSolo} className={`size-[24px] rounded border font-mono text-[10px] font-bold cursor-pointer ${p.soloed ? "border-[#d9a453] bg-[#d9a453]/25 text-[#ffe1a6]" : "border-[#413529] bg-[#120f0c] text-[var(--desk-ink-faint)] hover:text-[#f4ecdd]"}`}>S</button>
+          <button type="button" title={`Export stem_${p.id}.wav`} aria-label={`Export ${p.name} WAV`} onClick={p.onExport} className="flex size-[24px] items-center justify-center rounded border border-[#413529] bg-[#120f0c] text-[var(--desk-ink-muted)] hover:border-[#d9a453] hover:text-[#f0c16e] cursor-pointer"><IconStemWave className="size-3.5" /></button>
         </div>
       </div>
       <div className="flex items-center gap-2 pl-0.5">
@@ -73,7 +73,7 @@ function CompactSectionCues({ piece }: { piece: Piece }) {
   const bs = beatSeconds(piece);
   return (
     <div className="space-y-1 border-t border-[#322920] pt-2">
-      <div className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#b89b6e]">Cue Markers</div>
+      <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#d9a453]">Cue Markers</div>
       <div className="flex flex-wrap gap-1">
         {sections.map((s, idx) => {
           const start = LEAD_IN + s.beat * bs;
@@ -81,7 +81,7 @@ function CompactSectionCues({ piece }: { piece: Piece }) {
           const active = time >= start - 0.08 && time < end - 0.08;
           return (
             <button key={`${s.name}-${s.beat}`} type="button" onClick={() => seek(start)}
-              className={`rounded border px-1.5 py-0.5 font-mono text-[9px] capitalize cursor-pointer ${active ? "border-[#d9a453] bg-[#2a2116] text-[#ffe1a6]" : "border-[#342b22] bg-[#120f0c] text-[#b7a994] hover:border-[#5c4934]"}`}>
+              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] capitalize cursor-pointer ${active ? "border-[#d9a453] bg-[#2a2116] text-[#ffe1a6]" : "border-[#342b22] bg-[#120f0c] text-[var(--desk-ink-muted)] hover:border-[#5c4934]"}`}>
               {s.name} · {formatTimecode(start)}
             </button>
           );
@@ -91,16 +91,16 @@ function CompactSectionCues({ piece }: { piece: Piece }) {
   );
 }
 
-function RailHeader({ title, count, busy, onSave, onReset }: { title: string; count: number; busy: boolean; onSave: () => void; onReset: () => void }) {
+function RailHeader({ count, busy, onSave, onReset }: { count: number; busy: boolean; onSave: () => void; onReset: () => void }) {
   return (
     <div className="flex items-center justify-between gap-1.5 border-b border-[#342b22] pb-2">
       <div className="min-w-0">
-        <div className="truncate font-display text-sm font-semibold leading-tight text-[#f4ecdd]">{title}</div>
-        <div className="font-mono text-[9px] text-[#9c8d79] tabular-nums">{count} vocal stem{count === 1 ? "" : "s"} · 48 kHz / 24 FPS</div>
+        <div className="truncate font-display text-sm font-semibold leading-tight text-[#f4ecdd]">Mixer &amp; Stems</div>
+        <div className="font-mono text-[10px] text-[var(--desk-ink-faint)] tabular-nums">{count} vocal stem{count === 1 ? "" : "s"} · 48 kHz / 24 FPS</div>
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <button type="button" disabled={busy} onClick={onSave} title="Save voice mix" aria-label="Save Mix" className="inline-flex size-6 items-center justify-center rounded border border-[#413529] bg-[#120f0c] text-[#dfd4c3] hover:border-[#d9a453] cursor-pointer"><IconFloppySave className="size-3.5" /></button>
-        <button type="button" disabled={busy} onClick={onReset} title="Reset trims" aria-label="Reset Mix" className="inline-flex size-6 items-center justify-center rounded border border-[#413529] bg-[#120f0c] text-[#b7a994] hover:border-[#d9a453] cursor-pointer"><IconTapeReset className="size-3.5" /></button>
+        <button type="button" disabled={busy} onClick={onSave} title="Save voice mix" aria-label="Save Mix" className="inline-flex size-[24px] items-center justify-center rounded border border-[#413529] bg-[#120f0c] text-[#dfd4c3] hover:border-[#d9a453] cursor-pointer"><IconFloppySave className="size-3.5" /></button>
+        <button type="button" disabled={busy} onClick={onReset} title="Reset trims" aria-label="Reset Mix" className="inline-flex size-[24px] items-center justify-center rounded border border-[#413529] bg-[#120f0c] text-[var(--desk-ink-muted)] hover:border-[#d9a453] cursor-pointer"><IconTapeReset className="size-3.5" /></button>
       </div>
     </div>
   );
@@ -125,7 +125,7 @@ export function MixerExportRail() {
 
   return (
     <aside data-testid="tracks-stems-tab" aria-label="Mixer and export rail" className="desk-panel flex w-[294px] shrink-0 flex-col gap-2 overflow-hidden rounded-xl p-2.5 text-xs xl:w-[312px]">
-      <RailHeader title={piece.title} count={piece.tracks.length} busy={busy}
+      <RailHeader count={piece.tracks.length} busy={busy}
         onSave={() => void runAction(async () => (await saveVoiceMix(piece.tracks.map((t) => t.id))).message)}
         onReset={() => { setSoloId(null); resetVoiceLevels(); setNotice("Reset volume trims."); }} />
       <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-0.5">
@@ -140,14 +140,14 @@ export function MixerExportRail() {
         {hasAccompaniment(piece) && (
           <div className="flex items-center justify-between rounded-lg border border-dashed border-[#5a4730] bg-[#18130e] px-2.5 py-1.5">
             <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#f0c16e]"><IconBandSynth className="size-3.5" />GM Backing Band</span>
-            <button type="button" aria-pressed={band} onClick={() => setBand(!band)} className={`rounded border px-2 py-0.5 font-mono text-[9px] font-bold cursor-pointer ${band ? "border-[#38d49c]/70 bg-[#12261e] text-[#6be5b8]" : "border-[#413529] bg-[#120f0c] text-[#8f806c]"}`}>{band ? "ON" : "MUTE"}</button>
+            <button type="button" aria-pressed={band} onClick={() => setBand(!band)} className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold cursor-pointer ${band ? "border-[#38d49c]/70 bg-[#12261e] text-[#6be5b8]" : "border-[#413529] bg-[#120f0c] text-[var(--desk-ink-faint)]"}`}>{band ? "ON" : "MUTE"}</button>
           </div>
         )}
         <CompactSectionCues piece={piece} />
       </div>
       {notice && <div data-testid="tracks-notice" className="rounded border border-[#d9a453]/35 bg-[#241b11] px-2 py-1 font-mono text-[10px] text-[#ffe1a6]">{notice}</div>}
       <button type="button" disabled={busy} data-testid="export-bundle-btn" onClick={() => void runAction(() => exportEpisodeBundle(piece, episodeSlug, lesson))}
-        className="inline-flex h-8 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#38d49c] px-2.5 text-[11px] font-bold text-[#061811] hover:bg-[#52e0ac] disabled:opacity-50 cursor-pointer">
+        className="inline-flex h-8 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#d9a453]/70 bg-[#261e14] px-2.5 text-[11px] font-bold text-[#f0c16e] transition hover:border-[#38d49c] hover:bg-[#142a21] hover:text-[#6be5b8] disabled:opacity-50 cursor-pointer">
         <IconExportCart className="size-3.5" /><span>{busy ? "Rendering…" : "Export Stems + Cues"}</span>
       </button>
     </aside>
