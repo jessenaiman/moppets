@@ -1,0 +1,1713 @@
+{
+  "version": 1,
+  "engine": "voicebox-qwen-1.7B",
+  "skits": {
+    "room-tone": {
+      "id": "room-tone",
+      "updatedAt": "2026-12-19T01:08:19.486Z",
+      "scenes": [
+        [
+          {
+            "who": "tabby",
+            "say": "Midge, what are you doing?",
+            "url": "/audio/skits/room-tone/01_tabby.mp3",
+            "durationSec": 1.855,
+            "profileId": "fdf291da-ba40-4441-a0af-027418223432",
+            "generationId": "07fc220d-f0fd-48c9-b2b0-11e2202d00c7",
+            "words": [
+              {
+                "text": "Midge,",
+                "start": 0.03,
+                "end": 0.513
+              },
+              {
+                "text": "what",
+                "start": 0.523,
+                "end": 0.776
+              },
+              {
+                "text": "are",
+                "start": 0.786,
+                "end": 0.973
+              },
+              {
+                "text": "you",
+                "start": 0.983,
+                "end": 1.17
+              },
+              {
+                "text": "doing?",
+                "start": 1.18,
+                "end": 1.795
+              }
+            ]
+          },
+          {
+            "who": "midge",
+            "say": "Recording ten seconds of silence.",
+            "url": "/audio/skits/room-tone/02_midge.mp3",
+            "durationSec": 2.382,
+            "profileId": "9d6d2472-6267-433c-8957-83dc5732767b",
+            "generationId": "08d3b08c-3a96-4f29-8c99-29ce80c2f744",
+            "words": [
+              {
+                "text": "Recording",
+                "start": 0.03,
+                "end": 0.657
+              },
+              {
+                "text": "ten",
+                "start": 0.667,
+                "end": 0.87
+              },
+              {
+                "text": "seconds",
+                "start": 0.88,
+                "end": 1.366
+              },
+              {
+                "text": "of",
+                "start": 1.376,
+                "end": 1.507
+              },
+              {
+                "text": "silence.",
+                "start": 1.517,
+                "end": 2.322
+              }
+            ]
+          },
+          {
+            "who": "tabby",
+            "say": "How much have you got?",
+            "url": "/audio/skits/room-tone/03_tabby.mp3",
+            "durationSec": 1.023,
+            "profileId": "fdf291da-ba40-4441-a0af-027418223432",
+            "generationId": "58f7763f-6cd5-4251-b334-385823034630",
+            "words": [
+              {
+                "text": "How",
+                "start": 0.03,
+                "end": 0.152
+              },
+              {
+                "text": "much",
+                "start": 0.162,
+                "end": 0.327
+              },
+              {
+                "text": "have",
+                "start": 0.337,
+                "end": 0.502
+              },
+              {
+                "text": "you",
+                "start": 0.512,
+                "end": 0.634
+              },
+              {
+                "text": "got?",
+                "start": 0.644,
+                "end": 0.963
+              }
+            ]
+          },
+          {
+            "who": "midge",
+            "say": "So far? Three hours of you asking.",
+            "url": "/audio/skits/room-tone/04_midge.mp3",
+            "durationSec": 2.971,
+            "profileId": "9d6d2472-6267-433c-8957-83dc5732767b",
+            "generationId": "c89289ba-46b7-4b6b-95e3-e4f143396f7d",
+            "words": [
+              {
+                "text": "So",
+                "start": 0.03,
+                "end": 0.185
+              },
+              {
+                "text": "far?",
+                "start": 0.195,
+                "end": 0.805
+              },
+              {
+                "text": "Three",
+                "start": 0.815,
+                "end": 1.218
+              },
+              {
+                "text": "hours",
+                "start": 1.228,
+                "end": 1.631
+              },
+              {
+                "text": "of",
+                "start": 1.641,
+                "end": 1.796
+              },
+              {
+                "text": "you",
+                "start": 1.806,
+                "end": 2.044
+              },
+              {
+                "text": "asking.",
+                "start": 2.054,
+                "end": 2.911
+              }
+            ]
+          },
+          {
+            "who": "tabby",
+            "say": "Sorry. I'll be quiet.",
+            "url": "/audio/skits/room-tone/05_tabby.mp3",
+            "durationSec": 1.837,
+            "profileId": "fdf291da-ba40-4441-a0af-027418223432",
+            "generationId": "3d3378cd-8e12-4fc2-97ea-3f5837dc1136",
+            "words": [
+              {
+                "text": "Sorry.",
+                "start": 0.03,
+                "end": 0.715
+              },
+              {
+                "text": "I'll",
+                "start": 0.725,
+                "end": 0.935
+              },
+              {
+                "text": "be",
+                "start": 0.945,
+                "end": 1.082
+              },
+              {
+                "text": "quiet.",
+                "start": 1.092,
+                "end": 1.777
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "who": "midge",
+            "say": "There! Perfect.",
+            "url": "/audio/skits/room-tone/06_midge.mp3",
+            "durationSec": 1.635,
+            "profileId": "9d6d2472-6267-433c-8957-83dc5732767b",
+            "generationId": "5641a320-e8c0-430a-a90c-8ff50746c548",
+            "words": [
+              {
+                "text": "There!",
+                "start": 0.03,
+                "end": 0.723
+              },
+              {
+                "text": "Perfect.",
+                "start": 0.733,
+                "end": 1.575
+              }
+            ]
+          },
+          {
+            "who": "tabby",
+            "say": "Can I hear it?",
+            "url": "/audio/skits/room-tone/07_tabby.mp3",
+            "durationSec": 0.758,
+            "profileId": "fdf291da-ba40-4441-a0af-027418223432",
+            "generationId": "5dfb7b62-9c15-4179-8f64-5e692134a869",
+            "words": [
+              {
+                "text": "Can",
+                "start": 0.03,
+                "end": 0.151
+              },
+              {
+                "text": "I",
+                "start": 0.161,
+                "end": 0.239
+              },
+              {
+                "text": "hear",
+                "start": 0.249,
+                "end": 0.414
+              },
+              {
+                "text": "it?",
+                "start": 0.424,
+                "end": 0.698
+              }
+            ]
+          },
+          {
+            "who": "midge",
+            "say": "You just did.",
+            "url": "/audio/skits/room-tone/08_midge.mp3",
+            "durationSec": 0.868,
+            "profileId": "9d6d2472-6267-433c-8957-83dc5732767b",
+            "generationId": "72c30fac-6d74-47d0-a817-54657e70ca39",
+            "words": [
+              {
+                "text": "You",
+                "start": 0.03,
+                "end": 0.183
+              },
+              {
+                "text": "just",
+                "start": 0.193,
+                "end": 0.4
+              },
+              {
+                "text": "did.",
+                "start": 0.41,
+                "end": 0.808
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    "cast-check-1": {
+      "id": "cast-check-1",
+      "updatedAt": "2026-12-19T01:11:48.626Z",
+      "scenes": [
+        [
+          {
+            "who": "tabby",
+            "say": "Testing one, two. Hardwood floor is solid under my boots today.",
+            "url": "/audio/skits/cast-check-1/01_tabby.mp3",
+            "durationSec": 3.919,
+            "profileId": "fdf291da-ba40-4441-a0af-027418223432",
+            "generationId": "7b3e81f2-d635-4a89-a270-f1a372d6692a",
+            "words": [
+              {
+                "text": "Testing",
+                "start": 0.03,
+                "end": 0.457
+              },
+              {
+                "text": "one,",
+                "start": 0.467,
+                "end": 0.8
+              },
+              {
+                "text": "two.",
+                "start": 0.81,
+                "end": 1.268
+              },
+              {
+                "text": "Hardwood",
+                "start": 1.278,
+                "end": 1.768
+              },
+              {
+                "text": "floor",
+                "start": 1.778,
+                "end": 2.08
+              },
+              {
+                "text": "is",
+                "start": 2.09,
+                "end": 2.205
+              },
+              {
+                "text": "solid",
+                "start": 2.215,
+                "end": 2.517
+              },
+              {
+                "text": "under",
+                "start": 2.527,
+                "end": 2.829
+              },
+              {
+                "text": "my",
+                "start": 2.839,
+                "end": 2.954
+              },
+              {
+                "text": "boots",
+                "start": 2.964,
+                "end": 3.266
+              },
+              {
+                "text": "today.",
+                "start": 3.276,
+                "end": 3.859
+              }
+            ]
+          },
+          {
+            "who": "neon",
+            "say": "All seven neon tubes are warmed up and humming in tune.",
+            "url": "/audio/skits/cast-check-1/02_neon.mp3",
+            "durationSec": 3.534,
+            "profileId": "6dd3ccbd-dfa2-44ac-b52f-77b24317a344",
+            "generationId": "91baab3a-a712-4cc3-969c-efe5cb0ad70a",
+            "words": [
+              {
+                "text": "All",
+                "start": 0.03,
+                "end": 0.234
+              },
+              {
+                "text": "seven",
+                "start": 0.244,
+                "end": 0.59
+              },
+              {
+                "text": "neon",
+                "start": 0.6,
+                "end": 0.875
+              },
+              {
+                "text": "tubes",
+                "start": 0.885,
+                "end": 1.231
+              },
+              {
+                "text": "are",
+                "start": 1.241,
+                "end": 1.444
+              },
+              {
+                "text": "warmed",
+                "start": 1.454,
+                "end": 1.872
+              },
+              {
+                "text": "up",
+                "start": 1.882,
+                "end": 2.014
+              },
+              {
+                "text": "and",
+                "start": 2.024,
+                "end": 2.228
+              },
+              {
+                "text": "humming",
+                "start": 2.238,
+                "end": 2.726
+              },
+              {
+                "text": "in",
+                "start": 2.736,
+                "end": 2.869
+              },
+              {
+                "text": "tune.",
+                "start": 2.879,
+                "end": 3.474
+              }
+            ]
+          },
+          {
+            "who": "hertz",
+            "say": "Signal needle holds steady at green across every cable.",
+            "url": "/audio/skits/cast-check-1/03_hertz.mp3",
+            "durationSec": 3.074,
+            "profileId": "d03afa5c-b6d5-4b90-b169-f171add91661",
+            "generationId": "6baab5c1-1a71-4c52-9ac9-664137b4eac8",
+            "words": [
+              {
+                "text": "Signal",
+                "start": 0.03,
+                "end": 0.376
+              },
+              {
+                "text": "needle",
+                "start": 0.386,
+                "end": 0.731
+              },
+              {
+                "text": "holds",
+                "start": 0.741,
+                "end": 1.028
+              },
+              {
+                "text": "steady",
+                "start": 1.038,
+                "end": 1.384
+              },
+              {
+                "text": "at",
+                "start": 1.394,
+                "end": 1.502
+              },
+              {
+                "text": "green",
+                "start": 1.512,
+                "end": 1.799
+              },
+              {
+                "text": "across",
+                "start": 1.809,
+                "end": 2.154
+              },
+              {
+                "text": "every",
+                "start": 2.164,
+                "end": 2.451
+              },
+              {
+                "text": "cable.",
+                "start": 2.461,
+                "end": 3.014
+              }
+            ]
+          },
+          {
+            "who": "tracker",
+            "say": "Tracking reels are aligned. Zero tape flutter on channel four.",
+            "url": "/audio/skits/cast-check-1/04_tracker.mp3",
+            "durationSec": 3.491,
+            "profileId": "556dc3a0-5aab-444c-bbb2-77ffa383db8f",
+            "generationId": "cb39072d-aed6-4230-97dd-bfa9ea5ea6ad",
+            "words": [
+              {
+                "text": "Tracking",
+                "start": 0.03,
+                "end": 0.475
+              },
+              {
+                "text": "reels",
+                "start": 0.485,
+                "end": 0.759
+              },
+              {
+                "text": "are",
+                "start": 0.769,
+                "end": 0.93
+              },
+              {
+                "text": "aligned.",
+                "start": 0.94,
+                "end": 1.583
+              },
+              {
+                "text": "Zero",
+                "start": 1.593,
+                "end": 1.811
+              },
+              {
+                "text": "tape",
+                "start": 1.821,
+                "end": 2.038
+              },
+              {
+                "text": "flutter",
+                "start": 2.048,
+                "end": 2.436
+              },
+              {
+                "text": "on",
+                "start": 2.446,
+                "end": 2.55
+              },
+              {
+                "text": "channel",
+                "start": 2.56,
+                "end": 2.948
+              },
+              {
+                "text": "four.",
+                "start": 2.958,
+                "end": 3.431
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "who": "clank",
+            "say": "My trench coat seams are dry and ready for a loud rehearsal.",
+            "url": "/audio/skits/cast-check-1/05_clank.mp3",
+            "durationSec": 3.453,
+            "profileId": "e815fbb9-ed96-4b11-b4b2-fa62c1220334",
+            "generationId": "7e5fb7c6-b61e-4c70-858b-8d7de9f3af52",
+            "words": [
+              {
+                "text": "My",
+                "start": 0.03,
+                "end": 0.146
+              },
+              {
+                "text": "trench",
+                "start": 0.156,
+                "end": 0.524
+              },
+              {
+                "text": "coat",
+                "start": 0.534,
+                "end": 0.777
+              },
+              {
+                "text": "seams",
+                "start": 0.787,
+                "end": 1.092
+              },
+              {
+                "text": "are",
+                "start": 1.102,
+                "end": 1.281
+              },
+              {
+                "text": "dry",
+                "start": 1.291,
+                "end": 1.47
+              },
+              {
+                "text": "and",
+                "start": 1.48,
+                "end": 1.659
+              },
+              {
+                "text": "ready",
+                "start": 1.669,
+                "end": 1.974
+              },
+              {
+                "text": "for",
+                "start": 1.984,
+                "end": 2.164
+              },
+              {
+                "text": "a",
+                "start": 2.174,
+                "end": 2.29
+              },
+              {
+                "text": "loud",
+                "start": 2.3,
+                "end": 2.542
+              },
+              {
+                "text": "rehearsal.",
+                "start": 2.552,
+                "end": 3.393
+              }
+            ]
+          },
+          {
+            "who": "chip",
+            "say": "Floppy drive booted fast! I even kept all my feathers.",
+            "url": "/audio/skits/cast-check-1/06_chip.mp3",
+            "durationSec": 4.156,
+            "profileId": "c41a9ac3-3ebc-474e-9636-5c20e1bf3c36",
+            "generationId": "1cbcd2bf-bf1b-41d1-8945-b9cff3aa9ee1",
+            "words": [
+              {
+                "text": "Floppy",
+                "start": 0.03,
+                "end": 0.481
+              },
+              {
+                "text": "drive",
+                "start": 0.491,
+                "end": 0.866
+              },
+              {
+                "text": "booted",
+                "start": 0.876,
+                "end": 1.327
+              },
+              {
+                "text": "fast!",
+                "start": 1.337,
+                "end": 1.981
+              },
+              {
+                "text": "I",
+                "start": 1.991,
+                "end": 2.135
+              },
+              {
+                "text": "even",
+                "start": 2.145,
+                "end": 2.443
+              },
+              {
+                "text": "kept",
+                "start": 2.453,
+                "end": 2.75
+              },
+              {
+                "text": "all",
+                "start": 2.76,
+                "end": 2.981
+              },
+              {
+                "text": "my",
+                "start": 2.991,
+                "end": 3.135
+              },
+              {
+                "text": "feathers.",
+                "start": 3.145,
+                "end": 4.096
+              }
+            ]
+          },
+          {
+            "who": "cue",
+            "say": "Monitors crisp, bubbles live, every foot on the deck. Let's roll!",
+            "url": "/audio/skits/cast-check-1/07_cue.mp3",
+            "durationSec": 5.039,
+            "profileId": "3065a8f0-a469-4ba9-9436-692742520582",
+            "generationId": "6986f50a-da4c-4e3e-95b7-8abc3f390ae1",
+            "words": [
+              {
+                "text": "Monitors",
+                "start": 0.03,
+                "end": 0.64
+              },
+              {
+                "text": "crisp,",
+                "start": 0.65,
+                "end": 1.221
+              },
+              {
+                "text": "bubbles",
+                "start": 1.231,
+                "end": 1.763
+              },
+              {
+                "text": "live,",
+                "start": 1.773,
+                "end": 2.267
+              },
+              {
+                "text": "every",
+                "start": 2.277,
+                "end": 2.654
+              },
+              {
+                "text": "foot",
+                "start": 2.664,
+                "end": 2.964
+              },
+              {
+                "text": "on",
+                "start": 2.974,
+                "end": 3.119
+              },
+              {
+                "text": "the",
+                "start": 3.129,
+                "end": 3.352
+              },
+              {
+                "text": "deck.",
+                "start": 3.362,
+                "end": 4.01
+              },
+              {
+                "text": "Let's",
+                "start": 4.02,
+                "end": 4.32
+              },
+              {
+                "text": "roll!",
+                "start": 4.33,
+                "end": 4.979
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    "cast-check-2": {
+      "id": "cast-check-2",
+      "updatedAt": "2026-12-19T01:12:13.425Z",
+      "scenes": [
+        [
+          {
+            "who": "watt",
+            "say": "Six grounded sockets ready, zero hum on the power strip.",
+            "url": "/audio/skits/cast-check-2/01_watt.mp3",
+            "durationSec": 3.454,
+            "profileId": "8cf9e5f4-9edf-4177-b64a-cdee96ae7994",
+            "generationId": "8ecd9251-9439-4f59-90c9-ce3dd322a9a6",
+            "words": [
+              {
+                "text": "Six",
+                "start": 0.03,
+                "end": 0.215
+              },
+              {
+                "text": "grounded",
+                "start": 0.225,
+                "end": 0.734
+              },
+              {
+                "text": "sockets",
+                "start": 0.744,
+                "end": 1.188
+              },
+              {
+                "text": "ready,",
+                "start": 1.198,
+                "end": 1.675
+              },
+              {
+                "text": "zero",
+                "start": 1.685,
+                "end": 1.934
+              },
+              {
+                "text": "hum",
+                "start": 1.944,
+                "end": 2.129
+              },
+              {
+                "text": "on",
+                "start": 2.139,
+                "end": 2.259
+              },
+              {
+                "text": "the",
+                "start": 2.269,
+                "end": 2.453
+              },
+              {
+                "text": "power",
+                "start": 2.463,
+                "end": 2.778
+              },
+              {
+                "text": "strip.",
+                "start": 2.788,
+                "end": 3.394
+              }
+            ]
+          },
+          {
+            "who": "zap",
+            "say": "Cue the spotlight! As director, I declare this camera angle heroic.",
+            "url": "/audio/skits/cast-check-2/02_zap.mp3",
+            "durationSec": 4.463,
+            "profileId": "024f0c2e-c97f-4d3a-9bdb-e11142bbdce9",
+            "generationId": "ad881962-67eb-406b-8b67-6a44d1ccb22d",
+            "words": [
+              {
+                "text": "Cue",
+                "start": 0.03,
+                "end": 0.218
+              },
+              {
+                "text": "the",
+                "start": 0.228,
+                "end": 0.415
+              },
+              {
+                "text": "spotlight!",
+                "start": 0.425,
+                "end": 1.305
+              },
+              {
+                "text": "As",
+                "start": 1.315,
+                "end": 1.437
+              },
+              {
+                "text": "director,",
+                "start": 1.447,
+                "end": 2.129
+              },
+              {
+                "text": "I",
+                "start": 2.139,
+                "end": 2.261
+              },
+              {
+                "text": "declare",
+                "start": 2.271,
+                "end": 2.722
+              },
+              {
+                "text": "this",
+                "start": 2.732,
+                "end": 2.986
+              },
+              {
+                "text": "camera",
+                "start": 2.996,
+                "end": 3.381
+              },
+              {
+                "text": "angle",
+                "start": 3.391,
+                "end": 3.711
+              },
+              {
+                "text": "heroic.",
+                "start": 3.721,
+                "end": 4.403
+              }
+            ]
+          },
+          {
+            "who": "thrum",
+            "say": "Tape echo loop is clear. Hear that clean bounce back off the brick.",
+            "url": "/audio/skits/cast-check-2/03_thrum.mp3",
+            "durationSec": 4.854,
+            "profileId": "20bd8c7b-8e44-42d5-b658-c8de4cda104e",
+            "generationId": "04f72f28-c95d-47b7-9e02-ca73ffc693c1",
+            "words": [
+              {
+                "text": "Tape",
+                "start": 0.03,
+                "end": 0.328
+              },
+              {
+                "text": "echo",
+                "start": 0.338,
+                "end": 0.636
+              },
+              {
+                "text": "loop",
+                "start": 0.646,
+                "end": 0.944
+              },
+              {
+                "text": "is",
+                "start": 0.954,
+                "end": 1.098
+              },
+              {
+                "text": "clear.",
+                "start": 1.108,
+                "end": 1.829
+              },
+              {
+                "text": "Hear",
+                "start": 1.839,
+                "end": 2.138
+              },
+              {
+                "text": "that",
+                "start": 2.147,
+                "end": 2.446
+              },
+              {
+                "text": "clean",
+                "start": 2.455,
+                "end": 2.83
+              },
+              {
+                "text": "bounce",
+                "start": 2.84,
+                "end": 3.292
+              },
+              {
+                "text": "back",
+                "start": 3.302,
+                "end": 3.6
+              },
+              {
+                "text": "off",
+                "start": 3.61,
+                "end": 3.831
+              },
+              {
+                "text": "the",
+                "start": 3.841,
+                "end": 4.062
+              },
+              {
+                "text": "brick.",
+                "start": 4.072,
+                "end": 4.794
+              }
+            ]
+          },
+          {
+            "who": "fuzz",
+            "say": "Tweed speaker cone is warm and rattling the hardwood planks.",
+            "url": "/audio/skits/cast-check-2/04_fuzz.mp3",
+            "durationSec": 3.406,
+            "profileId": "66aad12c-7421-4e22-8e75-c26cbe37dd42",
+            "generationId": "cfcd922c-a0d9-4f4a-89da-c515a7795fb3",
+            "words": [
+              {
+                "text": "Tweed",
+                "start": 0.03,
+                "end": 0.325
+              },
+              {
+                "text": "speaker",
+                "start": 0.335,
+                "end": 0.752
+              },
+              {
+                "text": "cone",
+                "start": 0.762,
+                "end": 0.996
+              },
+              {
+                "text": "is",
+                "start": 1.006,
+                "end": 1.118
+              },
+              {
+                "text": "warm",
+                "start": 1.128,
+                "end": 1.363
+              },
+              {
+                "text": "and",
+                "start": 1.373,
+                "end": 1.546
+              },
+              {
+                "text": "rattling",
+                "start": 1.556,
+                "end": 2.034
+              },
+              {
+                "text": "the",
+                "start": 2.044,
+                "end": 2.217
+              },
+              {
+                "text": "hardwood",
+                "start": 2.227,
+                "end": 2.705
+              },
+              {
+                "text": "planks.",
+                "start": 2.715,
+                "end": 3.346
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "who": "gruff",
+            "say": "Wash-tub bass strings are tight. Nobody trip over my chord!",
+            "url": "/audio/skits/cast-check-2/05_gruff.mp3",
+            "durationSec": 4.319,
+            "profileId": "4622b242-6617-4025-8bbf-10ce0204b47d",
+            "generationId": "c54ed4d5-b854-4cf8-8d28-60be1533e9f7",
+            "words": [
+              {
+                "text": "Wash-tub",
+                "start": 0.03,
+                "end": 0.55
+              },
+              {
+                "text": "bass",
+                "start": 0.56,
+                "end": 0.853
+              },
+              {
+                "text": "strings",
+                "start": 0.863,
+                "end": 1.383
+              },
+              {
+                "text": "are",
+                "start": 1.393,
+                "end": 1.61
+              },
+              {
+                "text": "tight.",
+                "start": 1.62,
+                "end": 2.329
+              },
+              {
+                "text": "Nobody",
+                "start": 2.339,
+                "end": 2.783
+              },
+              {
+                "text": "trip",
+                "start": 2.793,
+                "end": 3.086
+              },
+              {
+                "text": "over",
+                "start": 3.096,
+                "end": 3.388
+              },
+              {
+                "text": "my",
+                "start": 3.398,
+                "end": 3.54
+              },
+              {
+                "text": "chord!",
+                "start": 3.55,
+                "end": 4.259
+              }
+            ]
+          },
+          {
+            "who": "ozzi",
+            "say": "Oscillator sine wave calibrated! Listen to that pure tone.",
+            "url": "/audio/skits/cast-check-2/06_ozzi.mp3",
+            "durationSec": 4.545,
+            "profileId": "4b30efeb-e5da-43cd-a461-e066cc650ecd",
+            "generationId": "217f738d-0792-4bbf-9b0f-b556f07b8b38",
+            "words": [
+              {
+                "text": "Oscillator",
+                "start": 0.03,
+                "end": 0.803
+              },
+              {
+                "text": "sine",
+                "start": 0.813,
+                "end": 1.117
+              },
+              {
+                "text": "wave",
+                "start": 1.127,
+                "end": 1.43
+              },
+              {
+                "text": "calibrated!",
+                "start": 1.44,
+                "end": 2.566
+              },
+              {
+                "text": "Listen",
+                "start": 2.576,
+                "end": 3.036
+              },
+              {
+                "text": "to",
+                "start": 3.046,
+                "end": 3.192
+              },
+              {
+                "text": "that",
+                "start": 3.202,
+                "end": 3.506
+              },
+              {
+                "text": "pure",
+                "start": 3.516,
+                "end": 3.819
+              },
+              {
+                "text": "tone.",
+                "start": 3.829,
+                "end": 4.485
+              }
+            ]
+          },
+          {
+            "who": "tally",
+            "say": "Count checks out: seven voices present, zero missing frames!",
+            "url": "/audio/skits/cast-check-2/07_tally.mp3",
+            "durationSec": 4.103,
+            "profileId": "2100daaf-f4ef-4db2-8aee-f83520f4e0b6",
+            "generationId": "6be60ace-fd6d-42d3-921a-2fa9c6b20d8a",
+            "words": [
+              {
+                "text": "Count",
+                "start": 0.03,
+                "end": 0.364
+              },
+              {
+                "text": "checks",
+                "start": 0.374,
+                "end": 0.776
+              },
+              {
+                "text": "out:",
+                "start": 0.786,
+                "end": 1.155
+              },
+              {
+                "text": "seven",
+                "start": 1.165,
+                "end": 1.499
+              },
+              {
+                "text": "voices",
+                "start": 1.509,
+                "end": 1.911
+              },
+              {
+                "text": "present,",
+                "start": 1.921,
+                "end": 2.564
+              },
+              {
+                "text": "zero",
+                "start": 2.574,
+                "end": 2.84
+              },
+              {
+                "text": "missing",
+                "start": 2.85,
+                "end": 3.321
+              },
+              {
+                "text": "frames!",
+                "start": 3.331,
+                "end": 4.043
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    "cast-check-3": {
+      "id": "cast-check-3",
+      "updatedAt": "2026-12-19T01:12:39.542Z",
+      "scenes": [
+        [
+          {
+            "who": "click",
+            "say": "Metronome pendulum ticking dead on the beat.",
+            "url": "/audio/skits/cast-check-3/01_click.mp3",
+            "durationSec": 2.502,
+            "profileId": "d29359d0-b0b7-4f97-8f41-b95db9c21aba",
+            "generationId": "91a37426-9226-4c64-be16-95613c4f2569",
+            "words": [
+              {
+                "text": "Metronome",
+                "start": 0.03,
+                "end": 0.545
+              },
+              {
+                "text": "pendulum",
+                "start": 0.555,
+                "end": 1.012
+              },
+              {
+                "text": "ticking",
+                "start": 1.022,
+                "end": 1.421
+              },
+              {
+                "text": "dead",
+                "start": 1.431,
+                "end": 1.654
+              },
+              {
+                "text": "on",
+                "start": 1.664,
+                "end": 1.771
+              },
+              {
+                "text": "the",
+                "start": 1.781,
+                "end": 1.946
+              },
+              {
+                "text": "beat.",
+                "start": 1.956,
+                "end": 2.442
+              }
+            ]
+          },
+          {
+            "who": "clacker",
+            "say": "Slate boards snapped clean! Scene three take one is in the log.",
+            "url": "/audio/skits/cast-check-3/02_clacker.mp3",
+            "durationSec": 3.006,
+            "profileId": "51153dbe-6703-45f6-9cfc-f1535fe7aba1",
+            "generationId": "a8e65000-bdfd-451b-90cb-e9ae18405780",
+            "words": [
+              {
+                "text": "Slate",
+                "start": 0.03,
+                "end": 0.268
+              },
+              {
+                "text": "boards",
+                "start": 0.278,
+                "end": 0.566
+              },
+              {
+                "text": "snapped",
+                "start": 0.576,
+                "end": 0.913
+              },
+              {
+                "text": "clean!",
+                "start": 0.923,
+                "end": 1.384
+              },
+              {
+                "text": "Scene",
+                "start": 1.394,
+                "end": 1.632
+              },
+              {
+                "text": "three",
+                "start": 1.642,
+                "end": 1.88
+              },
+              {
+                "text": "take",
+                "start": 1.89,
+                "end": 2.078
+              },
+              {
+                "text": "one",
+                "start": 2.088,
+                "end": 2.227
+              },
+              {
+                "text": "is",
+                "start": 2.237,
+                "end": 2.326
+              },
+              {
+                "text": "in",
+                "start": 2.336,
+                "end": 2.425
+              },
+              {
+                "text": "the",
+                "start": 2.435,
+                "end": 2.574
+              },
+              {
+                "text": "log.",
+                "start": 2.584,
+                "end": 2.946
+              }
+            ]
+          },
+          {
+            "who": "midge",
+            "say": "Room tone steady at zero. Archive air feels calm up here.",
+            "url": "/audio/skits/cast-check-3/03_midge.mp3",
+            "durationSec": 4.669,
+            "profileId": "9d6d2472-6267-433c-8957-83dc5732767b",
+            "generationId": "1dc62526-0cd1-4154-b280-297ec001d4e6",
+            "words": [
+              {
+                "text": "Room",
+                "start": 0.03,
+                "end": 0.36
+              },
+              {
+                "text": "tone",
+                "start": 0.37,
+                "end": 0.7
+              },
+              {
+                "text": "steady",
+                "start": 0.71,
+                "end": 1.21
+              },
+              {
+                "text": "at",
+                "start": 1.22,
+                "end": 1.38
+              },
+              {
+                "text": "zero.",
+                "start": 1.39,
+                "end": 2.102
+              },
+              {
+                "text": "Archive",
+                "start": 2.112,
+                "end": 2.697
+              },
+              {
+                "text": "air",
+                "start": 2.707,
+                "end": 2.952
+              },
+              {
+                "text": "feels",
+                "start": 2.962,
+                "end": 3.377
+              },
+              {
+                "text": "calm",
+                "start": 3.387,
+                "end": 3.717
+              },
+              {
+                "text": "up",
+                "start": 3.727,
+                "end": 3.887
+              },
+              {
+                "text": "here.",
+                "start": 3.897,
+                "end": 4.609
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "who": "deck",
+            "say": "Cassette deck heads cleaned and spinning smooth at speed.",
+            "url": "/audio/skits/cast-check-3/04_deck.mp3",
+            "durationSec": 2.912,
+            "profileId": "369b8e54-4ae3-4c4f-b51a-3c049353928c",
+            "generationId": "a8bf5a31-1597-4e5a-84e6-886a53740d79",
+            "words": [
+              {
+                "text": "Cassette",
+                "start": 0.03,
+                "end": 0.452
+              },
+              {
+                "text": "deck",
+                "start": 0.462,
+                "end": 0.667
+              },
+              {
+                "text": "heads",
+                "start": 0.677,
+                "end": 0.937
+              },
+              {
+                "text": "cleaned",
+                "start": 0.947,
+                "end": 1.315
+              },
+              {
+                "text": "and",
+                "start": 1.325,
+                "end": 1.476
+              },
+              {
+                "text": "spinning",
+                "start": 1.486,
+                "end": 1.908
+              },
+              {
+                "text": "smooth",
+                "start": 1.918,
+                "end": 2.232
+              },
+              {
+                "text": "at",
+                "start": 2.242,
+                "end": 2.34
+              },
+              {
+                "text": "speed.",
+                "start": 2.35,
+                "end": 2.852
+              }
+            ]
+          },
+          {
+            "who": "folio",
+            "say": "Lead sheets bound in order. Every page fits inside the margin.",
+            "url": "/audio/skits/cast-check-3/05_folio.mp3",
+            "durationSec": 3.99,
+            "profileId": "47e25962-527b-495c-ae60-c943d8bf78de",
+            "generationId": "f7c0d3e2-ef9d-4e00-b23b-faf5d1aeb667",
+            "words": [
+              {
+                "text": "Lead",
+                "start": 0.03,
+                "end": 0.285
+              },
+              {
+                "text": "sheets",
+                "start": 0.295,
+                "end": 0.683
+              },
+              {
+                "text": "bound",
+                "start": 0.693,
+                "end": 1.014
+              },
+              {
+                "text": "in",
+                "start": 1.024,
+                "end": 1.147
+              },
+              {
+                "text": "order.",
+                "start": 1.157,
+                "end": 1.776
+              },
+              {
+                "text": "Every",
+                "start": 1.786,
+                "end": 2.108
+              },
+              {
+                "text": "page",
+                "start": 2.118,
+                "end": 2.373
+              },
+              {
+                "text": "fits",
+                "start": 2.383,
+                "end": 2.638
+              },
+              {
+                "text": "inside",
+                "start": 2.648,
+                "end": 3.035
+              },
+              {
+                "text": "the",
+                "start": 3.045,
+                "end": 3.234
+              },
+              {
+                "text": "margin.",
+                "start": 3.244,
+                "end": 3.93
+              }
+            ]
+          },
+          {
+            "who": "leadsinger",
+            "say": "Twin EQ bars lit and live. Zero playback on my deck.",
+            "url": "/audio/skits/cast-check-3/06_leadsinger.mp3",
+            "durationSec": 5.346,
+            "profileId": "4e7a573a-7b76-4c26-bbf3-e7e76e3c1828",
+            "generationId": "5c1a75eb-d08e-4401-b4b0-66b032c6c1a5",
+            "words": [
+              {
+                "text": "Twin",
+                "start": 0.03,
+                "end": 0.45
+              },
+              {
+                "text": "EQ",
+                "start": 0.46,
+                "end": 0.665
+              },
+              {
+                "text": "bars",
+                "start": 0.675,
+                "end": 1.095
+              },
+              {
+                "text": "lit",
+                "start": 1.105,
+                "end": 1.417
+              },
+              {
+                "text": "and",
+                "start": 1.427,
+                "end": 1.74
+              },
+              {
+                "text": "live.",
+                "start": 1.75,
+                "end": 2.653
+              },
+              {
+                "text": "Zero",
+                "start": 2.663,
+                "end": 3.083
+              },
+              {
+                "text": "playback",
+                "start": 3.093,
+                "end": 3.943
+              },
+              {
+                "text": "on",
+                "start": 3.953,
+                "end": 4.158
+              },
+              {
+                "text": "my",
+                "start": 4.168,
+                "end": 4.373
+              },
+              {
+                "text": "deck.",
+                "start": 4.383,
+                "end": 5.286
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "who": "carbon",
+            "say": "Forty-eight revisions logged. This stage passes the audit.",
+            "url": "/audio/skits/cast-check-3/07_carbon.mp3",
+            "durationSec": 3.682,
+            "profileId": "35c6dea9-4909-4793-bc0c-7cc14b8e3157",
+            "generationId": "52b8f606-faff-40a6-8eed-4d17cc640077",
+            "words": [
+              {
+                "text": "Forty-eight",
+                "start": 0.03,
+                "end": 0.652
+              },
+              {
+                "text": "revisions",
+                "start": 0.662,
+                "end": 1.221
+              },
+              {
+                "text": "logged.",
+                "start": 1.231,
+                "end": 1.884
+              },
+              {
+                "text": "This",
+                "start": 1.894,
+                "end": 2.137
+              },
+              {
+                "text": "stage",
+                "start": 2.147,
+                "end": 2.453
+              },
+              {
+                "text": "passes",
+                "start": 2.463,
+                "end": 2.832
+              },
+              {
+                "text": "the",
+                "start": 2.842,
+                "end": 3.022
+              },
+              {
+                "text": "audit.",
+                "start": 3.032,
+                "end": 3.622
+              }
+            ]
+          },
+          {
+            "who": "splice",
+            "say": "Two strips of silver tape and every reel is back in sync.",
+            "url": "/audio/skits/cast-check-3/08_splice.mp3",
+            "durationSec": 3.061,
+            "profileId": "438e7041-68eb-45b2-8d27-0b05330d4da6",
+            "generationId": "f7f904cd-dee7-403d-9205-da4bb1ce1c6e",
+            "words": [
+              {
+                "text": "Two",
+                "start": 0.03,
+                "end": 0.201
+              },
+              {
+                "text": "strips",
+                "start": 0.211,
+                "end": 0.562
+              },
+              {
+                "text": "of",
+                "start": 0.572,
+                "end": 0.682
+              },
+              {
+                "text": "silver",
+                "start": 0.692,
+                "end": 1.044
+              },
+              {
+                "text": "tape",
+                "start": 1.054,
+                "end": 1.285
+              },
+              {
+                "text": "and",
+                "start": 1.295,
+                "end": 1.465
+              },
+              {
+                "text": "every",
+                "start": 1.475,
+                "end": 1.766
+              },
+              {
+                "text": "reel",
+                "start": 1.776,
+                "end": 2.007
+              },
+              {
+                "text": "is",
+                "start": 2.017,
+                "end": 2.128
+              },
+              {
+                "text": "back",
+                "start": 2.138,
+                "end": 2.369
+              },
+              {
+                "text": "in",
+                "start": 2.379,
+                "end": 2.489
+              },
+              {
+                "text": "sync.",
+                "start": 2.499,
+                "end": 3.001
+              }
+            ]
+          },
+          {
+            "who": "moonbell",
+            "say": "Brass chime glowing softly. All twenty-three voices are home!",
+            "url": "/audio/skits/cast-check-3/09_moonbell.mp3",
+            "durationSec": 4.391,
+            "profileId": "4a0195fc-1ea0-47b9-a817-002f5e43dcb9",
+            "generationId": "90d9a610-68da-4980-a7cd-67664e600054",
+            "words": [
+              {
+                "text": "Brass",
+                "start": 0.03,
+                "end": 0.385
+              },
+              {
+                "text": "chime",
+                "start": 0.395,
+                "end": 0.751
+              },
+              {
+                "text": "glowing",
+                "start": 0.761,
+                "end": 1.262
+              },
+              {
+                "text": "softly.",
+                "start": 1.272,
+                "end": 2.029
+              },
+              {
+                "text": "All",
+                "start": 2.039,
+                "end": 2.249
+              },
+              {
+                "text": "twenty-three",
+                "start": 2.259,
+                "end": 3.052
+              },
+              {
+                "text": "voices",
+                "start": 3.062,
+                "end": 3.491
+              },
+              {
+                "text": "are",
+                "start": 3.501,
+                "end": 3.71
+              },
+              {
+                "text": "home!",
+                "start": 3.72,
+                "end": 4.331
+              }
+            ]
+          }
+        ]
+      ]
+    }
+  }
+}

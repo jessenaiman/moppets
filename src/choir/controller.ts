@@ -45,6 +45,23 @@ export type ControlGroup = (typeof CONTROLS)[number][6];
 export type LaunchkeyKnobMode = "mixer" | "synth" | "mouth";
 export type LaunchkeyPadMode = "stage" | "beatbox";
 export type MidiOutputRoute = "all" | "vocals" | "band";
+export type MidiPlayTarget = "voice" | "gm";
+
+export const BUILTIN_GM_ID = "builtin-gm";
+
+let gmLiveCallbacks: {
+  noteOn: (presetId: string, midi: number, velocity: number) => void;
+  noteOff: (presetId: string, midi: number) => void;
+  allNotesOff: () => void;
+} | null = null;
+
+export function configureGmLivePort(cbs: {
+  noteOn: (presetId: string, midi: number, velocity: number) => void;
+  noteOff: (presetId: string, midi: number) => void;
+  allNotesOff: () => void;
+}): void {
+  gmLiveCallbacks = cbs;
+}
 
 const byKey = new Map(CONTROLS.map((c) => [c[0] as ControlKey, c]));
 
@@ -234,6 +251,10 @@ export interface ControllerState {
     selectedOutputId: string | null;
     outputRoute: MidiOutputRoute;
   };
+  playTarget: MidiPlayTarget;
+  gmPresetId: string;
+  setPlayTarget: (target: MidiPlayTarget) => void;
+  setGmPresetId: (presetId: string) => void;
   setMidi: (on: boolean) => void;
   setMidiOutput: (id: string | null) => void;
   setMidiOutputRoute: (route: MidiOutputRoute) => void;
@@ -267,15 +288,35 @@ export const controllerStore = createStateBox<ControllerState>((set, get) => ({
     controllerPort?.saveMap(DEFAULT_MAP);
     set({ map: { ...DEFAULT_MAP }, learning: null, last: toast({ kind: "resetMap" }) });
   },
-  midi: { status: "off", inputs: [], outputs: [], selectedOutputId: null, outputRoute: "all" },
+  midi: {
+    status: "off",
+    inputs: [],
+    outputs: [],
+    selectedOutputId: BUILTIN_GM_ID,
+    outputRoute: "band",
+  },
+  playTarget: "voice",
+  gmPresetId: "epiano",
+  setPlayTarget: (playTarget) => {
+    gmLiveCallbacks?.allNotesOff();
+    set({ playTarget, last: playTarget === "gm" ? "Keys → GM Instrument" : "Keys → CHIMERA Voice" });
+  },
+  setGmPresetId: (gmPresetId) => {
+    gmLiveCallbacks?.allNotesOff();
+    set({ gmPresetId, last: `GM Instrument → ${gmPresetId}` });
+  },
   setMidiOutput: (selectedOutputId) => {
     const prev = get().midi.selectedOutputId;
     if (prev && prev !== selectedOutputId) {
-      midiPort?.allNotesOff(prev);
+      if (prev === BUILTIN_GM_ID) gmLiveCallbacks?.allNotesOff();
+      else midiPort?.allNotesOff(prev);
     }
-    const label = selectedOutputId
-      ? (get().midi.outputs.find((o) => o.id === selectedOutputId)?.name ?? "MIDI Out")
-      : "Off";
+    const label =
+      selectedOutputId === BUILTIN_GM_ID
+        ? "Built-in GM SoundFont"
+        : selectedOutputId
+          ? (get().midi.outputs.find((o) => o.id === selectedOutputId)?.name ?? "MIDI Out")
+          : "Off";
     set((s) => ({
       midi: { ...s.midi, selectedOutputId },
       last: `MIDI Out → ${label}`,
@@ -283,7 +324,8 @@ export const controllerStore = createStateBox<ControllerState>((set, get) => ({
   },
   setMidiOutputRoute: (outputRoute) => {
     const curId = get().midi.selectedOutputId;
-    if (curId) midiPort?.allNotesOff(curId);
+    if (curId === BUILTIN_GM_ID) gmLiveCallbacks?.allNotesOff();
+    else if (curId) midiPort?.allNotesOff(curId);
     set((s) => ({
       midi: { ...s.midi, outputRoute },
       last: `MIDI Out route → ${outputRoute}`,
@@ -292,28 +334,52 @@ export const controllerStore = createStateBox<ControllerState>((set, get) => ({
   setMidi: (on) => {
     if (!on) {
       const prevId = get().midi.selectedOutputId;
-      if (prevId) midiPort?.allNotesOff(prevId);
+      if (prevId && prevId !== BUILTIN_GM_ID) midiPort?.allNotesOff(prevId);
       midiPort?.disconnect();
       set((s) => ({
-        midi: { status: "off", inputs: [], outputs: [], selectedOutputId: null, outputRoute: s.midi.outputRoute },
+        midi: {
+          status: "off",
+          inputs: [],
+          outputs: [],
+          selectedOutputId: s.midi.selectedOutputId === BUILTIN_GM_ID ? BUILTIN_GM_ID : BUILTIN_GM_ID,
+          outputRoute: s.midi.outputRoute,
+        },
         heldMidiKeys: [],
       }));
       return;
     }
     if (!midiPort?.supported()) {
       set((s) => ({
-        midi: { status: "unsupported", inputs: [], outputs: [], selectedOutputId: null, outputRoute: s.midi.outputRoute },
+        midi: {
+          status: "unsupported",
+          inputs: [],
+          outputs: [],
+          selectedOutputId: s.midi.selectedOutputId === BUILTIN_GM_ID ? BUILTIN_GM_ID : BUILTIN_GM_ID,
+          outputRoute: s.midi.outputRoute,
+        },
       }));
       return;
     }
     set((s) => ({
-      midi: { status: "connecting", inputs: [], outputs: [], selectedOutputId: null, outputRoute: s.midi.outputRoute },
+      midi: {
+        status: "connecting",
+        inputs: [],
+        outputs: [],
+        selectedOutputId: s.midi.selectedOutputId ?? BUILTIN_GM_ID,
+        outputRoute: s.midi.outputRoute,
+      },
     }));
     void startAudioFn();
     const onMidiNote = (n: number, v: number, ch = 0) => {
       touchControl("key", n);
       set((s) => ({ heldMidiKeys: s.heldMidiKeys.includes(n) ? s.heldMidiKeys : [...s.heldMidiKeys, n] }));
       if (offerStaffMidi(n, v)) return;
+      const curState = get();
+      if (curState.playTarget === "gm") {
+        gmLiveCallbacks?.noteOn(curState.gmPresetId, n, v);
+        set({ last: `GM (${curState.gmPresetId}) · MIDI ${n} vel ${v}` });
+        return;
+      }
       const m = moppetStore.getState();
       const cur = m.voices[m.selected];
       const label = cur.name;
@@ -331,6 +397,10 @@ export const controllerStore = createStateBox<ControllerState>((set, get) => ({
       noteOnWithChannel: onMidiNote,
       noteOff: (n) => {
         set((s) => ({ heldMidiKeys: s.heldMidiKeys.filter((k) => k !== n) }));
+        if (get().playTarget === "gm") {
+          gmLiveCallbacks?.noteOff(get().gmPresetId, n);
+          return;
+        }
         heldAuditions.get(n)?.abort();
         heldAuditions.delete(n);
         liveNoteOff(n);
@@ -341,15 +411,23 @@ export const controllerStore = createStateBox<ControllerState>((set, get) => ({
           midi: {
             ...s.midi,
             outputs,
-            selectedOutputId: outputs.some((o) => o.id === s.midi.selectedOutputId)
-              ? s.midi.selectedOutputId
-              : null,
+            selectedOutputId:
+              s.midi.selectedOutputId === BUILTIN_GM_ID ||
+              outputs.some((o) => o.id === s.midi.selectedOutputId)
+                ? s.midi.selectedOutputId
+                : BUILTIN_GM_ID,
           },
         })),
     }).catch(() => {
       if (get().midi.status === "connecting") {
         set((s) => ({
-          midi: { status: "denied", inputs: [], outputs: [], selectedOutputId: null, outputRoute: s.midi.outputRoute },
+          midi: {
+            status: "denied",
+            inputs: [],
+            outputs: [],
+            selectedOutputId: s.midi.selectedOutputId === BUILTIN_GM_ID ? BUILTIN_GM_ID : BUILTIN_GM_ID,
+            outputRoute: s.midi.outputRoute,
+          },
         }));
       }
     });

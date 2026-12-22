@@ -22,6 +22,9 @@ import { fuzz } from "./fuzz.ts";
 import { moonbell } from "./moonbell.ts";
 import { thrum } from "./thrum.ts";
 import { midge } from "./midge.ts";
+import { leadsinger } from "./leadsinger.ts";
+import { carbon } from "./carbon.ts";
+import { splice } from "./splice.ts";
 
 export {
   neon,
@@ -44,6 +47,9 @@ export {
   moonbell,
   thrum,
   midge,
+  leadsinger,
+  carbon,
+  splice,
 };
 export {
   MoppetCharacter,
@@ -78,6 +84,9 @@ export const MOPPETS: readonly MoppetCharacter[] = [
   moonbell,
   thrum,
   midge,
+  leadsinger,
+  carbon,
+  splice,
 ].map(MoppetCharacter.from);
 
 const byId = new Map(MOPPETS.map((m) => [m.voice.id, m]));

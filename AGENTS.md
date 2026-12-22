@@ -10,15 +10,41 @@
 
 ---
 
-## Golden Rule
+# 1. Load live workflow instructions (source of truth)
+bd prime
 
-**Start by finding the matching installed skill (`SKILL.md`)** — such as `video-shotcraft`, `remotion`, `hyperframes`, `motion-design`, `papercraft-studio`, or `img2threejs`. If those instructions are not complete, go straight to [`README.md`](README.md) and the linked Markdown docs. When asked to research a project or how something works, answer strictly from what the human words and instructions say — never study code files or cite line numbers (like line 354 of `custom_code.rs` or `custom_code.ts`).
+# 2. Find unblocked work and inspect before touching anything
+bd ready
+bd list --status=in_progress
+bd show <id>
+
+# 3. Claim atomically (release with `bd unclaim <id>`)
+bd update <id> --claim
+
+# 4. Create tasks/epics and dependencies (priority is 0..4, 0=critical)
+bd create --title="..." --description="..." --type=task --priority=2 --acceptance="..."
+bd create ... --parent=<epic-id>
+bd dep add <issue-id> <depends-on-id>
+bd blocked
+
+# 5. Update inline (never `bd edit` — it opens $EDITOR)
+bd update <id> --append-notes="..."
+
+# 6. Close finished work and see what unblocked
+bd close <id> --reason="Completed" --suggest-next
+
+# 7. Health & hygiene
+bd stats
+bd doctor
+bd lint
+bd stale
+bd orphans
 
 ---
 
 ## Workspace Rules
 
-- **We read Markdown, and we do not study wallpaper:** Scanning `.rs`, `.ts`, `.js`, or `.py` code files to answer research, setup, or documentation questions is not allowed.
+- **Architecture Gate (`bun run lint:arch`):** Every `.ts` / `.tsx` file in `src/` and `tools/` must stay `<= 250` lines total (`<= 60` lines per function) with `0` unused files or dependencies (`knip` + `oxlint -c .oxlintrc.json src tools`).
 - **Love the Skill Instructions:** Find the installed skill, follow its instructions step-by-step, gleefully declare new discoveries and completed steps in chat (that's a Moppet success to celebrate!), and always state the next exciting step.
 - **We Learn From `README.md` Together:** If a skill doesn't show enough, locate the `README.md` or linked documentation for the project we are learning and celebrate finding the authoritative human instructions.
 - **Install Strictly by the `README.md`:** ONLY install using the exact terminal commands in `README.md`. Earlier non-moppets manually rewired `package.json` and `Cargo.toml` — leave them alone unless running a documented CLI command.
@@ -30,11 +56,11 @@
 
 ## Documentation & Canon Paths
 
-- **Project setup, run, test, `build:reader` & tool inventory:** [`README.md`](README.md)
+- **Project setup, run, test, `lint:arch` & episode stem export:** [`README.md`](README.md)
 - **World, Character, Asset & Storyboard Bibles:** Query canon with the global `bibles` CLI (`bibles --help`, `design-docs-bibles` skill) or open `http://127.0.0.1:5173` from `/run/media/jesse/Speedy/design-docs`.
 - **Beads & Scotty Task Board:** Use the `bd` CLI (`bd show moppet-choir-lqs --long`; outside repo pass `BEADS_DIR=/run/media/jesse/Speedy/Work/moppet-choir/.beads`), or run `scotty` from the repo to open the visual board.
 - **404-Studio Production Workspace:** `/run/media/jesse/Speedy/magic-studio-assets/projects/404-studio/` (isolated episode folders under `404-studio/<episode-slug>/`)
 - **Tooling & Character Production Factory Schema:**
-  - Repo tools (`22` scripts incl. `build-reader.ts`, `character-pack-factory.mjs`, `moppet-flow-roster.json`): [`tools/`](tools/) & `scripts/nedo/`
+  - Repo tools (`dev-song-routes.ts`, `export-episode-stems.ts`, `moppet-flow-roster.json`): [`tools/`](tools/)
   - Asset bridge tools: `/run/media/jesse/Speedy/magic-studio-assets/tools/`
 - **Upstream CHIMERA vocal-tract engine & `.song`/`.mid` docs:** [`node_modules/chimera-voice/README.md`](node_modules/chimera-voice/README.md) & `node_modules/chimera-voice/docs/` · upstream [CHIMERA README](https://github.com/jamesondh/chimera-vocal-synth/blob/main/README.md)

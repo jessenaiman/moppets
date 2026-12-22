@@ -1,8 +1,0 @@
-A newer gflow-cli is available: 0.112.0 (installed 0.110.0). Run `gflow update` to upgrade. Set GFLOW_CLI_UPDATE_CHECK=0 to silence.
-  profile: /home/jesse/.local/share/gflow-cli/profile_mops-codex
-  exists: True
-  cookies_present: True
-  cookies_path: /home/jesse/.local/share/gflow-cli/profile_mops-codex/Default/Cookies
-  browser_engine: playwright
-Probing Flow session (may take up to ~2 min on a slow network)...
-Flow session verified as jessenaiman@gmail.com.

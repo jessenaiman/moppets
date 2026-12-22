@@ -107,6 +107,26 @@ thrum: "Orange loop feeds back to my chest" = hello ; do nod ; take performance 
 thrum: "Each warm echo comes back as Thrum" = reply ; do bow ; move center 3 ; cam wide
 turnaround V 4
 
+[midge]
+midge: "I am Midge—I hold the room tone" = hello ; do tilt ; move left 3 ; cam closeup
+midge: "My red scarf keeps the archive warm" = reply ; do bow ; move center 3 ; cam wide
+turnaround V 4
+
+[leadsinger]
+leadsinger: "I am Cass—two bars on my face" = hello ; do cheer ; move center 3 ; cam closeup
+leadsinger: "Live voice rings out all through this place" = reply ; do bow ; move center 3 ; cam wide
+turnaround V 4
+
+[carbon]
+carbon: "I am Carbon—check the logbook" = hello ; do nod ; move left 3 ; cam low-angle
+carbon: "Case file four oh four stands in tune" = reply ; do bow ; move center 3 ; cam wide
+turnaround V 4
+
+[splice]
+splice: "I am Splice—two strips of tape clean" = hello ; do cheer ; move right 3 ; cam two-shot
+splice: "Hold still now, we are back in sync" = reply ; do bow ; move center 3 ; cam wide
+turnaround V 4
+
 [chorus]
 "We are the scraps that found a song" = hello ; do cheer ; dance 6 ; cam wide
 "At four oh four we all belong" = reply ; do bow ; celebrate 4 ; cam wide

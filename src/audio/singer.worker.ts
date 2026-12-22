@@ -16,6 +16,15 @@ const scope = self as unknown as {
 const SEND_AHEAD = 2.2;
 const TELE_BATCH = 12;
 const SLICE_BUDGET_MS = 8;
+const CATCHUP_SLICE_BUDGET_MS = 24;
+
+// Zero-clamp macrotask scheduler inside the worker thread (avoids Chrome's 4 ms nested setTimeout clamp).
+const tickChannel = typeof MessageChannel !== "undefined" ? new MessageChannel() : null;
+if (tickChannel) {
+  tickChannel.port1.onmessage = () => {
+    if (scheduled) work();
+  };
+}
 
 let core: SingerCore | CueCore | null = null;
 let pluck: Float32Array | null = null;
@@ -121,13 +130,14 @@ function work(): void {
       const target = paced ? Math.min(frames, playhead + Math.round(lookahead * sampleRate)) : frames;
       const t0 = performance.now();
       let did = 0;
+      const budgetMs = core.rendered < playhead ? CATCHUP_SLICE_BUDGET_MS : SLICE_BUDGET_MS;
       // Resting hops cost ~0.0005 ms (zero WASM DSP), so a time-sliced loop fast-forwards
       // silent singers past lookahead in a single tick instead of yielding every 12 hops!
       while (core.rendered < target) {
         const stepFrames = core.step();
         if (stepFrames <= 0) break;
         did += stepFrames;
-        if (performance.now() - t0 >= SLICE_BUDGET_MS) break;
+        if (performance.now() - t0 >= budgetMs) break;
       }
       if (did) renderMs += performance.now() - t0;
       postTelemetry(core.rendered >= frames);
@@ -145,7 +155,11 @@ function work(): void {
 function schedule(): void {
   if (scheduled) return;
   scheduled = true;
-  timerId = setTimeout(work, 0);
+  if (tickChannel) {
+    tickChannel.port2.postMessage(null);
+  } else {
+    timerId = setTimeout(work, 0);
+  }
 }
 
 scope.onmessage = (e: MessageEvent<ToSinger>) => {
@@ -181,6 +195,7 @@ scope.onmessage = (e: MessageEvent<ToSinger>) => {
         } else {
           pluck = m.pluck!;
           frames = pluck.length;
+          sampleRate = m.sampleRate ?? 48000;
         }
         schedule();
         break;

@@ -1,3 +1,60 @@
 {
-  "mcpServers": {}
+  "mcpServers": {
+    "hindsight": {
+      "command": "node",
+      "args": [
+        "/home/jesse/.hindsight/coding-agents/dist/mcp-server.js"
+      ],
+      "cwd": "/run/media/jesse/Speedy/Work/moppet-choir",
+      "env": {
+        "HINDSIGHT_MCP_HARNESS": "antigravity-cli"
+      }
+    },
+    "hindsight-multi": {
+      "url": "http://127.0.0.1:9077/mcp/"
+    },
+    "anicraft": {
+      "command": "/home/jesse/.local/bin/anicraft-cli",
+      "args": ["mcp"]
+    },
+    "assetfurnace": {
+      "command": "/run/media/jesse/Speedy/assetfurnace/lab",
+      "args": ["mcp"]
+    },
+    "blender": {
+      "command": "/home/jesse/.local/share/mise/installs/python/latest/bin/blender-mcp",
+      "env": {
+        "BLENDER_MCP_HOST": "localhost",
+        "BLENDER_MCP_PORT": "9890"
+      }
+    },
+    "colab-mcp": {
+      "command": "uvx",
+      "args": [
+        "--python",
+        "3.13",
+        "git+https://github.com/googlecolab/colab-mcp"
+      ]
+    },
+    "designcraft": {
+      "command": "/home/jesse/.local/bin/designcraft-cli",
+      "args": ["mcp", "--connect", "9877"]
+    },
+    "effectcraft": {
+      "command": "/home/jesse/.local/bin/effectcraft-cli",
+      "args": ["mcp"]
+    },
+    "photocraft": {
+      "command": "/home/jesse/.local/bin/photocraft-cli",
+      "args": ["mcp"]
+    },
+    "soundcraft": {
+      "command": "/home/jesse/.local/bin/soundcraft-cli",
+      "args": ["mcp"]
+    },
+    "vectorcraft": {
+      "command": "/home/jesse/.local/bin/vectorcraft-cli",
+      "args": ["mcp"]
+    }
+  }
 }

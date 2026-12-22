@@ -168,7 +168,8 @@ function onMixer(m: MixerOut): void {
     pos = m;
     set({ underruns: m.underruns, peak: m.peak, limited: m.limited });
     if (get().status === "buffering" && !m.buffering && m.playing) {
-      set({ status: "playing", message: "CHIMERA vocals · live mix." });
+      const hasRecorded = Boolean(session?.hasRecordedStems);
+      set({ status: "playing", message: hasRecorded ? "Voicebox whispers · live mix." : "CHIMERA vocals · live mix." });
     } else if (get().status === "playing" && m.buffering) {
       const holdSec = session ? Math.max(get().time, highWaterFrame / session.sampleRate) : get().time;
       set({ status: "buffering", time: holdSec, message: "Waiting for the singers…" });
@@ -178,6 +179,115 @@ function onMixer(m: MixerOut): void {
   }
 }
 
+interface RecordedStemBundle {
+  readonly stems: ReadonlyMap<string, Float32Array>;
+  readonly timings: ReadonlyMap<string, Float32Array>;
+}
+
+const decodedClipCache = new Map<string, Float32Array>();
+
+/** Compute 60 Hz lip-sync & mouth articulator telemetry from a decoded Voicebox whisper PCM stem. */
+function buildRecordedVocalTiming(
+  pcm: Float32Array,
+  sampleRate: number,
+  hop: number,
+  hopCount: number,
+  voice: MoppetVoice,
+): Float32Array {
+  const buf = createVocalTeleBuffer(hopCount);
+  const f0Base = midiToHz((voice.register[0] + 1) | 0);
+  let smoothOpen = 0;
+  let smoothJaw = 0;
+  for (let h = 0; h < hopCount; h++) {
+    const start = h * hop;
+    const end = Math.min(pcm.length, start + hop);
+    if (start >= end) continue;
+    let sumSq = 0;
+    let zc = 0;
+    let prev = pcm[start]!;
+    for (let i = start; i < end; i++) {
+      const s = pcm[i]!;
+      sumSq += s * s;
+      if ((s >= 0 && prev < 0) || (s < 0 && prev >= 0)) zc++;
+      prev = s;
+    }
+    const n = end - start;
+    const rms = Math.sqrt(sumSq / n);
+    const zcr = zc / n; // higher zcr (~0.18+) = whisper fricative (/s sh f/), lower = open vowel
+    const active = rms >= 0.008;
+    const env = active ? Math.min(1, Math.pow(rms * 6.5, 0.72)) : 0;
+    const fricative = zcr > 0.16 ? Math.min(1, (zcr - 0.16) * 4.5) : 0;
+    const targetOpen = active ? Math.min(1, env * (1 - 0.48 * fricative)) : 0;
+    const targetJaw = active ? Math.min(1, env * (0.85 - 0.35 * fricative)) : 0;
+    smoothOpen += (targetOpen - smoothOpen) * (targetOpen > smoothOpen ? 0.65 : 0.42);
+    smoothJaw += (targetJaw - smoothJaw) * (targetJaw > smoothJaw ? 0.6 : 0.38);
+
+    const dst = h * VOCAL_TIMING_STRIDE;
+    buf[dst + VT_RMS] = rms;
+    buf[dst + VT_OPEN] = smoothOpen;
+    buf[dst + VT_JAW] = smoothJaw;
+    buf[dst + VT_ROUND] = active && fricative < 0.35 ? Math.min(0.65, smoothOpen * 0.55) : 0.08;
+    buf[dst + VT_LIP_WIDTH] = active ? Math.min(0.92, 0.48 + fricative * 0.38) : 0.5;
+    buf[dst + VT_LABIODENTAL] = active && zcr > 0.2 ? Math.min(0.75, (zcr - 0.2) * 3.5) : 0;
+    buf[dst + VT_MOUTH_PRESSURE] = active ? Math.min(1, env * 0.95) : 0;
+    buf[dst + VT_VOICING] = active ? Math.max(0.2, env * (1 - 0.5 * fricative)) : 0;
+    buf[dst + VT_F0] = active ? f0Base : 0;
+    buf[dst + VT_VISEME] = !active ? 0 : fricative > 0.45 ? 6 : smoothOpen > 0.5 ? 4 : smoothOpen > 0.22 ? 2 : 1;
+  }
+  return buf;
+}
+
+/** Pre-fetch and decode any Voicebox audio clips attached to spoken skit tracks on the single AudioContext. */
+async function loadRecordedStems(
+  targetPiece: Piece,
+  voices: MoppetVoice[],
+  sampleRate: number,
+): Promise<RecordedStemBundle | null> {
+  if (!audioPort?.decodeAudioUrl) return null;
+  const recordedTracks = targetPiece.tracks.filter(
+    (t) => t.events.length > 0 && t.events.every((e) => typeof e.audioUrl === "string" && e.audioUrl.length > 0),
+  );
+  if (!recordedTracks.length) return null;
+
+  const uniqueUrls = [...new Set(recordedTracks.flatMap((t) => t.events.map((e) => e.audioUrl!)))];
+  await Promise.all(
+    uniqueUrls.map(async (url) => {
+      const key = `${sampleRate}|${url}`;
+      if (decodedClipCache.has(key)) return;
+      const pcm = await audioPort!.decodeAudioUrl!(url, sampleRate);
+      decodedClipCache.set(key, pcm);
+    }),
+  );
+
+  const frames = Math.ceil(pieceSeconds(targetPiece) * sampleRate);
+  const hop = hopFor(sampleRate);
+  const hopCount = Math.ceil(frames / hop);
+  const bs = beatSeconds(targetPiece);
+  const fadeSamples = Math.max(1, Math.round(0.004 * sampleRate));
+  const stems = new Map<string, Float32Array>();
+  const timings = new Map<string, Float32Array>();
+
+  for (const track of recordedTracks) {
+    const stem = new Float32Array(frames);
+    for (const ev of track.events) {
+      const clip = decodedClipCache.get(`${sampleRate}|${ev.audioUrl!}`);
+      if (!clip) continue;
+      const startFrame = Math.max(0, Math.round((LEAD_IN + ev.beat * bs) * sampleRate));
+      const copyLen = Math.min(clip.length, Math.max(0, frames - startFrame));
+      for (let i = 0; i < copyLen; i++) {
+        let g = 1;
+        if (i < fadeSamples) g = i / fadeSamples;
+        else if (copyLen - i <= fadeSamples) g = (copyLen - i) / fadeSamples;
+        stem[startFrame + i]! += clip[i]! * g;
+      }
+    }
+    const voice = voices.find((v) => v.id === track.id) ?? voices[0]!;
+    stems.set(track.id, stem);
+    timings.set(track.id, buildRecordedVocalTiming(stem, sampleRate, hop, hopCount, voice));
+  }
+  return { stems, timings };
+}
+
 class Session {
   readonly frames: number;
   readonly sampleRate: number;
@@ -185,6 +295,7 @@ class Session {
   readonly vocalTiming: VocalTiming;
   readonly singers: Singer[] = [];
   readonly gains: number[];
+  readonly hasRecordedStems: boolean;
   section: GainSection | undefined;
   planError: string | null = null;
 
@@ -194,18 +305,23 @@ class Session {
     sampleRate: number,
     paced: boolean,
     readonly connectToMixer = true,
+    recordedStems: RecordedStemBundle | null = null,
   ) {
     sessionsMade++;
     this.sampleRate = sampleRate;
     this.frames = Math.ceil(pieceSeconds(piece) * this.sampleRate);
     this.hop = hopFor(this.sampleRate);
+    this.hasRecordedStems = Boolean(recordedStems && recordedStems.stems.size > 0);
     const hopCount = Math.ceil(this.frames / this.hop);
     this.vocalTiming = {
       framesPerSecond: this.sampleRate / this.hop,
       hops: hopCount,
       tracks: {},
     };
-    const module = chimeraModule();
+    const needWasm =
+      piece.tracks.some((t) => t.events.length > 0 && !recordedStems?.stems.has(t.id)) ||
+      extraStems(piece).length > 0;
+    const module = needWasm ? chimeraModule() : null;
     const ports: MessagePort[] = [];
     const ends: number[] = [];
     const spawn = (i: number, cfg: SingerConfig | null, voice: MoppetVoice | null, pluck?: Float32Array, cue?: CueConfig) => {
@@ -217,7 +333,7 @@ class Session {
       workersAlive++;
       const channel = new MessageChannel();
       ports.push(channel.port1);
-      const init: ToSinger = { type: "init", module: cfg || cue ? module : null, port: channel.port2, voiceIndex: i, config: cfg, cue, pluck, paced, lookahead: LOOKAHEAD };
+      const init: ToSinger = { type: "init", module: cfg || cue ? module : null, port: channel.port2, voiceIndex: i, config: cfg, cue, pluck, sampleRate: this.sampleRate, paced, lookahead: LOOKAHEAD };
       worker.postMessage(init, pluck ? [channel.port2, pluck.buffer] : [channel.port2]);
       const s: Singer = { worker, voice, index: i, rendered: 0, frames: this.frames, rtf: 0, tele: null, recordSize: 0, nArtic: 0, nPh: 0, nOr: 0, nScope: 0, edited: false };
       this.singers.push(s);
@@ -229,9 +345,22 @@ class Session {
       this.vocalTiming.tracks[voiceId] = track;
     };
 
-    const plans = piece.tracks.map((track) => (!track.events.length ? null : planTrack(track, piece, voices.find((v) => v.id === track.id)!)));
+    const plans = piece.tracks.map((track) =>
+      !track.events.length || recordedStems?.stems.has(track.id)
+        ? null
+        : planTrack(track, piece, voices.find((v) => v.id === track.id)!),
+    );
     piece.tracks.forEach((track, i) => {
       const voice = voices.find((v) => v.id === track.id)!;
+      const recordedPcm = recordedStems?.stems.get(track.id);
+      if (recordedPcm) {
+        // Clone before transferring to worker so cached audio remains reusable
+        const transferPcm = new Float32Array(recordedPcm);
+        spawn(i, null, voice, transferPcm);
+        const recTiming = recordedStems!.timings.get(track.id);
+        if (recTiming) this.vocalTiming.tracks[track.id] = recTiming;
+        return;
+      }
       const plan = plans[i];
       if (!plan) {
         spawn(i, null, voice, new Float32Array(this.frames));
@@ -273,7 +402,11 @@ class Session {
         }
       }
     }
-    const mixPlan = pieceGains(piece, this.sampleRate, LEAD_IN + piece.tracks.length * 20 * beatSeconds(piece), MIX_LEVEL);
+    // Recorded Voicebox tracks are already LUFS-matched across all 23 cast members; avoid CHIMERA airway-size gains (e.g. zap: 1.95)
+    const effectiveLevels = this.hasRecordedStems
+      ? Object.fromEntries(piece.tracks.map((t) => [t.id, recordedStems!.stems.has(t.id) ? 1.0 : (MIX_LEVEL[t.id] ?? 1)]))
+      : MIX_LEVEL;
+    const mixPlan = pieceGains(piece, this.sampleRate, LEAD_IN + piece.tracks.length * 20 * beatSeconds(piece), effectiveLevels);
     this.gains = mixPlan.gains;
     this.section = mixPlan.section;
     const gains = this.gains;
@@ -723,8 +856,9 @@ export async function play(start: () => Promise<void>, startSec = 0): Promise<vo
     disposeSession();
     try {
       const requested = piece, voices = voicesProvider();
+      const recordedStems = await loadRecordedStems(requested, voices, sr);
       if (token !== playToken || piece !== requested) return;
-      session = new Session(requested, voices, sr, true);
+      session = new Session(requested, voices, sr, true, true, recordedStems);
     } catch (error) {
       if (token !== playToken) return;
       session = null;
@@ -786,6 +920,72 @@ export function cancel(): void {
   playToken++;
   disposeSession();
   set({ status: "idle", time: 0, progress: 0, message: "Rendering cancelled. Nothing is playing.", howPlaying: null, loopRange: null });
+}
+
+/**
+ * Seamlessly rebuild the CHIMERA mixer/session after an automatic `48 kHz -> 32 kHz` AudioContext
+ * switch without flashing `status: "idle"` (which would despawn the performing cast mid-song).
+ */
+export async function rebuildSession(start: () => Promise<void>): Promise<void> {
+  if (externalDriver || !piece) return;
+  const st = get().status;
+  if (st !== "playing" && st !== "buffering" && st !== "paused" && st !== "preparing") return;
+  const resumeSec = Math.max(0, get().time);
+  const wasPaused = st === "paused";
+  const savedLoop = get().loopRange;
+  const token = ++playToken;
+  disposeSession();
+  set({
+    status: "preparing",
+    time: resumeSec,
+    loopRange: savedLoop,
+    message: "Switching audio to 32 kHz…",
+  });
+  try {
+    await start();
+    if (token !== playToken || !piece) return;
+    if (!audioPort || !audioPort.isRunning()) {
+      set({
+        status: "paused",
+        time: resumeSec,
+        loopRange: savedLoop,
+        message: "Audio switched to 32 kHz — press Play to continue.",
+      });
+      return;
+    }
+    await ensureMixer();
+    if (token !== playToken || !piece) return;
+    const sr = audioPort.sampleRate();
+    const requested = piece;
+    const voices = voicesProvider();
+    const recordedStems = await loadRecordedStems(requested, voices, sr);
+    if (token !== playToken || piece !== requested) return;
+    session = new Session(requested, voices, sr, true, true, recordedStems);
+    setLiveVocalTiming(session.vocalTiming);
+    const resumeFrame = Math.min(session.frames, Math.round(resumeSec * session.sampleRate));
+    resumeAt = resumeFrame;
+    playFromFrame = resumeFrame;
+    highWaterFrame = resumeFrame;
+    set({
+      duration: session.frames / session.sampleRate,
+      progress: 0,
+      vocalTiming: session.vocalTiming,
+      loopRange: savedLoop,
+    });
+    if (wasPaused) {
+      set({ status: "paused", time: resumeFrame / session.sampleRate, message: "Paused." });
+    } else {
+      beginPlaying(resumeFrame);
+    }
+  } catch (error) {
+    if (token !== playToken) return;
+    set({
+      status: "paused",
+      time: resumeSec,
+      loopRange: savedLoop,
+      message: `Audio rebuild paused: ${error instanceof Error ? error.message : String(error)}`,
+    });
+  }
 }
 
 export function seek(seconds: number): void {
@@ -1010,8 +1210,9 @@ export async function exportWav(_start?: () => Promise<void>, only?: number, ski
   if (!session || !sessionFresh()) {
     disposeSession();
     const token = playToken;
+    const recordedStems = await loadRecordedStems(requested, voices, sampleRate);
     if (piece !== requested || token !== playToken) throw new Error("Performance changed during vocal export");
-    session = new Session(requested, voices, sampleRate, false, false);
+    session = new Session(requested, voices, sampleRate, false, false, recordedStems);
     setLiveVocalTiming(session.vocalTiming);
     set({ duration: session.frames / session.sampleRate, progress: 0, status: "rendering", vocalTiming: session.vocalTiming });
   } else {

@@ -91,6 +91,7 @@ export type ToSinger =
       config: SingerConfig | null;
       cue?: CueConfig;
       pluck?: Float32Array;
+      sampleRate?: number;
       paced: boolean;
       lookahead: number;
     }
@@ -122,6 +123,8 @@ export interface EnsembleAudioPort {
     onMessage: (msg: FromSinger) => void,
     onError: (message: string) => void,
   ): SingerWorkerHandle;
+  /** Decode an offline pre-rendered audio clip URL into mono Float32 PCM at `targetSampleRate` using the single AudioContext. */
+  decodeAudioUrl?(url: string, targetSampleRate: number): Promise<Float32Array>;
 }
 
 export interface LiveWorkletHandle {

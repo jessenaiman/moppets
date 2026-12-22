@@ -120,6 +120,40 @@ export class BrowserEnsembleAudioAdapter implements EnsembleAudioPort {
     this.mixerNode?.port.postMessage(msg, transfer);
   }
 
+  async decodeAudioUrl(url: string, targetSampleRate: number): Promise<Float32Array> {
+    const ctx = audio.ctx;
+    if (!ctx) throw new Error("AudioContext not started");
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Failed to fetch skit audio ${url} (${res.status})`);
+    const raw = await res.arrayBuffer();
+    const decoded = await ctx.decodeAudioData(raw.slice(0));
+    const chCount = decoded.numberOfChannels;
+    const srcLen = decoded.length;
+    const mono = new Float32Array(srcLen);
+    if (chCount === 1) {
+      mono.set(decoded.getChannelData(0));
+    } else {
+      const inv = 1 / chCount;
+      for (let c = 0; c < chCount; c++) {
+        const ch = decoded.getChannelData(c);
+        for (let i = 0; i < srcLen; i++) mono[i]! += ch[i]! * inv;
+      }
+    }
+    if (decoded.sampleRate === targetSampleRate || srcLen <= 1) return mono;
+    const ratio = decoded.sampleRate / targetSampleRate;
+    const outLen = Math.max(1, Math.round(srcLen / ratio));
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i * ratio;
+      const idx = Math.floor(pos);
+      const frac = pos - idx;
+      const a = mono[Math.min(idx, srcLen - 1)]!;
+      const b = mono[Math.min(idx + 1, srcLen - 1)]!;
+      out[i] = a + (b - a) * frac;
+    }
+    return out;
+  }
+
   spawnSinger(
     onMessage: (msg: FromSinger) => void,
     onError: (message: string) => void,

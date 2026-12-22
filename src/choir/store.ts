@@ -14,7 +14,7 @@ import { sungSyllables } from "./plan.ts";
 import { midiToScaleDegree, shiftMidiByScaleSteps } from "./staffMath.ts";
 import { rememberSavedMidi, midiBytes, openMidiPiece, parseMidi, withAddedLyrics, withSongMidi } from "./midi.ts";
 import { padOf } from "./cast/index.ts";
-import { setBandEnabled } from "./band.ts";
+import { setBandEnabled, type BandId } from "./band.ts";
 import { makeSkit, SKITS, type Skit, type SkitId } from "./skits.ts";
 import { inspect, loadPiece } from "./ensemble.ts";
 import { CAST as defaults, type MoppetVoice } from "./voices.ts";
@@ -117,6 +117,9 @@ export interface MoppetState {
   /** shift one track note by `steps` scale degrees (writing back to the lead sheet when applicable); returns new MIDI pitch */
   shiftTrackNote: (trackId: string, eventIndex: number, steps: number) => number | null;
   editNoteDuration: (trackId: string, eventIndex: number, beats: number) => void;
+  editBandNotePitch: (partId: BandId, noteIndex: number, midi: number) => void;
+  shiftBandNote: (partId: BandId, noteIndex: number, steps: number) => number | null;
+  editBandNoteDuration: (partId: BandId, noteIndex: number, beats: number) => void;
   editNoteLyric: (trackId: string, eventIndex: number, word: string) => { ok: boolean; problem: string };
   /** edit a sung phrase's lyrics in memory for built-in songs/rounds/intros after CHIMERA syllable validation */
   editPhraseWords: (trackId: string, lineIndex: number, words: string) => { ok: boolean; problem: string };
@@ -370,11 +373,15 @@ export const moppetStore = createStateBox<MoppetState>((set, get) => {
     persistEdits(songEdits);
     set({ songEdits, status: `Saved songs/${cur.file}. Commit it to keep it.` });
   },
-  band: false,
+  band: true,
   setBand: (band) => {
     setBandEnabled(band);
-    set({ band, status: band ? "Showing authored MIDI band tracks." : "Vocals only (real MIDI out via MIDI panel)." });
-    loadPiece(get().piece);
+    set({
+      band,
+      status: band
+        ? "Showing authored General MIDI band staves in Score."
+        : "Showing vocal staves only in Score (GM MIDI band still plays via MIDI Out).",
+    });
   },
   studio404: true,
   setStudio404: (studio404) => {
@@ -601,6 +608,47 @@ export const moppetStore = createStateBox<MoppetState>((set, get) => {
     piece.tracks[ti]!.events[eventIndex]!.beats = clamped;
     set({ piece, status: `Updated ${trackId} note #${eventIndex + 1} length → ${clamped} beats` });
     loadPiece(piece);
+  },
+  editBandNotePitch: (partId, noteIndex, midi) => {
+    const cur = get().piece;
+    const bi = cur.band?.findIndex((b) => b.id === partId) ?? -1;
+    const note = cur.band?.[bi]?.notes[noteIndex];
+    if (bi < 0 || !note) return;
+    const clampedMidi = Math.max(21, Math.min(108, Math.round(midi)));
+    const piece = structuredClone(cur);
+    piece.band![bi]!.notes[noteIndex]!.midi = clampedMidi;
+    set({
+      piece,
+      status: `Updated GM ${partId} note #${noteIndex + 1} → ${noteName(clampedMidi, cur.key, cur.mode)}`,
+    });
+  },
+  shiftBandNote: (partId, noteIndex, steps) => {
+    const cur = get().piece;
+    const bi = cur.band?.findIndex((b) => b.id === partId) ?? -1;
+    const note = cur.band?.[bi]?.notes[noteIndex];
+    if (bi < 0 || !note) return null;
+    if (!steps) return note.midi;
+    const nextMidi = shiftMidiByScaleSteps(note.midi, steps, cur.key, cur.mode);
+    get().editBandNotePitch(partId, noteIndex, nextMidi);
+    return nextMidi;
+  },
+  editBandNoteDuration: (partId, noteIndex, beats) => {
+    const cur = get().piece;
+    const bi = cur.band?.findIndex((b) => b.id === partId) ?? -1;
+    const part = cur.band?.[bi];
+    const note = part?.notes[noteIndex];
+    if (bi < 0 || !part || !note || !Number.isFinite(beats) || beats <= 0) return;
+    const nextSameBeat = part.notes.slice(noteIndex + 1).find((n) => n.beat > note.beat + 1e-4);
+    const maxBeats = nextSameBeat
+      ? Math.max(0.25, nextSameBeat.beat - note.beat)
+      : Math.max(0.25, cur.beats - note.beat);
+    const clamped = Math.max(0.25, Math.min(maxBeats, Math.round(beats * 4) / 4));
+    const piece = structuredClone(cur);
+    piece.band![bi]!.notes[noteIndex]!.beats = clamped;
+    set({
+      piece,
+      status: `Updated GM ${partId} note #${noteIndex + 1} length → ${clamped} beats`,
+    });
   },
   editNoteLyric: (trackId, eventIndex, word) => {
     const clean = word.trim();

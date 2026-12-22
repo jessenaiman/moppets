@@ -3,7 +3,7 @@
  * and exact UTF-16 `ScoreNoteRef` spans for direct SVG grab-and-drag note editing.
  */
 import { parseScore as rawParseScore, ScoreV2Error, type ScoreV2 } from "vextab/parse";
-import { accompanimentChannels, bandFor } from "./band.ts";
+import { accompanimentChannels, authoredBandParts, BAND_SETUP, type BandId, type BandPart } from "./band.ts";
 import { isPadOnlyText } from "./bubbles.ts";
 import { measures } from "./meter.ts";
 import type { KeyName, Piece, ScaleMode, ScoreEvent, Track } from "./music.ts";
@@ -80,7 +80,11 @@ function trackSyllables(track: Track, lang: Piece["lang"] = "en"): Syl[] {
 export interface ScoreNoteRef {
   readonly start: number;
   readonly end: number;
+  readonly kind?: "vocal" | "band";
   readonly trackId: string;
+  readonly bandPartId?: BandId;
+  readonly program?: number;
+  readonly channel?: number;
   readonly eventIndex: number;
   readonly singerName: string;
   readonly ink: string;
@@ -133,9 +137,13 @@ export function listVexTabParts(piece: Piece, voices: readonly MoppetVoice[], st
     const v = voices.find((x) => x.id === tr.id);
     out.push({ id: tr.id, label: v ? resolvePerformerIdentity(v, studio404, piece.title).name : tr.id, kind: "singer" });
   }
-  const band = bandFor(piece);
-  if (band.some((b) => b.id !== "drums" && b.notes.length > 0)) out.push({ id: "band", label: "Keys / Bass", kind: "band" });
-  if ((piece.beat?.notes?.length ?? 0) > 0 || band.some((b) => b.id === "drums" && b.notes.length > 0) || accompanimentChannels(piece).drumNotes.length > 0) out.push({ id: "drums", label: "Drums", kind: "drums" });
+  const band = authoredBandParts(piece);
+  if (band.some((b) => b.id !== "drums" && b.notes.length > 0) || (piece.pluck?.length ?? 0) > 0) {
+    out.push({ id: "band", label: "Keys / Bass", kind: "band" });
+  }
+  if ((piece.beat?.notes?.length ?? 0) > 0 || band.some((b) => b.id === "drums" && b.notes.length > 0) || accompanimentChannels(piece).drumNotes.length > 0) {
+    out.push({ id: "drums", label: "Drums", kind: "drums" });
+  }
   return out;
 }
 
@@ -250,9 +258,47 @@ export function compilePieceToVexTab(piece: Piece, opts: PieceToVexTabOptions = 
   }
 
   if (includeBand) {
-    const band = bandFor(piece);
-    const upper = band.filter((b) => b.id !== "drums" && b.id !== "bass").flatMap((b) => b.notes.map((n) => ({ beat: n.beat, beats: n.beats, midi: n.midi })));
-    const lower = band.filter((b) => b.id === "bass").flatMap((b) => b.notes.map((n) => ({ beat: n.beat, beats: n.beats, midi: n.midi })));
+    const band = authoredBandParts(piece);
+    const toBandItems = (parts: readonly BandPart[]): EventItem[] =>
+      parts.flatMap((b) => {
+        const spec = BAND_SETUP[b.id];
+        const partLabel = spec ? `GM ${spec.name}` : `GM ${b.id}`;
+        return b.notes.map((n, noteIdx) => ({
+          beat: n.beat,
+          beats: n.beats,
+          midi: n.midi,
+          ref: {
+            kind: "band" as const,
+            trackId: `band:${b.id}`,
+            bandPartId: b.id,
+            program: b.program,
+            channel: b.channel,
+            eventIndex: noteIdx,
+            singerName: partLabel,
+            ink: isDark ? "#F5B851" : "#8A5212",
+            midi: n.midi,
+            beat: n.beat,
+            beats: n.beats,
+            lyric: "",
+          },
+        }));
+      });
+    const upper = toBandItems(band.filter((b) => b.id !== "drums" && b.id !== "bass"));
+    const lowerBand = toBandItems(band.filter((b) => b.id === "bass"));
+    const lower: EventItem[] =
+      lowerBand.length > 0
+        ? lowerBand
+        : (piece.pluck ?? []).flatMap((midiVal, beatIdx) =>
+            midiVal == null
+              ? []
+              : [
+                  {
+                    beat: beatIdx,
+                    beats: 1,
+                    midi: Math.max(28, Math.min(84, Math.round(midiVal))),
+                  },
+                ],
+          );
     if (upper.length || lower.length) {
       out += `piano band {\n  name "" shortName "" key ${keyToken} ink ${bandInk}\n  upper {\n    name "Keys" shortName "Keys"\n`;
       appendMeasures(sliceBars(bars, upper, false), activeTracks.length === 0, false);
@@ -260,7 +306,11 @@ export function compilePieceToVexTab(piece: Piece, opts: PieceToVexTabOptions = 
       appendMeasures(sliceBars(bars, lower, false), false, false);
       out += "  }\n}\n\n";
     }
-    const rawDrums = (piece.beat?.notes?.length ? piece.beat.notes : null) ?? (accompanimentChannels(piece).drumNotes.length ? accompanimentChannels(piece).drumNotes : null) ?? (mode === "parts" ? (band.find((b) => b.id === "drums")?.notes ?? []) : []);
+    const authoredDrumNotes = band.find((b) => b.id === "drums")?.notes ?? [];
+    const rawDrums =
+      (authoredDrumNotes.length ? authoredDrumNotes : null) ??
+      (piece.beat?.notes?.length ? piece.beat.notes : null) ??
+      (accompanimentChannels(piece).drumNotes.length ? accompanimentChannels(piece).drumNotes : []);
     const gmTok = (m: number) => ([35, 36, 41, 43, 45].includes(m) ? "kick" : [37, 38, 39, 40].includes(m) ? "snare" : [42, 44, 46, 49, 51, 52, 55, 57, 59].includes(m) ? "hat" : null);
     const drumByBar = bars.map((bar) => {
       const map = new Map<number, Set<string>>();

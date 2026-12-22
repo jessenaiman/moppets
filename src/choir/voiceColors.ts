@@ -29,11 +29,14 @@ export interface VoiceColorPair {
 }
 
 /**
- * Distinct signature colors for all 20 Studio 404 cast members — tuned so no two onstage cast
+ * Distinct signature colors for all 23 Studio 404 cast members — tuned so no two onstage cast
  * members collapse to muddy grey/beige or duplicate identical hexes.
  */
 export const STUDIO_404_VOICE_COLORS: Record<string, VoiceColorPair> = {
   midge:      { stage: "#71E5D0", paper: "#146F6B" },
+  leadsinger: { stage: "#EC4899", paper: "#9D174D" }, // Frontman Magenta (Cass)
+  carbon:     { stage: "#E59A28", paper: "#8A5608" }, // Audit Amber
+  splice:     { stage: "#E6CA32", paper: "#7D6B0B" }, // Gaffer Gold
   tabby:      { stage: "#2EE6B8", paper: "#0B7A5E" }, // Mint Cyan
   neon:       { stage: "#38CFFF", paper: "#0B6E99" }, // Electric Sky
   ozzi:       { stage: "#A77BFF", paper: "#5E39B3" }, // Violet Phosphor

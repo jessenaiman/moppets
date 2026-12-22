@@ -1,3 +1,4 @@
+import { introLyrics } from "../songs.ts";
 import { MoppetCharacter } from "./moppet.ts";
 
 export const midge = new MoppetCharacter({
@@ -11,7 +12,9 @@ export const midge = new MoppetCharacter({
   source: { tension: 0.51, roughness: 0.08, brightness: 0.41, breathiness: 0.04, pressure: 7.6, drift: 0, glide: 0.01 },
   vibrato: 0,
   register: [56, 73],
+  octave: 0,
   level: 1,
+  lyrics: introLyrics("midge"),
   prop: "dial",
   speechModulation: { hz: 67, depth: 0.78 },
 });

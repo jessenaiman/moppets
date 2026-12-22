@@ -95,9 +95,9 @@ async function buildAudioGraph(
   ]);
 
   setState({
-    started: true,
+    started: nextCtx.state === "running",
     starting: false,
-    error: "",
+    error: nextCtx.state === "running" ? "" : "Audio context suspended — click Sing again.",
     sampleRate: nextCtx.sampleRate,
     light: nextCtx.sampleRate <= LIGHT_RATE,
     overloaded: false,
@@ -151,10 +151,20 @@ export const useAudio = create<AppAudio>((set, get) => ({
         if (!get().started) set({ started: true, starting: false, sampleRate: ctx.sampleRate });
         return Promise.resolve();
       }
-      // Resume synchronously inside the user gesture before returning the promise.
-      const p = ctx.resume();
-      return p.then(() => {
-        set({ started: true, starting: false, error: "", sampleRate: ctx?.sampleRate ?? FULL_RATE });
+      // Resume synchronously inside the user gesture; bound wait so a blocked autoplay
+      // context never deadlocks ensemble.play() permanently in "preparing".
+      const activeCtx = ctx;
+      const p = activeCtx.resume().catch(() => {});
+      return Promise.race([
+        p.then(() => activeCtx.resume().catch(() => {})),
+        new Promise<void>((r) => setTimeout(r, RESUME_WAIT_MS)),
+      ]).then(() => {
+        set({
+          started: activeCtx.state === "running",
+          starting: false,
+          error: activeCtx.state === "running" ? "" : "Audio context suspended — click Sing again.",
+          sampleRate: activeCtx.sampleRate ?? FULL_RATE,
+        });
       });
     }
     return (starting ??= (async () => {
@@ -209,9 +219,14 @@ export const audio = {
     }
     return Math.min(1, pk);
   },
-  /** Play `mix` directly through the single master GainNode. */
+  /** Play `mix` through the single master GainNode. */
   connect(mix: AudioNode): void {
     if (!master) throw new Error("audio not started");
     mix.connect(master);
+  },
+  /** Single master GainNode destination (for `WorkletSynthesizer.connect(...)`). */
+  destination(): AudioNode {
+    if (!master) throw new Error("audio not started");
+    return master;
   },
 };

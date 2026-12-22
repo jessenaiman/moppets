@@ -6,9 +6,18 @@
 import { audio, useAudio } from "../audio/audio.ts";
 import { BrowserEnsembleAudioAdapter, BrowserLiveAudioAdapter } from "../audio/choirAudioAdapters.ts";
 import { ensureLyricsLexicons, g2p, mandarin } from "../audio/g2p.ts";
+import {
+  ensureGmSynth,
+  GM_INSTRUMENT_PRESETS,
+  gmAllNotesOff,
+  gmLiveNoteOff,
+  gmLiveNoteOn,
+} from "../audio/gmSynth.ts";
 import { setG2pLoaderPort } from "../choir/chimera.ts";
 import {
+  BUILTIN_GM_ID,
   configureController,
+  configureGmLivePort,
   controllerStore,
   handleControl,
   hydrateController,
@@ -16,8 +25,11 @@ import {
 import {
   configureEnsemble,
   ensembleStore,
+  getOnScreenCastIds,
   loadPiece,
   play,
+  rebuildSession,
+  seek,
   setVoicesProvider,
   stop,
   syncEnsembleVoiceLevels,
@@ -87,7 +99,23 @@ export function wireApp(options: WireAppOptions = {}): void {
   configureController({
     port: controllerAdapter,
     midi: browserMidiDevicePort,
-    startAudio: () => useAudio.getState().start(),
+    startAudio: async () => {
+      await useAudio.getState().start();
+      if (controllerStore.getState().midi.selectedOutputId === BUILTIN_GM_ID) {
+        void ensureGmSynth();
+      }
+    },
+  });
+  configureGmLivePort({
+    noteOn: (presetId, midi, velocity) => {
+      const preset = GM_INSTRUMENT_PRESETS.find((p) => p.id === presetId) ?? GM_INSTRUMENT_PRESETS[0]!;
+      gmLiveNoteOn(preset.channel, preset.program, Boolean(preset.isDrums), midi, velocity);
+    },
+    noteOff: (presetId, midi) => {
+      const preset = GM_INSTRUMENT_PRESETS.find((p) => p.id === presetId) ?? GM_INSTRUMENT_PRESETS[0]!;
+      gmLiveNoteOff(preset.isDrums ? 9 : preset.channel, midi);
+    },
+    allNotesOff: () => gmAllNotesOff(true),
   });
 
   syncLiveEngineSpecs();
@@ -109,6 +137,11 @@ export function wireApp(options: WireAppOptions = {}): void {
       liveNoteOff,
       resetLiveWorklet,
       startAudio: () => useAudio.getState().start(),
+      ensembleStore,
+      seek,
+      play: (startSec = 0) => play(() => useAudio.getState().start(), startSec),
+      stop,
+      getOnScreenCastIds,
     };
   }
 
@@ -138,14 +171,7 @@ export function wireApp(options: WireAppOptions = {}): void {
 
   audio.onRebuilt(() => {
     resetLiveWorklet();
-    const ens = ensembleStore.getState();
-    if (ens.status === "paused" || ens.status === "playing" || ens.status === "buffering") {
-      const resumeSec = ens.time;
-      stop();
-      if (resumeSec >= 0) {
-        void play(() => useAudio.getState().start(), resumeSec);
-      }
-    }
+    void rebuildSession(() => useAudio.getState().start());
   });
 
   if (!g2p.loaded) {

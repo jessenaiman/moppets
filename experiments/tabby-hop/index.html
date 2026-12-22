@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tabby · Double spring</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102124;color:#fff4dc;font:15px system-ui,sans-serif}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+header{position:fixed;left:4vw;top:5vh;pointer-events:none;text-shadow:0 2px 14px #091719}
+small{font:600 12px monospace;letter-spacing:.16em;color:#ffcb7c}
+h1{font:normal clamp(32px,4vw,64px)/1.1 Georgia,serif;margin:9px 0}p{margin:0;color:#d6e8df}
+footer{position:fixed;bottom:3%;left:50%;transform:translateX(-50%);padding:7px;background:#102124ec;border:1px solid #ffffff3d;border-radius:16px;display:flex;gap:4px;align-items:center;white-space:nowrap}
+button{font:600 14px system-ui;border:none;background:none;color:inherit;border-radius:9px;padding:10px 14px;cursor:pointer}button[aria-pressed=true]{color:#16242b;background:#ffcb7c}button:hover{box-shadow:inset 0 0 0 1px #fff6}
+input{width:min(19vw,260px);accent-color:#ffcb7c}#cue{position:fixed;right:4vw;top:5vh;letter-spacing:.08em;font:600 14px monospace;text-transform:uppercase}#cue:empty{display:none}
+@media(max-width:700px){footer{flex-wrap:wrap;width:94%;justify-content:center}button{padding:8px 10px}input{width:96%}#cue{top:2vh;font-size:11px}header{top:3vh}small{font-size:10px}}
+</style></head>
+<body><canvas></canvas><header><small>STUDIO 404 &nbsp; / &nbsp; TABBY</small><h1>Double spring</h1><p id="info">Loading the dressed rig…</p></header><div id="cue"></div>
+<footer><button id="toggle">Pause</button><button id="replay">Replay</button><button data-speed="1">1×</button><button data-speed="1.5" aria-pressed="true">1.5×</button><button data-speed="2">2×</button><input aria-label="Scrub take" type="range" min="0" max="4" step=".005" value="0"><button id="front">Front</button></footer>
+<script type="module" src="./stage.js"></script></body></html>

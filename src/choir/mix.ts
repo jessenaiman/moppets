@@ -4,15 +4,29 @@ import type { Piece } from "./music.ts";
 import { accompanimentChannels, BAND_SETUP } from "./band.ts";
 
 export const hasAccompaniment = (piece: Piece) => {
-  return Boolean(piece.band?.some((part) => part.notes.length > 0));
+  return Boolean(
+    piece.band?.some((part) => part.notes.length > 0) ||
+      (piece.pluck?.length ?? 0) > 0 ||
+      (piece.beat?.notes?.length ?? 0) > 0,
+  );
 };
 export const BAND_LEVEL = 0.42;
 
 /** Calibrated mix-bus headroom so solo, twin-take duet, and choir stems sit below the 0.94 safety ceiling. */
 export const BUS_GAIN = 0.68;
-/** Stems beyond the singers and MIDI accompaniment channels: the beatbox, then each cameo creature. */
+let songVocalBeatbox = false;
+/** Explicit opt-in for layering CHIMERA vocal-tract mouth-beatbox over songs (off by default: GM SoundFont plays drums). */
+export function setSongVocalBeatbox(on: boolean): void {
+  songVocalBeatbox = on;
+}
+export const isSongVocalBeatboxEnabled = () => songVocalBeatbox;
+
+/** Stems beyond the singers and MIDI accompaniment channels: opt-in vocal beatbox, then each cameo creature. */
 export function extraStems(piece: Piece): string[] {
-  return [...(piece.beat ? ["beat"] : []), ...[...new Set((piece.cameos ?? []).map((c) => c.creature))]];
+  return [
+    ...(songVocalBeatbox && piece.beat ? ["beat"] : []),
+    ...[...new Set((piece.cameos ?? []).map((c) => c.creature))],
+  ];
 }
 
 function channelStemGains(piece: Piece): number[] {

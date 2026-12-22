@@ -1,9 +1,17 @@
 /**
- * Real Standard Web MIDI Output playback streamer + Standard `.mid` export/import (`moppet-choir-e9b.48`).
+ * Real Standard MIDI Output playback streamer + Standard `.mid` export/import (`moppet-choir-e9b.48`, `k5r.3`).
  * Streams authentic Standard MIDI messages (GM Program Change, Note On/Off, Velocity, Pitch Bend,
- * Channel/Poly Pressure, CC 74 Slide, All-Notes-Off) directly to any selected hardware or virtual
- * `MIDIOutput` port synced to `livePlaybackClock()` — zero invented WebAudio synths.
+ * Channel/Poly Pressure, CC 74 Slide, All-Notes-Off) directly to:
+ * - Built-in `spessasynth_lib` General MIDI SoundFont (`BUILTIN_GM_OUTPUT_ID`) on the single shared `AudioContext`, or
+ * - Any selected external hardware or virtual Web MIDI `MIDIOutput` port
+ * synced to `livePlaybackClock()` via a background-safe timer loop — zero custom JS DSP shims.
  */
+import {
+  BUILTIN_GM_OUTPUT_ID,
+  ensureGmSynth,
+  gmAllNotesOff,
+  sendGmMidiBytes,
+} from "../audio/gmSynth.ts";
 import { authoredBandParts, BEAT_GM, HUM_DOWN, HUM_FROM } from "../choir/band.ts";
 import { controllerStore, type MidiOutputRoute } from "../choir/controller.ts";
 import { ensembleStore, livePlaybackClock } from "../choir/ensemble.ts";
@@ -20,7 +28,8 @@ interface ScheduledMidiEvent {
 }
 
 const SINGER_CHANNELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 15] as const;
-const LOOKAHEAD_SEC = 0.09;
+const LOOKAHEAD_SEC = 0.11;
+const TICK_INTERVAL_MS = 24;
 
 function buildMidiTimeline(piece: Piece, route: MidiOutputRoute): {
   programs: readonly (readonly number[])[];
@@ -67,7 +76,11 @@ function buildMidiTimeline(piece: Piece, route: MidiOutputRoute): {
   }
 
   if (includeBand) {
-    for (const part of authoredBandParts(piece)) {
+    const bandParts = authoredBandParts(piece);
+    const hasAuthoredDrums = bandParts.some((p) => (p.id === "drums" || (p.channel & 0x0f) === 9) && p.notes.length > 0);
+    const hasAuthoredBass = bandParts.some((p) => p.id === "bass" && p.notes.length > 0);
+
+    for (const part of bandParts) {
       const ch = part.channel & 0x0f;
       if (part.id !== "drums" && ch !== 9) {
         programs.push([0xc0 | ch, part.program & 0x7f]);
@@ -81,7 +94,23 @@ function buildMidiTimeline(piece: Piece, route: MidiOutputRoute): {
         events.push({ sec: endSec, order: 0, bytes: [0x80 | ch, midi, 0] });
       }
     }
-    if (piece.beat?.notes?.length) {
+
+    // Play intro pluck bass roots on GM Electric Bass (Ch 11 / idx 10, Program 33) when no separate bass part exists.
+    if (!hasAuthoredBass && piece.pluck?.length) {
+      const bassCh = 10;
+      programs.push([0xc0 | bassCh, 33]);
+      piece.pluck.forEach((midiVal, beatIdx) => {
+        if (midiVal == null) return;
+        const midi = Math.max(28, Math.min(84, Math.round(midiVal)));
+        const startSec = LEAD_IN + beatIdx * bs;
+        const endSec = LEAD_IN + (beatIdx + 0.85) * bs;
+        events.push({ sec: startSec, order: 2, bytes: [0x90 | bassCh, midi, 84] });
+        events.push({ sec: endSec, order: 0, bytes: [0x80 | bassCh, midi, 0] });
+      });
+    }
+
+    // Convert .song beat: pattern to GM Channel 10 Drum Kit hits when no separate MIDI drum track is present.
+    if (!hasAuthoredDrums && piece.beat?.notes?.length) {
       for (const hit of piece.beat.notes) {
         const midi =
           hit.id === "m"
@@ -91,7 +120,7 @@ function buildMidiTimeline(piece: Piece, route: MidiOutputRoute): {
             : (BEAT_GM[hit.id] ?? hit.midi);
         const startSec = LEAD_IN + hit.beat * bs;
         const endSec = LEAD_IN + (hit.beat + Math.max(0.05, hit.beats)) * bs;
-        const vel = Math.max(1, Math.min(127, Math.round(hit.vel ?? 96)));
+        const vel = Math.max(1, Math.min(127, Math.round(hit.vel ?? 88)));
         events.push({ sec: startSec, order: 2, bytes: [0x99, midi & 0x7f, vel] });
         events.push({ sec: endSec, order: 0, bytes: [0x89, midi & 0x7f, 0] });
       }
@@ -102,11 +131,27 @@ function buildMidiTimeline(piece: Piece, route: MidiOutputRoute): {
   return { programs, events };
 }
 
+function dispatchMidiBytes(outputId: string, bytes: readonly number[], deltaSec: number, perfNow: number): void {
+  if (outputId === BUILTIN_GM_OUTPUT_ID) {
+    sendGmMidiBytes(bytes, Math.max(0, deltaSec));
+    return;
+  }
+  sendMidiOutput(outputId, bytes, perfNow + Math.max(0, deltaSec) * 1000);
+}
+
+function silenceMidiTarget(outputId: string): void {
+  if (outputId === BUILTIN_GM_OUTPUT_ID) {
+    gmAllNotesOff(true);
+    return;
+  }
+  allMidiNotesOff(outputId);
+}
+
 class MidiPlaybackStreamer {
-  private raf = 0;
+  private timerId: ReturnType<typeof setInterval> | null = null;
   private activeOutputId: string | null = null;
   private activePiece: Piece | null = null;
-  private activeRoute: MidiOutputRoute = "all";
+  private activeRoute: MidiOutputRoute = "band";
   private programs: readonly (readonly number[])[] = [];
   private events: ScheduledMidiEvent[] = [];
   private cursor = 0;
@@ -129,16 +174,16 @@ class MidiPlaybackStreamer {
 
   private silenceCurrent(): void {
     if (this.activeOutputId) {
-      allMidiNotesOff(this.activeOutputId);
+      silenceMidiTarget(this.activeOutputId);
     }
     this.programsSent = false;
     this.lastClockSec = -1;
   }
 
   private stopLoop(): void {
-    if (this.raf) {
-      cancelAnimationFrame(this.raf);
-      this.raf = 0;
+    if (this.timerId !== null) {
+      clearInterval(this.timerId);
+      this.timerId = null;
     }
     this.silenceCurrent();
   }
@@ -147,7 +192,13 @@ class MidiPlaybackStreamer {
     const ctl = controllerStore.getState();
     const ens = ensembleStore.getState();
     const piece = moppetStore.getState().piece;
-    const outputId = ctl.midi.status === "on" ? ctl.midi.selectedOutputId : null;
+    const rawSelected = ctl.midi.selectedOutputId;
+    const outputId =
+      rawSelected === BUILTIN_GM_OUTPUT_ID
+        ? BUILTIN_GM_OUTPUT_ID
+        : ctl.midi.status === "on"
+          ? rawSelected
+          : null;
     const route = ctl.midi.outputRoute;
 
     if (outputId !== this.activeOutputId) {
@@ -165,13 +216,18 @@ class MidiPlaybackStreamer {
       this.cursor = 0;
     }
 
+    if (outputId === BUILTIN_GM_OUTPUT_ID && (ens.status === "preparing" || ens.status === "rendering" || ens.status === "playing")) {
+      void ensureGmSynth();
+    }
+
     if (!outputId || ens.status !== "playing") {
       this.stopLoop();
       return;
     }
 
-    if (!this.raf) {
-      this.raf = requestAnimationFrame(this.tick);
+    if (this.timerId === null) {
+      this.tick();
+      this.timerId = setInterval(this.tick, TICK_INTERVAL_MS);
     }
   }
 
@@ -187,11 +243,10 @@ class MidiPlaybackStreamer {
   }
 
   private readonly tick = (): void => {
-    this.raf = 0;
     const outputId = this.activeOutputId;
     const clk = livePlaybackClock();
     if (!outputId || clk.status !== "playing") {
-      this.silenceCurrent();
+      this.stopLoop();
       return;
     }
 
@@ -199,15 +254,15 @@ class MidiPlaybackStreamer {
     const perfNow = performance.now();
 
     if (this.lastClockSec < 0 || nowSec < this.lastClockSec - 0.05 || nowSec > this.lastClockSec + 0.5) {
-      if (this.lastClockSec >= 0) allMidiNotesOff(outputId);
+      if (this.lastClockSec >= 0) silenceMidiTarget(outputId);
       for (const msg of this.programs) {
-        sendMidiOutput(outputId, msg, perfNow);
+        dispatchMidiBytes(outputId, msg, 0, perfNow);
       }
       this.programsSent = true;
       this.seekCursor(Math.max(0, nowSec - 0.01));
     } else if (!this.programsSent) {
       for (const msg of this.programs) {
-        sendMidiOutput(outputId, msg, perfNow);
+        dispatchMidiBytes(outputId, msg, 0, perfNow);
       }
       this.programsSent = true;
     }
@@ -216,13 +271,12 @@ class MidiPlaybackStreamer {
     while (this.cursor < this.events.length) {
       const ev = this.events[this.cursor]!;
       if (ev.sec > horizonSec) break;
-      const deltaMs = Math.max(0, (ev.sec - nowSec) * 1000);
-      sendMidiOutput(outputId, ev.bytes, perfNow + deltaMs);
+      const deltaSec = Math.max(0, ev.sec - nowSec);
+      dispatchMidiBytes(outputId, ev.bytes, deltaSec, perfNow);
       this.cursor++;
     }
 
     this.lastClockSec = nowSec;
-    this.raf = requestAnimationFrame(this.tick);
   };
 }
 

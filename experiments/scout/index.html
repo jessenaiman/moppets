@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scout • Farm School fitting room</title>
+<link rel="stylesheet" href="../mr-sam/study.css">
+<main>
+<header><div><small>Farm School &nbsp; / &nbsp; Character study</small><h1>Scout</h1></div>
+<nav id="mode"><button data-v="both">Compare</button><button data-v="after">Fitted</button><button data-v="before">Original</button></nav></header>
+<div id="stage"><canvas aria-label="Orbit Scout by dragging. Scroll to zoom."></canvas><div id="tags"></div><div id="load" role="status">Loading the rig…</div></div>
+<div class="row"><button id="play">Play</button><select id="clip" aria-label="Motion"></select><input id="seek" aria-label="Clip time" type="range" min="0" max="1" step="0.001" value="0"><time></time></div>
+<footer><nav id="angles"><button data-v="0">Front</button><button data-v="45">¾</button><button data-v="90">Side</button><button data-v="180">Back</button><button data-v="-90">Other side</button><button id="clay" aria-pressed="false">Clay</button></nav><a href="http://127.0.0.1:5173/doc/characters/farm/scout/character-sheet.md">Character sheet ↗</a><a id="save" href="./Scout.glb" download>Download fitted GLB</a></footer>
+<details><summary>Eight-view reference</summary><img src="./reference.png" alt="Scout reference from the Farm character sheet"></details>
+<details><summary>Scout’s reference T-pose</summary><img src="./pose.png" alt="Scout’s T-pose for fitting"></details>
+</main>
+<script type="module" src="../mr-sam/view.js"></script>
+</html>

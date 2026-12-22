@@ -1,4 +1,0 @@
-1
-00:00:00,100 --> 00:00:02,349
-I'm just checking the dials.
-

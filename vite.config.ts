@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { songBridge } from "./tools/song-bridge.ts";
+import { devSongRoutes } from "./tools/dev-song-routes.ts";
 import { cpSync, createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,7 +66,7 @@ const songText = {
 };
 
 export default defineConfig({
-  plugins: [tailwindcss(), chimeraPackageAssets(), songText, react(), songBridge()],
+  plugins: [tailwindcss(), chimeraPackageAssets(), songText, react(), devSongRoutes()],
   resolve: {
     dedupe: ["react", "react-dom", "three", "zustand"],
     alias: [

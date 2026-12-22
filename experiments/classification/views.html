@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>View comparisons · Studio 404</title>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/views.css">
+<script type="module" src="/views.js"></script>
+</head><body>
+<header><span>STUDIO 404</span><a href="/">Single image review</a><span>Gemini Decision 2</span></header>
+<main>
+<div class="bar"><h1>View comparisons</h1><button id="new">+ Pair images</button></div>
+<nav aria-label="Select a view"></nav>
+<p id="empty" hidden>Choose a reference and the model capture from the same angle to begin.</p>
+<div id="workspace">
+<section class="pair">
+<figure><figcaption>Reference <a target="_blank" rel="noopener">Full size ↗</a></figcaption><img alt="Reference"></figure>
+<figure><figcaption>Model <a target="_blank" rel="noopener">Full size ↗</a></figcaption><img alt="Model"></figure>
+<small>Compare visible details only. Differences in camera framing and pose can affect apparent size. A single frame cannot verify movement.</small>
+</section>
+<section id="checks">
+<div class="bar"><h2>Feature checks</h2><button id="add" class="gold">+ Add criterion</button></div>
+<p id="counts"></p><div id="rows"></div>
+<div class="bar"><button id="export">Export all views</button><small id="rate"></small></div>
+</section>
+</div>
+<p id="status" role="status"></p>
+</main>
+<dialog id="pair"><form>
+<h2>Pair images</h2>
+<label for="name">Character and view</label><input id="name" required placeholder="Zap · Back">
+<label for="ref">Reference crop</label><input type="file" id="ref" accept="image/png,image/jpeg,image/webp" required>
+<label for="model">Model capture</label><input type="file" id="model" accept="image/png,image/jpeg,image/webp" required>
+<p>Choose one angle per pair. Both files stay on this computer until you run a check.</p>
+<div class="bar"><button type="button">Cancel</button><button class="gold">Save pair</button></div>
+</form></dialog>
+<dialog id="criterion"><form>
+<h2>One feature</h2><p class="viewname"></p>
+<label for="title">Feature name</label><input id="title" required placeholder="Vent count">
+<label for="prompt">Question about the reference</label>
+<textarea rows="3" id="prompt" required placeholder="Are there exactly five vents on the rear panel?"></textarea>
+<select id="type" aria-label="Answer format"><option value="noul">Yes or no · noul</option><option value="choice">Choose a label · choice</option></select>
+<div id="options" hidden><label for="labels">Labels · One per line</label><textarea id="labels" rows="4"></textarea></div>
+<details><summary>View request JSON</summary><pre></pre></details>
+<p>Only the reference and this question go to Google. Inspect both pictures before recording the model verdict.</p>
+<div class="bar"><button type="button">Cancel</button><button class="gold">Run one check</button></div>
+</form></dialog>
+<dialog id="record"><form>
+<h2>Visual check</h2><p id="question"></p>
+<label for="final">Reference answer · correct if needed</label><input id="final" required>
+<label for="verdict">Model compared with reference</label>
+<select required id="verdict"><option value="">Choose a verdict</option><option>Match</option><option>Different</option><option>Unverified</option></select>
+<label for="note">What did you see?</label><textarea rows="3" required id="note"></textarea>
+<label class="check"><input type="checkbox" id="checked" required>I visually checked both images</label>
+<div class="bar"><button type="button">Cancel</button><button class="gold">Record check</button></div>
+</form></dialog>
+</body></html>

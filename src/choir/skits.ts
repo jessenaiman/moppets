@@ -18,6 +18,30 @@ import type {
 import { SONG_FILES } from "./songs.ts";
 import type { Skit, SkitLine } from "./songTypes.ts";
 import { CAST, type MoppetVoice } from "./voices.ts";
+import skitAudioManifest from "./skitAudioManifest.json";
+
+interface RecordedSkitLine {
+  readonly who: string;
+  readonly say: string;
+  readonly url: string;
+  readonly durationSec: number;
+  readonly words?: readonly { readonly text: string; readonly start: number; readonly end: number }[];
+}
+
+interface RecordedSkitEntry {
+  readonly id: string;
+  readonly scenes: readonly (readonly RecordedSkitLine[])[];
+}
+
+const RECORDED_SKITS: Readonly<Record<string, RecordedSkitEntry>> =
+  (skitAudioManifest as { skits?: Record<string, RecordedSkitEntry> }).skits ?? {};
+
+function findRecordedLine(skitId: string, sceneIdx: number, lineIdx: number, line: SkitLine): RecordedSkitLine | null {
+  const rec = RECORDED_SKITS[skitId]?.scenes?.[sceneIdx]?.[lineIdx];
+  if (!rec) return null;
+  if (rec.who !== line.who || rec.say.trim() !== line.say.trim()) return null;
+  return rec;
+}
 
 export type { Skit, SkitLine };
 
@@ -82,7 +106,17 @@ export function makeSkit(skit: Skit, voices: readonly MoppetVoice[] = CAST): Pie
       const v = voices.find((x) => x.id === line.who);
       if (!v) throw new Error(`${skit.title}: no Moppet called ${line.who}`);
       const lineStart = +t.toFixed(3);
-      const planned = planSkitLine(line.say, v, lineStart, lang);
+      const recorded = findRecordedLine(skit.id, s, i, line);
+      const planned = recorded
+        ? {
+            beats: Math.max(0.35, +recorded.durationSec.toFixed(3)),
+            words: (recorded.words ?? []).map((w) => ({
+              text: w.text,
+              startBeat: +(lineStart + w.start).toFixed(3),
+              endBeat: +(lineStart + Math.max(w.start + 0.04, w.end)).toFixed(3),
+            })),
+          }
+        : planSkitLine(line.say, v, lineStart, lang);
       const beats = planned.beats;
       const last = s === skit.scenes.length - 1 && i === scene.length - 1;
       const act = line.do ?? (/\?\s*$/.test(line.say) ? "tilt" : undefined);
@@ -113,6 +147,7 @@ export function makeSkit(skit: Skit, voices: readonly MoppetVoice[] = CAST): Pie
         text: line.say,
         line: i,
         ...(planned.words.length ? { words: planned.words } : {}),
+        ...(recorded ? { audioUrl: recorded.url } : {}),
       });
       events.set(v.id, list);
       t = lineStart + beats + TURN;

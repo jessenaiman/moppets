@@ -1,15 +1,18 @@
-# Studio 404 · Moppet Choir
+# Studio 404 · Moppet Choir (Stage 1 Score & Vocal Desk)
 
-Found objects that sing: Studio 404 characters (see [the crew list in AGENTS.md](AGENTS.md)), each synthesized live through upstream [CHIMERA](https://github.com/jamesondh/chimera-vocal-synth)'s physically modeled vocal-tract engine (`crates/moppet-wasm` -> `src/audio/moppet.wasm`), paired with a Three.js 3D stage, connected speech bubbles, VexTab 7 / VexFlow 5 sheet music, and Web MIDI controls.
+Stage 1 score, vocal synthesis, and episode stem desk for the Studio 404 `24.0 FPS` / `48,000 Hz` digital film pipeline. Characters sing through upstream [CHIMERA](https://github.com/jamesondh/chimera-vocal-synth)'s physically modeled vocal-tract engine (`crates/moppet-wasm` -> `src/audio/moppet.wasm`) with editable [VexFlow `5.12.0`](https://github.com/vexflow/vexflow/releases/tag/5.12.0) / VexTab `7.2.0` sheet music, [`spessasynth_core`](https://spessasus.github.io/spessasynth_core/) MIDI I/O and SoundFont backing, Web MIDI / Launchkey Mini MK3 hardware controls, and a minimal Three.js `.glb` vocal audition viewport.
 
-## Run & Test
+## Run, Lint & Export
 
 Requires Bun and Rust with the `wasm32-unknown-unknown` target:
 
 ```sh
 bun install
-bun run dev        # builds moppet.wasm, then starts Vite on 127.0.0.1:5317
-bun run test       # builds moppet.wasm and runs cargo test --workspace
+bun run dev            # builds moppet.wasm, then starts Vite on http://127.0.0.1:5317/
+bun run lint:arch      # knip + oxlint (max 250 LOC/file, max 60 LOC/function)
+bun run typecheck      # tsc --noEmit
+bun run test           # builds moppet.wasm and runs cargo test --workspace
+bun run export:episode -- --song songs/riff-clank-fuzz.song --episode riff-clank-fuzz
 ```
 
 To pull the latest upstream `chimera-vocal-synth` (`main`) in both JS and Rust (no locked versions):
@@ -21,55 +24,26 @@ bun run chimera:update
 ## How It Consumes Upstream CHIMERA
 
 - **`package.json` (`"chimera-voice": "github:jamesondh/chimera-vocal-synth"`)**: Installs upstream CHIMERA directly from GitHub into `node_modules/chimera-voice`. Vite serves `/data/*` and `/fonts/*` straight from `node_modules/chimera-voice/public` without copying files into `public/`.
-- **`crates/moppet-wasm/Cargo.toml`**: Links `chimera` and `chimera-wasm` directly from `https://github.com/jamesondh/chimera-vocal-synth.git` (`branch = "main"`), adding only sized Moppet airways (`moppet_*`).
+- **`crates/moppet-wasm/Cargo.toml`**: Links `chimera` and `chimera-wasm` directly from `https://github.com/jamesondh/chimera-vocal-synth.git` (`branch = "main"`), adding sized Moppet airways (`moppet_*`).
 - **TypeScript (`@chimera/*`)**: Imports upstream CHIMERA's engine facade, wire layout, types, and UI directly from `node_modules/chimera-voice/src/*`.
 
-## Live Studio 404 Soundstage (`v8-rooms`)
+## Stage 1 Desk & Episode Export Contract
 
-Launch `http://127.0.0.1:5317/` (defaults to `/worlds/studio-404/world.json`; optional `?world=<id>` or `?cinema=1`) to explore the contiguous 4-level T-shaped Studio 404 warehouse across all 11 connected zones (`Z-01`..`Z-11`) at **1:1 Real-World Found Hardware** scale (`Caretaker 404 = 1.75 m`):
+Open `http://127.0.0.1:5317/` (optional `?act=<song-slug>`, e.g. `?act=riff-clank-fuzz`):
 
-- **Controls**:
-  - `WASD` / Arrow keys / Left Gamepad Stick / Click floor — Walk the hero across connected navmesh zones
-  - Left-Drag / Right Gamepad Stick — Orbit camera
-  - `Space` / `Sing` / Gamepad `A` (`B` stops) — Stop & spawn the selected song's cast (`Paper` pop-up cardstock or `3D GLB` via the `Hero` drawer)
-  - `M` — Toggle the 11-zone Studio 404 map radar (`Z-01`..`Z-11` warp)
-  - `N` — Toggle the Split-View Conductor's Score Stand (`VexFlow 5` / `VexTab 7`)
-  - `F` — Fold-flat cardstock proof
-  - `H` — Cinema Mode (hide/show HUD)
-- **Stage Dock & Drawers**: Song picker (universe-filtered via `world.json` + `.song` `world:` metadata), Room warp, Camera presets (`Follow`, `Wide`, `Apron`, `Stage L`, `Stage R`, `Macro Top`), 1979 lighting presets (`2900K Arena`, `5600K Standby`, `0% Blackout`, `2800K Lobby`), `Pin`, `MIDI` (live C4–C5 keybed, Web MIDI I/O, `.mid` import/export), `Hero` (`All Paper` / `All 3D GLB` / hero swap), `Score`, and Layout `JSON` export.
-
-## Visual & Diagnostics QA
-
-Run the automated 11-zone + HUD + Split Score + Sing + All-3D-GLB + `__THREE_GAME_DIAGNOSTICS__` QA sweep using the installed `playwright-core` dependency (with `bun run dev` running on `http://127.0.0.1:5317/`):
-
-```sh
-node scripts/qa/verify-studio404.mjs --url http://127.0.0.1:5317/ --manifest artifacts/evidence.json
-```
-
-For interactive headed inspection on a dedicated Hyprland workspace via `agent-browser --cdp 9333`:
-
-```sh
-scripts/qa-browser.sh --url http://127.0.0.1:5317/
-```
+- **Editable Sheet Music Stand (`VexFlow 5.12.0` / `VexTab 7.2.0`)**: Grab-and-drag note pitch editing, duration/lyric editing, part isolation, playhead cursor, and `.song` / `.mid` persistence.
+- **Unique Character Vocal Profiles**: Per-character CHIMERA vocal-tract controls (`airwaySize`, `source`, articulator scaling, calibrated cast levels) in `src/choir/cast/*`.
+- **Minimal `.glb` Vocal Audition Viewport**: Renders the active song's cast `public/cast/<id>/<id>-3d.glb` models over a static studio card or `.webm` backdrop, driving viseme morph targets when present with bone-pose fallback, plus live `24 FPS` `vocal_audition.webm` capture.
+- **`48 kHz` / `24.0 FPS` Episode Export (`bun run export:episode`)**: Writes `audio/stem_band.wav`, `audio/stem_<cast>.wav` (`48,000 Hz` PCM), and `audio/cues_24fps.json` (`2,000` samples/frame @ `24.0 FPS`, phrase bars, `; cam` autocomplete hints, and `24 FPS` viseme/pose curves) into `/run/media/jesse/Speedy/magic-studio-assets/projects/404-studio/<episode-slug>/`.
 
 ## Services, Design Docs & Tooling
 
-- **Moppet Choir 3D Stage App (`:5317`):** `bun run dev` -> `http://127.0.0.1:5317/` (`?play&world=theater` or `?play&world=winter-farm`), `bun run build:reader` for reader build.
+- **Moppet Choir Stage 1 Desk (`:5317`):** `bun run dev` -> `http://127.0.0.1:5317/`
 - **Live Design Docs & Bible Hub (`:5173`):** `cd /run/media/jesse/Speedy/magic-studio-assets/design-docs && bun run dev`
-  - Portal: `http://127.0.0.1:5173/`
-  - Studio 404 Hub & QC Board: `http://127.0.0.1:5173/studio404/bibles/index.html` · `http://127.0.0.1:5173/studio404/bibles/qc-board.html`
-  - Farm School Hub & QC Board: `http://127.0.0.1:5173/farm/bibles/index.html` · `http://127.0.0.1:5173/farm/bibles/qc-board.html`
-  - Live Entity Spec API (Character/Location/Scene/Prop/Asset + NB3 Preset Matrix): `http://127.0.0.1:5173/api/entity-spec?universe=<studio404|farm>&id=<slug>`
-- **Scotty Task & Review Board (`:34111`):** `http://localhost:34111/p/moppet-choir` (backed by `bd`; control panel rule sheet `moppet-choir-lqs`)
+- **Scotty Task & Review Board (`:34111`):** `http://localhost:34111/p/moppet-choir` (backed by `bd` in `.beads/`)
 - **404-Studio Episode Workspace:** `/run/media/jesse/Speedy/magic-studio-assets/projects/404-studio/`
-- **Repo Tooling (`tools/`, `scripts/nedo/`):** [tools/](tools/) (`22` scripts incl. `build-reader.ts`, `character-pack-factory.mjs`, `render-blender-cutouts.py`, `song-bridge.ts`, `moppet-flow-roster.json`) and [scripts/nedo/](scripts/nedo/) (`prepare_garment.py`, `apply_and_render_qa.py`)
-
-## Documentation
-
-- Canonical external references & Studio 404 World/Character Bibles: [AGENTS.md](AGENTS.md)
-- Flow Character & World Production Tool Specs (`version: 1`, 1:1 Real-World Scale `cm`/`m`/`ft'in"` / NB3 & Omni 1.2 Flash specs): [`FLOW_CHARACTER_TOOL_SPEC.md`](/run/media/jesse/Speedy/magic-studio-assets/bibles/_shared/FLOW_CHARACTER_TOOL_SPEC.md) · [`FLOW_WORLD_TOOL_SPEC.md`](/run/media/jesse/Speedy/magic-studio-assets/bibles/_shared/FLOW_WORLD_TOOL_SPEC.md)
-- Design Docs live Markdown server guide: [`design-docs/README.md`](/run/media/jesse/Speedy/magic-studio-assets/design-docs/README.md)
-- Upstream CHIMERA vocal-tract engine, song & language front-end docs: [CHIMERA README](https://github.com/jamesondh/chimera-vocal-synth/blob/main/README.md) (installed locally at [node_modules/chimera-voice/README.md](node_modules/chimera-voice/README.md) & `node_modules/chimera-voice/docs/`)
+- **Repo Tooling (`tools/`):** [tools/](tools/) (`dev-song-routes.ts`, `export-episode-stems.ts`, `moppet-flow-roster.json`)
+- **Archived Legacy 3D / Papercraft Snapshot:** `/run/media/jesse/Speedy/Work/moppet-choir-stage3d-archive-2026-12-21/`
 
 ## License
 

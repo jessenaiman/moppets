@@ -39,8 +39,10 @@ export interface ScoreEvent {
   vel?: number;
   line?: number;
   src?: [number, number, number, number];
-  /** Exact CHIMERA segment-derived word spans on the piece beat grid (spoken skits). */
+  /** Exact CHIMERA segment-derived or Voicebox-aligned word spans on the piece beat grid (spoken skits). */
   words?: { text: string; startBeat: number; endBeat: number }[];
+  /** Optional pre-rendered Voicebox audio clip URL for spoken skit lines. */
+  audioUrl?: string;
 }
 
 export interface MidiExpression {

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Classification review · Studio 404</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><span>STUDIO 404</span><a href="/views">Compare views ↗</a><span>Gemini Decision 2</span></header>
+<main>
+<div class="bar"><h1>Classification review</h1>
+<button id="import">+ Add image</button><input type="file" hidden id="file" accept="image/png,image/jpeg,image/webp"></div>
+<div class="layout">
+<section class="preview">
+<select id="image" aria-label="Review image"></select>
+<a id="zoom" target="_blank" rel="noopener" title="Open full image"><img id="art" alt=""></a>
+<div class="meta"><span id="size"></span><a id="original" target="_blank" rel="noopener">Full size ↗</a></div>
+</section>
+<section>
+<div id="picked" hidden></div>
+<form id="edit">
+<div class="bar"><h2>What should we check?</h2><button type="button" id="reset">New question</button></div>
+<label for="type">Answer format</label>
+<select id="type"><option value="choice">Choose a label · choice</option><option value="noul">Yes or no · noul</option></select>
+<label for="prompt">Question and criteria</label>
+<textarea rows="3" required id="prompt" placeholder="What should the reviewer look for?"></textarea>
+<div id="options"><label for="labels">Possible answers <small>One per line</small></label>
+<textarea required id="labels" rows="3" placeholder="Present&#10;Missing&#10;Unclear"></textarea>
+</div>
+<details><summary>View request JSON</summary><pre id="payload"></pre></details>
+<div class="bar"><small>Only Run sends the image and criteria to Google.</small><button id="run" class="gold">Run check</button></div>
+</form>
+<p role="status" id="status"></p>
+<div class="bar"><h2 id="heading">Attempts</h2><button id="export">Export JSON</button></div>
+<p id="rate"></p>
+<div id="attempts"></div>
+<details id="log"><summary>Selection history</summary><div id="events"></div></details>
+</section>
+</div>
+</main>
+<dialog id="dialog"><form id="decision"><h2>Record visual check</h2>
+<p id="suggestion"></p>
+<label for="final">Keep the suggestion or type a correction</label><input id="final" required>
+<label for="note">Review note <small>Optional</small></label><textarea id="note" rows="3"></textarea>
+<label class="check"><input type="checkbox" id="checked" required> I compared the answer with the image</label>
+<div class="bar"><button type="button" id="cancel">Cancel</button><button class="gold">Save choice</button></div></form></dialog>
+</body></html>

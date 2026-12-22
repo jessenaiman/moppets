@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gruff • Studio 404</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#dfd8cc;color:#2e2826;font:15px system-ui,sans-serif}
+canvas{display:block;position:fixed;inset:0;outline:none;touch-action:none}
+header,footer,aside{position:fixed}header{left:3.8vw;top:5vh;pointer-events:none}
+h1{font:italic 72px/1 Georgia,serif;letter-spacing:-4px;margin:12px 0}
+small{font:bold 11px/1.5 monospace;letter-spacing:1.7px}
+footer{bottom:4%;left:50%;transform:translateX(-50%);padding:5px;display:flex;justify-content:center;gap:3px;border-radius:12px;background:#f9f6f0f0;box-shadow:0 4px 30px #311d1315}
+button,a{color:inherit;font:600 13px system-ui;cursor:pointer;background:transparent;white-space:nowrap}
+button{border:0;border-radius:8px;padding:11px 14px}button:hover{background:#e5dfd6}
+button[aria-pressed=true]{color:white;background:#383346}button:disabled{color:#827970}
+aside{top:5vh;right:4%;text-align:right}aside a{display:block;margin-bottom:12px}output{font:12px monospace;display:block}
+body[data-proof] :is(header,aside,footer){display:none}
+@media(max-width:760px){footer{width:94%;flex-wrap:wrap;bottom:2%}button{padding:8px}h1{font-size:42px;margin:3px 0}
+header,aside{top:2vh}header span{display:none}output{font-size:10px}small{font-size:9px}}
+</style>
+<canvas aria-label="Gruff, a bassist made of cables. Drag to orbit and scroll to zoom."></canvas>
+<header><small>STUDIO 404 &nbsp; / &nbsp; BASS</small><h1>Gruff</h1><span>Drag to orbit · Select a part</span></header>
+<aside><a href="http://127.0.0.1:5173/doc/characters/studio404/gruff/character-sheet.md" target="_blank">Character sheet ↗</a><output></output></aside>
+<footer>
+<button id="stand">Stand</button><button id="play">Play bass</button><button id="freeze">Pause</button>
+<button id="jacket">Coat</button><button id="clay">Clay</button><button id="parts">Explode</button><button id="front">Front</button>
+</footer>
+<script type="module" src="./viewer.ts"></script>
+</html>
