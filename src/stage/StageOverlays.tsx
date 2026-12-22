@@ -1,3 +1,4 @@
+import { Compass } from "lucide-react";
 import { STAGE_BACKGROUNDS, type StageBackgroundId } from "./stageBackgrounds.ts";
 
 interface StageTopBarProps {
@@ -5,10 +6,11 @@ interface StageTopBarProps {
   readonly castLabel: string;
   readonly bgId: StageBackgroundId;
   readonly onSelectBg: (id: StageBackgroundId) => void;
+  readonly onOpenMap: () => void;
   readonly loading: { readonly loaded: number; readonly total: number };
 }
 
-export function StageTopBar({ title, castLabel, bgId, onSelectBg, loading }: StageTopBarProps) {
+export function StageTopBar({ title, castLabel, bgId, onSelectBg, onOpenMap, loading }: StageTopBarProps) {
   const isLoading = loading.total > 0 && loading.loaded < loading.total;
   const idx = Math.max(0, STAGE_BACKGROUNDS.findIndex((b) => b.id === bgId));
   const stepBg = (delta: number) => {
@@ -31,22 +33,33 @@ export function StageTopBar({ title, castLabel, bgId, onSelectBg, loading }: Sta
           </div>
         )}
       </div>
-      <div role="group" aria-label="Stage background" className="pointer-events-auto flex shrink-0 items-center gap-0.5 rounded-md border border-[#5f4730]/85 bg-[#1a120d]/88 p-0.5 backdrop-blur-sm">
-        <button type="button" aria-label="Previous stage background" onClick={() => stepBg(-1)}
-          className="cursor-pointer rounded px-1.5 py-0.5 font-mono text-[11px] leading-none text-[#bba68c] hover:bg-[#2a1d13] hover:text-[#f6d99c]">‹</button>
-        <select
-          aria-label="Stage background"
-          data-testid="stage-bg-select"
-          value={bgId}
-          onChange={(e) => onSelectBg(e.target.value as StageBackgroundId)}
-          className="cursor-pointer rounded border border-[#684d33]/75 bg-[#2a1c12] px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-[#f6d99c] focus-visible:outline-1 focus-visible:outline-[#e59a28]"
+      <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+        <button
+          type="button"
+          data-testid="travel-farm-btn"
+          onClick={onOpenMap}
+          className="flex cursor-pointer items-center gap-1 rounded-md border border-[#8a6536]/90 bg-[#2a1c12]/92 px-2 py-1 font-mono text-[10px] font-semibold tracking-wide text-[#f6d99c] backdrop-blur-sm transition hover:border-[#e59a28] hover:bg-[#3a2716] hover:text-[#ffe7b3]"
         >
-          {STAGE_BACKGROUNDS.map((bg) => (
-            <option key={bg.id} value={bg.id}>{bg.label}</option>
-          ))}
-        </select>
-        <button type="button" aria-label="Next stage background" onClick={() => stepBg(1)}
-          className="cursor-pointer rounded px-1.5 py-0.5 font-mono text-[11px] leading-none text-[#bba68c] hover:bg-[#2a1d13] hover:text-[#f6d99c]">›</button>
+          <Compass className="size-3 text-[#e59a28]" />
+          <span>Travel Farm</span>
+        </button>
+        <div role="group" aria-label="Stage background" className="flex shrink-0 items-center gap-0.5 rounded-md border border-[#5f4730]/85 bg-[#1a120d]/88 p-0.5 backdrop-blur-sm">
+          <button type="button" aria-label="Previous stage background" onClick={() => stepBg(-1)}
+            className="cursor-pointer rounded px-1.5 py-0.5 font-mono text-[11px] leading-none text-[#bba68c] hover:bg-[#2a1d13] hover:text-[#f6d99c]">‹</button>
+          <select
+            aria-label="Stage background"
+            data-testid="stage-bg-select"
+            value={bgId}
+            onChange={(e) => onSelectBg(e.target.value as StageBackgroundId)}
+            className="cursor-pointer rounded border border-[#684d33]/75 bg-[#2a1c12] px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-[#f6d99c] focus-visible:outline-1 focus-visible:outline-[#e59a28]"
+          >
+            {STAGE_BACKGROUNDS.map((bg) => (
+              <option key={bg.id} value={bg.id}>{bg.label}</option>
+            ))}
+          </select>
+          <button type="button" aria-label="Next stage background" onClick={() => stepBg(1)}
+            className="cursor-pointer rounded px-1.5 py-0.5 font-mono text-[11px] leading-none text-[#bba68c] hover:bg-[#2a1d13] hover:text-[#f6d99c]">›</button>
+        </div>
       </div>
     </div>
   );

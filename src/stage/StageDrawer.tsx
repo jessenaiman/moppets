@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { livePlaybackClock } from "../choir/ensemble.ts";
 import { fixedProsceniumMarks } from "../choir/songCasting.ts";
@@ -14,6 +14,8 @@ import { getBackgroundSpec, saveStageBackground, type StageBackgroundId } from "
 import { StageClipBar, StageTopBar } from "./StageOverlays.tsx";
 import { createStageRegistry, makeContactShadowTex, makeFloorSpotlightTex, makeLightBeamTex } from "./stageTextures.ts";
 import { buildTheatreStage, type TheatreStageHandle } from "./theatreSet.ts";
+
+const FarmWorldMapModal = lazy(() => import("./FarmWorldMapModal.tsx"));
 
 function frameTheatreCamera(camera: THREE.PerspectiveCamera, castCount: number): void {
   const edgeAtBack = castCount >= 7 ? 5.25 : castCount >= 4 ? 4.85 : 3.25;
@@ -162,9 +164,7 @@ const formatCastName = (rawId: string) => {
   return CAST_NAME_BY_ID.get(c) ?? (c ? `${c[0]!.toUpperCase()}${c.slice(1)}` : rawId);
 };
 
-export default function StageDrawer({ castIds }: { castIds: readonly string[] }) {
-  const hostRef = useRef<HTMLDivElement>(null);
-  const refs = useRef<StageHandlesRef>({ scene: null, stage: null, performers: [], shadowTint: "#28150b" });
+function useStageBackdropState(refs: { current: StageHandlesRef }) {
   const title = useMoppet((s) => s.piece.title);
   const pieceKind = useMoppet((s) => s.piece.kind);
   const pieceDesc = useMoppet((s) => s.piece.description);
@@ -172,14 +172,6 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
   const manualBgByTitleRef = useRef<Record<string, StageBackgroundId>>({});
   const [bgId, setBgId] = useState<StageBackgroundId>(() => resolveSongBackdrop({ title, kind: pieceKind, description: pieceDesc, world: pieceWorld }));
   const bgInitRef = useRef<StageBackgroundId>(bgId);
-  const [loadSnap, setLoadSnap] = useState<CastLoadSnapshot>({ loaded: 0, total: 0, clipsById: {} });
-  const [clipOverrides, setClipOverrides] = useState<Record<string, string>>({});
-  const clipOverridesRef = useRef<Record<string, string>>({});
-  const canonIds = useMemo(() => {
-    const unique = [...new Set(castIds.map(canonicalCastId).filter(Boolean))];
-    return unique.length > 0 ? unique : ["neon"];
-  }, [castIds]);
-  const castKey = canonIds.join(",");
 
   useEffect(() => {
     setBgId(manualBgByTitleRef.current[title] ?? resolveSongBackdrop({ title, kind: pieceKind, description: pieceDesc, world: pieceWorld }));
@@ -190,19 +182,43 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
     if (tint) refs.current.shadowTint = tint;
     attachPerformersToBg(refs.current);
     if (tint) for (const p of refs.current.performers) p?.setShadowTint(tint);
-  }, [bgId]);
-  useEffect(() => {
-    if (!hostRef.current) return;
-    clipOverridesRef.current = {};
-    setClipOverrides({});
-    return mountStage(hostRef.current, castKey, bgInitRef.current, refs, clipOverridesRef, setLoadSnap);
-  }, [castKey]);
+  }, [bgId, refs]);
 
   const handleSelectBg = (id: StageBackgroundId) => {
     manualBgByTitleRef.current[title] = id;
     saveStageBackground(id);
     setBgId(id);
   };
+  const applyZoneStage = (backdropId: StageBackgroundId, songId?: string) => {
+    if (songId) useMoppet.getState().setLesson(songId);
+    manualBgByTitleRef.current[useMoppet.getState().piece.title] = backdropId;
+    saveStageBackground(backdropId);
+    setBgId(backdropId);
+  };
+  return { title, bgId, bgInitRef, handleSelectBg, applyZoneStage };
+}
+
+export default function StageDrawer({ castIds }: { castIds: readonly string[] }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const refs = useRef<StageHandlesRef>({ scene: null, stage: null, performers: [], shadowTint: "#28150b" });
+  const { title, bgId, bgInitRef, handleSelectBg, applyZoneStage } = useStageBackdropState(refs);
+  const [loadSnap, setLoadSnap] = useState<CastLoadSnapshot>({ loaded: 0, total: 0, clipsById: {} });
+  const [clipOverrides, setClipOverrides] = useState<Record<string, string>>({});
+  const [mapOpen, setMapOpen] = useState(false);
+  const clipOverridesRef = useRef<Record<string, string>>({});
+  const canonIds = useMemo(() => {
+    const unique = [...new Set(castIds.map(canonicalCastId).filter(Boolean))];
+    return unique.length > 0 ? unique : ["neon"];
+  }, [castIds]);
+  const castKey = canonIds.join(",");
+
+  useEffect(() => {
+    if (!hostRef.current) return;
+    clipOverridesRef.current = {};
+    setClipOverrides({});
+    return mountStage(hostRef.current, castKey, bgInitRef.current, refs, clipOverridesRef, setLoadSnap);
+  }, [castKey, bgInitRef]);
+
   const handleClipChange = (id: string, clip: string) => {
     const next = { ...clipOverridesRef.current, [id]: clip };
     clipOverridesRef.current = next;
@@ -213,9 +229,14 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <div ref={hostRef} className="h-full w-full" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_75%_at_50%_52%,transparent_58%,rgba(14,9,7,0.34)_100%)]" />
-        <StageTopBar title={title} castLabel={canonIds.map(formatCastName).join(" · ")} bgId={bgId} onSelectBg={handleSelectBg} loading={loadSnap} />
+        <StageTopBar title={title} castLabel={canonIds.map(formatCastName).join(" · ")} bgId={bgId} onSelectBg={handleSelectBg} onOpenMap={() => setMapOpen(true)} loading={loadSnap} />
       </div>
       <StageClipBar castIds={canonIds} formatCastName={formatCastName} clipsById={loadSnap.clipsById} clipOverrides={clipOverrides} onClipChange={handleClipChange} />
+      {mapOpen && (
+        <Suspense fallback={null}>
+          <FarmWorldMapModal onClose={() => setMapOpen(false)} onEnterStage={(bg, songId) => { applyZoneStage(bg, songId); setMapOpen(false); }} />
+        </Suspense>
+      )}
     </div>
   );
 }
