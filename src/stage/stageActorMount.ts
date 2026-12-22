@@ -1,32 +1,13 @@
-import type * as THREE from "three";
 import type { Piece } from "../choir/musicTypes.ts";
 import { canonicalCastId, resolveStageVoiceColor } from "../choir/voiceColors.ts";
-import type { RideContext, RiderPose } from "./cardboardHorseBg.ts";
 import { loadCastManifest, type CastManifestEntry } from "./castAssetManifest.ts";
 import { hasGlbForCast, instantiateGlbActor } from "./glbCastLoader.ts";
 import { createGlbPerformer, type GlbPerformerHandle } from "./glbChoreography.ts";
 import { createPerformerStandee, type PerformerHandle, type StandeeSharedTextures } from "./performerStandee.ts";
 import type { StageTextureRegistry } from "./stageTextures.ts";
 
-export interface StagePerformerEntry {
-  readonly id: string;
+export interface StagePerformerEntry extends GlbPerformerHandle {
   readonly baseX: number;
-  readonly group: THREE.Group;
-  readonly clipNames: readonly string[];
-  readonly step: (
-    timeSec: number,
-    dt: number,
-    rms: number,
-    singing: boolean,
-    ctx: RideContext,
-    directive?: string,
-    override?: string,
-    ride?: RiderPose,
-    focusX?: number,
-  ) => void;
-  readonly setShadowTint: (hex: string) => void;
-  readonly setRiding: (riding: boolean) => void;
-  readonly dispose: () => void;
 }
 
 export interface CastLoadSnapshot {

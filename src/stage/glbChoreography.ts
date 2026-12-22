@@ -10,17 +10,7 @@ export interface GlbPerformerHandle {
   readonly id: string;
   readonly group: THREE.Group;
   readonly clipNames: readonly string[];
-  readonly step: (
-    timeSec: number,
-    dt: number,
-    rms: number,
-    singing: boolean,
-    ctx: RideContext,
-    directive?: string,
-    override?: string,
-    ride?: RiderPose,
-    focusX?: number,
-  ) => void;
+  readonly step: (timeSec: number, dt: number, rms: number, singing: boolean, ctx: RideContext, directive?: string, override?: string, ride?: RiderPose, focusX?: number) => void;
   readonly setShadowTint: (hex: string) => void;
   readonly setRiding: (riding: boolean) => void;
   readonly dispose: () => void;

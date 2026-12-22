@@ -1,28 +1,17 @@
-import type { FromLive, LiveWorkletHandle, ToLive } from "../audioPorts.ts";
+import type { FromLive, ToLive } from "../audioPorts.ts";
 import { beatReady } from "../chimera.ts";
-import { singingSource } from "../character.ts";
 import type { Piece } from "../music.ts";
 import { sungSyllables } from "../plan.ts";
-import { voiceLevel } from "../voiceLevels.ts";
-import { MIX_LEVEL, type MoppetVoice } from "../voices.ts";
+import type { MoppetVoice } from "../voices.ts";
 import { handleBeatboxKey, type BeatHum } from "./beatbox.ts";
 import { AH, HUM_TAG, liveHooks, type LiveState } from "./types.ts";
-
-function voiceCacheKey(v: MoppetVoice): string {
-  return `${v.id}:${v.body.female.toFixed(3)}:${v.body.child.toFixed(3)}:${(v.size ?? 1).toFixed(3)}:${v.vibrato}:${v.artic.larynx.toFixed(3)}:${v.artic.epilarynx.toFixed(3)}:${v.artic.ventricular.toFixed(3)}:${v.artic.root.toFixed(3)}`;
-}
-
-function sendVoice(handle: LiveWorkletHandle, v: MoppetVoice): void {
-  handle.postMessage({ type: "voice", body: v.body, size: v.size ?? 1, vibrato: v.vibrato, artic: { ...v.artic }, source: { ...singingSource(v.source) } });
-}
+import { LiveWorkletSession } from "./workletSession.ts";
 
 export class LiveMoppetCoordinator {
   voice: MoppetVoice | null = null;
   wordsOf: { piece: Piece; id: string } | null = null;
   latestPose: FromLive | null = null;
-  private handle: LiveWorkletHandle | null = null;
-  private openingPromise: Promise<LiveWorkletHandle> | null = null;
-  private activeVoiceKey = "";
+  private readonly session: LiveWorkletSession;
   private keys: number[] = [];
   private beatboxReadyActive = false;
   private beatHums: BeatHum[] = [];
@@ -33,44 +22,20 @@ export class LiveMoppetCoordinator {
   constructor(
     private readonly getState: () => LiveState,
     private readonly setState: (p: Partial<LiveState> | ((s: LiveState) => Partial<LiveState>)) => void,
-  ) {}
-
-  updateVolume(): void {
-    if (this.voice && liveHooks.audioPort) {
-      liveHooks.audioPort.setGain((MIX_LEVEL[this.voice.id] ?? 1) * voiceLevel(this.voice.id));
-    }
+  ) {
+    this.session = new LiveWorkletSession(
+      getState,
+      () => this.voice,
+      () => this.auditionMidi !== null,
+      (pose) => this.onPose(pose),
+    );
   }
 
-  async ensureOutput(): Promise<void> {
-    if (!liveHooks.audioPort) return;
-    await liveHooks.audioPort.ensureOutput();
-    this.updateVolume();
-  }
-
-  syncSyllablesToWorklet(): void {
-    if (!this.handle || this.auditionMidi !== null) return;
-    const st = this.getState();
-    this.handle.postMessage({ type: "syllables", syllables: st.syllables.length ? st.syllables : [AH] });
-    this.handle.postMessage({ type: "cursor", index: st.next });
-  }
-
-  private openNewWorklet(v: MoppetVoice, key: string): Promise<LiveWorkletHandle> {
-    const st = this.getState();
-    const initialMouth = st.mode === "puppet" ? (st.mouth as Record<string, number>) : null;
-    this.openingPromise = liveHooks.audioPort!
-      .openWorklet(v, { ...singingSource(v.source) }, initialMouth, (pose) => this.onPose(pose))
-      .then((handle) => {
-        const curSt = this.getState();
-        this.handle = handle;
-        this.activeVoiceKey = key;
-        handle.postMessage({ type: "mpe", on: curSt.mpe });
-        handle.postMessage({ type: "liveMode", mode: curSt.mode === "puppet" ? "puppet" : "sing" });
-        this.syncSyllablesToWorklet();
-        return handle;
-      })
-      .finally(() => { this.openingPromise = null; });
-    return this.openingPromise;
-  }
+  updateVolume(): void { this.session.updateVolume(); }
+  ensureOutput(): Promise<void> { return this.session.ensureOutput(); }
+  syncSyllablesToWorklet(): void { this.session.syncSyllablesToWorklet(); }
+  disposeWorklet(): void { this.session.disposeWorklet(); }
+  post(msg: ToLive): void { this.session.post(msg); }
 
   private onPose(pose: FromLive): void {
     this.latestPose = pose;
@@ -80,36 +45,6 @@ export class LiveMoppetCoordinator {
         ? { next: pose.cursor % cur.syllables.length }
         : {}),
     }));
-  }
-
-  async ensureWorklet(v: MoppetVoice): Promise<LiveWorkletHandle> {
-    if (!liveHooks.audioPort) throw new Error("Live audio port not configured");
-    await this.ensureOutput();
-    const key = voiceCacheKey(v);
-    if (!this.handle) {
-      const handle = await (this.openingPromise ?? this.openNewWorklet(v, key));
-      if (this.activeVoiceKey !== key) { this.activeVoiceKey = key; sendVoice(handle, v); }
-      return handle;
-    }
-    if (this.activeVoiceKey !== key) {
-      this.activeVoiceKey = key;
-      sendVoice(this.handle, v);
-      const st = this.getState();
-      if (st.mode === "puppet") this.handle.postMessage({ type: "mouth", values: st.mouth as Record<string, number> });
-      this.syncSyllablesToWorklet();
-    }
-    return this.handle;
-  }
-
-  disposeWorklet(): void {
-    if (!this.handle) return;
-    this.handle.dispose();
-    this.handle = null;
-    this.activeVoiceKey = "";
-  }
-
-  post(msg: ToLive): void {
-    this.handle?.postMessage(msg);
   }
 
   private disarmBeatbox(v: MoppetVoice): void {
@@ -154,8 +89,8 @@ export class LiveMoppetCoordinator {
       await this.audition(v, midi, word, 320);
       return;
     }
-    const coldStart = !this.handle;
-    const handle = await this.ensureWorklet(v);
+    const coldStart = !this.session.hasHandle;
+    const handle = await this.session.ensureWorklet(v);
     const released = !this.keys.includes(midi);
     if (released && !coldStart) return;
     this.disarmBeatbox(v);
@@ -199,7 +134,7 @@ export class LiveMoppetCoordinator {
     this.stopAll();
     this.voice = v;
     this.updateVolume();
-    const handle = await this.ensureWorklet(v);
+    const handle = await this.session.ensureWorklet(v);
     if (signal?.aborted) return;
     this.disarmBeatbox(v);
     this.auditionMidi = midi;
@@ -231,7 +166,7 @@ export class LiveMoppetCoordinator {
     const v = this.voice;
     const arm = async () => {
       if (!v) return null;
-      const handle = await this.ensureWorklet(v);
+      const handle = await this.session.ensureWorklet(v);
       if (!this.beatboxReadyActive) {
         this.beatboxReadyActive = true;
         handle.postMessage({ type: "closeMic", on: true });
