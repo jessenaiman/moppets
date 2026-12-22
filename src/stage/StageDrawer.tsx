@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { livePlaybackClock } from "../choir/ensemble.ts";
-import { fixedProsceniumMarks } from "../choir/songCasting.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";
 import { getLiveVocalTiming, vocalLevelAt, vocalPhraseActiveAt } from "../choir/vocalTiming.ts";
 import { canonicalCastId } from "../choir/voiceColors.ts";
@@ -9,7 +8,7 @@ import { CAST } from "../choir/voices.ts";
 import { useMoppet } from "../ui/choirStores.ts";
 import type { RideContext } from "./cardboardHorseBg.ts";
 import { resolveSongBackdrop } from "./songBackdropMap.ts";
-import { readActiveDirective, streamCastPerformers, type CastLoadSnapshot, type StagePerformerEntry } from "./stageActorMount.ts";
+import { readActiveDirective, resolveStageMarks, streamCastPerformers, type CastLoadSnapshot, type StagePerformerEntry } from "./stageActorMount.ts";
 import { getBackgroundSpec, saveStageBackground, type StageBackgroundId } from "./stageBackgrounds.ts";
 import { StageClipBar, StageTopBar } from "./StageOverlays.tsx";
 import { createStageRegistry, makeContactShadowTex, makeFloorSpotlightTex, makeLightBeamTex } from "./stageTextures.ts";
@@ -87,17 +86,18 @@ function stepStageActors(
   let peakRms = 0, singerXSum = 0, singerCount = 0;
   const rows = refs.performers.map((h, idx) => {
     if (!h) return null;
-    const rms = ctx.active ? (vocalLevelAt(timing, h.id, clk.timeSec) ?? 0) : 0;
-    const singing = ctx.active && Boolean(vocalPhraseActiveAt(timing, h.id, clk.timeSec, 0.2));
+    const voiceId = h.id === "penny" ? "tally" : h.id;
+    const rms = ctx.active ? (vocalLevelAt(timing, voiceId, clk.timeSec) ?? 0) : 0;
+    const singing = ctx.active && Boolean(vocalPhraseActiveAt(timing, voiceId, clk.timeSec, 0.2));
     const ride = bg?.getRiderPose?.(idx, castCount, ctx);
     if (singing) { singerXSum += ride ? ride.x : h.baseX; singerCount += 1; }
     peakRms = Math.max(peakRms, rms);
-    return { h, rms, singing, ride };
+    return { h, voiceId, rms, singing, ride };
   });
   const focusX = singerCount > 0 ? singerXSum / singerCount : undefined;
   for (const row of rows) {
     if (!row) continue;
-    const directive = ctx.active ? readActiveDirective(piece, row.h.id, ctx.beat, row.singing) : undefined;
+    const directive = ctx.active ? readActiveDirective(piece, row.voiceId, ctx.beat, row.singing) : undefined;
     row.h.step(elapsed, dt, row.rms, row.singing, ctx, directive, overrides[row.h.id], row.ride, row.singing ? undefined : focusX);
   }
   return { peakRms, focusX };
@@ -122,7 +122,7 @@ function mountStage(
   refs.current = { scene, stage, performers, shadowTint: getBackgroundSpec(initialBg).shadowTint };
   let cancelled = false;
   streamCastPerformers({
-    ids, marks: fixedProsceniumMarks(ids), reg, shared,
+    ids, marks: resolveStageMarks(ids), reg, shared,
     getShadowTint: () => refs.current.shadowTint, isCancelled: () => cancelled,
     onActorReady(idx, entry) { performers[idx] = entry; attachPerformerToBg(refs.current, entry); },
     onProgress,
@@ -206,10 +206,12 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
   const [clipOverrides, setClipOverrides] = useState<Record<string, string>>({});
   const [mapOpen, setMapOpen] = useState(false);
   const clipOverridesRef = useRef<Record<string, string>>({});
+  const lesson = useMoppet((s) => s.lesson);
   const canonIds = useMemo(() => {
     const unique = [...new Set(castIds.map(canonicalCastId).filter(Boolean))];
+    if (lesson === "jenny-penny-recess-bell" && !unique.includes("penny")) unique.splice(Math.ceil(unique.length / 2), 0, "penny");
     return unique.length > 0 ? unique : ["neon"];
-  }, [castIds]);
+  }, [castIds, lesson]);
   const castKey = canonIds.join(",");
 
   useEffect(() => {

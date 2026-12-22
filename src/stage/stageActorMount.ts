@@ -1,4 +1,5 @@
 import type { Piece } from "../choir/musicTypes.ts";
+import { fixedProsceniumMarks, type ProsceniumMark } from "../choir/songCasting.ts";
 import { canonicalCastId, resolveStageVoiceColor } from "../choir/voiceColors.ts";
 import { loadCastManifest, type CastManifestEntry } from "./castAssetManifest.ts";
 import { hasGlbForCast, instantiateGlbActor } from "./glbCastLoader.ts";
@@ -83,6 +84,20 @@ export interface StreamCastOptions {
   readonly isCancelled: () => boolean;
   readonly onActorReady: (idx: number, entry: StagePerformerEntry) => void;
   readonly onProgress: (snapshot: CastLoadSnapshot) => void;
+}
+
+export function resolveStageMarks(ids: readonly string[]): Record<string, ProsceniumMark> {
+  const unique = [...new Set(ids.map(canonicalCastId))];
+  if (!unique.includes("penny") || unique.length <= 1) return fixedProsceniumMarks(unique);
+  const rest = unique.filter((id) => id !== "penny");
+  const left = Math.ceil(rest.length / 2);
+  const out: Record<string, ProsceniumMark> = { penny: { baseX: 0, baseZ: 0.56, onRiser: false } };
+  rest.forEach((id, i) => {
+    const isLeft = i < left;
+    const rank = isLeft ? left - 1 - i : i - left;
+    out[id] = { baseX: Number(((isLeft ? -1 : 1) * (0.98 + rank * 1.02)).toFixed(3)), baseZ: Number((rank * 0.1).toFixed(3)), onRiser: false };
+  });
+  return out;
 }
 
 /**

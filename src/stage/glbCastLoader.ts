@@ -14,13 +14,17 @@ export interface GlbActorInstance {
 
 const GLB_IDS = new Set([
   "carbon", "chip", "clacker", "clank", "click", "cue", "deck", "folio", "fuzz",
-  "gruff", "hertz", "leadsinger", "midge", "moonbell", "neon", "ozzi", "splice",
+  "gruff", "hertz", "leadsinger", "midge", "moonbell", "neon", "ozzi", "penny", "splice",
   "tabby", "tally", "thrum", "tracker", "watt", "zap",
 ]);
+const GLB_URL_OVERRIDE: Readonly<Record<string, string>> = {
+  penny: "/cast/penny-preview/penny-3d.glb",
+};
 
 /** Canonical Bible body heights (meters, soles-to-crown excluding detachable instruments/props). */
 const BIBLE_HEIGHT_M: Readonly<Record<string, number>> = {
   cue: 0.8,
+  penny: 0.82,
   clank: 0.92,
   watt: 0.95,
   neon: 0.95,
@@ -43,7 +47,7 @@ function loadGlbTemplate(rawId: string): Promise<GLTF | null> {
   if (!GLB_IDS.has(id)) return Promise.resolve(null);
   const cached = templateCache.get(id);
   if (cached) return cached;
-  const url = `/cast/${id}/${id}-3d.glb`;
+  const url = GLB_URL_OVERRIDE[id] ?? `/cast/${id}/${id}-3d.glb`;
   const promise = loader.loadAsync(url).catch(() => {
     templateCache.delete(id);
     return null;
