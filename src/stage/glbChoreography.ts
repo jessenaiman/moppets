@@ -30,6 +30,11 @@ const STEP_DT = 1 / STEP_HZ;
 const FADE_SEC = 0.18;
 
 const DIRECTIVE_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  "crt-answer": ["sing-visemes", "Speech shapes", "nod", "sing", "point-and-pinch", "show"],
+  "confused-double-take": ["Confused double take", "Double take", "gasp", "shrug", "tilt", "Doubtful", "spark-surge"],
+  "excited-discovery": ["Excited discovery", "cheer", "Delighted", "jump", "spark-surge", "laugh"],
+  "ticker-cue": ["conduct", "clap", "count-in", "nod", "dance", "sing"],
+  "happy-idle": ["cheer", "Delighted", "Paw wave", "wave", "laugh", "idle", "Stand"],
   laugh: ["laugh", "Delighted", "Excited discovery", "cheer", "spark-surge"],
   bow: ["Curtain bow", "bow", "Proud introduction", "wave"],
   gasp: ["Double take", "gasp", "Confused double take", "panic", "spark-surge"],

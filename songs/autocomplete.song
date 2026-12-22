@@ -20,10 +20,10 @@ clank: "Beep boop please reboot my" = 0/.5 0/.5 0/.5 0/.5 0 0 | V 4 ; do nod
 cue: "grandma's cat" = 2 1 0/2 | I 4 ; react laugh ; take excited-discovery ; do cheer
 
 [chorus, choir]
-cue: "Ding I know just what you mean" = 7/1.5 4/.5 4 5 4 2 2/2 | I 4, VI 4 ; do nod ; take ticker-cue
-cue: "Tap tap tap the guessing machine" = 2/.5 2/.5 3 1/.5 2/.5 4 5 4/3 | IV 4, V 4 ; do nod
-cue: "Ding I'm very very sure" = 7/1.5 4/.5 4 5 4 5 7/2 | I 4, VI 4 ; do nod
-cue: "Then let me check and type once more" = 8 7 5 4 2 1/.5 1/.5 0/2 | II 4, V 2, I 2 ; do shrug ; take happy-idle
+cue: "Ding I know just what you mean" = 7/1.5 4/.5 4 5 4 2 2/2 | I 4, VI 4 ; do nod ; react cheer ; take ticker-cue
+cue: "Tap tap tap the guessing machine" = 2/.5 2/.5 3 1/.5 2/.5 4 5 4/3 | IV 4, V 4 ; do nod ; react laugh
+cue: "Ding I'm very very sure" = 7/1.5 4/.5 4 5 4 5 7/2 | I 4, VI 4 ; do nod ; react tilt
+cue: "Then let me check and type once more" = 8 7 5 4 2 1/.5 1/.5 0/2 | II 4, V 2, I 2 ; do shrug ; react shrug ; take happy-idle
 
 [verse 2]
 neon: "Rock and" = 4/2 4/2 | I 4 ; do tilt

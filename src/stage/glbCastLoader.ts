@@ -18,7 +18,19 @@ const GLB_IDS = new Set([
   "tabby", "tally", "thrum", "tracker", "watt", "zap",
 ]);
 
-const TARGET_HEIGHT = 1.64;
+/** Canonical Bible body heights (meters, soles-to-crown excluding detachable instruments/props). */
+const BIBLE_HEIGHT_M: Readonly<Record<string, number>> = {
+  cue: 0.8,
+  clank: 0.92,
+  watt: 0.95,
+  neon: 0.95,
+  tabby: 0.96,
+  gruff: 1.5,
+};
+const DEFAULT_BIBLE_HEIGHT_M = 0.96;
+/** Shared stage multiplier preserving exact Bible ratios (gruff = 1.68, cue = 0.896, tabby = 1.075). */
+const STAGE_SCALE_FACTOR = 1.12;
+const EXCLUDED_BODY_PART = /^(washtub[_\s]+bass|floor[_\s]+xlr[_\s]+tail)$/i;
 const loader = new GLTFLoader();
 const templateCache = new Map<string, Promise<GLTF | null>>();
 
@@ -37,15 +49,37 @@ function loadGlbTemplate(rawId: string): Promise<GLTF | null> {
   return promise;
 }
 
-function normalizeRigBounds(root: THREE.Object3D): THREE.Group {
-  const mount = new THREE.Group();
+function isExcludedPropMesh(obj: THREE.Object3D, id: string): boolean {
+  if (id !== "gruff") return false;
+  let cur: THREE.Object3D | null = obj;
+  while (cur) {
+    if (EXCLUDED_BODY_PART.test(cur.name)) return true;
+    cur = cur.parent;
+  }
+  return false;
+}
+
+function measureBodyBounds(root: THREE.Object3D, id: string): THREE.Box3 {
+  const box = new THREE.Box3();
+  const partBox = new THREE.Box3();
   root.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(root);
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || isExcludedPropMesh(obj, id)) return;
+    partBox.setFromObject(obj);
+    if (!partBox.isEmpty()) box.union(partBox);
+  });
+  return box.isEmpty() ? new THREE.Box3().setFromObject(root) : box;
+}
+
+function normalizeRigBounds(root: THREE.Object3D, id: string): THREE.Group {
+  const mount = new THREE.Group();
+  const box = measureBodyBounds(root, id);
   const size = new THREE.Vector3();
   const center = new THREE.Vector3();
   box.getSize(size);
   box.getCenter(center);
-  const scale = TARGET_HEIGHT / Math.max(0.05, size.y);
+  const targetH = (BIBLE_HEIGHT_M[id] ?? DEFAULT_BIBLE_HEIGHT_M) * STAGE_SCALE_FACTOR;
+  const scale = targetH / Math.max(0.05, size.y);
   root.scale.multiplyScalar(scale);
   root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
   root.traverse((obj) => {
@@ -60,7 +94,7 @@ function normalizeRigBounds(root: THREE.Object3D): THREE.Group {
 }
 
 /**
- * Load & clone a cached Studio 404 GLB rig normalized to `TARGET_HEIGHT` with feet flush at `y=0`.
+ * Load & clone a cached Studio 404 GLB rig normalized by Bible body height ratio with soles at `y=0`.
  * Never destroys cached source template assets when an instance is disposed.
  */
 export async function instantiateGlbActor(rawId: string): Promise<GlbActorInstance | null> {
@@ -68,7 +102,7 @@ export async function instantiateGlbActor(rawId: string): Promise<GlbActorInstan
   if (!gltf) return null;
   const id = canonicalCastId(rawId);
   const cloned = SkeletonUtils.clone(gltf.scene);
-  const group = normalizeRigBounds(cloned);
+  const group = normalizeRigBounds(cloned, id);
   const mixer = new THREE.AnimationMixer(cloned);
   const clips = new Map<string, THREE.AnimationClip>();
   const clipNames: string[] = [];
