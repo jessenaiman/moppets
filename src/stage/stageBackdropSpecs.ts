@@ -3,7 +3,8 @@ import { clampDt, FlapSpring, makePaperMat } from "./paperCraft.ts";
 
 export type StageBackgroundId =
   | "velvet" | "sunset" | "aurora" | "crt-wall" | "rain" | "starlight"
-  | "cardboard-horse" | "found-attic" | "winter-barn" | "baking-cottage" | "club-workshop" | "duck-pond";
+  | "cardboard-horse" | "found-attic" | "winter-barn" | "baking-cottage" | "club-workshop" | "duck-pond"
+  | "pig-pen" | "farm-school";
 
 export interface StageBackgroundSpec {
   readonly id: StageBackgroundId;
@@ -37,6 +38,8 @@ export const STAGE_BACKGROUNDS: readonly StageBackgroundSpec[] = [
   { id: "baking-cottage", label: "Baking Cottage", bgColor: "#2b1b14", fogColor: "#382219", hemiSky: "#ffe7c4", hemiGround: "#5c3b28", hemiIntensity: 0.84, rimColor: "#ffbe7a", rimIntensity: 0.72, shadowTint: "#321a12", wingTint: "#8c5342", moteColor: "#ffe7c2", moteCount: 42, moteSpeed: 0.2, moteDriftY: 0.16, paperScraps: ["#f7e8cb", "#e49d72"] },
   { id: "club-workshop", label: "Club Workshop", bgColor: "#111618", fogColor: "#161d20", hemiSky: "#c4e4d6", hemiGround: "#2e241d", hemiIntensity: 0.68, rimColor: "#5ef2b6", rimIntensity: 0.82, shadowTint: "#101f22", wingTint: "#3c423f", moteColor: "#7ff2c2", moteCount: 58, moteSpeed: 0.26, moteDriftY: 0.08 },
   { id: "duck-pond", label: "Duck Pond", bgColor: "#14262c", fogColor: "#1b333a", hemiSky: "#cfe8ea", hemiGround: "#29403c", hemiIntensity: 0.78, rimColor: "#9ee2e8", rimIntensity: 0.74, shadowTint: "#122d34", wingTint: "#3b5652", moteColor: "#f0e8a8", moteCount: 50, moteSpeed: 0.2, moteDriftY: 0.04, paperScraps: ["#f6cad4", "#e8ecc8"] },
+  { id: "pig-pen", label: "Pig Pen", bgColor: "#2e241b", fogColor: "#403125", hemiSky: "#f4e6d0", hemiGround: "#594330", hemiIntensity: 0.86, rimColor: "#ffcf94", rimIntensity: 0.7, shadowTint: "#2f1e14", wingTint: "#72523a", moteColor: "#ffe4b2", moteCount: 38, moteSpeed: 0.22, moteDriftY: 0.05, paperScraps: ["#e6c87a", "#b5743b"] },
+  { id: "farm-school", label: "Farm School", bgColor: "#24303a", fogColor: "#324452", hemiSky: "#e6f0fa", hemiGround: "#5c4d3a", hemiIntensity: 0.88, rimColor: "#ffd292", rimIntensity: 0.72, shadowTint: "#222e3c", wingTint: "#7d3e34", moteColor: "#ffebc2", moteCount: 40, moteSpeed: 0.2, moteDriftY: 0.06, paperScraps: ["#f7f2e8", "#9e3b2b", "#e8b83a"] },
 ];
 
 const STORAGE_KEY = "studio404-stage-bg";
