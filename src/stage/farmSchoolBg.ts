@@ -148,9 +148,9 @@ function buildSwingSet(reg: StageTextureRegistry, grainTex: THREE.Texture): { gr
 
 function schoolCameraCue(aspect: number, fovDeg: number, count: number, _ctx: RideContext) {
   const vHalfTan = Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2);
-  const fitDist = (count >= 5 ? 4.85 : 4.35) / Math.max(0.28, vHalfTan * aspect) - 1.85;
-  const dist = Math.min(10.6, Math.max(7.6, fitDist));
-  return { posX: 0, posY: 1.72 + Math.max(0, dist - 7.6) * 0.06, posZ: dist, lookX: 0, lookY: 1.56 };
+  const fitDist = (count >= 5 ? 5.15 : 4.55) / Math.max(0.28, vHalfTan * aspect) - 1.5;
+  const dist = Math.min(11.4, Math.max(8.8, fitDist));
+  return { posX: 0, posY: 1.88 + Math.max(0, dist - 8.8) * 0.06, posZ: dist, lookX: 0, lookY: 1.68 };
 }
 
 interface HingeItem { readonly pivot: THREE.Group; readonly spring: FlapSpring; readonly delay: number }

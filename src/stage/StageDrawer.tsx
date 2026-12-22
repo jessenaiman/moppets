@@ -10,21 +10,13 @@ import type { RideContext } from "./cardboardHorseBg.ts";
 import { resolveSongBackdrop } from "./songBackdropMap.ts";
 import { readActiveDirective, resolveStageMarks, streamCastPerformers, type CastLoadSnapshot, type StagePerformerEntry } from "./stageActorMount.ts";
 import { getBackgroundSpec, saveStageBackground, type StageBackgroundId } from "./stageBackgrounds.ts";
+import { evaluateActorBlocking, separateCastBlocking } from "./stageBlocking.ts";
+import { createStageCameraRig } from "./stageCameraRig.ts";
 import { StageClipBar, StageTopBar } from "./StageOverlays.tsx";
 import { createStageRegistry, makeContactShadowTex, makeFloorSpotlightTex, makeLightBeamTex } from "./stageTextures.ts";
 import { buildTheatreStage, type TheatreStageHandle } from "./theatreSet.ts";
 
 const FarmWorldMapModal = lazy(() => import("./FarmWorldMapModal.tsx"));
-
-function frameTheatreCamera(camera: THREE.PerspectiveCamera, castCount: number): void {
-  const edgeAtBack = castCount >= 7 ? 5.25 : castCount >= 4 ? 4.85 : 3.25;
-  const vHalfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-  const fitDist = edgeAtBack / Math.max(0.28, vHalfTan * camera.aspect) - 1.75;
-  const dist = Math.min(12.2, Math.max(6.2, fitDist));
-  const camY = 1.48 + Math.max(0, dist - 6.2) * 0.05;
-  camera.position.set(0, camY, dist);
-  camera.lookAt(0, 1.38, -0.15);
-}
 
 function createStageRenderer(host: HTMLDivElement): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -80,25 +72,38 @@ function stepStageActors(
   dt: number,
   ctx: RideContext,
   overrides: Readonly<Record<string, string>>,
+  actorPos: Map<string, THREE.Vector3>,
+  actorHeights: Map<string, number>,
 ): { peakRms: number; focusX?: number } {
   const clk = livePlaybackClock(), timing = getLiveVocalTiming();
+  const isPlaying = clk.status === "playing" || clk.status === "buffering";
   const piece = useMoppet.getState().piece, bg = refs.stage?.getActiveBg();
   let peakRms = 0, singerXSum = 0, singerCount = 0;
+  actorHeights.clear();
   const rows = refs.performers.map((h, idx) => {
     if (!h) return null;
     const voiceId = h.id === "penny" ? "tally" : h.id;
-    const rms = ctx.active ? (vocalLevelAt(timing, voiceId, clk.timeSec) ?? 0) : 0;
+    const rms = isPlaying ? (vocalLevelAt(timing, voiceId, clk.timeSec) ?? 0) : 0;
     const singing = ctx.active && Boolean(vocalPhraseActiveAt(timing, voiceId, clk.timeSec, 0.2));
     const ride = bg?.getRiderPose?.(idx, castCount, ctx);
-    if (singing) { singerXSum += ride ? ride.x : h.baseX; singerCount += 1; }
+    const blk = evaluateActorBlocking(piece, h.id, castCount, { baseX: h.baseX, baseZ: h.baseZ }, ctx, singing);
+    if (singing) { singerXSum += ride ? ride.x : blk.x; singerCount += 1; }
     peakRms = Math.max(peakRms, rms);
-    return { h, voiceId, rms, singing, ride };
+    return { h, voiceId, rms, singing, ride, blk };
   });
+  const validRows = rows.filter((r): r is NonNullable<typeof r> => r !== null);
+  if (ctx.active) separateCastBlocking(validRows);
   const focusX = singerCount > 0 ? singerXSum / singerCount : undefined;
-  for (const row of rows) {
-    if (!row) continue;
-    const directive = ctx.active ? readActiveDirective(piece, row.voiceId, ctx.beat, row.singing) : undefined;
-    row.h.step(elapsed, dt, row.rms, row.singing, ctx, directive, overrides[row.h.id], row.ride, row.singing ? undefined : focusX);
+  for (const row of validRows) {
+    const cueDir = ctx.active ? readActiveDirective(piece, row.voiceId, ctx.beat, row.singing) : undefined;
+    const directive = row.h.id === "penny" ? (row.blk.directiveHint ?? cueDir) : (row.blk.moving || row.blk.action ? row.blk.directiveHint : cueDir);
+    const stepDt = !ctx.active || isPlaying ? dt : 0;
+    row.h.step(elapsed, stepDt, row.rms, row.singing, ctx, directive, overrides[row.h.id], row.ride, row.singing ? undefined : focusX, row.blk);
+    const wp = actorPos.get(row.h.id) ?? new THREE.Vector3();
+    row.h.group.updateMatrixWorld(true);
+    row.h.group.getWorldPosition(wp);
+    actorPos.set(row.h.id, wp);
+    actorHeights.set(row.h.id, row.h.heightM * row.h.group.scale.y);
   }
   return { peakRms, focusX };
 }
@@ -136,22 +141,22 @@ function mountStage(
   resize();
   const ro = new ResizeObserver(resize); ro.observe(host);
   let raf = 0, last = performance.now(), elapsed = 0, smoothRms = 0;
+  const camRig = createStageCameraRig(), actorPos = new Map<string, THREE.Vector3>(), actorHeights = new Map<string, number>();
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; elapsed += dt;
-    const clk = livePlaybackClock(), active = clk.status === "playing" || clk.status === "buffering";
-    const ctx = readRideContext(clk.timeSec, active, dt, smoothRms);
-    const { peakRms, focusX } = stepStageActors(refs.current, ids.length, elapsed, dt, ctx, clipOverridesRef.current);
+    const clk = livePlaybackClock(), isPlaying = clk.status === "playing" || clk.status === "buffering";
+    const ctx = readRideContext(clk.timeSec, clk.performing, dt, smoothRms);
+    const { peakRms, focusX } = stepStageActors(refs.current, ids.length, elapsed, dt, ctx, clipOverridesRef.current, actorPos, actorHeights);
     smoothRms += (peakRms - smoothRms) * Math.min(1, dt * 10);
     stage.tick(elapsed, smoothRms, { ...ctx, rms: smoothRms, focusX });
-    const cue = stage.getActiveBg()?.getCameraCue?.(camera.aspect, camera.fov, ids.length, ctx);
-    if (cue) { camera.position.set(cue.posX, cue.posY, cue.posZ); camera.lookAt(cue.lookX, cue.lookY, 0); }
-    else frameTheatreCamera(camera, ids.length);
+    const bg = stage.getActiveBg(), bgCue = bg?.getCameraCue?.(camera.aspect, camera.fov, ids.length, ctx);
+    camRig.update(camera, useMoppet.getState().piece, actorPos, actorHeights, ids.length, ctx, bgCue, isPlaying, Boolean(bg?.riderMount));
     renderer.render(scene, camera);
   };
   raf = requestAnimationFrame(loop);
   return () => {
-    cancelled = true; cancelAnimationFrame(raf); ro.disconnect();
+    cancelled = true; cancelAnimationFrame(raf); ro.disconnect(); camRig.reset();
     for (const h of performers) h?.dispose();
     refs.current = { scene: null, stage: null, performers: [], shadowTint: "#28150b" };
     stage.dispose(); reg.disposeAll(); renderer.dispose(); renderer.domElement.remove();

@@ -42,6 +42,11 @@ export function hasGlbForCast(rawId: string): boolean {
   return GLB_IDS.has(canonicalCastId(rawId));
 }
 
+export function getActorHeight(rawId: string): number {
+  const id = canonicalCastId(rawId);
+  return (BIBLE_HEIGHT_M[id] ?? DEFAULT_BIBLE_HEIGHT_M) * STAGE_SCALE_FACTOR;
+}
+
 function loadGlbTemplate(rawId: string): Promise<GLTF | null> {
   const id = canonicalCastId(rawId);
   if (!GLB_IDS.has(id)) return Promise.resolve(null);

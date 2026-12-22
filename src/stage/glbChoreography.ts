@@ -1,16 +1,29 @@
 import * as THREE from "three";
 import type { RideContext, RiderPose } from "./cardboardHorseBg.ts";
+import { resolveAutoClip } from "./clipAliases.ts";
 import type { GlbActorInstance } from "./glbCastLoader.ts";
 import { getMotionProfile, sampleProfileSway } from "./motionProfiles.ts";
 import { clampDt, expLerp, stepSubSpring } from "./paperCraft.ts";
 import type { StandeeSharedTextures } from "./performerStandee.ts";
+import type { BlockingSample } from "./stageBlocking.ts";
 import type { StageTextureRegistry } from "./stageTextures.ts";
 
 export interface GlbPerformerHandle {
   readonly id: string;
   readonly group: THREE.Group;
   readonly clipNames: readonly string[];
-  readonly step: (timeSec: number, dt: number, rms: number, singing: boolean, ctx: RideContext, directive?: string, override?: string, ride?: RiderPose, focusX?: number) => void;
+  readonly step: (
+    timeSec: number,
+    dt: number,
+    rms: number,
+    singing: boolean,
+    ctx: RideContext,
+    directive?: string,
+    override?: string,
+    ride?: RiderPose,
+    focusX?: number,
+    blocking?: BlockingSample,
+  ) => void;
   readonly setShadowTint: (hex: string) => void;
   readonly setRiding: (riding: boolean) => void;
   readonly dispose: () => void;
@@ -19,76 +32,6 @@ export interface GlbPerformerHandle {
 const STEP_HZ = 12; // 24 fps twos (stop-motion cadence from wattAnimations.ts)
 const STEP_DT = 1 / STEP_HZ;
 const FADE_SEC = 0.18;
-
-const DIRECTIVE_ALIASES: Readonly<Record<string, readonly string[]>> = {
-  "crt-answer": ["sing-visemes", "Speech shapes", "nod", "sing", "point-and-pinch", "show"],
-  "confused-double-take": ["Confused double take", "Double take", "gasp", "shrug", "tilt", "Doubtful", "spark-surge"],
-  "excited-discovery": ["Excited discovery", "cheer", "Delighted", "jump", "spark-surge", "laugh"],
-  "ticker-cue": ["conduct", "clap", "count-in", "nod", "dance", "sing"],
-  "happy-idle": ["cheer", "Delighted", "Paw wave", "wave", "laugh", "idle", "Stand"],
-  laugh: ["laugh", "Delighted", "Excited discovery", "cheer", "spark-surge"],
-  bow: ["Curtain bow", "bow", "Proud introduction", "wave"],
-  gasp: ["Double take", "gasp", "Confused double take", "panic", "spark-surge"],
-  shrug: ["shrug", "Doubtful", "Confused double take", "tilt"],
-  nod: ["nod", "Stand", "Listen", "Watching the lights"],
-  tilt: ["tilt", "Ear flick", "Double take", "Confused double take"],
-  cheer: ["cheer", "Delighted", "Excited discovery", "jump", "spark-surge"],
-  wave: ["Paw wave", "wave", "Arms out", "Proud introduction"],
-  clap: ["clap", "count-in", "cheer", "dance"],
-  jump: ["jump", "spark-surge", "Excited discovery", "dance"],
-  dance: ["dance", "Delighted", "strut", "Excited discovery", "headbang"],
-  spin: ["spin", "dance", "Tail swish", "spark-surge"],
-  walk: ["Stage walk", "Walk in place", "walk-cycle", "walk", "strut"],
-  sing: ["sing", "Speech shapes", "sing-visemes", "Arms out", "Proud introduction", "croon"],
-};
-
-function pickClip(names: readonly string[], prefs: readonly string[]): string | null {
-  for (const pref of prefs) {
-    const exact = names.find((n) => n === pref);
-    if (exact) return exact;
-    const lower = pref.toLowerCase();
-    const ci = names.find((n) => n.toLowerCase() === lower || n.toLowerCase().includes(lower));
-    if (ci) return ci;
-  }
-  return null;
-}
-
-function resolveAutoClip(names: readonly string[], singing: boolean, sec: string, directive?: string): string | null {
-  if (!names.length) return null;
-  if (names.length === 1) return names[0]!;
-  if (directive) {
-    const key = directive.toLowerCase();
-    for (const [k, aliases] of Object.entries(DIRECTIVE_ALIASES)) {
-      if (key.includes(k)) {
-        const hit = pickClip(names, aliases);
-        if (hit) return hit;
-      }
-    }
-  }
-  if (sec.includes("horn") || sec.includes("break") || sec.includes("bridge")) {
-    const hit = pickClip(names, ["Double take", "gasp", "Confused double take", "spark-surge", "Excited discovery", "shrug"]);
-    if (hit) return hit;
-  }
-  if (sec.includes("curtain") || sec.includes("finale") || sec.includes("bow") || sec.includes("outro")) {
-    const hit = pickClip(names, ["Curtain bow", "bow", "Proud introduction", "wave", "clap"]);
-    if (hit) return hit;
-  }
-  if (sec.includes("trot") || sec.includes("chorus") || sec.includes("reprise")) {
-    const hit = pickClip(names, singing
-      ? ["dance", "Delighted", "Paw wave", "cheer", "Excited discovery", "sing-visemes", "Speech shapes", "sing"]
-      : ["Tail swish", "wave", "dance", "Delighted", "point-and-pinch", "Watching the lights", "idle"]);
-    if (hit) return hit;
-  }
-  if (sec.includes("saddle") || sec.includes("intro")) {
-    const hit = pickClip(names, singing
-      ? ["Arms out", "count-in", "sing-visemes", "Speech shapes", "Proud introduction", "sing"]
-      : ["Listen", "Arms out", "count-in", "Watching the lights", "Stand", "idle"]);
-    if (hit) return hit;
-  }
-  return singing
-    ? pickClip(names, ["sing", "croon", "Speech shapes", "sing-visemes", "Arms out", "Proud introduction", "Washtub bass", "conduct", "show"]) ?? names[0]!
-    : pickClip(names, ["idle", "Stand", "Listen", "Watching the lights", "Washtub bass", "nod", "tilt", "croon"]) ?? names[0]!;
-}
 
 function addGlbFloorRings(
   group: THREE.Group,
@@ -109,10 +52,10 @@ function addGlbFloorRings(
   return { shadow, spot, beam, shadowMat, spotMat, beamMat };
 }
 
-function createClipSwitcher(actor: GlbActorInstance, castIndex: number): (name: string | null) => void {
+function createClipSwitcher(actor: GlbActorInstance, castIndex: number): (name: string | null, snapPose: boolean) => void {
   let activeClip: string | null = null;
   let activeAction: THREE.AnimationAction | null = null;
-  return (name) => {
+  return (name, snapPose) => {
     if (!name || name === activeClip) return;
     const clip = actor.clips.get(name);
     if (!clip) return;
@@ -121,9 +64,16 @@ function createClipSwitcher(actor: GlbActorInstance, castIndex: number): (name: 
     const first = !activeAction;
     next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
     if (clipDur > 0.25) next.time = (castIndex * STEP_DT) % clipDur;
-    if (first) { next.play(); actor.mixer.update(0); }
-    else { next.fadeIn(FADE_SEC).play(); activeAction?.fadeOut(FADE_SEC); }
-    activeAction = next; activeClip = name;
+    if (first || snapPose) {
+      if (activeAction && activeAction !== next) activeAction.stop();
+      next.play();
+      actor.mixer.update(snapPose ? Math.min(0.18, clipDur * 0.25) : 0);
+    } else {
+      next.fadeIn(FADE_SEC).play();
+      activeAction?.fadeOut(FADE_SEC);
+    }
+    activeAction = next;
+    activeClip = name;
   };
 }
 
@@ -131,35 +81,99 @@ const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
 const _yawQ = new THREE.Quaternion();
+const _spinQ = new THREE.Quaternion();
 const _pitchQ = new THREE.Quaternion();
 const _rollQ = new THREE.Quaternion();
+
+interface FloorRings {
+  readonly shadow: THREE.Mesh;
+  readonly spot: THREE.Mesh;
+  readonly beam: THREE.Mesh;
+  readonly shadowMat: THREE.MeshBasicMaterial;
+  readonly spotMat: THREE.MeshBasicMaterial;
+  readonly beamMat: THREE.MeshBasicMaterial;
+}
 
 function applyActorPose(
   group: THREE.Group,
   actorGroup: THREE.Group,
-  mark: { baseX: number; baseZ: number },
-  bobY: number,
-  stepZ: number,
-  nodPitch: number,
-  lookYaw: number,
-  sway: number,
+  rings: FloorRings,
+  pos: { x: number; y: number; z: number; scale: number },
+  rot: { lookYaw: number; spinYaw: number; nodPitch: number; sway: number },
+  rms: number,
   singing: boolean,
-  ride?: RiderPose,
 ): void {
-  // Derive alignment yaw frame first, then compose local pitch/roll as separate quaternions.
-  _yawQ.setFromAxisAngle(Y_AXIS, lookYaw);
-  if (ride) {
-    group.position.set(ride.x, ride.extraY + Math.max(0, bobY), ride.z + (singing ? 0.1 : 0));
-    group.scale.setScalar(ride.scale);
-    _pitchQ.setFromAxisAngle(X_AXIS, nodPitch * 0.65);
-    _rollQ.setFromAxisAngle(Z_AXIS, sway + ride.extraTilt * 0.45);
+  const airY = Math.max(0, pos.y);
+  group.position.set(pos.x, airY, pos.z);
+  group.scale.setScalar(pos.scale);
+  // Keep contact shadow, spotlight, and overhead beam grounded on the stage deck while jumping.
+  rings.shadow.position.y = 0.008 - airY;
+  const shadowScale = 1 / (1 + airY * 1.15);
+  rings.shadow.scale.setScalar(shadowScale);
+  rings.shadowMat.opacity = 0.68 * (1 / (1 + airY * 0.9));
+  rings.spot.position.y = 0.012 - airY;
+  rings.beam.position.y = 1.82 - airY;
+  rings.spotMat.opacity = singing ? 0.34 + Math.min(0.36, rms * 0.42) : 0.12;
+  rings.beamMat.opacity = singing ? 0.08 + Math.min(0.12, rms * 0.14) : 0;
+
+  // Derive alignment yaw frame first, then compose independent spin, pitch, and roll quaternions.
+  _yawQ.setFromAxisAngle(Y_AXIS, rot.lookYaw);
+  _spinQ.setFromAxisAngle(Y_AXIS, rot.spinYaw);
+  _pitchQ.setFromAxisAngle(X_AXIS, rot.nodPitch);
+  _rollQ.setFromAxisAngle(Z_AXIS, rot.sway);
+  actorGroup.quaternion.copy(_yawQ).multiply(_spinQ).multiply(_pitchQ).multiply(_rollQ).normalize();
+}
+
+interface PerformerState {
+  stepAccum: number;
+  steppedBeat: number;
+  steppedTime: number;
+  lookYaw: number;
+  stepZ: number;
+  bobY: number;
+  bobVel: number;
+}
+
+function advancePerformerState(
+  st: PerformerState,
+  actor: GlbActorInstance,
+  profile: ReturnType<typeof getMotionProfile>,
+  mark: { baseX: number; baseZ: number },
+  rawDt: number,
+  timeSec: number,
+  rms: number,
+  singing: boolean,
+  hasRichClips: boolean,
+  ctx: RideContext,
+  ride?: RiderPose,
+  focusX?: number,
+  blocking?: BlockingSample,
+): void {
+  const dt = clampDt(rawDt);
+  const isPausedScrub = ctx.active && rawDt <= 0.0005;
+  const curX = ride ? ride.x : blocking ? blocking.x : mark.baseX;
+  const isFinale = /finale|curtain|bow/i.test(ctx.sectionName);
+  const gazeYaw = !singing && !isFinale && focusX !== undefined ? THREE.MathUtils.clamp((focusX - curX) * 0.22, -0.45, 0.45) : 0;
+  const rawYaw = blocking?.moving ? blocking.travelYaw : gazeYaw;
+  if (isPausedScrub) {
+    st.lookYaw = rawYaw;
+    st.steppedBeat = ctx.beat;
+    st.steppedTime = timeSec;
   } else {
-    group.position.set(mark.baseX, Math.max(0, bobY), mark.baseZ + stepZ);
-    group.scale.setScalar(1);
-    _pitchQ.setFromAxisAngle(X_AXIS, nodPitch);
-    _rollQ.setFromAxisAngle(Z_AXIS, sway);
+    st.stepAccum += dt;
+    if (st.stepAccum >= STEP_DT) {
+      const stepDt = Math.floor(st.stepAccum * STEP_HZ) * STEP_DT;
+      st.stepAccum -= stepDt;
+      actor.mixer.update(stepDt);
+      st.steppedBeat = ctx.beat;
+      st.steppedTime = timeSec;
+      st.lookYaw += (rawYaw - st.lookYaw) * expLerp(blocking?.moving ? 10.5 : 6.5, stepDt);
+    }
   }
-  actorGroup.quaternion.copy(_yawQ).multiply(_pitchQ).multiply(_rollQ);
+  const bounceAmp = hasRichClips ? 0.025 : 0.05;
+  const targetY = singing ? profile.hopFloor + rms * bounceAmp : 0;
+  [st.bobY, st.bobVel] = stepSubSpring(st.bobY, st.bobVel, targetY, profile.stiffness, profile.damping, dt);
+  st.stepZ += ((singing ? profile.stepZ * 0.65 : 0) - st.stepZ) * expLerp(8.5, dt);
 }
 
 export function createGlbPerformer(
@@ -173,51 +187,38 @@ export function createGlbPerformer(
   const group = new THREE.Group();
   group.position.set(mark.baseX, 0, mark.baseZ);
   group.add(actor.group);
-  const { shadow, spot, beam, shadowMat, spotMat, beamMat } = addGlbFloorRings(group, reg, shared, accent);
+  const rings = addGlbFloorRings(group, reg, shared, accent);
   const profile = getMotionProfile(actor.id);
   const animatedClipNames = actor.clipNames.filter((n) => actor.clips.get(n)?.tracks.some((tr) => tr.times.length > 2));
   const autoClipNames = animatedClipNames.length > 0 ? animatedClipNames : actor.clipNames;
   const hasRichClips = autoClipNames.length > 1;
   const switchClip = createClipSwitcher(actor, castIndex);
   // Non-zero fractional 1/12s phase stagger so rigs step on staggered twos instead of lockstep.
-  let stepAccum = (castIndex * 0.029) % STEP_DT;
-  let steppedBeat = 0, steppedTime = 0, lookYaw = 0;
-  let stepZ = 0, bobY = 0, bobVel = 0;
+  const st: PerformerState = {
+    stepAccum: (castIndex * 0.029) % STEP_DT,
+    steppedBeat: 0, steppedTime: 0, lookYaw: 0, stepZ: 0, bobY: 0, bobVel: 0,
+  };
 
   return {
     id: actor.id, group, clipNames: actor.clipNames,
-    step(timeSec, rawDt, rms, singing, ctx, directive, override, ride, focusX) {
-      const dt = clampDt(rawDt);
+    step(timeSec, rawDt, rms, singing, ctx, directive, override, ride, focusX, blocking) {
       const target = override && override !== "auto" && actor.clips.has(override)
         ? override
-        : resolveAutoClip(autoClipNames, singing, ctx.sectionName.toLowerCase(), directive);
-      switchClip(target);
-      // 12 Hz stepped stop-motion twos cadence inside native AnimationMixer + crew nod/sway/look.
-      stepAccum += dt;
-      if (stepAccum >= STEP_DT) {
-        const stepDt = Math.floor(stepAccum * STEP_HZ) * STEP_DT;
-        stepAccum -= stepDt;
-        actor.mixer.update(stepDt);
-        steppedBeat = ctx.beat;
-        steppedTime = timeSec;
-        const curX = ride ? ride.x : mark.baseX;
-        const rawYaw = !singing && focusX !== undefined ? THREE.MathUtils.clamp((focusX - curX) * 0.14, -0.28, 0.28) : 0;
-        lookYaw += (rawYaw - lookYaw) * expLerp(6.5, stepDt);
-      }
-      const bounceAmp = hasRichClips ? 0.025 : 0.05;
-      const targetY = singing ? profile.hopFloor + rms * bounceAmp : 0;
-      [bobY, bobVel] = stepSubSpring(bobY, bobVel, targetY, profile.stiffness, profile.damping, dt);
-      stepZ += ((singing ? profile.stepZ * 0.65 : 0) - stepZ) * expLerp(8.5, dt);
-      const grooveT = ctx.active ? steppedBeat * Math.PI : steppedTime * 1.45;
-      const nodPitch = Math.sin(grooveT * 2 + castIndex * 0.85) * (singing ? 0.028 : 0.044);
-      const sway = sampleProfileSway(profile, steppedTime, mark.baseX, singing) * (hasRichClips ? 0.35 : 0.7)
-        + Math.sin(grooveT + castIndex * 1.15) * (singing ? 0.018 : 0.036);
-      applyActorPose(group, actor.group, mark, bobY, stepZ, nodPitch, lookYaw, sway, singing, ride);
-      spotMat.opacity = singing ? 0.34 + Math.min(0.36, rms * 0.42) : 0.12;
-      beamMat.opacity = singing ? 0.08 + Math.min(0.12, rms * 0.14) : 0;
+        : resolveAutoClip(autoClipNames, singing, ctx.sectionName.toLowerCase(), directive, Boolean(blocking?.moving));
+      switchClip(target, ctx.active && rawDt <= 0.0005);
+      advancePerformerState(st, actor, profile, mark, rawDt, timeSec, rms, singing, hasRichClips, ctx, ride, focusX, blocking);
+      const grooveT = ctx.active ? st.steppedBeat * Math.PI : st.steppedTime * 1.45;
+      const nodPitch = Math.sin(grooveT * 2 + castIndex * 0.85) * (singing ? 0.028 : 0.044) * (ride ? 0.65 : 1);
+      const sway = sampleProfileSway(profile, st.steppedTime, mark.baseX, singing) * (hasRichClips ? 0.35 : 0.7)
+        + Math.sin(grooveT + castIndex * 1.15) * (singing ? 0.018 : 0.036) + (ride ? ride.extraTilt * 0.45 : 0);
+      const airY = Math.max(0, (ride ? ride.extraY : 0) + (blocking?.jumpY ?? 0) + st.bobY);
+      const pos = ride
+        ? { x: ride.x, y: airY, z: ride.z + (singing ? 0.1 : 0), scale: ride.scale }
+        : { x: blocking ? blocking.x : mark.baseX, y: airY, z: (blocking ? blocking.z : mark.baseZ) + st.stepZ * (blocking ? 0.35 : 1), scale: 1 };
+      applyActorPose(group, actor.group, rings, pos, { lookYaw: st.lookYaw, spinYaw: blocking?.spinYaw ?? 0, nodPitch, sway }, rms, singing);
     },
-    setShadowTint(hex) { shadowMat.color.set(hex); },
-    setRiding(riding) { beam.visible = !riding; spot.visible = !riding; shadow.visible = !riding; },
+    setShadowTint(hex) { rings.shadowMat.color.set(hex); },
+    setRiding(riding) { rings.beam.visible = !riding; rings.spot.visible = !riding; rings.shadow.visible = !riding; },
     dispose() { actor.dispose(); group.removeFromParent(); },
   };
 }

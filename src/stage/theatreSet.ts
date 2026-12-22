@@ -28,7 +28,10 @@ interface StageLights { readonly hemi: THREE.HemisphereLight; readonly rim: THRE
 
 const WORLDS = "/worlds/studio-404";
 const PBR = `${WORLDS}/pbr`;
-const FULL_STAGE_BGS = new Set<StageBackgroundId>(["cardboard-horse", "found-attic", "winter-barn", "duck-pond", "baking-cottage", "club-workshop"]);
+const FULL_STAGE_BGS = new Set<StageBackgroundId>([
+  "cardboard-horse", "found-attic", "winter-barn", "duck-pond", "baking-cottage", "club-workshop",
+  "pig-pen", "farm-school", "oak-pasture", "farmhouse-porch", "bell-pavilion", "horse-corral", "frosty-fields",
+]);
 const TEX = "/stage-assets/textures";
 
 function makePbrMat(reg: StageTextureRegistry, name: string, repeat: readonly [number, number], color: string, roughness: number, grainTex: THREE.Texture, normalStrength = 0.55, withRoughMap = true): THREE.MeshStandardMaterial {
@@ -109,8 +112,11 @@ function buildStageShell(
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -0.1); floor.receiveShadow = true;
   const apron = new THREE.Mesh(reg.track(new THREE.BoxGeometry(38, 1.8, 0.16)), makePbrMat(reg, "booth_walnut_wainscot", [14, 1], "#62422c", 0.94, grainTex, 0.42, false));
   apron.position.set(0, -0.9, 1.44);
-  const flyHeader = new THREE.Mesh(reg.track(new THREE.PlaneGeometry(38, 5.2)), reg.track(new THREE.MeshBasicMaterial({ color: "#241411" })));
-  flyHeader.position.set(0, 6.05, -1.6);
+  const flyHeader = new THREE.Mesh(
+    reg.track(new THREE.PlaneGeometry(38, 5.2)),
+    makePbrMat(reg, "crimson_stage_velvet", [12, 1.4], "#6b3835", 0.97, grainTex, 0.52),
+  );
+  flyHeader.position.set(0, 5.95, -1.68);
 
   const backMat = makePbrMat(reg, "crimson_stage_velvet", [9.5, 1.5], "#dfbfb8", 0.97, grainTex, 0.72);
   const backWall = new THREE.Mesh(reg.track(new THREE.PlaneGeometry(38, 7.2)), backMat);

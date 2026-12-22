@@ -2,13 +2,15 @@ import type { Piece } from "../choir/musicTypes.ts";
 import { fixedProsceniumMarks, type ProsceniumMark } from "../choir/songCasting.ts";
 import { canonicalCastId, resolveStageVoiceColor } from "../choir/voiceColors.ts";
 import { loadCastManifest, type CastManifestEntry } from "./castAssetManifest.ts";
-import { hasGlbForCast, instantiateGlbActor } from "./glbCastLoader.ts";
+import { getActorHeight, hasGlbForCast, instantiateGlbActor } from "./glbCastLoader.ts";
 import { createGlbPerformer, type GlbPerformerHandle } from "./glbChoreography.ts";
 import { createPerformerStandee, type PerformerHandle, type StandeeSharedTextures } from "./performerStandee.ts";
 import type { StageTextureRegistry } from "./stageTextures.ts";
 
 export interface StagePerformerEntry extends GlbPerformerHandle {
   readonly baseX: number;
+  readonly baseZ: number;
+  readonly heightM: number;
 }
 
 export interface CastLoadSnapshot {
@@ -17,10 +19,12 @@ export interface CastLoadSnapshot {
   readonly clipsById: Readonly<Record<string, readonly string[]>>;
 }
 
-function wrapGlb(h: GlbPerformerHandle, baseX: number): StagePerformerEntry {
+function wrapGlb(h: GlbPerformerHandle, mark: { readonly baseX: number; readonly baseZ: number }): StagePerformerEntry {
   return {
     id: h.id,
-    baseX,
+    baseX: mark.baseX,
+    baseZ: mark.baseZ,
+    heightM: getActorHeight(h.id),
     group: h.group,
     clipNames: h.clipNames,
     step: h.step,
@@ -30,14 +34,16 @@ function wrapGlb(h: GlbPerformerHandle, baseX: number): StagePerformerEntry {
   };
 }
 
-function wrapStandee(h: PerformerHandle, baseX: number): StagePerformerEntry {
+function wrapStandee(h: PerformerHandle, mark: { readonly baseX: number; readonly baseZ: number }): StagePerformerEntry {
   return {
     id: h.id,
-    baseX,
+    baseX: mark.baseX,
+    baseZ: mark.baseZ,
+    heightM: getActorHeight(h.id),
     group: h.group,
     clipNames: [],
-    step(timeSec, dt, rms, singing, _ctx, _directive, _override, ride) {
-      h.step(timeSec, dt, rms, singing, ride);
+    step(timeSec, dt, rms, singing, _ctx, _directive, _override, ride, _focusX, blocking) {
+      h.step(timeSec, dt, rms, singing, ride ?? (blocking ? { x: blocking.x, z: blocking.z, extraY: blocking.jumpY, scale: 1, extraTilt: 0 } : undefined));
     },
     setShadowTint: h.setShadowTint,
     setRiding: h.setRiding,
@@ -127,7 +133,7 @@ export function streamCastPerformers(opts: StreamCastOptions): void {
     const loadStandee = async () => {
       const map = await getManifest();
       if (opts.isCancelled()) return;
-      finish(idx, wrapStandee(createPerformerStandee(rawId, accent, mark, opts.reg, opts.shared, map), mark.baseX));
+      finish(idx, wrapStandee(createPerformerStandee(rawId, accent, mark, opts.reg, opts.shared, map), mark));
     };
     if (!hasGlbForCast(rawId)) {
       void loadStandee();
@@ -136,7 +142,7 @@ export function streamCastPerformers(opts: StreamCastOptions): void {
     void instantiateGlbActor(rawId).then((actor) => {
       if (opts.isCancelled()) { actor?.dispose(); return; }
       if (!actor) { void loadStandee(); return; }
-      finish(idx, wrapGlb(createGlbPerformer(actor, accent, mark, idx, opts.reg, opts.shared), mark.baseX));
+      finish(idx, wrapGlb(createGlbPerformer(actor, accent, mark, idx, opts.reg, opts.shared), mark));
     });
   });
 }
