@@ -11,7 +11,7 @@ export interface ModeInfo {
   /** the chord (scale degree) that leads home in this mode */
   approach: number;
 }
-export const MODES: ModeInfo[] = [
+const MODES: ModeInfo[] = [
   { id: "major", label: "Major (Ionian)", approach: 4 },
   { id: "minor", label: "Harmonic minor", approach: 4 },
   { id: "aeolian", label: "Natural minor (Aeolian)", approach: 6 },
@@ -27,7 +27,7 @@ export interface Progression {
   label: string;
   degrees: number[];
 }
-export const PROGRESSIONS: Progression[] = [
+const PROGRESSIONS: Progression[] = [
   { id: "doowop", label: "Doo-wop · I–vi–IV–V", degrees: [0, 5, 3, 4, 0, 5] },
   { id: "pop", label: "Four chords · I–V–vi–IV", degrees: [0, 4, 5, 3, 0, 4] },
   { id: "circle", label: "Circle of fifths · vi–ii–V–I", degrees: [5, 1, 4, 0, 3, 1] },
@@ -54,7 +54,7 @@ export interface Groove {
   beat: { text: string; swing: number };
 }
 const SWING = 2 / 3;
-export const GROOVES: Groove[] = [
+const GROOVES: Groove[] = [
   { id: "swing", label: "Swing shuffle", bpm: 96, cells: [[SWING, 1 - SWING, 1, SWING, 1 - SWING, 1], [1, SWING, 1 - SWING, 2], [SWING, 1 - SWING, SWING, 1 - SWING, 2]], pad: 2, bass: [1, 1, 1, 1], scat: ["doo", "bah", "dah", "skoo"], beat: { text: "B . t . | Pf . t K | B . t . | Pf . t K", swing: 0.45 } },
   { id: "bossa", label: "Bossa stroll", bpm: 118, cells: [[1.5, 1.5, 1], [0.75, 0.75, 0.5, 1, 1], [1.5, 1, 1.5]], pad: 4, bass: [1.5, 0.5, 1.5, 0.5], scat: ["bah", "da", "shoo", "lay"], beat: { text: "B . t K | . t B . | t B . K | . B t .", swing: 0.05 } },
   { id: "boombap", label: "Boom-bap head-nod", bpm: 88, cells: [[1, 0.5, 0.5, 2], [0.5, 1, 0.5, 1, 1], [1.5, 0.5, 2]], pad: 2, bass: [2.5, 1.5], scat: ["yo", "uh", "nah", "ay"], beat: { text: "B . t . | Pf . t . | B B t . | Pf . t t", swing: 0.18 } },
@@ -74,7 +74,7 @@ export interface Palette {
   /** creature cameos: which of CHIMERA's animals answer the singers at phrase ends */
   creatures: string[];
 }
-export const PALETTES: Palette[] = [
+const PALETTES: Palette[] = [
   { id: "choir", label: "Six-part choir", beatbox: false, creatures: [] },
   { id: "beatband", label: "Beatbox band", beatbox: true, creatures: [] },
   { id: "menagerie", label: "Menagerie", beatbox: false, creatures: ["songbird", "seal", "alligator"] },

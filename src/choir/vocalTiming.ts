@@ -23,17 +23,6 @@ export interface VocalTiming {
   readonly tracks: Record<string, Float32Array>;
 }
 
-export interface VocalArticSample {
-  readonly open: number;
-  readonly jaw: number;
-  readonly round: number;
-  readonly lipWidth: number;
-  readonly labiodental: number;
-  readonly mouthPressure: number;
-  readonly f0: number;
-  readonly voicing: number;
-}
-
 export function createVocalTeleBuffer(hops: number): Float32Array {
   const buf = new Float32Array(Math.max(0, hops) * VOCAL_TIMING_STRIDE);
   for (let i = VT_LIP_WIDTH; i < buf.length; i += VOCAL_TIMING_STRIDE) {
@@ -78,76 +67,4 @@ export function vocalPhraseActiveAt(
     if ((buf[i * VOCAL_TIMING_STRIDE + VT_RMS] ?? 0) >= 0.012) return true;
   }
   return false;
-}
-
-export function visemeAt(timing: VocalTiming | undefined, singerId: string, seconds: number): number | undefined {
-  const buf = timing?.tracks[singerId];
-  if (!timing || !buf) return;
-  const idx = Math.floor(seconds * timing.framesPerSecond);
-  return idx >= 0 && idx < timing.hops ? buf[idx * VOCAL_TIMING_STRIDE + VT_VISEME] : undefined;
-}
-
-/**
- * Deterministically sample continuous CHIMERA mouth/face articulators at `seconds`.
- * Averages over ±18ms to remove single-hop jitter while preserving strict bilabial closures
- * (`open === 0` at center hop stays closed so `/m b p/` never blurs open across neighboring vowels).
- */
-export function vocalArticAt(
-  timing: VocalTiming | undefined,
-  singerId: string,
-  seconds: number,
-): VocalArticSample | undefined {
-  const buf = timing?.tracks[singerId];
-  if (!timing || !buf || timing.hops <= 0) return;
-
-  const center = Math.floor(seconds * timing.framesPerSecond);
-  const half = Math.max(1, Math.round(0.018 * timing.framesPerSecond));
-  const lo = Math.max(0, center - half);
-  const hi = Math.min(timing.hops - 1, center + half);
-  if (hi < lo) {
-    return { open: 0, jaw: 0, round: 0, lipWidth: 0.5, labiodental: 0, mouthPressure: 0, f0: 0, voicing: 0 };
-  }
-
-  let oSum = 0;
-  let jSum = 0;
-  let rSum = 0;
-  let wSum = 0;
-  let lSum = 0;
-  let pSum = 0;
-  let fSum = 0;
-  let fCount = 0;
-  let vSum = 0;
-  let n = 0;
-
-  for (let i = lo; i <= hi; i++) {
-    const base = i * VOCAL_TIMING_STRIDE;
-    oSum += buf[base + VT_OPEN]!;
-    jSum += buf[base + VT_JAW]!;
-    rSum += buf[base + VT_ROUND]!;
-    wSum += buf[base + VT_LIP_WIDTH]!;
-    lSum += buf[base + VT_LABIODENTAL]!;
-    pSum += buf[base + VT_MOUTH_PRESSURE]!;
-    vSum += buf[base + VT_VOICING]!;
-    const fi = buf[base + VT_F0]!;
-    if (fi > 20) {
-      fSum += fi;
-      fCount++;
-    }
-    n++;
-  }
-
-  const centerOpen =
-    center >= 0 && center < timing.hops ? buf[center * VOCAL_TIMING_STRIDE + VT_OPEN]! : 0;
-  const open = centerOpen <= 0.01 ? 0 : oSum / n;
-
-  return {
-    open,
-    jaw: jSum / n,
-    round: rSum / n,
-    lipWidth: wSum / n,
-    labiodental: lSum / n,
-    mouthPressure: pSum / n,
-    f0: fCount > 0 ? fSum / fCount : 0,
-    voicing: vSum / n,
-  };
 }

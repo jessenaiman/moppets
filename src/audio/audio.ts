@@ -9,8 +9,8 @@ import { preferPlaybackSession } from "@chimera/audio/session.ts";
 import { create } from "zustand";
 import { g2p } from "./g2p.ts";
 
-export const FULL_RATE = 48000;
-export const LIGHT_RATE = 32000;
+const FULL_RATE = 48000;
+const LIGHT_RATE = 32000;
 const OVERLOADED = 0.9;
 const KEEPING_UP = 0.6;
 const AVERAGE_S = 2;

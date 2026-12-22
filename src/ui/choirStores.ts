@@ -4,9 +4,8 @@
  * `.setState()`, and `.subscribe()` across all React views.
  */
 import { create, type StoreApi, type UseBoundStore } from "zustand";
-import type { TelemetryMessage } from "@chimera/worklet/protocol.ts";
 import { controllerStore, type ControllerState } from "../choir/controller.ts";
-import { ensembleStore, telemetryStore, type EnsembleState } from "../choir/ensemble.ts";
+import { ensembleStore, type EnsembleState } from "../choir/ensemble.ts";
 import { liveStore, type LiveState } from "../choir/live.ts";
 import type { StateBox } from "../choir/stateBox.ts";
 import { moppetStore, type Lesson, type MoppetState, type TempoScale } from "../choir/store.ts";
@@ -45,7 +44,6 @@ function bindZustandStore<T extends object>(box: StateBox<T>): UseBoundStore<Sto
 
 export const useMoppet = bindZustandStore<MoppetState>(moppetStore);
 export const useEnsemble = bindZustandStore<EnsembleState>(ensembleStore);
-export const useTelemetry = bindZustandStore<{ id: string; tele: TelemetryMessage | null }>(telemetryStore);
 export const useLive = bindZustandStore<LiveState>(liveStore);
 export const useController = bindZustandStore<ControllerState>(controllerStore);
 export const useVoiceLevels = bindZustandStore<VoiceLevelsState>(voiceLevelsStore);

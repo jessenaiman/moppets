@@ -7,12 +7,8 @@ import { CAST } from "./cast/index.ts";
 export type { MoppetArtic, MoppetSource, MoppetVoice } from "./cast/index.ts";
 export { CAST } from "./cast/index.ts";
 
-import { introLyrics } from "./songs.ts";
-export const CHORUS = introLyrics("chorus");
-
-export const CHIP = CAST.find((v) => v.id === "chip")!;
 /** Default ensemble core choir membership. */
-export const choirIds = ["neon", "cue", "clank", "watt", "gruff", "tabby", "zap"];
+const choirIds = ["neon", "cue", "clank", "watt", "gruff", "tabby", "zap"];
 export const voices = choirIds.map((id) => CAST.find((v) => v.id === id)!);
 export const introIds = CAST.map((v) => v.id);
 export const ROUND_GROUPS: readonly (readonly string[])[] = [

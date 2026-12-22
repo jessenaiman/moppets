@@ -18,7 +18,7 @@ export interface MidiControl {
   dawPad?: number;
 }
 
-export interface MidiDeviceHandlers {
+interface MidiDeviceHandlers {
   noteOn: (note: number, velocity: number) => void;
   noteOnWithChannel?: (note: number, velocity: number, channel: number) => void;
   noteOff: (note: number) => void;

@@ -2,12 +2,12 @@
  * Pure domain state and rules for per-character vocal level trims (`S-9`).
  * Zero UI store, browser storage, HTTP, or file-download dependencies.
  */
-import type { TextBlobSource, VoiceMixPort } from "./songPorts.ts";
+import type { VoiceMixPort } from "./songPorts.ts";
 import { createStateBox } from "./stateBox.ts";
 import { MIX_LEVEL } from "./voices.ts";
 
 export const MAX_VOICE_LEVEL = 1.6;
-export type Levels = Record<string, number>;
+type Levels = Record<string, number>;
 
 export interface VoiceLevelsState {
   levels: Levels;
@@ -72,21 +72,6 @@ export function resetVoiceLevels(): void {
   mixPort?.clearLevels();
 }
 
-export function unmuteVoices(voiceIds: readonly string[]): void {
-  const cur = voiceLevelsStore.getState().levels;
-  let changed = false;
-  const next = { ...cur };
-  for (const id of voiceIds) {
-    if ((next[id] ?? 1) <= 0.01) {
-      delete next[id];
-      changed = true;
-    }
-  }
-  if (!changed) return;
-  voiceLevelsStore.setState({ levels: next });
-  persistLevels(next);
-}
-
 /**
  * Save current character volume trims permanently:
  *  - When the dev server bridge handles `saveMixToServer`, folds non-zero trim multipliers into
@@ -144,21 +129,4 @@ export async function saveVoiceMix(
       : "Mix levels are already balanced (downloaded studio404-voice-mix.json)",
     savedToDisk: false,
   };
-}
-
-export async function loadVoiceMix(file: TextBlobSource | string): Promise<string> {
-  const rawText = typeof file === "string" ? file : await file.text();
-  const data = JSON.parse(rawText) as { userTrims?: Record<string, number> };
-  if (!data || typeof data !== "object" || !data.userTrims) {
-    throw new Error("Invalid voice mix JSON file.");
-  }
-  const next: Levels = {};
-  for (const [id, value] of Object.entries(data.userTrims)) {
-    if (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= MAX_VOICE_LEVEL) {
-      next[id] = Number(value.toFixed(3));
-    }
-  }
-  voiceLevelsStore.setState({ levels: next });
-  persistLevels(next);
-  return `Loaded voice mix (${Object.keys(next).length} trims)`;
 }

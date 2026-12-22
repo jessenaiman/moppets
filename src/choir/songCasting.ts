@@ -6,17 +6,9 @@
  * `leadsinger`, `moonbell`, `thrum`) across songs, voices, console, and stage.
  * `voiceToCast` is used strictly when an ensemble song deliberately casts a synthesis voice into a guest/band role.
  */
-import type { Piece } from "./music.ts";
 import { canonicalCastId } from "./voiceColors.ts";
-import songStagingData from "./songStaging.json" with { type: "json" };
 
-export interface ActiveTakeState {
-  readonly clipKey: string;
-  readonly elapsedSec: number;
-  readonly durationSec: number;
-}
-
-export interface TimedDirectedTake {
+interface TimedDirectedTake {
   readonly who: string;
   readonly take: string;
   readonly startSec: number;
@@ -40,9 +32,6 @@ export interface SongCastSpec {
   /** Hold unintroduced performers off-view in the wings until they walk onto their mark to sing. */
   readonly walkOnIntro?: boolean;
 }
-
-export const SPARE_PARTS_BAND: readonly string[] = ["click", "thrum", "clacker", "fuzz"];
-export const MAX_NON_ENSEMBLE_CAST = 5;
 
 export interface EnsembleSongLike {
   readonly id?: string;
@@ -71,35 +60,26 @@ export function isEnsembleSong(songOrId?: string | EnsembleSongLike | null): boo
   return false;
 }
 
-/** Cap active on-stage performers at `MAX_NON_ENSEMBLE_CAST` (5) for non-Ensemble songs. */
-export function capNonEnsembleCast<T extends string>(
-  castIds: readonly T[],
-  songOrId?: string | EnsembleSongLike | null,
-  leadCastId?: string,
-): T[] {
-  const unique: T[] = [];
-  for (const id of castIds) {
-    if (!unique.includes(id)) unique.push(id);
-  }
-  if (isEnsembleSong(songOrId) || unique.length <= MAX_NON_ENSEMBLE_CAST) {
-    return unique;
-  }
-  if (leadCastId) {
-    const idx = unique.indexOf(leadCastId as T);
-    if (idx > 0) {
-      unique.splice(idx, 1);
-      unique.unshift(leadCastId as T);
-    }
-  }
-  return unique.slice(0, MAX_NON_ENSEMBLE_CAST);
+export interface ProsceniumMark {
+  readonly baseX: number;
+  readonly baseZ: number;
+  readonly onRiser: boolean;
 }
 
-export const CANOPY_PERCHES = {
-  tally: { baseX: -0.40, baseZ: 0.40, topY: 0.40 },
-  chip: { baseX: -1.98, baseZ: 0.52, topY: 0.88 },
-} as const;
+/** Fixed 2.5D proscenium marks evenly spacing the active `.song` `stage:` cast (no 3D blocking JSON). */
+export function fixedProsceniumMarks(castIds: readonly string[]): Record<string, ProsceniumMark> {
+  const unique = [...new Set(castIds.map(canonicalCastId))];
+  const n = unique.length;
+  const span = Math.min(6.4, Math.max(1.2, (n - 1) * 1.05));
+  const out: Record<string, ProsceniumMark> = {};
+  unique.forEach((id, i) => {
+    const t = n <= 1 ? 0 : i / (n - 1) - 0.5;
+    out[id] = { baseX: Number((t * span).toFixed(3)), baseZ: Number((Math.abs(t) * 0.35).toFixed(3)), onRiser: false };
+  });
+  return out;
+}
 
-export const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = songStagingData as Readonly<Record<string, SongCastSpec>>;
+const SONG_CASTING: Readonly<Record<string, SongCastSpec>> = {};
 
 export function getSongCastSpec(songTitle?: string): SongCastSpec | undefined {
   return songTitle ? SONG_CASTING[songTitle] : undefined;
@@ -111,117 +91,4 @@ export function resolveSongCastId(voiceId: string, _studio404 = true, songTitle?
   const override = spec?.voiceToCast?.[voiceId];
   if (override) return canonicalCastId(override);
   return canonicalCastId(voiceId);
-}
-
-/** Determine upstage riser band / extra Bible characters for `piece` (never duplicating downstage cast). */
-export function resolveRiserCastIds(
-  piece: Piece,
-  downstageCastIds: readonly string[],
-  _studio404 = true,
-): string[] {
-  const downSet = new Set(downstageCastIds.map(canonicalCastId));
-  const spec = getSongCastSpec(piece.title);
-  const requested: string[] = [];
-
-  if (spec?.riserBand !== undefined) {
-    requested.push(...spec.riserBand);
-  } else if (piece.stage?.includes("band")) {
-    requested.push(...SPARE_PARTS_BAND);
-  }
-  if (spec?.extraRiserCast?.length) {
-    requested.push(...spec.extraRiserCast);
-  }
-
-  const ensemble = isEnsembleSong(piece);
-  const maxRiserSlots = ensemble ? Infinity : Math.max(0, MAX_NON_ENSEMBLE_CAST - downSet.size);
-  const out: string[] = [];
-  for (const raw of requested) {
-    if (out.length >= maxRiserSlots) break;
-    const cid = canonicalCastId(raw);
-    if (!downSet.has(cid) && !out.includes(cid)) {
-      out.push(cid);
-    }
-  }
-  return out;
-}
-
-/**
- * Determine whether performer (`voiceId`, `castId`) has an active directed take clip at `(beat, timeSec)`.
- */
-export function resolveActiveDirectedTake(
-  piece: Piece,
-  voiceId: string,
-  castId: string,
-  beat: number,
-  timeSec: number,
-  beatSec: number,
-  leadInSec: number,
-): ActiveTakeState | null {
-  const canon = canonicalCastId(castId);
-
-  for (const tk of piece.takes ?? []) {
-    if (tk.who !== voiceId && canonicalCastId(tk.who) !== canon) continue;
-    const clipDur = Math.max(1.8, (tk.beats ?? 4) * beatSec);
-    const startSec = leadInSec + tk.beat * beatSec;
-    const elapsed = timeSec - startSec;
-    if (elapsed >= 0 && elapsed < clipDur) {
-      return { clipKey: tk.take, elapsedSec: elapsed, durationSec: clipDur };
-    }
-  }
-
-  const spec = getSongCastSpec(piece.title);
-  for (const tk of spec?.timedTakes ?? []) {
-    if (tk.who !== voiceId && canonicalCastId(tk.who) !== canon) continue;
-    const clipDur = tk.durationSec ?? 2.4;
-    const elapsed = timeSec - tk.startSec;
-    if (elapsed >= 0 && elapsed < clipDur) {
-      return { clipKey: tk.take, elapsedSec: elapsed, durationSec: clipDur };
-    }
-  }
-
-  for (const cue of piece.cues ?? []) {
-    if (cue.who !== voiceId && canonicalCastId(cue.who) !== canon) continue;
-    if (cue.gesture === "bow" && beat < piece.beats - 12 && piece.kind !== "skit") continue;
-    const clipDur = Math.max(1.6, beatSec * 3);
-    const startSec = leadInSec + cue.beat * beatSec;
-    const elapsed = timeSec - startSec;
-    if (elapsed >= 0 && elapsed < clipDur) {
-      return { clipKey: cue.gesture, elapsedSec: elapsed, durationSec: clipDur };
-    }
-  }
-
-  return null;
-}
-
-export function resolveMultiplaneGagActive(
-  piece: Piece,
-  voiceId: string,
-  castId: string,
-  beat: number,
-  timeSec: number,
-  beatSec: number,
-  leadInSec: number,
-): boolean {
-  const canon = canonicalCastId(castId);
-  for (const tk of piece.takes ?? []) {
-    if (tk.who !== voiceId && canonicalCastId(tk.who) !== canon) continue;
-    if (
-      tk.take === "adjust-specs" ||
-      tk.take === "probe-arc" ||
-      tk.take === "overdrive" ||
-      tk.take === "overdrive-arc" ||
-      tk.take === "shred" ||
-      tk.take === "ticker-cue" ||
-      tk.take === "crt-answer" ||
-      tk.take === "tilt" ||
-      tk.take === "gasp" ||
-      tk.take === "listening" ||
-      tk.take === "listen"
-    ) {
-      const startSec = leadInSec + tk.beat * beatSec;
-      const dur = Math.max(2.6, (tk.beats ?? 4) * beatSec);
-      if (timeSec >= startSec && timeSec < startSec + dur) return true;
-    }
-  }
-  return false;
 }

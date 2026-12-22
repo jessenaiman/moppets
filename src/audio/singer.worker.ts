@@ -162,67 +162,37 @@ function schedule(): void {
   }
 }
 
+function handleInit(m: Extract<ToSinger, { type: "init" }>): void {
+  resetState();
+  port = m.port;
+  voiceIndex = m.voiceIndex;
+  paced = m.paced;
+  lookahead = m.lookahead;
+  port.onmessage = (ev: MessageEvent<{ playhead: number }>) => { playhead = ev.data.playhead; schedule(); };
+  if (m.config) {
+    core = new SingerCore(new WebAssembly.Instance(m.module!, {}).exports as unknown as EngineExports, m.config);
+    frames = m.config.frames; hop = m.config.hop; sampleRate = m.config.sampleRate;
+  } else if (m.cue) {
+    core = new CueCore(new WebAssembly.Instance(m.module!, {}).exports as unknown as EngineExports, m.cue);
+    frames = m.cue.frames; hop = m.cue.hop; sampleRate = m.cue.sampleRate;
+  } else {
+    pluck = m.pluck!; frames = pluck.length; sampleRate = m.sampleRate ?? 48000;
+  }
+  schedule();
+}
+
 scope.onmessage = (e: MessageEvent<ToSinger>) => {
   const m = e.data;
   try {
-    switch (m.type) {
-      case "reset":
-        resetState();
-        scope.postMessage({ type: "reset-ack" });
-        break;
-      case "init": {
-        resetState();
-        port = m.port;
-        voiceIndex = m.voiceIndex;
-        paced = m.paced;
-        lookahead = m.lookahead;
-        port.onmessage = (ev: MessageEvent<{ playhead: number }>) => {
-          playhead = ev.data.playhead;
-          schedule();
-        };
-        if (m.config) {
-          const x = new WebAssembly.Instance(m.module!, {}).exports as unknown as EngineExports;
-          core = new SingerCore(x, m.config);
-          frames = m.config.frames;
-          hop = m.config.hop;
-          sampleRate = m.config.sampleRate;
-        } else if (m.cue) {
-          const x = new WebAssembly.Instance(m.module!, {}).exports as unknown as EngineExports;
-          core = new CueCore(x, m.cue);
-          frames = m.cue.frames;
-          hop = m.cue.hop;
-          sampleRate = m.cue.sampleRate;
-        } else {
-          pluck = m.pluck!;
-          frames = pluck.length;
-          sampleRate = m.sampleRate ?? 48000;
-        }
-        schedule();
-        break;
-      }
-      case "pace":
-        paced = m.paced;
-        schedule();
-        break;
-      case "seek":
-        generation = m.generation;
-        playhead = m.frame;
-        sent = m.frame;
-        schedule();
-        break;
-      case "source":
-        if (core instanceof SingerCore) core.setSource(m.values);
-        break;
-      case "character":
-        if (core instanceof SingerCore) core.setCharacter(m.artic);
-        break;
-      case "stem": {
-        const stem = core ? core.stem : pluck;
-        if (!stem) break;
-        const pcm = stem.slice(0, rendered());
-        scope.postMessage({ type: "stem", voiceIndex, pcm }, [pcm.buffer]);
-        break;
-      }
+    if (m.type === "reset") { resetState(); scope.postMessage({ type: "reset-ack" }); }
+    else if (m.type === "init") handleInit(m);
+    else if (m.type === "pace") { paced = m.paced; schedule(); }
+    else if (m.type === "seek") { generation = m.generation; playhead = m.frame; sent = m.frame; schedule(); }
+    else if (m.type === "source") { if (core instanceof SingerCore) core.setSource(m.values); }
+    else if (m.type === "character") { if (core instanceof SingerCore) core.setCharacter(m.artic); }
+    else if (m.type === "stem") {
+      const stem = core ? core.stem : pluck;
+      if (stem) { const pcm = stem.slice(0, rendered()); scope.postMessage({ type: "stem", voiceIndex, pcm }, [pcm.buffer]); }
     }
   } catch (err) {
     fail(err);

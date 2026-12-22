@@ -4,7 +4,6 @@
  */
 import { EnglishG2P, hasHan, MandarinLexicon } from "@chimera/wasm/engine.ts";
 
-export { hasHan };
 export const g2p = new EnglishG2P();
 export const mandarin = new MandarinLexicon();
 

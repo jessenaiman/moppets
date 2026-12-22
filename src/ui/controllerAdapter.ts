@@ -15,7 +15,7 @@ const MAP_STORAGE = "moppet-midi-map-v3";
 const KNOB_MODE_STORAGE = "moppet-lk-knob-mode-v1";
 const PAD_MODE_STORAGE = "moppet-lk-pad-mode-v1";
 
-export function formatControllerToast(e: ControllerToastEvent): string {
+function formatControllerToast(e: ControllerToastEvent): string {
   switch (e.kind) {
     case "knobMode":
       return e.mode === "mixer"

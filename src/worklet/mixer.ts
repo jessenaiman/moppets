@@ -56,67 +56,46 @@ class MixerProcessor extends AudioWorkletProcessor {
     this.port.onmessage = (e: MessageEvent<MixerIn>) => this.handle(e.data);
   }
 
+  private setup(m: Extract<MixerIn, { type: "setup" }>): void {
+    this.queues = m.ends.map(() => []);
+    this.ends = m.ends;
+    this.voiceLevels = [];
+    this.previousVoiceLevels = [];
+    this.gains = m.gains;
+    this.section = m.section;
+    for (const p of this.ports) p.close();
+    this.ports = m.ports;
+    m.ports.forEach((p) => { p.onmessage = (ev: MessageEvent<MixerIn>) => this.handle(ev.data); });
+    this.pans = vocalPans(m.voiceCount);
+    this.early.length = 0;
+    this.playing = false;
+    this.frame = 0;
+    this.soloMix = -1;
+    this.underruns = this.underrunFrames = 0;
+  }
+
   private handle(m: MixerIn): void {
-    switch (m.type) {
-      case "setup":
-        this.queues = m.ends.map(() => []);
-        this.ends = m.ends;
-        this.voiceLevels = [];
-        this.previousVoiceLevels = [];
-        this.gains = m.gains;
-        this.section = m.section;
-        for (const p of this.ports) p.close();
-        this.ports = m.ports;
-        m.ports.forEach((p) => {
-          p.onmessage = (ev: MessageEvent<MixerIn>) => this.handle(ev.data);
-        });
-        this.pans = vocalPans(m.voiceCount);
-        this.early.length = 0;
-        this.playing = false;
-        this.frame = 0;
-        this.soloMix = -1;
-        this.underruns = this.underrunFrames = 0;
-        break;
-      case "chunk":
-        if (m.voice >= this.queues.length || m.generation < this.generation) break;
-        if (m.generation > this.generation) this.early.push({ voice: m.voice, generation: m.generation, chunk: { frame: m.frame, pcm: m.pcm } });
-        else this.queues[m.voice].push({ frame: m.frame, pcm: m.pcm });
-        break;
-      case "play":
-        this.bus = new VocalBus(sampleRate);
-        this.generation = m.generation;
-        this.frame = m.frame;
-        this.queues.forEach((q) => (q.length = 0));
-        for (const e of this.early) if (e.generation === m.generation) this.queues[e.voice].push(e.chunk);
-        this.early.length = 0;
-        this.playing = true;
-        this.buffering = true;
-        this.tellPlayhead();
-        break;
-      case "pause":
-        this.playing = false;
-        this.post();
-        break;
-      case "clear":
-        this.playing = false;
-        this.generation = m.generation;
-        this.early.length = 0;
-        this.queues.forEach((q) => (q.length = 0));
-        break;
-      case "gains":
-        this.gains = m.gains;
-        break;
-      case "voiceLevels":
-        this.voiceLevels = m.values;
-        if (!this.playing) this.previousVoiceLevels = m.values.slice();
-        break;
-      case "solo":
-        this.solo = m.voice;
-        break;
-      case "soloMix":
-        this.soloMix = m.voice;
-        break;
-    }
+    if (m.type === "setup") return this.setup(m);
+    if (m.type === "chunk") {
+      if (m.voice >= this.queues.length || m.generation < this.generation) return;
+      if (m.generation > this.generation) this.early.push({ voice: m.voice, generation: m.generation, chunk: { frame: m.frame, pcm: m.pcm } });
+      else this.queues[m.voice].push({ frame: m.frame, pcm: m.pcm });
+    } else if (m.type === "play") {
+      this.bus = new VocalBus(sampleRate);
+      this.generation = m.generation;
+      this.frame = m.frame;
+      this.queues.forEach((q) => (q.length = 0));
+      for (const e of this.early) if (e.generation === m.generation) this.queues[e.voice].push(e.chunk);
+      this.early.length = 0;
+      this.playing = true;
+      this.buffering = true;
+      this.tellPlayhead();
+    } else if (m.type === "pause") { this.playing = false; this.post(); }
+    else if (m.type === "clear") { this.playing = false; this.generation = m.generation; this.early.length = 0; this.queues.forEach((q) => (q.length = 0)); }
+    else if (m.type === "gains") this.gains = m.gains;
+    else if (m.type === "voiceLevels") { this.voiceLevels = m.values; if (!this.playing) this.previousVoiceLevels = m.values.slice(); }
+    else if (m.type === "solo") this.solo = m.voice;
+    else if (m.type === "soloMix") this.soloMix = m.voice;
   }
 
   private tellPlayhead(): void {
@@ -150,81 +129,64 @@ class MixerProcessor extends AudioWorkletProcessor {
     return true;
   }
 
+  private mixVoice(v: number, n: number, left: Float32Array, right: Float32Array, solo: Float32Array, soloActive: boolean): void {
+    const g = soloActive
+      ? (v === this.soloMix ? 1 : 0) * BUS_GAIN
+      : (this.section && this.frame >= this.section.frame ? this.section.gains[v] : this.gains[v]) * BUS_GAIN;
+    const pan = this.pans[v];
+    const level = this.voiceLevels[v] ?? 1;
+    const previousLevel = this.previousVoiceLevels[v] ?? 1;
+    const step = (level - previousLevel) / n;
+    this.previousVoiceLevels[v] = level;
+    const isSolo = v === this.solo;
+    const q = this.queues[v];
+    let i = 0, f = this.frame;
+    for (let c = 0; c < q.length && i < n; c++) {
+      const { frame, pcm } = q[c];
+      const off = f - frame;
+      if (off >= pcm.length) continue;
+      const take = Math.min(n - i, pcm.length - off);
+      for (let k = 0; k < take; k++) {
+        const s = pcm[off + k];
+        if (!Number.isFinite(s)) continue;
+        const idx = i + k;
+        const gain = !soloActive && this.section && this.frame < this.section.frame && this.frame + idx >= this.section.frame ? this.section.gains[v] * BUS_GAIN : g;
+        const value = s * gain * (previousLevel + step * (idx + 1));
+        if (pan) { left[idx] += value * pan.left; right[idx] += value * pan.right; }
+        else this.backing[idx] += value;
+        if (isSolo) solo[idx] = s;
+      }
+      i += take; f += take;
+    }
+    while (q.length && q[0].frame + q[0].pcm.length <= this.frame + n) q.shift();
+  }
+
   process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
     const out = outputs[0], soloOut = outputs[1];
-    if (!out || !out[0] || !this.playing) {
+    if (!out || !out[0] || !this.playing) { for (const o of outputs) for (const ch of o) ch.fill(0); return true; }
+    const n = out[0].length;
+    if (!this.ready(n)) {
+      if (!this.buffering) { this.underruns++; this.buffering = true; }
+      this.underrunFrames += n;
       for (const o of outputs) for (const ch of o) ch.fill(0);
-      return true;
-    }
-    if (!this.ready(out[0].length)) {
-      if (!this.buffering) {
-        this.underruns++;
-        this.buffering = true;
-      }
-      this.underrunFrames += out[0].length;
-      for (const o of outputs) for (const ch of o) ch.fill(0);
-      if (++this.quanta % POST_EVERY === 0) this.post(currentFrame + out[0].length);
+      if (++this.quanta % POST_EVERY === 0) this.post(currentFrame + n);
       if (this.quanta % TELL_EVERY === 0) this.tellPlayhead();
       return true;
     }
     this.buffering = false;
-    const t0 = Date.now();
-    const n = out[0].length;
-    const [left, right] = out, solo = this.soloBuf;
-    left.fill(0);
-    right.fill(0);
-    this.backing.fill(0);
-    solo.fill(0);
+    const t0 = Date.now(), [left, right] = out, solo = this.soloBuf;
+    left.fill(0); right.fill(0); this.backing.fill(0); solo.fill(0);
     const soloActive = this.soloMix >= 0 && this.soloMix < this.queues.length;
-    for (let v = 0; v < this.queues.length; v++) {
-      if (this.frame >= this.ends[v]) continue;
-      const g = soloActive
-        ? (v === this.soloMix ? 1 : 0) * BUS_GAIN
-        : (this.section && this.frame >= this.section.frame ? this.section.gains[v] : this.gains[v]) * BUS_GAIN;
-      const pan = this.pans[v];
-      const level = this.voiceLevels[v] ?? 1;
-      const previousLevel = this.previousVoiceLevels[v] ?? 1;
-      const step = (level - previousLevel) / n;
-      this.previousVoiceLevels[v] = level;
-      const isSolo = v === this.solo;
-      const q = this.queues[v];
-      let i = 0, f = this.frame;
-      for (let c = 0; c < q.length && i < n; c++) {
-        const { frame, pcm } = q[c];
-        const off = f - frame;
-        if (off >= pcm.length) continue;
-        const take = Math.min(n - i, pcm.length - off);
-        for (let k = 0; k < take; k++) {
-          const s = pcm[off + k];
-          if (Number.isFinite(s)) {
-            const idx = i+k;
-            const gain = !soloActive && this.section && this.frame < this.section.frame && this.frame+idx >= this.section.frame
-              ? this.section.gains[v]*BUS_GAIN : g;
-            const value = s * gain * (previousLevel + step * (idx + 1));
-            if (pan) {
-              left[idx] += value*pan.left;
-              right[idx] += value*pan.right;
-            } else this.backing[idx] += value;
-            if (isSolo) solo[i + k] = s;
-          }
-        }
-        i += take;
-        f += take;
-      }
-      while (q.length && q[0].frame + q[0].pcm.length <= this.frame + n) q.shift();
-    }
+    for (let v = 0; v < this.queues.length; v++) if (this.frame < this.ends[v]) this.mixVoice(v, n, left, right, solo, soloActive);
     this.bus.process(left, right, this.backing, n);
     if (soloOut) for (const ch of soloOut) ch.set(solo);
     this.frame += n;
-    const dt = Date.now() - t0;
-    this.load += 0.05 * (dt / ((n / sampleRate) * 1000) - this.load);
+    this.load += 0.05 * ((Date.now() - t0) / ((n / sampleRate) * 1000) - this.load);
     if (++this.quanta % POST_EVERY === 0) this.post(currentFrame + n);
     if (this.quanta % TELL_EVERY === 0) this.tellPlayhead();
-    const total = this.ends.length ? Math.max(...this.ends) : 0;
-    if (this.frame >= total) {
+    if (this.frame >= (this.ends.length ? Math.max(...this.ends) : 0)) {
       this.playing = false;
-      const m: MixerOut = { type: "ended", generation: this.generation, frame: this.frame, underruns: this.underruns, underrunFrames: this.underrunFrames };
-      this.port.postMessage(m);
+      this.port.postMessage({ type: "ended", generation: this.generation, frame: this.frame, underruns: this.underruns, underrunFrames: this.underrunFrames } satisfies MixerOut);
     }
     return true;
   }

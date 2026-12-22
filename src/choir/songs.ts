@@ -118,7 +118,7 @@ function extractSongHeaderWorld(text: string): string | undefined {
 }
 
 /** Explicit `world:` universe tags parsed directly from `songs/*.song` headers (keyed by id and title). */
-export const SONG_WORLD_IDS: ReadonlyMap<string, string> = (() => {
+const SONG_WORLD_IDS: ReadonlyMap<string, string> = (() => {
   const map = new Map<string, string>();
   FILES.forEach(([, text], idx) => {
     const worldId = extractSongHeaderWorld(text);

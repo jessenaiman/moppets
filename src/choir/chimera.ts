@@ -9,13 +9,11 @@ import type {
   ArticSpec,
   BeatStep,
   BodyMix,
-  Gesture,
   HumanArtic,
   Lang,
   Phrase,
   Plan,
   Segment,
-  SkippedIpa,
   SungNote,
   Syllable,
 } from "@chimera/wasm/types.ts";
@@ -52,31 +50,27 @@ export function lyricsToSyllables(text: string, lang: Lang = "en"): Syllable[] {
   return call("lyricsToSyllables", { text, lang });
 }
 
-export function englishToPhrases(text: string): Phrase[] {
+function englishToPhrases(text: string): Phrase[] {
   return call("g2pPhrases", { text });
 }
 
-export function turkishPhrases(text: string): Phrase[] {
+function turkishPhrases(text: string): Phrase[] {
   return call("trPhrases", { text });
 }
 
-export function finnishPhrases(text: string): Phrase[] {
+function finnishPhrases(text: string): Phrase[] {
   return call("fiPhrases", { text });
 }
 
-export function tokenizeIpa(text: string): Segment[] {
+function tokenizeIpa(text: string): Segment[] {
   return call("tokenizeIpa", { text });
 }
 
-export function skippedIpa(text: string): SkippedIpa {
-  return call("skippedIpa", { text });
-}
-
-export function plannedCounts(ipa: string[]): number[] {
+function plannedCounts(ipa: string[]): number[] {
   return call("plannedCounts", { ipa });
 }
 
-export function ipaToPhrases(text: string): Phrase[] {
+function ipaToPhrases(text: string): Phrase[] {
   return text
     .split(/[|.?!]+/)
     .map((p) => p.trim())

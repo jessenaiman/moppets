@@ -1,5 +1,5 @@
-import { StageApp } from "./StageApp.tsx";
+import { TrackDeskApp } from "./trackDesk/TrackDeskApp.tsx";
 
 export function App() {
-  return <StageApp />;
+  return <TrackDeskApp />;
 }

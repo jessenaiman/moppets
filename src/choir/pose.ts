@@ -46,12 +46,12 @@ export interface Pose {
 }
 
 /** Cells of the viseme head sheet, in order. */
-export const VISEME = { rest: 0, closed: 1, fv: 2, ee: 3, ah: 4, oh: 5, oo: 6, blink: 7 } as const;
+const VISEME = { rest: 0, closed: 1, fv: 2, ee: 3, ah: 4, oh: 5, oo: 6, blink: 7 } as const;
 
 const clamp01 = (x: number) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0);
 
 /** The mouth shape this moment's CHIMERA lip, jaw, spread, rounding, and labiodental telemetry describes. */
-export function visemeFrom(
+function visemeFrom(
   lipAp: number,
   labio: number,
   round: number,
@@ -88,10 +88,8 @@ export const SILENT_POSE: Pose = {
 
 /** Quiet floor below which a singer counts as resting (the telemetry's RMS of the stem). */
 const SINGING_RMS = 0.012;
-/** Mouth-open threshold shared by stage sync and telemetry checks. */
-export const MOUTH_OPEN_THRESHOLD = 0.2;
 
-export interface RawChimeraArtic {
+interface RawChimeraArtic {
   readonly jaw: number;
   readonly lipAp: number;
   readonly lipProt: number;
@@ -105,7 +103,7 @@ export interface RawChimeraArtic {
 }
 
 /** Convert raw CHIMERA articulator values (offline worker or live worklet) into a normalized `Pose`. */
-export function poseFromArtic(raw: RawChimeraArtic): Pose {
+function poseFromArtic(raw: RawChimeraArtic): Pose {
   const singing = raw.rms > SINGING_RMS;
   const level = clamp01(raw.rms * 5);
   const round = clamp01(raw.lipProt);

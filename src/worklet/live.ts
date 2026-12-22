@@ -6,8 +6,6 @@ import { utf8, writeSteps } from "@chimera/wasm/wire.ts";
 import type { FromLive, ToLive } from "../choir/audioPorts.ts";
 import { ARTIC_KEYS, SOURCE_KEYS, TELE_HEADER } from "../choir/singerCore.ts";
 
-export type { FromLive, ToLive };
-
 declare function registerProcessor(name: string, ctor: unknown): void;
 declare class AudioWorkletProcessor {
   readonly port: MessagePort;
@@ -40,91 +38,46 @@ class LiveMoppet extends AudioWorkletProcessor {
     }
   }
 
-  private on(m: ToLive): void {
+  private onVoiceOrParam(m: ToLive): boolean {
     const { x, h } = this;
-    switch (m.type) {
-      case "dispose":
-        x.moppet_free(h);
-        this.disposed = true;
-        this.port.onmessage = null;
-        break;
-      case "voice":
-        x.moppet_set_body(h, m.body.female, m.body.child, m.size);
-        this.patch(ARTIC_KEYS, m.artic);
-        x.moppet_set_artic(h, 2);
-        this.patch(SOURCE_KEYS, { ...m.source, voiced: 1 });
-        x.moppet_set_source(h);
-        x.moppet_live_configure_voice(
-          h,
-          m.vibrato,
-          m.source.pressure ?? 7.2,
-          m.source.brightness ?? 0.25,
-          m.artic.larynx ?? 0,
-          m.artic.epilarynx ?? 0,
-          m.artic.ventricular ?? 0,
-          m.artic.root ?? 0,
-        );
-        break;
-      case "mouth":
-        this.patch(ARTIC_KEYS, m.values);
-        x.moppet_set_artic(h, 2);
-        break;
-      case "source":
-        this.patch(SOURCE_KEYS, m.values);
-        x.moppet_set_source(h);
-        break;
-      case "gate":
-        x.moppet_set_gate(h, m.level);
-        break;
-      case "syllables": {
-        const bytes = utf8(JSON.stringify(m.syllables));
-        const ptr = x.chimera_alloc(bytes.length);
-        new Uint8Array(x.memory.buffer, ptr, bytes.length).set(bytes);
-        x.moppet_live_set_syllables(h, ptr, bytes.length);
-        x.chimera_free(ptr, bytes.length);
-        break;
-      }
-      case "cursor":
-        x.moppet_live_set_cursor(h, m.index);
-        break;
-      case "liveMode":
-        x.moppet_live_set_mode(h, m.mode === "puppet" ? 1 : 0);
-        break;
-      case "mpe":
-        x.moppet_live_set_mpe(h, m.on ? 1 : 0);
-        break;
-      case "noteOn":
-        x.moppet_live_note_on(h, m.midi, m.velocity, m.channel);
-        break;
-      case "noteOff":
-        x.moppet_live_note_off(h, m.midi);
-        break;
-      case "stopAll":
-        x.moppet_live_stop_all(h);
-        break;
-      case "bend":
-        x.moppet_live_bend(h, m.channel, m.value);
-        break;
-      case "pressure":
-        x.moppet_live_pressure(h, m.channel, m.value);
-        break;
-      case "keyPressure":
-        x.moppet_live_key_pressure(h, m.midi, m.value);
-        break;
-      case "slide":
-        x.moppet_live_slide(h, m.channel, m.value);
-        break;
-      case "release":
-        x.moppet_release(h, m.tag);
-        break;
-      case "beatHit":
-        writeSteps(x.memory.buffer, x.moppet_records(h), [{ id: m.id, note: m.note, accent: m.accent }]);
-        x.moppet_beat_hit(h, m.length, m.tag ?? NaN);
-        break;
-      case "closeMic":
-        x.moppet_set_close_mic(h, m.on ? 1 : 0);
-        break;
+    if (m.type === "dispose") { x.moppet_free(h); this.disposed = true; this.port.onmessage = null; return true; }
+    if (m.type === "voice") {
+      x.moppet_set_body(h, m.body.female, m.body.child, m.size);
+      this.patch(ARTIC_KEYS, m.artic); x.moppet_set_artic(h, 2);
+      this.patch(SOURCE_KEYS, { ...m.source, voiced: 1 }); x.moppet_set_source(h);
+      x.moppet_live_configure_voice(h, m.vibrato, m.source.pressure ?? 7.2, m.source.brightness ?? 0.25, m.artic.larynx ?? 0, m.artic.epilarynx ?? 0, m.artic.ventricular ?? 0, m.artic.root ?? 0);
+      return true;
     }
+    if (m.type === "mouth") { this.patch(ARTIC_KEYS, m.values); x.moppet_set_artic(h, 2); return true; }
+    if (m.type === "source") { this.patch(SOURCE_KEYS, m.values); x.moppet_set_source(h); return true; }
+    if (m.type === "gate") { x.moppet_set_gate(h, m.level); return true; }
+    if (m.type === "syllables") {
+      const bytes = utf8(JSON.stringify(m.syllables));
+      const ptr = x.chimera_alloc(bytes.length);
+      new Uint8Array(x.memory.buffer, ptr, bytes.length).set(bytes);
+      x.moppet_live_set_syllables(h, ptr, bytes.length);
+      x.chimera_free(ptr, bytes.length);
+      return true;
+    }
+    return false;
+  }
+
+  private on(m: ToLive): void {
+    if (this.onVoiceOrParam(m)) return;
+    const { x, h } = this;
+    if (m.type === "cursor") x.moppet_live_set_cursor(h, m.index);
+    else if (m.type === "liveMode") x.moppet_live_set_mode(h, m.mode === "puppet" ? 1 : 0);
+    else if (m.type === "mpe") x.moppet_live_set_mpe(h, m.on ? 1 : 0);
+    else if (m.type === "noteOn") x.moppet_live_note_on(h, m.midi, m.velocity, m.channel);
+    else if (m.type === "noteOff") x.moppet_live_note_off(h, m.midi);
+    else if (m.type === "stopAll") x.moppet_live_stop_all(h);
+    else if (m.type === "bend") x.moppet_live_bend(h, m.channel, m.value);
+    else if (m.type === "pressure") x.moppet_live_pressure(h, m.channel, m.value);
+    else if (m.type === "keyPressure") x.moppet_live_key_pressure(h, m.midi, m.value);
+    else if (m.type === "slide") x.moppet_live_slide(h, m.channel, m.value);
+    else if (m.type === "release") x.moppet_release(h, m.tag);
+    else if (m.type === "beatHit") { writeSteps(x.memory.buffer, x.moppet_records(h), [{ id: m.id, note: m.note, accent: m.accent }]); x.moppet_beat_hit(h, m.length, m.tag ?? NaN); }
+    else if (m.type === "closeMic") x.moppet_set_close_mic(h, m.on ? 1 : 0);
   }
 
   process(_in: Float32Array[][], outputs: Float32Array[][]): boolean {

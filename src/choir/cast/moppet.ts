@@ -36,7 +36,7 @@ export interface MoppetVoice {
 }
 
 export type PropEffect = "reels" | "typewriter" | "lamps" | "sac" | "dial" | "scope" | "led";
-export const MOPPET_STAGE_ACTIONS = ["idle", "sing", "walk", "jump", "spin", "bow"] as const;
+const MOPPET_STAGE_ACTIONS = ["idle", "sing", "walk", "jump", "spin", "bow"] as const;
 export type MoppetActionId = (typeof MOPPET_STAGE_ACTIONS)[number];
 
 export interface Moppet {
@@ -93,8 +93,8 @@ function resolveChimeraDefaults(): { source: Readonly<MoppetSource>; artic: Read
 }
 
 const DEFAULTS = resolveChimeraDefaults();
-export const BASE_MOPPET_SOURCE: Readonly<MoppetSource> = DEFAULTS.source;
-export const BASE_MOPPET_ARTIC: Readonly<MoppetArtic> = DEFAULTS.artic;
+const BASE_MOPPET_SOURCE: Readonly<MoppetSource> = DEFAULTS.source;
+const BASE_MOPPET_ARTIC: Readonly<MoppetArtic> = DEFAULTS.artic;
 
 export interface MoppetCharacterSpec {
   speechModulation?: MoppetVoice["speechModulation"];
@@ -120,7 +120,7 @@ export interface MoppetCharacterSpec {
 const BODY_SCALE = { male: 1.0, female: 0.87, child: 0.74 } as const;
 
 /** Clamp `size` using CHIMERA's `bodyWeights` so `effectiveBodyScale * size >= 0.75` (above 0.65 phonation floor). */
-export function safeMoppetSize(body: BodyMix, requestedSize = 1): number {
+function safeMoppetSize(body: BodyMix, requestedSize = 1): number {
   const approxScale = bodyWeights(body).reduce((sum, [preset, w]) => sum + w * BODY_SCALE[preset], 0);
   const minSize = 0.75 / Math.max(0.65, approxScale);
   return Number(Math.max(minSize, Math.min(1.6, requestedSize)).toFixed(3));

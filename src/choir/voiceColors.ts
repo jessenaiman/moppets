@@ -32,7 +32,7 @@ export interface VoiceColorPair {
  * Distinct signature colors for all 23 Studio 404 cast members — tuned so no two onstage cast
  * members collapse to muddy grey/beige or duplicate identical hexes.
  */
-export const STUDIO_404_VOICE_COLORS: Record<string, VoiceColorPair> = {
+const STUDIO_404_VOICE_COLORS: Record<string, VoiceColorPair> = {
   midge:      { stage: "#71E5D0", paper: "#146F6B" },
   leadsinger: { stage: "#EC4899", paper: "#9D174D" }, // Frontman Magenta (Cass)
   carbon:     { stage: "#E59A28", paper: "#8A5608" }, // Audit Amber
@@ -73,17 +73,6 @@ const FALLBACK_PAIRS: readonly VoiceColorPair[] = [
   { stage: "#C084FC", paper: "#7337AD" },
 ];
 
-/** Canonical Studio 404 rainbow stops for group/chorus borders and multi-voice badges. */
-export const RAINBOW_SPECTRUM: readonly string[] = [
-  "#FF5B77",
-  "#FF9F43",
-  "#FFD43B",
-  "#4ADE80",
-  "#38CFFF",
-  "#A77BFF",
-  "#FF5B77",
-];
-
 /**
  * Resolve the unified `{ stage, paper }` color pair for a singer by cast/voice ID.
  * Falls back cleanly to a deterministic vivid palette entry if an unknown voice ID appears.
@@ -110,9 +99,4 @@ export function resolveStageVoiceColor(
   explicitFallback?: string,
 ): string {
   return resolveVoiceColorPair(id, fallbackIndex, explicitFallback).stage;
-}
-
-/** Convenience accessor for ivory paper sheet-music ink color. */
-export function resolvePaperVoiceColor(id: string, fallbackIndex = 0): string {
-  return resolveVoiceColorPair(id, fallbackIndex).paper;
 }

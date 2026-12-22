@@ -3,8 +3,8 @@
  * Wrapped by real Zustand hooks in `src/ui/choirStores.ts` for React components.
  */
 
-export type StateUpdater<T> = Partial<T> | ((state: T) => Partial<T>);
-export type StateListener<T> = (state: T, prev: T) => void;
+type StateUpdater<T> = Partial<T> | ((state: T) => Partial<T>);
+type StateListener<T> = (state: T, prev: T) => void;
 
 export interface StateBox<T extends object> {
   getState(): T;

@@ -1,0 +1,655 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-22T04:45:49Z",
+  "tools": {
+    "python": "PIL 13.0.0 + numpy 2.5.4",
+    "rembg": "/home/jesse/.local/bin/rembg 2.0.89 (birefnet-lite-lean.onnx cached in ~/.u2net; not needed because selected sheets already had alpha)",
+    "photocraft-cli": "headless available (convert/info/run/batch/droplet/commands/mcp/serve)",
+    "effectcraft-cli": "headless available (objectMatte.apply backed by /run/media/jesse/Speedy/craft-models/effectcraft/sam2.1-hiera-large.safetensors 857MB)",
+    "anicraft-cli": "headless available (info/render/render-seq/gif/apng/webp/export)",
+    "vectorcraft-cli": "headless MCP mode available",
+    "imagemagick": "magick 7.1.2-36 Q16-HDRI",
+    "standalone_sam": "missing (no Python segment_anything; /run/media/jesse/Speedy/llm-models/sam3 and ~/.config/lightcraft/models/sam3 are empty; SAM 2.1 weights exist only under effectcraft)"
+  },
+  "characters": [
+    {
+      "id": "tracker",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/tracker/idle.webp",
+        "public/cast/tracker/sing.webp",
+        "public/cast/tracker/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/tracker/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/tracker/idle.webp",
+      "singSheet": "/stage-assets/cast/tracker/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 264,
+      "cellHeight": 232,
+      "aspect": 1.1379,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1584,
+            928
+          ],
+          "cell": [
+            264,
+            232
+          ],
+          "foot_y_range": [
+            222,
+            222
+          ],
+          "target_foot_y": 223,
+          "height_range": [
+            207,
+            212
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1584,
+            928
+          ],
+          "cell": [
+            264,
+            232
+          ],
+          "foot_y_range": [
+            222,
+            222
+          ],
+          "target_foot_y": 223,
+          "height_range": [
+            202,
+            215
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "24-frame VHS head loop; tape drawer opens/closes rhythmically when singing. Exact match to canon cutout."
+    },
+    {
+      "id": "tabby",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/tabby/idle-4x2.webp",
+        "public/cast/tabby/reaction-4x2.webp",
+        "public/cast/tabby/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/tabby/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/tabby/idle.webp",
+      "singSheet": "/stage-assets/cast/tabby/sing.webp",
+      "cols": 4,
+      "rows": 2,
+      "frameCount": 8,
+      "fps": 6,
+      "idleFps": 4,
+      "singFps": 6,
+      "cellWidth": 400,
+      "cellHeight": 424,
+      "aspect": 0.9434,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1600,
+            848
+          ],
+          "cell": [
+            400,
+            424
+          ],
+          "foot_y_range": [
+            406,
+            406
+          ],
+          "target_foot_y": 407,
+          "height_range": [
+            361,
+            381
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1600,
+            848
+          ],
+          "cell": [
+            400,
+            424
+          ],
+          "foot_y_range": [
+            406,
+            406
+          ],
+          "target_foot_y": 407,
+          "height_range": [
+            373,
+            390
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "Uses full-body brown-patchwork idle-4x2 + reaction-4x2 [0,1,2,3,4,3,2,1] (cleaned 174k-pixel alpha 6-15 haze film). Skipped mismatched green-jacket tabby/idle.webp and waist-cropped tabby/sing.webp."
+    },
+    {
+      "id": "gruff",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/gruff/idle.webp",
+        "public/cast/gruff/sing.webp",
+        "public/cast/gruff/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/gruff/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/gruff/idle.webp",
+      "singSheet": "/stage-assets/cast/gruff/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 240,
+      "cellHeight": 256,
+      "aspect": 0.9375,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1440,
+            1024
+          ],
+          "cell": [
+            240,
+            256
+          ],
+          "foot_y_range": [
+            245,
+            245
+          ],
+          "target_foot_y": 246,
+          "height_range": [
+            226,
+            229
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1440,
+            1024
+          ],
+          "cell": [
+            240,
+            256
+          ],
+          "foot_y_range": [
+            245,
+            245
+          ],
+          "target_foot_y": 246,
+          "height_range": [
+            224,
+            230
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "Stride-2 sampled 24-frame loops from 8x6 canon wired-cable sheets; foot baseline pinned to anchorY=0.96."
+    },
+    {
+      "id": "clacker",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/clacker/idle.webp",
+        "public/cast/clacker/performance.webp",
+        "public/cast/clacker/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/clacker/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/clacker/idle.webp",
+      "singSheet": "/stage-assets/cast/clacker/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 152,
+      "cellHeight": 208,
+      "aspect": 0.7308,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            912,
+            832
+          ],
+          "cell": [
+            152,
+            208
+          ],
+          "foot_y_range": [
+            199,
+            199
+          ],
+          "target_foot_y": 200,
+          "height_range": [
+            178,
+            186
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            912,
+            832
+          ],
+          "cell": [
+            152,
+            208
+          ],
+          "foot_y_range": [
+            199,
+            199
+          ],
+          "target_foot_y": 200,
+          "height_range": [
+            178,
+            189
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "Uses sharper performance.webp (sharp=39.65 vs sing.webp 32.42) scaled to exact physical idle height with aligned foot baseline."
+    },
+    {
+      "id": "folio",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/folio/idle.webp",
+        "public/cast/folio/sing.webp",
+        "public/cast/folio/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/folio/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/folio/idle.webp",
+      "singSheet": "/stage-assets/cast/folio/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 264,
+      "cellHeight": 288,
+      "aspect": 0.9167,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1584,
+            1152
+          ],
+          "cell": [
+            264,
+            288
+          ],
+          "foot_y_range": [
+            275,
+            275
+          ],
+          "target_foot_y": 276,
+          "height_range": [
+            254,
+            263
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1584,
+            1152
+          ],
+          "cell": [
+            264,
+            288
+          ],
+          "foot_y_range": [
+            275,
+            275
+          ],
+          "target_foot_y": 276,
+          "height_range": [
+            256,
+            261
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "Razor-sharp 24-frame idle + open-mouth singing sheets; exact match to canon cutout."
+    },
+    {
+      "id": "neon",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/neon/idle.webp",
+        "public/cast/neon/sing.webp",
+        "public/cast/neon/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/neon/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/neon/idle.webp",
+      "singSheet": "/stage-assets/cast/neon/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 160,
+      "cellHeight": 272,
+      "aspect": 0.5882,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            960,
+            1088
+          ],
+          "cell": [
+            160,
+            272
+          ],
+          "foot_y_range": [
+            260,
+            260
+          ],
+          "target_foot_y": 261,
+          "height_range": [
+            233,
+            246
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            960,
+            1088
+          ],
+          "cell": [
+            160,
+            272
+          ],
+          "foot_y_range": [
+            260,
+            260
+          ],
+          "target_foot_y": 261,
+          "height_range": [
+            239,
+            242
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "Stride-2 sampled 24-frame sing loop paired with 24-frame idle; skipped mismatched purple-jacket alt-idle.webp."
+    },
+    {
+      "id": "chip",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/chip/idle.webp",
+        "public/cast/chip/sing.webp",
+        "public/cast/chip/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/chip/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/chip/idle.webp",
+      "singSheet": "/stage-assets/cast/chip/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 176,
+      "cellHeight": 264,
+      "aspect": 0.6667,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1056,
+            1056
+          ],
+          "cell": [
+            176,
+            264
+          ],
+          "foot_y_range": [
+            252,
+            252
+          ],
+          "target_foot_y": 253,
+          "height_range": [
+            230,
+            236
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1056,
+            1056
+          ],
+          "cell": [
+            176,
+            264
+          ],
+          "foot_y_range": [
+            252,
+            252
+          ],
+          "target_foot_y": 253,
+          "height_range": [
+            227,
+            242
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "Seamless unclipped 24-frame idle loop built from frames 0..17 (excludes wing-clipped frames 26-28 & 37-40) paired with crisp 24-frame chip/sing.webp. Skipped blue-fringe acting-sheet.webp."
+    },
+    {
+      "id": "fuzz",
+      "status": "needs-redraw",
+      "sourceRefs": [
+        "public/cast/fuzz/cardboard-cutout.webp",
+        "public/cast/fuzz/idle.webp",
+        "public/cast/fuzz/sing.webp",
+        "public/cast/fuzz/shred.webp",
+        "public/cast/fuzz/bow.webp"
+      ],
+      "fallbackCutout": "/cast/fuzz/cardboard-cutout.webp",
+      "cols": 1,
+      "rows": 1,
+      "frameCount": 1,
+      "fps": 0,
+      "anchorY": 0.96,
+      "notes": "fuzz/idle.webp is a 1x1 single frame (maroon 404 jacket, dual bright amber tubes, chunky boots) matching cardboard-cutout.webp, while fuzz/{sing,shred,bow}.webp depict the legacy brown PLAY CRT-head design with thin legs. Needs matching maroon-404 idle+sing sheets."
+    },
+    {
+      "id": "clank",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/clank/idle.webp",
+        "public/cast/clank/sing.webp",
+        "public/cast/clank/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/clank/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/clank/idle.webp",
+      "singSheet": "/stage-assets/cast/clank/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 256,
+      "cellHeight": 256,
+      "aspect": 1.0,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1536,
+            1024
+          ],
+          "cell": [
+            256,
+            256
+          ],
+          "foot_y_range": [
+            245,
+            245
+          ],
+          "target_foot_y": 246,
+          "height_range": [
+            227,
+            233
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1536,
+            1024
+          ],
+          "cell": [
+            256,
+            256
+          ],
+          "foot_y_range": [
+            245,
+            245
+          ],
+          "target_foot_y": 246,
+          "height_range": [
+            224,
+            229
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "24-frame CRT head idle + expressive arm-gesture open-mouth sing; exact match to canon cutout."
+    },
+    {
+      "id": "cue",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/cue/idle.webp",
+        "public/cast/cue/sing.webp",
+        "public/cast/cue/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/cue/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/cue/idle.webp",
+      "singSheet": "/stage-assets/cast/cue/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 256,
+      "cellHeight": 176,
+      "aspect": 1.4545,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1536,
+            704
+          ],
+          "cell": [
+            256,
+            176
+          ],
+          "foot_y_range": [
+            168,
+            168
+          ],
+          "target_foot_y": 169,
+          "height_range": [
+            157,
+            161
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1536,
+            704
+          ],
+          "cell": [
+            256,
+            176
+          ],
+          "foot_y_range": [
+            167,
+            168
+          ],
+          "target_foot_y": 169,
+          "height_range": [
+            157,
+            161
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "Stride-2 sampled 24-frame sing loop anchored on foot_cx so extended cord-waving arm does not slide Cue laterally. Skipped misfiled Folio-like cue/acting-sheet.webp."
+    },
+    {
+      "id": "watt",
+      "status": "needs-redraw",
+      "sourceRefs": [
+        "public/cast/watt/cardboard-cutout.webp",
+        "public/cast/watt/portrait.webp",
+        "public/cast/watt/idle.webp",
+        "public/cast/watt/sing.webp",
+        "/run/media/jesse/Speedy/magic-studio-assets/moppets/characters/watt/sheets/watt_sprite__grid__1.png"
+      ],
+      "fallbackCutout": "/cast/watt/cardboard-cutout.webp",
+      "cols": 1,
+      "rows": 1,
+      "frameCount": 1,
+      "fps": 0,
+      "anchorY": 0.96,
+      "notes": "Canon watt/portrait.webp and cardboard-cutout.webp show the squirrel-head Watt (cap, denim shorts, outlet torso, rainbow cable tail), while watt/{idle,sing}.webp and magic-studio-assets sheets show the legacy wall-outlet-head design. Needs matching squirrel-head idle+sing sheets."
+    }
+  ]
+}

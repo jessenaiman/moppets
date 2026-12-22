@@ -71,7 +71,7 @@ export interface Chord {
   beats: number;
 }
 
-export type PieceKind = "intro" | "school" | "round" | "solo" | "motesong" | "skit";
+type PieceKind = "intro" | "school" | "round" | "solo" | "motesong" | "skit";
 export interface BeatNote { id: string; beat: number; beats: number; midi: number; vel: number }
 
 export type BandId = "bass" | "keys" | "drums" | "xylophone" | "guitar" | "arp";
