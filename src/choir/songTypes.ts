@@ -41,6 +41,7 @@ export interface Song {
   lead: string;
   title: string;
   description: string;
+  world?: string;
   key: KeyName;
   mode?: ScaleMode;
   bpm: number;
@@ -73,6 +74,7 @@ export interface Skit {
   id: string;
   title: string;
   description: string;
+  world?: string;
   lang?: SpeechLang;
   scenes: SkitLine[][];
 }

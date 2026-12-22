@@ -6,6 +6,7 @@ import {
   type StageBackgroundId,
 } from "./stageBackgrounds.ts";
 import type { RideContext } from "./cardboardHorseBg.ts";
+import { makePaperMat, PAPER_LIGHT } from "./paperCraft.ts";
 import { buildProsceniumMotion } from "./stagePropsMotion.ts";
 import { type StageTextureRegistry } from "./stageTextures.ts";
 
@@ -27,18 +28,10 @@ interface StageLights { readonly hemi: THREE.HemisphereLight; readonly rim: THRE
 
 const WORLDS = "/worlds/studio-404";
 const PBR = `${WORLDS}/pbr`;
+const FULL_STAGE_BGS = new Set<StageBackgroundId>(["cardboard-horse", "found-attic", "winter-barn", "duck-pond", "baking-cottage", "club-workshop"]);
 const TEX = "/stage-assets/textures";
 
-function makePbrMat(
-  reg: StageTextureRegistry,
-  name: string,
-  repeat: readonly [number, number],
-  color: string,
-  roughness: number,
-  grainTex: THREE.Texture,
-  normalStrength = 0.55,
-  withRoughMap = true,
-): THREE.MeshStandardMaterial {
+function makePbrMat(reg: StageTextureRegistry, name: string, repeat: readonly [number, number], color: string, roughness: number, grainTex: THREE.Texture, normalStrength = 0.55, withRoughMap = true): THREE.MeshStandardMaterial {
   const roughProp = withRoughMap ? { roughnessMap: reg.loadData(`${PBR}/${name}_roughness_512.png`, repeat) } : {};
   return reg.track(
     new THREE.MeshStandardMaterial({
@@ -59,11 +52,10 @@ function addCutoutProp(parent: THREE.Object3D, reg: StageTextureRegistry, url: s
   const tex = reg.loadColor(url);
   const geo = reg.track(new THREE.PlaneGeometry(opts.width, opts.height));
   const mat = reg.track(
-    new THREE.MeshStandardMaterial({
-      map: tex, color: opts.tint ?? "#eadfcc", roughness: 0.98, metalness: 0,
-      alphaTest: opts.alphaTest ?? 0.34, transparent: opts.transparent ?? false,
-      depthWrite: opts.depthWrite ?? true, emissive: new THREE.Color(opts.emissive ?? "#000000"),
-      emissiveIntensity: opts.emissiveIntensity ?? 0, side: THREE.DoubleSide,
+    makePaperMat({
+      map: tex, color: opts.tint ?? "#eadfcc", alphaTest: opts.alphaTest ?? 0.34,
+      transparent: opts.transparent ?? false, depthWrite: opts.depthWrite ?? true,
+      emissive: opts.emissive, emissiveIntensity: opts.emissiveIntensity ?? 0, side: THREE.DoubleSide,
     }),
   );
   const mesh = new THREE.Mesh(geo, mat);
@@ -75,12 +67,7 @@ function addCutoutProp(parent: THREE.Object3D, reg: StageTextureRegistry, url: s
   return mesh;
 }
 
-function addShadowDecal(
-  parent: THREE.Object3D,
-  reg: StageTextureRegistry,
-  shadowTex: THREE.Texture,
-  x: number, z: number, scaleX: number, scaleZ: number, opacity = 0.48,
-): THREE.MeshBasicMaterial {
+function addShadowDecal(parent: THREE.Object3D, reg: StageTextureRegistry, shadowTex: THREE.Texture, x: number, z: number, scaleX: number, scaleZ: number, opacity = 0.48): THREE.MeshBasicMaterial {
   const geo = reg.track(new THREE.PlaneGeometry(scaleX, scaleZ));
   const mat = reg.track(new THREE.MeshBasicMaterial({ map: shadowTex, color: "#28150b", transparent: true, opacity, depthWrite: false }));
   const mesh = new THREE.Mesh(geo, mat);
@@ -148,7 +135,7 @@ function buildDressing(
   reg: StageTextureRegistry,
   shadowTex: THREE.Texture,
   castCount: number,
-): { shadowMats: THREE.MeshBasicMaterial[]; curtainMats: THREE.MeshStandardMaterial[] } {
+): { shadowMats: THREE.MeshBasicMaterial[]; curtainMats: THREE.MeshLambertMaterial[] } {
   const wide = castCount >= 4;
   const wingX = wide ? 5.65 : 4.55, fresnelX = wide ? 4.6 : 3.35, wedgeX = wide ? 3.55 : 2.35;
   const caseX = wide ? -4.38 : -2.6, reelX = wide ? 4.35 : 2.6, standX = wide ? 3.85 : 1.75;
@@ -188,7 +175,7 @@ function buildDressing(
   shadowMats.push(addShadowDecal(scene, reg, shadowTex, -wedgeX, 0.94, 0.62, 0.36, 0.48));
   addCutoutProp(scene, reg, `${WORLDS}/act02-wedge-right.webp`, { x: wedgeX, y: 0.2, z: 0.92, width: 0.56, height: 0.44, rotX: -0.18 });
   shadowMats.push(addShadowDecal(scene, reg, shadowTex, wedgeX, 0.94, 0.62, 0.36, 0.48));
-  return { shadowMats, curtainMats: [cL.material, cR.material, spk.material, esl.material] as THREE.MeshStandardMaterial[] };
+  return { shadowMats, curtainMats: [cL.material, cR.material, spk.material, esl.material] as THREE.MeshLambertMaterial[] };
 }
 
 export function buildTheatreStage(
@@ -207,7 +194,10 @@ export function buildTheatreStage(
   const lights = setupLighting(scene);
   const wingMat = buildStageShell(proscenium, velvetGroup, reg, grainTex, castCount >= 4 ? 5.65 : 4.55);
   const { shadowMats, curtainMats } = buildDressing(proscenium, velvetGroup, reg, shadowTex, castCount);
-  const propsMotion = buildProsceniumMotion(proscenium, velvetGroup, reg, beamTex, castCount);
+  const propsMotion = buildProsceniumMotion(proscenium, velvetGroup, reg, beamTex, moteTex, castCount);
+  const baseboardMat = reg.track(new THREE.MeshBasicMaterial({ map: shadowTex, color: "#28150b", transparent: true, opacity: 0.45, depthWrite: false }));
+  const baseboard = new THREE.Mesh(reg.track(new THREE.PlaneGeometry(18, 0.72)), baseboardMat);
+  baseboard.rotation.x = -Math.PI / 2; baseboard.position.set(0, 0.008, -2.02); proscenium.add(baseboard);
   let activeBg: StageBackgroundHandle | null = null, currentId: StageBackgroundId | null = null;
 
   const clearBg = () => { if (!activeBg) return; scene.remove(activeBg.group); activeBg.dispose(); activeBg = null; };
@@ -217,13 +207,15 @@ export function buildTheatreStage(
     currentId = id; clearBg();
     scene.background = new THREE.Color(spec.bgColor);
     scene.fog = new THREE.Fog(spec.fogColor, 18, 56);
-    lights.hemi.color.set(spec.hemiSky); lights.hemi.groundColor.set(spec.hemiGround); lights.hemi.intensity = spec.hemiIntensity;
+    PAPER_LIGHT.leak.value.set(spec.shadowTint);
+    lights.hemi.color.set(id === "sunset" ? "#b9bcd8" : spec.hemiSky); lights.hemi.groundColor.set(spec.hemiGround); lights.hemi.intensity = id === "sunset" ? 0.56 : spec.hemiIntensity;
     lights.rim.color.set(spec.rimColor); lights.rim.intensity = spec.rimIntensity;
-    lights.frontFill.intensity = id === "sunset" ? 1.15 : id === "found-attic" ? 0.78 : 0.36;
+    lights.frontFill.intensity = id === "sunset" ? 0.32 : id === "found-attic" ? 0.65 : 0.34;
     wingMat.color.set(spec.wingTint);
     for (const cm of curtainMats) cm.color.set(spec.wingTint);
     for (const sm of shadowMats) sm.color.set(spec.shadowTint);
-    proscenium.visible = id !== "cardboard-horse" && id !== "found-attic";
+    baseboardMat.color.set(spec.shadowTint);
+    proscenium.visible = !FULL_STAGE_BGS.has(id);
     velvetGroup.visible = id === "velvet";
     activeBg = mountStageBackground(scene, loader, grainTex, moteTex, id);
     return spec.shadowTint;
@@ -236,11 +228,11 @@ export function buildTheatreStage(
         const wave = Math.sin(elapsedSec * 3.1 + i * 2.1) * 0.06 + Math.sin(elapsedSec * 7.3 + i) * 0.03;
         light.intensity = (i === 1 ? 1.05 : 0.9) + wave;
       });
-      propsMotion.update(elapsedSec, rms, ctx.beat, ctx.active);
+      propsMotion.update(elapsedSec, ctx.dt, rms, ctx.beat, ctx.active);
       activeBg?.update(elapsedSec, rms, ctx);
     },
     setBackground,
     getActiveBg: () => activeBg,
-    dispose: clearBg,
+    dispose() { clearBg(); scene.background = null; scene.fog = null; },
   };
 }

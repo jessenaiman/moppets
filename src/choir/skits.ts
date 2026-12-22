@@ -145,6 +145,7 @@ export function makeSkit(skit: Skit, voices: readonly MoppetVoice[] = CAST): Pie
     bpm: 60, beats: Math.ceil(end), chords: [], tracks, stage: tracks.map((tr) => tr.id), scenes, cues: ctx.cues,
     ...(ctx.takes.length ? { takes: ctx.takes } : {}), ...(ctx.blocking.length ? { blocking: ctx.blocking } : {}),
     ...(ctx.cameraCues.length ? { cameraCues: ctx.cameraCues } : {}), description: skit.description,
+    ...(skit.world ? { world: skit.world } : {}),
   };
 }
 

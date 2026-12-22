@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { resolveCastAssets, type CastManifestEntry } from "./castAssetManifest.ts";
 import { getMotionProfile, sampleProfileSway } from "./motionProfiles.ts";
+import { clampDt, expLerp, stepSubSpring } from "./paperCraft.ts";
 import { makePlaceholderCardTex, type StageTextureRegistry } from "./stageTextures.ts";
 
 import type { RiderPose } from "./cardboardHorseBg.ts";
@@ -146,7 +147,8 @@ export function createPerformerStandee(
 
   return {
     id, group, baseX: mark.baseX, baseZ: mark.baseZ,
-    step(timeSec, dt, rms, singing, ride) {
+    step(timeSec, rawDt, rms, singing, ride) {
+      const dt = clampDt(rawDt);
       animTime += dt;
       if (rig.entry && rig.singTex) {
         const e = rig.entry;
@@ -164,11 +166,10 @@ export function createPerformerStandee(
         }
       }
       const targetY = singing ? Math.min(0.085, profile.hopFloor + rms * profile.hopScale) : 0;
-      bobVel += ((targetY - bobY) * profile.stiffness - bobVel * profile.damping) * dt;
-      bobY += bobVel * dt;
-      stepZ += ((singing ? profile.stepZ : 0) - stepZ) * Math.min(1, dt * 8.5);
+      [bobY, bobVel] = stepSubSpring(bobY, bobVel, targetY, profile.stiffness, profile.damping, dt);
+      stepZ += ((singing ? profile.stepZ : 0) - stepZ) * expLerp(8.5, dt);
       const sway = sampleProfileSway(profile, timeSec, mark.baseX, singing);
-      tilt += (sway - tilt) * Math.min(1, dt * 9);
+      tilt += (sway - tilt) * expLerp(9, dt);
       if (ride) {
         group.position.set(ride.x, ride.extraY, ride.z + (singing ? 0.14 : 0));
         group.scale.setScalar(ride.scale);

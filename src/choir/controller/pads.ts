@@ -52,6 +52,14 @@ function triggerMutePad(id: string, name: string): void {
   }
 }
 
+export function saveOnstageVoiceMix(): void {
+  const ids = getOnstagePadSlots().map((s) => s.id);
+  void saveVoiceMix(ids).then((res) => {
+    controllerStore.setState({ last: res.message });
+    ensembleStore.setState({ message: res.message });
+  });
+}
+
 function triggerUtilityPad(i: number, id: string, name: string): boolean {
   if (i === 8) {
     void play(ports.startAudio);
@@ -70,11 +78,7 @@ function triggerUtilityPad(i: number, id: string, name: string): boolean {
     return true;
   }
   if (i === 11) {
-    const ids = getOnstagePadSlots().map((s) => s.id);
-    void saveVoiceMix(ids).then((res) => {
-      controllerStore.setState({ last: res.message });
-      ensembleStore.setState({ message: res.message });
-    });
+    saveOnstageVoiceMix();
     return true;
   }
   return false;

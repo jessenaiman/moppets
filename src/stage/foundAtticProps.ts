@@ -81,7 +81,7 @@ function makeNeonSignTex(): THREE.CanvasTexture {
 
 function buildLeftProps(g: THREE.Group, grainTex: THREE.Texture, track: TrackFn): { cassetteReel: THREE.Group; crtMat: THREE.MeshBasicMaterial } {
   const wood = track(new THREE.MeshStandardMaterial({ color: "#8c5c3b", bumpMap: grainTex, bumpScale: 0.012, roughness: 0.9 }));
-  const brass = track(new THREE.MeshStandardMaterial({ color: "#dfb15a", metalness: 0.55, roughness: 0.36 }));
+  const brass = track(new THREE.MeshStandardMaterial({ color: "#d6ad5e", metalness: 0.08, roughness: 0.86 }));
   const dark = track(new THREE.MeshStandardMaterial({ color: "#2d2224", roughness: 0.9 }));
   // Tracker: ajar wooden drawer with brass label plate, pull bar & spoked cassette reel.
   const drawer = new THREE.Mesh(track(new THREE.BoxGeometry(0.96, 0.38, 0.44)), wood);
@@ -122,8 +122,8 @@ function buildLeftProps(g: THREE.Group, grainTex: THREE.Texture, track: TrackFn)
   return { cassetteReel, crtMat };
 }
 
-function buildRightProps(g: THREE.Group, grainTex: THREE.Texture, track: TrackFn): Omit<ShelfPropsHandles, "cassetteReel" | "crtMat"> {
-  const brass = track(new THREE.MeshStandardMaterial({ color: "#e0b356", metalness: 0.58, roughness: 0.34, emissive: "#5e3e12", emissiveIntensity: 0.12 }));
+function buildRightProps(g: THREE.Group, grainTex: THREE.Texture, moteTex: THREE.Texture, track: TrackFn): Omit<ShelfPropsHandles, "cassetteReel" | "crtMat"> {
+  const brass = track(new THREE.MeshStandardMaterial({ color: "#d8ae5c", metalness: 0.08, roughness: 0.86, emissive: "#4d3410", emissiveIntensity: 0.1 }));
   // Clacker: paneled painted back door + brass knob + wooden key rail with hooked brass keys.
   const door = new THREE.Mesh(track(new THREE.BoxGeometry(1.08, 2.28, 0.08)), track(new THREE.MeshStandardMaterial({ color: "#3d5c5c", bumpMap: grainTex, bumpScale: 0.014, roughness: 0.92 })));
   door.position.set(0, 1.14, -2.32); door.receiveShadow = true;
@@ -138,7 +138,7 @@ function buildRightProps(g: THREE.Group, grainTex: THREE.Texture, track: TrackFn
   rack.position.set(0, 2.02, -2.24);
   const keyMats: THREE.MeshStandardMaterial[] = [];
   for (const dx of [-0.24, -0.08, 0.08, 0.24]) {
-    const km = track(new THREE.MeshStandardMaterial({ color: "#e4b65c", metalness: 0.58, roughness: 0.34, emissive: "#5e3e12", emissiveIntensity: 0.12 }));
+    const km = track(new THREE.MeshStandardMaterial({ color: "#dfb25e", metalness: 0.08, roughness: 0.86, emissive: "#4d3410", emissiveIntensity: 0.1 }));
     const bow = new THREE.Mesh(track(new THREE.TorusGeometry(0.038, 0.012, 6, 12)), km);
     bow.position.set(dx, 1.94, -2.2);
     const blade = new THREE.Mesh(track(new THREE.BoxGeometry(0.022, 0.15, 0.016)), km);
@@ -163,11 +163,11 @@ function buildRightProps(g: THREE.Group, grainTex: THREE.Texture, track: TrackFn
   const neonMat = track(new THREE.MeshBasicMaterial({ map: track(makeNeonSignTex()), color: "#ffd8e4" }));
   const neonBox = new THREE.Mesh(track(new THREE.BoxGeometry(0.94, 0.48, 0.08)), neonMat);
   neonBox.position.set(2.28, 2.1, -2.08);
-  const neonHaloMat = track(new THREE.MeshBasicMaterial({ color: "#ff66aa", transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false }));
-  const neonHalo = new THREE.Mesh(track(new THREE.PlaneGeometry(1.16, 0.68)), neonHaloMat);
+  const neonHaloMat = track(new THREE.MeshBasicMaterial({ map: moteTex, color: "#ff66aa", transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const neonHalo = new THREE.Mesh(track(new THREE.PlaneGeometry(1.75, 1.05)), neonHaloMat);
   neonHalo.position.set(2.28, 2.1, -2.02);
   // Chip: fluted tin nest cup + twig rim + brass perch pedestal & wind-up key.
-  const chipPerchMat = track(new THREE.MeshStandardMaterial({ color: "#d99e42", metalness: 0.45, roughness: 0.42, emissive: "#5e380e", emissiveIntensity: 0.12 }));
+  const chipPerchMat = track(new THREE.MeshStandardMaterial({ color: "#cf9944", metalness: 0.08, roughness: 0.86, emissive: "#4d300c", emissiveIntensity: 0.1 }));
   const nest = new THREE.Mesh(track(new THREE.CylinderGeometry(0.28, 0.19, 0.18, 12)), chipPerchMat);
   nest.position.set(3.42, 1.88, -2.02);
   const rim = new THREE.Mesh(track(new THREE.TorusGeometry(0.26, 0.03, 6, 14)), track(new THREE.MeshStandardMaterial({ color: "#785334", roughness: 0.96 })));
@@ -182,6 +182,6 @@ function buildRightProps(g: THREE.Group, grainTex: THREE.Texture, track: TrackFn
   return { folioPageMat, neonMat, neonHaloMat, chipPerchMat, keyMats };
 }
 
-export function buildFoundAtticShelfProps(g: THREE.Group, grainTex: THREE.Texture, track: TrackFn): ShelfPropsHandles {
-  return { ...buildLeftProps(g, grainTex, track), ...buildRightProps(g, grainTex, track) };
+export function buildFoundAtticShelfProps(g: THREE.Group, grainTex: THREE.Texture, moteTex: THREE.Texture, track: TrackFn): ShelfPropsHandles {
+  return { ...buildLeftProps(g, grainTex, track), ...buildRightProps(g, grainTex, moteTex, track) };
 }

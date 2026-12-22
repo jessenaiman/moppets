@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import { clampDt } from "./paperCraft.ts";
 import type { StageTextureRegistry } from "./stageTextures.ts";
 
 export interface ProsceniumMotionHandle {
-  readonly update: (elapsedSec: number, rms: number, beat: number, active: boolean) => void;
+  readonly update: (elapsedSec: number, dt: number, rms: number, beat: number, active: boolean) => void;
 }
 
 interface VuRack {
@@ -13,24 +14,25 @@ interface VuRack {
 
 const VU_COLORS = ["#39d976", "#66e85a", "#e8c83c", "#f5922c", "#ee4530"] as const;
 
-function buildOnAirHalo(proscenium: THREE.Group, reg: StageTextureRegistry): THREE.MeshBasicMaterial {
+function buildOnAirHalo(proscenium: THREE.Group, reg: StageTextureRegistry, moteTex: THREE.Texture): THREE.MeshBasicMaterial {
   const mat = reg.track(
     new THREE.MeshBasicMaterial({
-      color: "#ff3b24",
+      map: moteTex,
+      color: "#ff442b",
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.36,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }),
   );
-  const halo = new THREE.Mesh(reg.track(new THREE.PlaneGeometry(1.18, 0.42)), mat);
-  halo.position.set(0, 2.34, -1.65);
+  const halo = new THREE.Mesh(reg.track(new THREE.PlaneGeometry(1.55, 0.72)), mat);
+  halo.position.set(0, 2.38, -1.65);
   proscenium.add(halo);
   return mat;
 }
 
 function buildTapeSpools(velvetGroup: THREE.Group, reg: StageTextureRegistry, reelX: number): THREE.Group[] {
-  const brass = reg.track(new THREE.MeshStandardMaterial({ color: "#e6be6a", emissive: "#4a3310", emissiveIntensity: 0.28, metalness: 0.45, roughness: 0.38 }));
+  const brass = reg.track(new THREE.MeshStandardMaterial({ color: "#d9b066", emissive: "#3b280d", emissiveIntensity: 0.16, metalness: 0.08, roughness: 0.86 }));
   const tape = reg.track(new THREE.MeshStandardMaterial({ color: "#2b201b", roughness: 0.85 }));
   const spokeGeo = reg.track(new THREE.BoxGeometry(0.25, 0.032, 0.016));
   const rimGeo = reg.track(new THREE.TorusGeometry(0.13, 0.016, 6, 18));
@@ -141,26 +143,30 @@ export function buildProsceniumMotion(
   velvetGroup: THREE.Group,
   reg: StageTextureRegistry,
   beamTex: THREE.Texture,
+  moteTex: THREE.Texture,
   castCount: number,
 ): ProsceniumMotionHandle {
   const wide = castCount >= 4;
   const reelX = wide ? 4.35 : 2.6;
   const wedgeX = wide ? 3.55 : 2.35;
   const vuX = wide ? 3.92 : 2.95;
-  const onAirMat = buildOnAirHalo(proscenium, reg);
+  const onAirMat = buildOnAirHalo(proscenium, reg, moteTex);
   const spools = buildTapeSpools(velvetGroup, reg, reelX);
   const vuRacks = [buildVuRack(proscenium, reg, -vuX, 0), buildVuRack(proscenium, reg, vuX, 1.7)];
   const beams = buildSwayingBeams(proscenium, reg, beamTex);
   const bulbs = buildGarlandBulbs(velvetGroup, reg);
   const rings = buildWedgePulseRings(proscenium, reg, wedgeX);
+  let spoolAngle = 0;
 
   return {
-    update(elapsedSec, rms, beat, active) {
+    update(elapsedSec, rawDt, rms, beat, active) {
+      const dt = clampDt(rawDt);
       const beatPulse = active ? Math.pow(0.5 + 0.5 * Math.cos(beat * Math.PI * 2), 3) : 0.25 + 0.2 * Math.sin(elapsedSec * 2.2);
       const flicker = 0.92 + 0.08 * Math.sin(elapsedSec * 19.3) * Math.sin(elapsedSec * 7.1);
-      onAirMat.opacity = (0.18 + beatPulse * 0.16 + rms * 0.26) * flicker;
+      onAirMat.opacity = (0.28 + beatPulse * 0.22 + rms * 0.32) * flicker;
       const spin = active ? 2.8 + rms * 3.0 : 0.78;
-      spools.forEach((s, i) => { s.rotation.z = -elapsedSec * (i === 0 ? spin : spin * 0.92); });
+      spoolAngle -= spin * dt;
+      spools.forEach((s, i) => { s.rotation.z = i === 0 ? spoolAngle : spoolAngle * 0.92; });
       for (const rack of vuRacks) {
         const level = (active ? 0.22 + rms * 0.92 + beatPulse * 0.28 : 0.16 + 0.1 * Math.sin(elapsedSec * 2.4 + rack.phase)) * 5;
         rack.mats.forEach((m, i) => {

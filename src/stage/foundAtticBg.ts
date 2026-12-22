@@ -30,10 +30,10 @@ function computeAtticCameraCue(aspect: number, fovDeg: number, _count: number, c
  * with clamped-dt damped spring-follow pendant sway, separate spin-quaternion drawer reel,
  * visible twinkling Edison festoon swags, and 7 detailed lyric-matched shelf props.
  */
-export function createFoundAtticBackdrop(grainTex: THREE.Texture): AnimatedBackdropHandle {
+export function createFoundAtticBackdrop(grainTex: THREE.Texture, moteTex: THREE.Texture): AnimatedBackdropHandle {
   const disposables: { dispose: () => void }[] = [];
   const track = <T extends { dispose: () => void }>(item: T): T => { disposables.push(item); return item; };
-  const rig = buildFoundAtticRig(grainTex, track);
+  const rig = buildFoundAtticRig(grainTex, moteTex, track);
   const baseReelQuat = new THREE.Quaternion();
   const spinQuat = new THREE.Quaternion();
   const swayQuat = new THREE.Quaternion();

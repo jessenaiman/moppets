@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { RideContext, RiderPose } from "./cardboardHorseBg.ts";
 import type { GlbActorInstance } from "./glbCastLoader.ts";
 import { getMotionProfile, sampleProfileSway } from "./motionProfiles.ts";
+import { clampDt, expLerp, stepSubSpring } from "./paperCraft.ts";
 import type { StandeeSharedTextures } from "./performerStandee.ts";
 import type { StageTextureRegistry } from "./stageTextures.ts";
 
@@ -95,8 +96,8 @@ function resolveAutoClip(names: readonly string[], singing: boolean, sec: string
     if (hit) return hit;
   }
   return singing
-    ? pickClip(names, ["sing", "Speech shapes", "sing-visemes", "Arms out", "Proud introduction", "Washtub bass", "show"]) ?? names[0]!
-    : pickClip(names, ["idle", "Stand", "Listen", "Watching the lights", "Washtub bass"]) ?? names[0]!;
+    ? pickClip(names, ["sing", "croon", "Speech shapes", "sing-visemes", "Arms out", "Proud introduction", "Washtub bass", "conduct", "show"]) ?? names[0]!
+    : pickClip(names, ["idle", "Stand", "Listen", "Watching the lights", "Washtub bass", "nod", "tilt", "croon"]) ?? names[0]!;
 }
 
 function addGlbFloorRings(
@@ -136,6 +137,13 @@ function createClipSwitcher(actor: GlbActorInstance, castIndex: number): (name: 
   };
 }
 
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+const _yawQ = new THREE.Quaternion();
+const _pitchQ = new THREE.Quaternion();
+const _rollQ = new THREE.Quaternion();
+
 function applyActorPose(
   group: THREE.Group,
   actorGroup: THREE.Group,
@@ -148,15 +156,20 @@ function applyActorPose(
   singing: boolean,
   ride?: RiderPose,
 ): void {
+  // Derive alignment yaw frame first, then compose local pitch/roll as separate quaternions.
+  _yawQ.setFromAxisAngle(Y_AXIS, lookYaw);
   if (ride) {
     group.position.set(ride.x, ride.extraY + Math.max(0, bobY), ride.z + (singing ? 0.1 : 0));
     group.scale.setScalar(ride.scale);
-    actorGroup.rotation.set(nodPitch * 0.65, lookYaw, sway + ride.extraTilt * 0.45);
+    _pitchQ.setFromAxisAngle(X_AXIS, nodPitch * 0.65);
+    _rollQ.setFromAxisAngle(Z_AXIS, sway + ride.extraTilt * 0.45);
   } else {
     group.position.set(mark.baseX, Math.max(0, bobY), mark.baseZ + stepZ);
     group.scale.setScalar(1);
-    actorGroup.rotation.set(nodPitch, lookYaw, sway);
+    _pitchQ.setFromAxisAngle(X_AXIS, nodPitch);
+    _rollQ.setFromAxisAngle(Z_AXIS, sway);
   }
+  actorGroup.quaternion.copy(_yawQ).multiply(_pitchQ).multiply(_rollQ);
 }
 
 export function createGlbPerformer(
@@ -172,7 +185,9 @@ export function createGlbPerformer(
   group.add(actor.group);
   const { shadow, spot, beam, shadowMat, spotMat, beamMat } = addGlbFloorRings(group, reg, shared, accent);
   const profile = getMotionProfile(actor.id);
-  const hasRichClips = actor.clipNames.length > 1;
+  const animatedClipNames = actor.clipNames.filter((n) => actor.clips.get(n)?.tracks.some((tr) => tr.times.length > 2));
+  const autoClipNames = animatedClipNames.length > 0 ? animatedClipNames : actor.clipNames;
+  const hasRichClips = autoClipNames.length > 1;
   const switchClip = createClipSwitcher(actor, castIndex);
   // Non-zero fractional 1/12s phase stagger so rigs step on staggered twos instead of lockstep.
   let stepAccum = (castIndex * 0.029) % STEP_DT;
@@ -181,10 +196,11 @@ export function createGlbPerformer(
 
   return {
     id: actor.id, group, clipNames: actor.clipNames,
-    step(timeSec, dt, rms, singing, ctx, directive, override, ride, focusX) {
+    step(timeSec, rawDt, rms, singing, ctx, directive, override, ride, focusX) {
+      const dt = clampDt(rawDt);
       const target = override && override !== "auto" && actor.clips.has(override)
         ? override
-        : resolveAutoClip(actor.clipNames, singing, ctx.sectionName.toLowerCase(), directive);
+        : resolveAutoClip(autoClipNames, singing, ctx.sectionName.toLowerCase(), directive);
       switchClip(target);
       // 12 Hz stepped stop-motion twos cadence inside native AnimationMixer + crew nod/sway/look.
       stepAccum += dt;
@@ -196,12 +212,12 @@ export function createGlbPerformer(
         steppedTime = timeSec;
         const curX = ride ? ride.x : mark.baseX;
         const rawYaw = !singing && focusX !== undefined ? THREE.MathUtils.clamp((focusX - curX) * 0.14, -0.28, 0.28) : 0;
-        lookYaw += (rawYaw - lookYaw) * Math.min(1, stepDt * 6.5);
+        lookYaw += (rawYaw - lookYaw) * expLerp(6.5, stepDt);
       }
       const bounceAmp = hasRichClips ? 0.025 : 0.05;
-      bobVel += (((singing ? profile.hopFloor + rms * bounceAmp : 0) - bobY) * profile.stiffness - bobVel * profile.damping) * dt;
-      bobY += bobVel * dt;
-      stepZ += ((singing ? profile.stepZ * 0.65 : 0) - stepZ) * Math.min(1, dt * 8.5);
+      const targetY = singing ? profile.hopFloor + rms * bounceAmp : 0;
+      [bobY, bobVel] = stepSubSpring(bobY, bobVel, targetY, profile.stiffness, profile.damping, dt);
+      stepZ += ((singing ? profile.stepZ * 0.65 : 0) - stepZ) * expLerp(8.5, dt);
       const grooveT = ctx.active ? steppedBeat * Math.PI : steppedTime * 1.45;
       const nodPitch = Math.sin(grooveT * 2 + castIndex * 0.85) * (singing ? 0.028 : 0.044);
       const sway = sampleProfileSway(profile, steppedTime, mark.baseX, singing) * (hasRichClips ? 0.35 : 0.7)

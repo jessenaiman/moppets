@@ -101,7 +101,7 @@ function buildVaultShell(g: THREE.Group, grainTex: THREE.Texture, track: TrackFn
 
 function buildEdisonString(g: THREE.Group, track: TrackFn): THREE.MeshBasicMaterial[] {
   const wireMat = track(new THREE.MeshStandardMaterial({ color: "#221914", roughness: 0.92 }));
-  const sockMat = track(new THREE.MeshStandardMaterial({ color: "#caa055", metalness: 0.52, roughness: 0.38 }));
+  const sockMat = track(new THREE.MeshStandardMaterial({ color: "#caa055", metalness: 0.08, roughness: 0.86 }));
   const bulbGeo = track(new THREE.SphereGeometry(0.068, 10, 8));
   const sockGeo = track(new THREE.CylinderGeometry(0.026, 0.022, 0.06, 8));
   const stringBulbMats: THREE.MeshBasicMaterial[] = [];
@@ -123,12 +123,12 @@ function buildEdisonString(g: THREE.Group, track: TrackFn): THREE.MeshBasicMater
   return stringBulbMats;
 }
 
-function buildOverheadFixtures(g: THREE.Group, track: TrackFn): {
+function buildOverheadFixtures(g: THREE.Group, moteTex: THREE.Texture, track: TrackFn): {
   pendantPivot: THREE.Group; pendantBulbMat: THREE.MeshBasicMaterial;
   stringBulbMats: THREE.MeshBasicMaterial[]; marqueeGlowMat: THREE.MeshBasicMaterial;
 } {
-  const brass = track(new THREE.MeshStandardMaterial({ color: "#caa055", metalness: 0.52, roughness: 0.38 }));
-  const shadeMat = track(new THREE.MeshStandardMaterial({ color: "#2d5f52", roughness: 0.72, metalness: 0.22 }));
+  const brass = track(new THREE.MeshStandardMaterial({ color: "#caa055", metalness: 0.08, roughness: 0.86 }));
+  const shadeMat = track(new THREE.MeshStandardMaterial({ color: "#2d5f52", roughness: 0.86, metalness: 0.08 }));
   const pendantPivot = new THREE.Group(); pendantPivot.position.set(0, 4.12, -0.55);
   const cord = new THREE.Mesh(track(new THREE.CylinderGeometry(0.018, 0.018, 0.64, 6)), brass);
   cord.position.y = -0.32;
@@ -138,21 +138,21 @@ function buildOverheadFixtures(g: THREE.Group, track: TrackFn): {
   const bulb = new THREE.Mesh(track(new THREE.SphereGeometry(0.085, 10, 8)), pendantBulbMat);
   bulb.position.y = -0.72;
   pendantPivot.add(cord, shade, bulb);
-  const marquee = new THREE.Mesh(track(new THREE.BoxGeometry(2.7, 0.68, 0.08)), track(new THREE.MeshStandardMaterial({ map: track(makeMarqueeTex()), roughness: 0.86 })));
+  const marquee = new THREE.Mesh(track(new THREE.BoxGeometry(2.7, 0.68, 0.08)), track(new THREE.MeshStandardMaterial({ map: track(makeMarqueeTex()), roughness: 0.92 })));
   marquee.position.set(0, 2.98, -1.92);
-  const marqueeGlowMat = track(new THREE.MeshBasicMaterial({ color: "#ffca6e", transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false }));
-  const mGlow = new THREE.Mesh(track(new THREE.PlaneGeometry(2.95, 0.88)), marqueeGlowMat);
+  const marqueeGlowMat = track(new THREE.MeshBasicMaterial({ map: moteTex, color: "#ffca6e", transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const mGlow = new THREE.Mesh(track(new THREE.PlaneGeometry(3.4, 1.3)), marqueeGlowMat);
   mGlow.position.set(0, 2.98, -1.86);
   const stringBulbMats = buildEdisonString(g, track);
   g.add(pendantPivot, marquee, mGlow);
   return { pendantPivot, pendantBulbMat, stringBulbMats, marqueeGlowMat };
 }
 
-export function buildFoundAtticRig(grainTex: THREE.Texture, track: TrackFn): FoundAtticRig {
+export function buildFoundAtticRig(grainTex: THREE.Texture, moteTex: THREE.Texture, track: TrackFn): FoundAtticRig {
   const group = new THREE.Group();
   const { skylightMat } = buildVaultShell(group, grainTex, track);
-  const overhead = buildOverheadFixtures(group, track);
-  const props = buildFoundAtticShelfProps(group, grainTex, track);
+  const overhead = buildOverheadFixtures(group, moteTex, track);
+  const props = buildFoundAtticShelfProps(group, grainTex, moteTex, track);
   const lampLight = new THREE.PointLight("#ffcb80", 2.1, 14, 1.8); lampLight.position.set(0, 3.25, -0.5);
   const atticFill = new THREE.PointLight("#869ed8", 0.95, 16, 1.6); atticFill.position.set(0, 3.0, -2.1);
   const singerSpot = new THREE.PointLight("#ffe0a6", 1.3, 8, 1.6); singerSpot.position.set(0, 2.4, 1.15);

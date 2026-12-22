@@ -86,7 +86,12 @@ void main() {
   vec3 phosphor = vec3(0.14, 0.78, 0.54) * t1 * (0.68 + uRms * 0.58)
                 + vec3(0.86, 0.54, 0.16) * t2 * 0.52
                 + barCol * inBar * 0.45;
-  gl_FragColor = vec4(glass + phosphor, 1.0);
+  // Recessed inner bezel AO shadow (~0.12 width) along top overhang and side walls of each monitor bay.
+  float sideAO = smoothstep(0.0, 0.14, bayUv.x) * smoothstep(1.0, 0.86, bayUv.x);
+  float topAO = smoothstep(1.0, 0.84, bayUv.y);
+  float botAO = smoothstep(0.0, 0.09, bayUv.y);
+  float bezelAO = 0.42 + 0.58 * (sideAO * mix(0.62, 1.0, topAO) * mix(0.78, 1.0, botAO));
+  gl_FragColor = vec4((glass + phosphor * (0.72 + 0.28 * bezelAO)) * bezelAO, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }

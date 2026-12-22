@@ -41,7 +41,15 @@ function pushSung(st: BuildState, who: string, sung: Sung, at: number, src?: [nu
     st.blocking.push({ beat: mv.action === "stall" ? at + phraseBeats : at, beats: mv.beats ?? phraseBeats, who, action: mv.action, ...(mv.target ? { target: mv.target } : {}) });
   }
   if (sung.cam) st.cameraCues.push({ beat: at, beats: phraseBeats, who, preset: sung.cam, ...(sung.camFocus ? { focus: sung.camFocus } : {}) });
-  if (sung.react && st.previous && st.previous !== who) st.cues.push({ beat: at + phraseBeats - 0.25, who: st.previous, gesture: sung.react });
+  if (sung.react) {
+    let target = st.previous && st.previous !== who ? st.previous : undefined;
+    if (!target) {
+      const pool = st.s.stage?.length ? st.s.stage : st.s.seats.map(([id]) => id);
+      const others = [...new Set(pool)].filter((id) => id !== who && id !== "band");
+      if (others.length) target = others[st.cues.length % others.length];
+    }
+    if (target) st.cues.push({ beat: at + phraseBeats - 0.25, who: target, gesture: sung.react });
+  }
   st.previous = who;
   if (sung.degrees.length !== sung.rhythm.length) throw new Error(`${st.s.title}: "${sung.words}" has ${sung.degrees.length} notes and ${sung.rhythm.length} lengths`);
   const p = getPart(st, who);
@@ -149,7 +157,7 @@ export function buildSong(s: Song, options: IntroductionOptions = {}): Piece {
   const { tracks, bomBassNotes } = finalizeTracks(st);
   const pluck = intro ? st.chords.flatMap((c) => Array(c.beats).fill(scalePitch(c.degree, st.key, st.mode) - 24)) : undefined;
   const band = bomBassNotes.length ? [{ id: "bass" as const, channel: 10, program: 33, notes: bomBassNotes }] : undefined;
-  return { kind: intro ? "intro" : "motesong", lead: s.lead, ...(s.lang ? { lang: s.lang } : {}), ...(pluck ? { pluck } : {}), ...(band ? { band } : {}), sections: st.sections, title: s.title, key: st.key, mode: st.mode, bpm: s.bpm, ...(s.meter ? { meter: s.meter } : {}), beats: st.at, chords: st.chords, tracks, description: s.description, beat: s.beat, cues: st.cues, ...(st.takes.length ? { takes: st.takes } : {}), ...(st.blocking.length ? { blocking: st.blocking } : {}), ...(st.cameraCues.length ? { cameraCues: st.cameraCues } : {}), ...(s.stage ? { stage: s.stage } : {}) };
+  return { kind: intro ? "intro" : "motesong", lead: s.lead, ...(s.lang ? { lang: s.lang } : {}), ...(pluck ? { pluck } : {}), ...(band ? { band } : {}), sections: st.sections, title: s.title, key: st.key, mode: st.mode, bpm: s.bpm, ...(s.meter ? { meter: s.meter } : {}), beats: st.at, chords: st.chords, tracks, description: s.description, ...(s.world ? { world: s.world } : {}), beat: s.beat, cues: st.cues, ...(st.takes.length ? { takes: st.takes } : {}), ...(st.blocking.length ? { blocking: st.blocking } : {}), ...(st.cameraCues.length ? { cameraCues: st.cameraCues } : {}), ...(s.stage ? { stage: s.stage } : {}) };
 }
 
 export const SONGBOOK = SONG_FILES.flatMap((f) =>

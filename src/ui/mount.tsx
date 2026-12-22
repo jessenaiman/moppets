@@ -7,7 +7,9 @@ import { App } from "./App.tsx";
 export function mount(root: HTMLElement): void {
   const act = new URLSearchParams(location.search).get("act");
   const state = useMoppet.getState();
-  const linked = act && buildCatalog(state.studio404, state.freshSkit?.title).some((item) => item.id === act);
+  const catalog = buildCatalog(state.studio404, state.freshSkit?.title);
+  const linked = act && catalog.some((item) => item.id === act);
+  if (act && !linked) console.warn(`[studio404] Unknown ?act="${act}" (keeping "${state.lesson}").`);
   state.setLesson(linked ? act : state.lesson);
   root.replaceChildren();
   createRoot(root).render(

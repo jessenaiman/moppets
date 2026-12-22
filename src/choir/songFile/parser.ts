@@ -127,9 +127,10 @@ function buildSongMeta(st: ParseState, file: string, need: (k: string) => string
     : preset?.stage === "lead" ? [lead] : preset?.stage ? [...preset.stage] : undefined;
   const breath = st.meta.has("breath") ? num(need("breath")) : preset?.breath;
   if (rawLang && !["en", "tr", "fi"].includes(rawLang)) throw new SongFileError(file, 1, `unknown song lang "${rawLang}" (use en, tr, or fi)`);
+  const rawWorld = st.meta.get("world")?.trim();
   const song: Song = {
     ...(meter ? { meter } : {}), ...(rawLang ? { lang: rawLang as "en" | "tr" | "fi" } : {}), lead,
-    title: need("title"), description: st.meta.get("about") ?? "", key: key as KeyName,
+    title: need("title"), description: st.meta.get("about") ?? "", ...(rawWorld ? { world: rawWorld } : {}), key: key as KeyName,
     ...(mode ? { mode: mode as ScaleMode } : {}), bpm: num(need("bpm")), sections: st.sections, seats,
     ...(bass ? { bass } : {}), ...(stage ? { stage } : {}), ...(beat ? { beat } : {}),
     ...(fin ? { finale: { word: fin[1]!, degree: finaleNotes?.degrees.at(-1) ?? num(fin[2]!), ...(finaleNotes ? { notes: finaleNotes } : {}) } } : {}),
@@ -154,9 +155,10 @@ export function parseSongFile(text: string, file = "song"): SongFile {
   const id = st.meta.get("id") ?? file.replace(/^.*\//, "").replace(/\.song$/, "");
   const kind = st.meta.get("kind") ?? "song";
   const rawLang = st.meta.get("lang")?.trim().toLowerCase();
+  const rawWorld = st.meta.get("world")?.trim();
   if (kind === "skit") {
     if (rawLang && !["en", "tr", "fi", "ipa"].includes(rawLang)) throw new SongFileError(file, 1, `unknown skit lang "${rawLang}" (use en, tr, fi, or ipa)`);
-    return { kind, id, skit: { id, title: need("title"), description: st.meta.get("about") ?? "", ...(rawLang ? { lang: rawLang as "en" | "tr" | "fi" | "ipa" } : {}), scenes: st.scenes } };
+    return { kind, id, skit: { id, title: need("title"), description: st.meta.get("about") ?? "", ...(rawWorld ? { world: rawWorld } : {}), ...(rawLang ? { lang: rawLang as "en" | "tr" | "fi" | "ipa" } : {}), scenes: st.scenes } };
   }
   if (kind === "round") return { kind, id, sets: st.sets };
   return buildSongMeta(st, file, need, id, rawLang);

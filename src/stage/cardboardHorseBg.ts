@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { buildCaravanRig } from "./caravanParts.ts";
+import { clampDt, windSway } from "./paperCraft.ts";
 
 export interface RideContext {
   readonly beat: number;
@@ -47,9 +48,10 @@ function computeRiderPose(idx: number, count: number, ctx: RideContext): RiderPo
   const isHorn = sec.includes("horn");
   const isBow = sec.includes("curtain") || sec.includes("finale") || sec.includes("bow");
   const u = count <= 1 ? 0.5 : idx / (count - 1);
-  const x = count <= 1 ? -0.95 : lerp(-3.15, 1.35, u);
-  const z = count <= 2 ? 0.12 : idx % 2 === 0 ? 0.3 : -0.24;
-  const scale = count <= 1 ? 1.1 : count <= 4 ? 0.96 : count <= 5 ? 0.84 : 0.72;
+  const x = count <= 1 ? -0.95 : lerp(-3.05, 0.95, u);
+  // Keep riders nearer the front deck line so ankles clear the cream rail from the elevated camera.
+  const z = count <= 2 ? 0.42 : idx % 2 === 0 ? 0.54 : 0.08;
+  const scale = count <= 1 ? 1.18 : count <= 4 ? 1.12 : count <= 5 ? 0.96 : 0.84;
   const boardPop = ctx.active && isSaddle && ctx.beat > 0.05 ? clamp01((ctx.beat - idx * 8 + 1.5) / 1.5) : 1;
   const boardHop = ctx.active && isSaddle && boardPop > 0 && boardPop < 1 ? Math.sin(boardPop * Math.PI) * 0.16 : 0;
   const waitBounce = ctx.active && isSaddle && boardPop <= 0 ? Math.abs(Math.sin(ctx.beat * Math.PI * 0.5 + idx)) * 0.04 : 0;
@@ -69,13 +71,13 @@ function computeCameraCue(aspect: number, fovDeg: number, count: number, ctx: Ri
   const halfSpan = count >= 5 ? 5.75 : 5.35;
   const fitDist = halfSpan / Math.max(0.28, vHalfTan * aspect);
   const dist = Math.max(count >= 5 ? 13.8 : 12.6, fitDist + (isHorn ? 0 : 0.45));
-  const el = isHorn ? 0.19 : 0.22;
+  const el = isHorn ? 0.24 : 0.28;
   return {
     posX: Math.sin(az) * Math.cos(el) * dist - 0.25,
-    posY: Math.sin(el) * dist + 1.32,
+    posY: Math.sin(el) * dist + 1.34,
     posZ: Math.cos(az) * Math.cos(el) * dist,
     lookX: -0.25,
-    lookY: 1.4,
+    lookY: 1.36,
   };
 }
 
@@ -97,7 +99,7 @@ export function createCardboardHorseBackdrop(
       const isGallop = sec.includes("trot") || sec.includes("chorus") || sec.includes("reprise");
       const isHornBreak = sec.includes("horn");
       const isBow = sec.includes("curtain") || sec.includes("finale") || sec.includes("bow");
-      const b = ctx.active ? ctx.beat : (idleTravel += ctx.dt * 0.45);
+      const b = ctx.active ? ctx.beat : (idleTravel += clampDt(ctx.dt) * 0.45);
       const speedMul = ctx.active ? (isGallop ? 1.55 : isHornBreak ? 1.85 : 1.05) : 0.42;
       const travel = b * speedMul;
       const stepBounce = Math.abs(Math.sin(b * Math.PI * (isGallop ? 2 : 1))) * (ctx.active ? (isGallop ? 0.16 : 0.08 + rms * 0.06) : 0.025);
@@ -110,8 +112,10 @@ export function createCardboardHorseBackdrop(
       rig.horseGroup.rotation.z = Math.sin(b * Math.PI * (isGallop ? 2 : 1)) * (ctx.active ? (isGallop ? 0.22 : 0.14) : 0.06);
       for (const w of rig.wheels) w.rotation.z = -travel * 1.45;
       rig.fenceGroup.position.x = -((travel * 1.45) % 2.4);
+      rig.roadTex.offset.x = (travel * 0.12) % 1;
       rig.windmillSails.rotation.z = -(elapsedSec * 0.52 + travel * 0.25);
       rig.hillNearTex.offset.x = (travel * 0.032) % 1; rig.hillFarTex.offset.x = (travel * 0.014) % 1;
+      for (const tuft of rig.grassTufts) tuft.rotation.z = windSway(elapsedSec, tuft.position.x, tuft.position.z, 1.8);
       rig.hornMat.emissive.set(isHornBreak ? "#ffcb47" : "#f5a538");
       rig.hornMat.emissiveIntensity = 0.5 + rms * 1.4 + (isHornBreak ? 1.85 : 0);
       rig.dustGroup.scale.setScalar(0.74 + Math.abs(Math.sin(b * Math.PI)) * 0.35 + (isGallop ? 0.28 : 0) + hornHop * 2.1);

@@ -1,10 +1,10 @@
-import { ensembleStore, inspect, play } from "../ensemble.ts";
+import { inspect, play } from "../ensemble.ts";
 import { liveBeatboxKey, liveStore, MOUTH, moveMouth, setLiveKeyPressure, setLivePitchBend, setLivePressure, setLiveSlide } from "../live.ts";
 import type { MidiControl } from "../midiDevicePort.ts";
 import { moppetStore } from "../store.ts";
-import { MAX_VOICE_LEVEL, saveVoiceMix, setVoiceLevel } from "../voiceLevels.ts";
+import { MAX_VOICE_LEVEL, setVoiceLevel } from "../voiceLevels.ts";
 import { byKey, getOnstagePadSlots, LAUNCHKEY_DRUM_BOT_ROW, LAUNCHKEY_DRUM_TOP_ROW, resolveLaunchkeyPadIndex } from "./controls.ts";
-import { stepOnstageSinger, triggerPad } from "./pads.ts";
+import { saveOnstageVoiceMix, stepOnstageSinger, triggerPad } from "./pads.ts";
 import { applyControl, controllerStore, touchControl } from "./store.ts";
 import { ports, toast, type ControllerState } from "./types.ts";
 
@@ -41,11 +41,7 @@ function handleTransportCc(c: MidiControl): boolean {
     return true;
   }
   if (c.number === 117) {
-    const ids = getOnstagePadSlots().map((s) => s.id);
-    void saveVoiceMix(ids).then((res) => {
-      controllerStore.setState({ last: res.message });
-      ensembleStore.setState({ message: res.message });
-    });
+    saveOnstageVoiceMix();
     return true;
   }
   return false;

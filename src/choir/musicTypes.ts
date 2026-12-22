@@ -137,6 +137,7 @@ export interface Piece {
   chords: Chord[];
   tracks: Track[];
   description: string;
+  world?: string;
   pluck?: (number | null)[];
   band?: BandPart[];
   beat?: { text: string; swing: number; notes?: BeatNote[] };

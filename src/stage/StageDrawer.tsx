@@ -16,13 +16,13 @@ import { createStageRegistry, makeContactShadowTex, makeFloorSpotlightTex, makeL
 import { buildTheatreStage, type TheatreStageHandle } from "./theatreSet.ts";
 
 function frameTheatreCamera(camera: THREE.PerspectiveCamera, castCount: number): void {
-  const edgeAtBack = castCount >= 7 ? 5.38 : castCount >= 4 ? 5.18 : 3.55;
+  const edgeAtBack = castCount >= 7 ? 5.25 : castCount >= 4 ? 4.85 : 3.25;
   const vHalfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-  const fitDist = edgeAtBack / Math.max(0.28, vHalfTan * camera.aspect) - 1.48;
-  const dist = Math.min(14.2, Math.max(6.6, fitDist));
-  const camY = 1.62 + Math.max(0, dist - 6.6) * 0.08;
+  const fitDist = edgeAtBack / Math.max(0.28, vHalfTan * camera.aspect) - 1.75;
+  const dist = Math.min(12.2, Math.max(6.2, fitDist));
+  const camY = 1.48 + Math.max(0, dist - 6.2) * 0.05;
   camera.position.set(0, camY, dist);
-  camera.lookAt(0, 1.28, -0.15);
+  camera.lookAt(0, 1.38, -0.15);
 }
 
 function createStageRenderer(host: HTMLDivElement): THREE.WebGLRenderer {
@@ -168,8 +168,9 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
   const title = useMoppet((s) => s.piece.title);
   const pieceKind = useMoppet((s) => s.piece.kind);
   const pieceDesc = useMoppet((s) => s.piece.description);
+  const pieceWorld = useMoppet((s) => s.piece.world);
   const manualBgByTitleRef = useRef<Record<string, StageBackgroundId>>({});
-  const [bgId, setBgId] = useState<StageBackgroundId>(() => resolveSongBackdrop({ title, kind: pieceKind, description: pieceDesc }));
+  const [bgId, setBgId] = useState<StageBackgroundId>(() => resolveSongBackdrop({ title, kind: pieceKind, description: pieceDesc, world: pieceWorld }));
   const bgInitRef = useRef<StageBackgroundId>(bgId);
   const [loadSnap, setLoadSnap] = useState<CastLoadSnapshot>({ loaded: 0, total: 0, clipsById: {} });
   const [clipOverrides, setClipOverrides] = useState<Record<string, string>>({});
@@ -181,8 +182,8 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
   const castKey = canonIds.join(",");
 
   useEffect(() => {
-    setBgId(manualBgByTitleRef.current[title] ?? resolveSongBackdrop({ title, kind: pieceKind, description: pieceDesc }));
-  }, [title, pieceKind, pieceDesc]);
+    setBgId(manualBgByTitleRef.current[title] ?? resolveSongBackdrop({ title, kind: pieceKind, description: pieceDesc, world: pieceWorld }));
+  }, [title, pieceKind, pieceDesc, pieceWorld]);
   useEffect(() => {
     bgInitRef.current = bgId;
     const tint = refs.current.stage?.setBackground(bgId);
@@ -211,6 +212,7 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
     <div data-testid="stage-drawer" className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-[#1a120d]">
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <div ref={hostRef} className="h-full w-full" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_75%_at_50%_52%,transparent_58%,rgba(14,9,7,0.34)_100%)]" />
         <StageTopBar title={title} castLabel={canonIds.map(formatCastName).join(" · ")} bgId={bgId} onSelectBg={handleSelectBg} loading={loadSnap} />
       </div>
       <StageClipBar castIds={canonIds} formatCastName={formatCastName} clipsById={loadSnap.clipsById} clipOverrides={clipOverrides} onClipChange={handleClipChange} />

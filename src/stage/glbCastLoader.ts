@@ -44,7 +44,10 @@ function loadGlbTemplate(rawId: string): Promise<GLTF | null> {
   const cached = templateCache.get(id);
   if (cached) return cached;
   const url = `/cast/${id}/${id}-3d.glb`;
-  const promise = loader.loadAsync(url).catch(() => null);
+  const promise = loader.loadAsync(url).catch(() => {
+    templateCache.delete(id);
+    return null;
+  });
   templateCache.set(id, promise);
   return promise;
 }
