@@ -16,7 +16,9 @@ const DIRECTIVE_ALIASES: Readonly<Record<string, readonly string[]>> = {
   "spin-in-place": ["spin", "dance", "Tail swish", "spark-surge"],
   "crouch-to-stand": ["jump", "dance", "nod", "Stand", "idle"],
   "jump-down": ["jump", "spark-surge", "Excited discovery", "dance"],
-  "walk-right": ["Stage walk", "Walk around", "Walk in place", "walk-cycle", "walk", "strut"],
+  "walk-right": ["Walk in place", "walk-cycle", "Stage walk", "walk", "strut"],
+  "arms-out": ["Arms out", "Proud introduction", "wave"],
+  "arms out": ["Arms out", "Proud introduction", "wave"],
   "drawer-lead": ["sing", "croon", "Speech shapes", "Proud introduction", "wave"],
   "acting-sheet": ["sing", "Speech shapes", "nod", "point-and-pinch", "show"],
   "adjust-specs": ["tilt", "nod", "Ear flick", "Listen", "idle"],
@@ -37,7 +39,7 @@ const DIRECTIVE_ALIASES: Readonly<Record<string, readonly string[]>> = {
   cheering: ["cheer", "Delighted", "Excited discovery", "jump"],
   dancing: ["dance", "Delighted", "strut", "Excited discovery", "headbang"],
   waving: ["Paw wave", "wave", "Arms out", "Proud introduction"],
-  running: ["run", "Stage walk", "Walk around", "walk-cycle", "walk", "strut"],
+  running: ["run", "Walk in place", "walk-cycle", "Stage walk", "walk", "strut"],
   turning: ["spin", "dance", "Tail swish", "strut"],
   turn: ["spin", "dance", "Tail swish", "strut"],
   laugh: ["laugh", "Delighted", "Excited discovery", "cheer", "spark-surge"],
@@ -52,7 +54,7 @@ const DIRECTIVE_ALIASES: Readonly<Record<string, readonly string[]>> = {
   jump: ["jump", "spark-surge", "Excited discovery", "dance"],
   dance: ["dance", "Delighted", "strut", "Excited discovery", "headbang"],
   spin: ["spin", "dance", "Tail swish", "spark-surge"],
-  walk: ["Stage walk", "Walk around", "Walk in place", "walk-cycle", "walk", "strut"],
+  walk: ["Walk in place", "walk-cycle", "Stage walk", "walk", "strut"],
   sing: ["sing", "croon", "Speech shapes", "sing-visemes", "Arms out", "Proud introduction"],
   celebrate: ["cheer", "Delighted", "Excited discovery", "dance", "jump"],
   listen: ["Listen", "nod", "Watching the lights", "Stand", "idle"],
@@ -91,17 +93,19 @@ export function resolveAutoClip(
   if (names.length === 1) return names[0]!;
   if (directive) {
     const key = directive.toLowerCase();
-    const directHit = pickClip(names, [key]);
-    if (directHit) return directHit;
+    const exactHit = names.find((n) => n.toLowerCase() === key);
+    if (exactHit) return exactHit;
     for (const k of ALIAS_KEYS) {
       if (key.includes(k)) {
         const hit = pickClip(names, DIRECTIVE_ALIASES[k]!);
         if (hit) return hit;
       }
     }
+    const subHit = pickClip(names, [key]);
+    if (subHit) return subHit;
   }
   if (moving) {
-    const walkHit = pickClip(names, ["Stage walk", "Walk around", "Walk in place", "walk-cycle", "walk", "run", "strut"]);
+    const walkHit = pickClip(names, ["Walk in place", "walk-cycle", "Stage walk", "walk", "run", "strut"]);
     if (walkHit) return walkHit;
   }
   if (sec.includes("horn") || sec.includes("break") || sec.includes("bridge")) {

@@ -179,6 +179,7 @@ function addCaravanShadows(group: THREE.Group, track: TrackFn): void {
   };
   add(-2.85, 0.92, 1.95, 0.95);
   add(0.65, 0.92, 1.85, 0.9);
+  add(-4.92, 0.0, 2.0, 1.45);
   add(-1.1, 0.0, 5.4, 2.0);
   add(3.45, 0.0, 2.35, 1.15);
 }
@@ -189,11 +190,13 @@ export function buildCaravanScenery(
   _grainTex: THREE.Texture,
   track: TrackFn,
 ): CaravanScenery {
+  const skyW = 52;
+  const skyH = 18;
   const skyMat = track(new THREE.ShaderMaterial({
     vertexShader: SHARED_PLANE_VERT, fragmentShader: SUNSET_PAPER_SKY_FRAG,
-    uniforms: { uTime: { value: 0 } }, depthWrite: false,
+    uniforms: { uTime: { value: 0 }, uAspect: { value: skyW / skyH } }, depthWrite: false,
   }));
-  const skyMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(52, 18)), skyMat);
+  const skyMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(skyW, skyH)), skyMat);
   skyMesh.position.set(0, 6.2, -5.4);
 
   const meadowTex = track(makeMeadowTex());

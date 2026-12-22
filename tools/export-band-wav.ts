@@ -74,7 +74,7 @@ async function runCli(argv: string[]): Promise<void> {
   }
   const songPath = resolve("songs", `${songId}.song`);
   if (!existsSync(songPath)) throw new Error(`Missing song: songs/${songId}.song`);
-  const [{ withSongMidi }, { beatSeconds, LEAD_IN }, { buildSong }, { parseSongFile }] = await Promise.all([
+  const [{ withSongMidi }, { LEAD_IN, pieceSeconds }, { buildSong }, { parseSongFile }] = await Promise.all([
     import("../src/choir/midi.ts"),
     import("../src/choir/plan.ts"),
     import("../src/choir/songbook.ts"),
@@ -83,7 +83,7 @@ async function runCli(argv: string[]): Promise<void> {
   const parsed = parseSongFile(readFileSync(songPath, "utf8"), songPath);
   if (parsed.kind !== "song") throw new Error(`Only song files are supported (got ${parsed.kind})`);
   const piece = withSongMidi(parsed.id, buildSong(parsed.song));
-  const totalFrames = Math.ceil((LEAD_IN + piece.beats * beatSeconds(piece) + 1.0) * DEFAULT_SAMPLE_RATE);
+  const totalFrames = Math.ceil(pieceSeconds(piece) * DEFAULT_SAMPLE_RATE);
   const { wav, hasAudio } = await renderBandWav(piece, DEFAULT_SAMPLE_RATE, totalFrames, LEAD_IN);
   const absOut = resolve(outPath);
   mkdirSync(dirname(absOut), { recursive: true });

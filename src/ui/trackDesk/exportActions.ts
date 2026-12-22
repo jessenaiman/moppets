@@ -2,12 +2,28 @@ import { exportWav } from "../../choir/ensemble.ts";
 import { midiBytes } from "../../choir/midi.ts";
 import { hasAccompaniment } from "../../choir/mix.ts";
 import type { Piece } from "../../choir/music.ts";
-import { beatSeconds, LEAD_IN } from "../../choir/timeline.ts";
+import { beatSeconds, LEAD_IN, pieceSeconds } from "../../choir/timeline.ts";
 import { getLiveVocalTiming, VOCAL_TIMING_STRIDE, VT_F0, VT_JAW, VT_OPEN, VT_RMS, VT_ROUND, VT_VISEME, VT_VOICING } from "../../choir/vocalTiming.ts";
+import { evaluateDeterministicStageBlocking, type StageBlockingFrame } from "../../stage/stageCueCurves.ts";
+import type { CameraRigFrame } from "../../stage/stageVideoCapture.ts";
 import { triggerBrowserDownload } from "../songRepository.ts";
 
 const FPS = 24;
 const SAMPLE_RATE = 48_000;
+
+export interface CueSheetExtras {
+  readonly stageBlocking?: Record<string, StageBlockingFrame[]>;
+  readonly cameraRig?: CameraRigFrame[];
+  readonly video?: {
+    readonly mp4: string;
+    readonly ogv: string;
+    readonly fps: number;
+    readonly width: number;
+    readonly height: number;
+    readonly frames: number;
+    readonly layoutGltf?: string;
+  };
+}
 
 function sampleCurves(trackId: string, durationSec: number) {
   const timing = getLiveVocalTiming();
@@ -31,10 +47,19 @@ function sampleCurves(trackId: string, durationSec: number) {
   return out;
 }
 
-function buildLiveCueSheet(episode: string, piece: Piece, durationSec: number, vocalFiles: Record<string, string>, bandFile: string | null, midiFile: string) {
+export function buildLiveCueSheet(
+  episode: string,
+  piece: Piece,
+  durationSec: number,
+  vocalFiles: Record<string, string>,
+  bandFile: string | null,
+  midiFile: string,
+  extras?: CueSheetExtras,
+) {
   const bs = beatSeconds(piece);
   const toSec = (beat: number) => Math.round((LEAD_IN + beat * bs) * 1000) / 1000;
   const toFrame = (beat: number) => Math.round((LEAD_IN + beat * bs) * FPS);
+  const stageBlocking = extras?.stageBlocking ?? evaluateDeterministicStageBlocking(piece, durationSec, FPS);
   return {
     fps: FPS,
     sampleRate: SAMPLE_RATE,
@@ -54,11 +79,14 @@ function buildLiveCueSheet(episode: string, piece: Piece, durationSec: number, v
     })),
     cameraCues: (piece.cameraCues ?? []).map((c) => ({ ...c, startFrame: toFrame(c.beat), endFrame: toFrame(c.beat + c.beats) })),
     stems: { band: bandFile, vocals: vocalFiles, mix: "mix_preview.wav", midi: midiFile },
+    ...(extras?.video ? { video: extras.video } : {}),
+    stageBlocking,
+    ...(extras?.cameraRig ? { cameraRig: extras.cameraRig } : {}),
     tracks: Object.fromEntries(piece.tracks.map((t) => [t.id, sampleCurves(t.id, durationSec)])),
   };
 }
 
-function downloadBinary(filename: string, data: ArrayBuffer, mimeType: string): void {
+export function downloadBinary(filename: string, data: ArrayBuffer, mimeType: string): void {
   const url = URL.createObjectURL(new Blob([data], { type: mimeType }));
   const a = document.createElement("a");
   a.href = url;
@@ -67,7 +95,7 @@ function downloadBinary(filename: string, data: ArrayBuffer, mimeType: string): 
   setTimeout(() => URL.revokeObjectURL(url), 1200);
 }
 
-async function postExport(url: string, body: BodyInit): Promise<string | null> {
+export async function postExport(url: string, body: BodyInit): Promise<string | null> {
   if (!import.meta.env.DEV) return null;
   try {
     const res = await fetch(url, { method: "POST", body });
@@ -86,9 +114,9 @@ export async function exportSingleStemWav(trackIndex: number, trackId: string, e
   return `Downloaded ${file}`;
 }
 
-async function exportVocalStems(piece: Piece, episodeSlug: string) {
+export async function exportVocalStems(piece: Piece, episodeSlug: string) {
   const vocalFiles: Record<string, string> = {};
-  let durationSec = LEAD_IN + piece.beats * beatSeconds(piece) + 1;
+  let durationSec = pieceSeconds(piece);
   let savedCount = 0;
   for (let i = 0; i < piece.tracks.length; i++) {
     const t = piece.tracks[i]!;
@@ -103,7 +131,7 @@ async function exportVocalStems(piece: Piece, episodeSlug: string) {
   return { vocalFiles, durationSec, savedCount };
 }
 
-async function renderBandStem(songId: string, episodeSlug: string): Promise<{ file: string; durationSec: number } | null> {
+export async function renderBandStem(songId: string, episodeSlug: string): Promise<{ file: string; durationSec: number } | null> {
   const raw = await postExport(`/__export/render-band?song=${encodeURIComponent(songId)}&episode=${encodeURIComponent(episodeSlug)}`, "");
   if (!raw) return null;
   try {
@@ -115,7 +143,7 @@ async function renderBandStem(songId: string, episodeSlug: string): Promise<{ fi
   }
 }
 
-function downloadMidiBundleFile(piece: Piece, episodeSlug: string): string {
+export function downloadMidiBundleFile(piece: Piece, episodeSlug: string): string {
   const file = `${episodeSlug}.mid`;
   const raw = midiBytes(piece);
   const copy = new Uint8Array(raw.byteLength);
@@ -127,10 +155,10 @@ function downloadMidiBundleFile(piece: Piece, episodeSlug: string): string {
 export async function exportEpisodeBundle(piece: Piece, episodeSlug: string, songId = episodeSlug): Promise<string> {
   const vocal = await exportVocalStems(piece, episodeSlug);
   const band = hasAccompaniment(piece) ? await renderBandStem(songId, episodeSlug) : null;
-  const durationSec = Math.max(vocal.durationSec, band?.durationSec ?? 0);
   const mixRes = await exportWav(undefined, undefined, true);
   const mixSaved = await postExport(`/__export/save-wav?file=mix_preview.wav&episode=${encodeURIComponent(episodeSlug)}`, mixRes.bytes);
   if (!mixSaved) downloadBinary("mix_preview.wav", mixRes.bytes, "audio/wav");
+  const durationSec = mixRes.durationSec;
   const midiFile = downloadMidiBundleFile(piece, episodeSlug);
   const cueJson = JSON.stringify(buildLiveCueSheet(episodeSlug, piece, durationSec, vocal.vocalFiles, band?.file ?? null, midiFile), null, 2) + "\n";
   const cueSaved = await postExport(`/__export/save?file=cues_24fps.json&episode=${encodeURIComponent(episodeSlug)}`, cueJson);

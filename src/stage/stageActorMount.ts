@@ -28,6 +28,8 @@ function wrapGlb(h: GlbPerformerHandle, mark: { readonly baseX: number; readonly
     group: h.group,
     clipNames: h.clipNames,
     step: h.step,
+    getPoseState: h.getPoseState,
+    resetPose: h.resetPose,
     setShadowTint: h.setShadowTint,
     setRiding: h.setRiding,
     dispose: h.dispose,
@@ -45,6 +47,8 @@ function wrapStandee(h: PerformerHandle, mark: { readonly baseX: number; readonl
     step(timeSec, dt, rms, singing, _ctx, _directive, _override, ride, _focusX, blocking) {
       h.step(timeSec, dt, rms, singing, ride ?? (blocking ? { x: blocking.x, z: blocking.z, extraY: blocking.jumpY, scale: 1, extraTilt: 0 } : undefined));
     },
+    getPoseState: () => ({ yaw: 0, clip: "standee" }),
+    resetPose: () => {},
     setShadowTint: h.setShadowTint,
     setRiding: h.setRiding,
     dispose: h.dispose,

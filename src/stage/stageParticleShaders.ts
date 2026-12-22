@@ -44,6 +44,7 @@ void main() {
 
 export const SUNSET_PAPER_SKY_FRAG = /* glsl */ `
 uniform float uTime;
+uniform float uAspect;
 varying vec2 vUv;
 
 void main() {
@@ -56,7 +57,7 @@ void main() {
 
   // Soft cut-paper sunset halo tucked off-center (no blinding white clip).
   vec2 sunPos = vec2(0.58, 0.35);
-  float d = length((vUv - sunPos) * vec2(4.8, 1.0));
+  float d = length((vUv - sunPos) * vec2(uAspect, 1.0));
   col += vec3(0.82, 0.46, 0.16) * smoothstep(0.38, 0.0, d) * 0.48;
   float disc = smoothstep(0.095, 0.088, d);
   col = mix(col, vec3(0.98, 0.84, 0.56), disc * 0.72);

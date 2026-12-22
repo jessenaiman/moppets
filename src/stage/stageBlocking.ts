@@ -91,7 +91,7 @@ function getActorCues(piece: Piece, actorId: string): InternalCue[] {
 }
 
 function resolveSectionReset(piece: Piece, cur: PlanState, nextBeat: number, mark: StageMark, beat: number) {
-  const sec = (piece.sections ?? []).find((s) => s.beat > cur.beat + 0.5 && s.beat <= nextBeat && /finale|curtain|bow/i.test(s.name));
+  const sec = (piece.sections ?? []).find((s) => s.beat >= cur.beat - 0.01 && s.beat <= nextBeat && /curtain|finale|bow/i.test(s.name));
   if (!sec || (Math.abs(cur.x - mark.baseX) < 0.06 && Math.abs(cur.z - mark.baseZ) < 0.06)) return null;
   if (beat < sec.beat) return null;
   const u = smoothstep((beat - sec.beat) / 3.0);

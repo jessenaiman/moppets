@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { buildCaravanRig } from "./caravanParts.ts";
 import { clampDt, windSway } from "./paperCraft.ts";
+import { computeWagonBaseMark } from "./wagonBlocking.ts";
 
 export interface RideContext {
   readonly beat: number;
@@ -19,6 +20,8 @@ export interface RiderPose {
   readonly extraY: number;
   readonly scale: number;
   readonly extraTilt: number;
+  readonly reachHorn?: boolean;
+  readonly hornYaw?: number;
 }
 
 interface CameraCue {
@@ -47,18 +50,18 @@ function computeRiderPose(idx: number, count: number, ctx: RideContext): RiderPo
   const isGallop = sec.includes("trot") || sec.includes("chorus") || sec.includes("reprise");
   const isHorn = sec.includes("horn");
   const isBow = sec.includes("curtain") || sec.includes("finale") || sec.includes("bow");
-  const u = count <= 1 ? 0.5 : idx / (count - 1);
-  const x = count <= 1 ? -0.95 : lerp(-3.05, 0.95, u);
-  // Keep riders nearer the front deck line so ankles clear the cream rail from the elevated camera.
-  const z = count <= 2 ? 0.42 : idx % 2 === 0 ? 0.54 : 0.08;
-  const scale = count <= 1 ? 1.18 : count <= 4 ? 1.12 : count <= 5 ? 0.96 : 0.84;
-  const boardPop = ctx.active && isSaddle && ctx.beat > 0.05 ? clamp01((ctx.beat - idx * 8 + 1.5) / 1.5) : 1;
+  const isCaboose = idx >= 4;
+  const base = computeWagonBaseMark(idx, count);
+  const scale = isCaboose ? 0.98 : count <= 1 ? 1.18 : count <= 6 ? 1.12 : 0.84;
+  // Sync boarding hops to actual vocal entrances (beats 4, 12, 20, 28) for main-wagon riders.
+  const entranceBeat = 4 + idx * 8;
+  const boardPop = !isCaboose && ctx.active && isSaddle && ctx.beat > 0.05 ? clamp01((ctx.beat - entranceBeat + 1.5) / 1.5) : 1;
   const boardHop = ctx.active && isSaddle && boardPop > 0 && boardPop < 1 ? Math.sin(boardPop * Math.PI) * 0.16 : 0;
   const waitBounce = ctx.active && isSaddle && boardPop <= 0 ? Math.abs(Math.sin(ctx.beat * Math.PI * 0.5 + idx)) * 0.04 : 0;
   const gallopBounce = ctx.active && isGallop ? Math.abs(Math.sin(ctx.beat * Math.PI + idx * 1.4)) * 0.12 : 0;
   const extraY = Math.max(0, gallopBounce + boardHop + waitBounce);
   const extraTilt = ctx.active && isHorn ? Math.sin(ctx.beat * Math.PI * 2 + idx) * 0.08 : ctx.active && isBow ? Math.sin(ctx.beat * Math.PI + idx * 0.6) * 0.06 : 0;
-  return { x, z, extraY, scale, extraTilt };
+  return { x: base.x, z: base.z, extraY, scale, extraTilt };
 }
 
 function computeCameraCue(aspect: number, fovDeg: number, count: number, ctx: RideContext): CameraCue {
@@ -67,16 +70,18 @@ function computeCameraCue(aspect: number, fovDeg: number, count: number, ctx: Ri
   const actT = clamp01((ctx.beat - ctx.sectionStartBeat) / Math.max(4, ctx.sectionSpanBeats));
   const az = isHorn ? lerp(-0.14, 0.12, actT) : 0.0;
   const vHalfTan = Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2);
-  // Generous span keeps full wagon, rocking horse, and trailing dust puff inside 52% Hero pane.
-  const halfSpan = count >= 5 ? 5.75 : 5.35;
+  // Generous span keeps trailing caboose, full wagon, rocking horse, and dust puff inside frame.
+  const hasCaboose = count >= 6;
+  const halfSpan = hasCaboose ? 6.15 : count >= 5 ? 5.75 : 5.35;
+  const lookX = hasCaboose ? -0.65 : -0.25;
   const fitDist = halfSpan / Math.max(0.28, vHalfTan * aspect);
-  const dist = Math.max(count >= 5 ? 13.8 : 12.6, fitDist + (isHorn ? 0 : 0.45));
+  const dist = Math.max(hasCaboose ? 13.0 : count >= 5 ? 13.8 : 12.6, fitDist + (isHorn ? 0 : 0.45));
   const el = isHorn ? 0.24 : 0.28;
   return {
-    posX: Math.sin(az) * Math.cos(el) * dist - 0.25,
+    posX: Math.sin(az) * Math.cos(el) * dist + lookX,
     posY: Math.sin(el) * dist + 1.34,
     posZ: Math.cos(az) * Math.cos(el) * dist,
-    lookX: -0.25,
+    lookX,
     lookY: 1.36,
   };
 }

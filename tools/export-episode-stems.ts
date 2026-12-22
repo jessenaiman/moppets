@@ -15,6 +15,7 @@ import { hopFor, midiToHz, SingerCore, TELE, type EngineExports } from "../src/c
 import { buildSong } from "../src/choir/songbook.ts";
 import { parseSongFile } from "../src/choir/songFile.ts";
 import { CAST } from "../src/choir/voices.ts";
+import { evaluateDeterministicStageBlocking } from "../src/stage/stageCueCurves.ts";
 import { renderBandWav } from "./export-band-wav.ts";
 
 const SAMPLE_RATE = 48_000;
@@ -145,6 +146,7 @@ function buildCueSheet(
     phrases,
     cameraCues: (piece.cameraCues ?? []).map((c) => ({ ...c, startFrame: toFrame(c.beat), endFrame: toFrame(c.beat + c.beats) })),
     stems: { band: hasBandAudio ? "stem_band.wav" : null, vocals: vocalStems },
+    stageBlocking: evaluateDeterministicStageBlocking(piece, totalFrames / SAMPLE_RATE, FPS),
     tracks,
   };
 }

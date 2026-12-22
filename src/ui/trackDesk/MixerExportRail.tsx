@@ -11,6 +11,13 @@ import { useEnsemble, useMoppet, useVoiceLevels } from "../choirStores.ts";
 import { CastAvatarTile } from "./CastAvatarTile.tsx";
 import { formatDbReadout, formatTimecode } from "./castMedia.ts";
 import { exportEpisodeBundle, exportSingleStemWav } from "./exportActions.ts";
+import { exportEpisodeVideoBundle } from "./exportStageVideo.ts";
+
+declare global {
+  interface Window {
+    __moppetExportVideoBundle?: () => Promise<string>;
+  }
+}
 
 function useRailMeters(trackIds: readonly string[], meterEls: React.MutableRefObject<Record<string, HTMLDivElement | null>>) {
   const key = trackIds.join(",");
@@ -96,7 +103,7 @@ function RailHeader({ count, busy, onSave, onReset }: { count: number; busy: boo
     <div className="flex items-center justify-between gap-1.5 border-b border-[#342b22] pb-2">
       <div className="min-w-0">
         <div className="truncate font-display text-sm font-semibold leading-tight text-[#f4ecdd]">Mixer &amp; Stems</div>
-        <div className="font-mono text-[10px] text-[var(--desk-ink-faint)] tabular-nums">{count} vocal stem{count === 1 ? "" : "s"} · 48 kHz / 24 FPS</div>
+        <div className="whitespace-nowrap font-mono text-[10px] text-[var(--desk-ink-faint)] tabular-nums">{count} stem{count === 1 ? "" : "s"} · 48 kHz · 24 FPS</div>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <button type="button" disabled={busy} onClick={onSave} title="Save voice mix" aria-label="Save Mix" className="inline-flex size-[24px] items-center justify-center rounded border border-[#413529] bg-[#120f0c] text-[#dfd4c3] hover:border-[#d9a453] cursor-pointer"><IconFloppySave className="size-3.5" /></button>
@@ -104,6 +111,27 @@ function RailHeader({ count, busy, onSave, onReset }: { count: number; busy: boo
       </div>
     </div>
   );
+}
+
+function useDeskActionRunner() {
+  const [busy, setBusy] = useState(false);
+  const [progressLabel, setProgressLabel] = useState("");
+  const [notice, setNotice] = useState("");
+  const runAction = async (fn: () => Promise<string>) => {
+    setBusy(true);
+    try {
+      const msg = await fn();
+      setNotice(msg);
+      return msg;
+    } catch (e) {
+      setNotice(String(e));
+      throw e;
+    } finally {
+      setBusy(false);
+      setProgressLabel("");
+    }
+  };
+  return { busy, progressLabel, setProgressLabel, notice, setNotice, runAction };
 }
 
 export function MixerExportRail() {
@@ -114,14 +142,16 @@ export function MixerExportRail() {
   const setBand = useMoppet((s) => s.setBand);
   const levels = useVoiceLevels((s) => s.levels);
   const [soloId, setSoloId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
+  const { busy, progressLabel, setProgressLabel, notice, setNotice, runAction } = useDeskActionRunner();
   const meterEls = useRef<Record<string, HTMLDivElement | null>>({});
   const episodeSlug = lesson.replace(/[^a-z0-9_-]/gi, "-") || "episode";
   useRailMeters(piece.tracks.map((t) => t.id), meterEls);
   const voiceNames = useMemo(() => Object.fromEntries(voices.map((v) => [v.id, v.name])), [voices]);
   const toggleSolo = (id: string) => { const n = soloId === id ? null : id; setSoloId(n); for (const t of piece.tracks) setVoiceLevel(t.id, n === null || t.id === n ? 1 : 0); };
-  const runAction = async (fn: () => Promise<string>) => { setBusy(true); try { setNotice(await fn()); } catch (e) { setNotice(String(e)); } finally { setBusy(false); } };
+  useEffect(() => {
+    window.__moppetExportVideoBundle = () => runAction(() => exportEpisodeVideoBundle(piece, episodeSlug, lesson, setProgressLabel));
+    return () => { delete window.__moppetExportVideoBundle; };
+  });
 
   return (
     <aside data-testid="tracks-stems-tab" aria-label="Mixer and export rail" className="desk-panel flex w-[264px] shrink-0 flex-col gap-2 overflow-hidden rounded-xl p-2.5 text-xs min-[1560px]:w-[296px]">
@@ -146,9 +176,13 @@ export function MixerExportRail() {
         <CompactSectionCues piece={piece} />
       </div>
       {notice && <div data-testid="tracks-notice" className="rounded border border-[#d9a453]/35 bg-[#241b11] px-2 py-1 font-mono text-[10px] text-[#ffe1a6]">{notice}</div>}
-      <button type="button" disabled={busy} data-testid="export-bundle-btn" onClick={() => void runAction(() => exportEpisodeBundle(piece, episodeSlug, lesson))}
+      <button type="button" disabled={busy} data-testid="export-stage-video-btn" onClick={() => void runAction(() => exportEpisodeVideoBundle(piece, episodeSlug, lesson, setProgressLabel)).catch(() => {})}
+        className="inline-flex h-8 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#38d49c]/70 bg-[#14261f] px-2.5 text-[11px] font-bold text-[#6be5b8] transition hover:border-[#d9a453] hover:bg-[#242014] hover:text-[#ffe1a6] disabled:opacity-50 cursor-pointer">
+        <IconExportCart className="size-3.5" /><span>{busy && progressLabel ? progressLabel : "Export 24 FPS Video + Stems"}</span>
+      </button>
+      <button type="button" disabled={busy} data-testid="export-bundle-btn" onClick={() => void runAction(() => exportEpisodeBundle(piece, episodeSlug, lesson)).catch(() => {})}
         className="inline-flex h-8 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#d9a453]/70 bg-[#261e14] px-2.5 text-[11px] font-bold text-[#f0c16e] transition hover:border-[#38d49c] hover:bg-[#142a21] hover:text-[#6be5b8] disabled:opacity-50 cursor-pointer">
-        <IconExportCart className="size-3.5" /><span>{busy ? "Rendering…" : "Export Stems + Cues"}</span>
+        <IconExportCart className="size-3.5" /><span>{busy && !progressLabel ? "Rendering…" : "Export Stems + Cues"}</span>
       </button>
     </aside>
   );

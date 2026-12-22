@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { buildCaravanCaboose } from "./caravanCaboose.ts";
 import { buildCaravanScenery, type CaravanScenery } from "./caravanScenery.ts";
 
 export interface CaravanRig extends CaravanScenery {
@@ -134,6 +135,10 @@ export function buildCaravanRig(loader: THREE.TextureLoader, grainTex: THREE.Tex
     w.position.set(wx, r, wz); wagonGroup.add(w); wheels.push(w);
   }
 
+  const caboose = buildCaravanCaboose(woodMat, trimMat, bannerMat, brassMat, buildWheel, track);
+  wagonGroup.add(caboose.group);
+  wheels.push(...caboose.wheels);
+
   const riderMount = new THREE.Group();
   riderMount.position.set(0, 1.0, 0);
   wagonGroup.add(deck, sideBack, sideFront, banner, hornRing, hornPost, riderMount);
@@ -144,7 +149,7 @@ export function buildCaravanRig(loader: THREE.TextureLoader, grainTex: THREE.Tex
     const puff = new THREE.Mesh(track(new THREE.IcosahedronGeometry(dr, 1)), dustMat);
     puff.position.set(dx, dy, 0.35); dustGroup.add(puff);
   }
-  dustGroup.position.set(-4.05, 0.08, 0.25);
+  dustGroup.position.set(-5.95, 0.08, 0.25);
 
   const horseGroup = buildCardstockHorse(grainTex, track);
   horseGroup.position.set(3.45, 0.04, 0);

@@ -7,23 +7,18 @@ import { clampDt, expLerp, stepSubSpring } from "./paperCraft.ts";
 import type { StandeeSharedTextures } from "./performerStandee.ts";
 import type { BlockingSample } from "./stageBlocking.ts";
 import type { StageTextureRegistry } from "./stageTextures.ts";
+import { computeWagonRiderTarget, WAGON_MAX_YAW, WAGON_MAX_Z, WAGON_MIN_Z } from "./wagonBlocking.ts";
 
 export interface GlbPerformerHandle {
   readonly id: string;
   readonly group: THREE.Group;
   readonly clipNames: readonly string[];
   readonly step: (
-    timeSec: number,
-    dt: number,
-    rms: number,
-    singing: boolean,
-    ctx: RideContext,
-    directive?: string,
-    override?: string,
-    ride?: RiderPose,
-    focusX?: number,
-    blocking?: BlockingSample,
+    timeSec: number, dt: number, rms: number, singing: boolean, ctx: RideContext,
+    directive?: string, override?: string, ride?: RiderPose, focusX?: number, blocking?: BlockingSample,
   ) => void;
+  readonly getPoseState?: () => { readonly yaw: number; readonly clip: string };
+  readonly resetPose?: () => void;
   readonly setShadowTint: (hex: string) => void;
   readonly setRiding: (riding: boolean) => void;
   readonly dispose: () => void;
@@ -52,28 +47,36 @@ function addGlbFloorRings(
   return { shadow, spot, beam, shadowMat, spotMat, beamMat };
 }
 
-function createClipSwitcher(actor: GlbActorInstance, castIndex: number): (name: string | null, snapPose: boolean) => void {
+function createClipSwitcher(actor: GlbActorInstance, castIndex: number): {
+  switchTo: (name: string | null, snapPose: boolean) => void;
+  getActiveClip: () => string;
+  reset: () => void;
+} {
   let activeClip: string | null = null;
   let activeAction: THREE.AnimationAction | null = null;
-  return (name, snapPose) => {
-    if (!name || name === activeClip) return;
-    const clip = actor.clips.get(name);
-    if (!clip) return;
-    const next = actor.mixer.clipAction(clip);
-    const clipDur = Math.max(STEP_DT, clip.duration);
-    const first = !activeAction;
-    next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
-    if (clipDur > 0.25) next.time = (castIndex * STEP_DT) % clipDur;
-    if (first || snapPose) {
-      if (activeAction && activeAction !== next) activeAction.stop();
-      next.play();
-      actor.mixer.update(snapPose ? Math.min(0.18, clipDur * 0.25) : 0);
-    } else {
-      next.fadeIn(FADE_SEC).play();
-      activeAction?.fadeOut(FADE_SEC);
-    }
-    activeAction = next;
-    activeClip = name;
+  return {
+    getActiveClip: () => activeClip ?? "",
+    reset: () => { activeAction?.stop(); activeAction = null; activeClip = null; },
+    switchTo(name, snapPose) {
+      if (!name || name === activeClip) return;
+      const clip = actor.clips.get(name);
+      if (!clip) return;
+      const next = actor.mixer.clipAction(clip);
+      const clipDur = Math.max(STEP_DT, clip.duration);
+      const first = !activeAction;
+      next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
+      if (clipDur > 0.25) next.time = (castIndex * STEP_DT) % clipDur;
+      if (first || snapPose) {
+        if (activeAction && activeAction !== next) activeAction.stop();
+        next.play();
+        actor.mixer.update(snapPose ? Math.min(0.18, clipDur * 0.25) : 0);
+      } else {
+        next.fadeIn(FADE_SEC).play();
+        activeAction?.fadeOut(FADE_SEC);
+      }
+      activeAction = next;
+      activeClip = name;
+    },
   };
 }
 
@@ -95,25 +98,22 @@ interface FloorRings {
 }
 
 function applyActorPose(
-  group: THREE.Group,
-  actorGroup: THREE.Group,
-  rings: FloorRings,
+  group: THREE.Group, actorGroup: THREE.Group, rings: FloorRings,
   pos: { x: number; y: number; z: number; scale: number },
   rot: { lookYaw: number; spinYaw: number; nodPitch: number; sway: number },
-  rms: number,
-  singing: boolean,
+  rms: number, singing: boolean, isRiding: boolean,
 ): void {
   const airY = Math.max(0, pos.y);
   group.position.set(pos.x, airY, pos.z);
   group.scale.setScalar(pos.scale);
-  // Keep contact shadow, spotlight, and overhead beam grounded on the stage deck while jumping.
+  // Keep contact shadow, spotlight, and overhead beam grounded on deck while jumping; trim shadow on wagon deck.
   rings.shadow.position.y = 0.008 - airY;
-  const shadowScale = 1 / (1 + airY * 1.15);
-  rings.shadow.scale.setScalar(shadowScale);
-  rings.shadowMat.opacity = 0.68 * (1 / (1 + airY * 0.9));
+  rings.shadow.scale.setScalar((isRiding ? 0.78 : 1.0) / (1 + airY * 1.15));
+  rings.shadowMat.opacity = (isRiding ? 0.56 : 0.68) * (1 / (1 + airY * 0.9));
   rings.spot.position.y = 0.012 - airY;
+  rings.spot.scale.setScalar(isRiding ? 0.74 : 1.0);
   rings.beam.position.y = 1.82 - airY;
-  rings.spotMat.opacity = singing ? 0.34 + Math.min(0.36, rms * 0.42) : 0.12;
+  rings.spotMat.opacity = singing ? 0.34 + Math.min(0.36, rms * 0.42) : (isRiding ? 0.08 : 0.12);
   rings.beamMat.opacity = singing ? 0.08 + Math.min(0.12, rms * 0.14) : 0;
 
   // Derive alignment yaw frame first, then compose independent spin, pitch, and roll quaternions.
@@ -125,55 +125,59 @@ function applyActorPose(
 }
 
 interface PerformerState {
-  stepAccum: number;
-  steppedBeat: number;
-  steppedTime: number;
-  lookYaw: number;
-  stepZ: number;
-  bobY: number;
-  bobVel: number;
+  stepAccum: number; steppedBeat: number; steppedTime: number; lookYaw: number;
+  stepZ: number; bobY: number; bobVel: number; prevX: number; prevZ: number; prevBeat: number; hasPrev: boolean;
 }
 
 function advancePerformerState(
-  st: PerformerState,
-  actor: GlbActorInstance,
-  profile: ReturnType<typeof getMotionProfile>,
-  mark: { baseX: number; baseZ: number },
-  rawDt: number,
-  timeSec: number,
-  rms: number,
-  singing: boolean,
-  hasRichClips: boolean,
-  ctx: RideContext,
-  ride?: RiderPose,
-  focusX?: number,
-  blocking?: BlockingSample,
+  st: PerformerState, actor: GlbActorInstance, profile: ReturnType<typeof getMotionProfile>,
+  rawDt: number, timeSec: number, rms: number, singing: boolean, hasRichClips: boolean,
+  ctx: RideContext, targetYaw: number, moving: boolean,
 ): void {
   const dt = clampDt(rawDt);
   const isPausedScrub = ctx.active && rawDt <= 0.0005;
-  const curX = ride ? ride.x : blocking ? blocking.x : mark.baseX;
-  const isFinale = /finale|curtain|bow/i.test(ctx.sectionName);
-  const gazeYaw = !singing && !isFinale && focusX !== undefined ? THREE.MathUtils.clamp((focusX - curX) * 0.22, -0.45, 0.45) : 0;
-  const rawYaw = blocking?.moving ? blocking.travelYaw : gazeYaw;
   if (isPausedScrub) {
-    st.lookYaw = rawYaw;
-    st.steppedBeat = ctx.beat;
-    st.steppedTime = timeSec;
+    st.lookYaw = targetYaw; st.steppedBeat = ctx.beat; st.steppedTime = timeSec;
   } else {
     st.stepAccum += dt;
     if (st.stepAccum >= STEP_DT) {
       const stepDt = Math.floor(st.stepAccum * STEP_HZ) * STEP_DT;
       st.stepAccum -= stepDt;
       actor.mixer.update(stepDt);
-      st.steppedBeat = ctx.beat;
-      st.steppedTime = timeSec;
-      st.lookYaw += (rawYaw - st.lookYaw) * expLerp(blocking?.moving ? 10.5 : 6.5, stepDt);
+      st.steppedBeat = ctx.beat; st.steppedTime = timeSec;
+      st.lookYaw += (targetYaw - st.lookYaw) * expLerp(moving ? 10.5 : 6.5, stepDt);
     }
   }
   const bounceAmp = hasRichClips ? 0.025 : 0.05;
   const targetY = singing ? profile.hopFloor + rms * bounceAmp : 0;
   [st.bobY, st.bobVel] = stepSubSpring(st.bobY, st.bobVel, targetY, profile.stiffness, profile.damping, dt);
   st.stepZ += ((singing ? profile.stepZ * 0.65 : 0) - st.stepZ) * expLerp(8.5, dt);
+}
+
+function resolveMotionTarget(
+  st: PerformerState, mark: { baseX: number; baseZ: number }, rawDt: number, ctx: RideContext,
+  singing: boolean, ride?: RiderPose, focusX?: number, blocking?: BlockingSample,
+) {
+  const rideTarget = ride
+    ? (ride.reachHorn !== undefined
+      ? { x: ride.x, z: Math.min(WAGON_MAX_Z, Math.max(WAGON_MIN_Z, ride.z)), reachHorn: ride.reachHorn, hornYaw: ride.hornYaw ?? 0 }
+      : computeWagonRiderTarget(ride, blocking, mark, singing))
+    : null;
+  const x = rideTarget ? rideTarget.x : blocking ? blocking.x : mark.baseX;
+  const z = rideTarget ? rideTarget.z : blocking ? blocking.z : mark.baseZ;
+  const jumped = !st.hasPrev || Math.abs(ctx.beat - st.prevBeat) > 1.5;
+  const dx = jumped ? 0 : x - st.prevX;
+  const dz = jumped ? 0 : z - st.prevZ;
+  const dt = clampDt(rawDt);
+  const moved = !jumped && dt > 0.0005 && Math.hypot(dx, dz) / dt > 0.08;
+  st.prevX = x; st.prevZ = z; st.prevBeat = ctx.beat; st.hasPrev = true;
+  const actuallyMoving = ride ? Boolean(blocking?.moving && moved) : Boolean(blocking?.moving);
+  const isFinale = /finale|curtain|bow/i.test(ctx.sectionName);
+  const rawGazeYaw = !isFinale && focusX !== undefined ? THREE.MathUtils.clamp((focusX - x) * 0.22, -0.45, 0.45) : 0;
+  const gazeYaw = ride ? THREE.MathUtils.clamp(rawGazeYaw, -WAGON_MAX_YAW, WAGON_MAX_YAW) : rawGazeYaw;
+  const moveYaw = ride ? THREE.MathUtils.clamp(Math.atan2(dx, dz + 0.38), -WAGON_MAX_YAW, WAGON_MAX_YAW) : (blocking?.travelYaw ?? 0);
+  const targetYaw = actuallyMoving ? moveYaw : rideTarget?.reachHorn ? THREE.MathUtils.clamp(rideTarget.hornYaw, -WAGON_MAX_YAW, WAGON_MAX_YAW) : gazeYaw;
+  return { x, z, actuallyMoving, targetYaw };
 }
 
 export function createGlbPerformer(
@@ -192,33 +196,42 @@ export function createGlbPerformer(
   const animatedClipNames = actor.clipNames.filter((n) => actor.clips.get(n)?.tracks.some((tr) => tr.times.length > 2));
   const autoClipNames = animatedClipNames.length > 0 ? animatedClipNames : actor.clipNames;
   const hasRichClips = autoClipNames.length > 1;
-  const switchClip = createClipSwitcher(actor, castIndex);
+  const clips = createClipSwitcher(actor, castIndex);
+  let isRiding = false;
   // Non-zero fractional 1/12s phase stagger so rigs step on staggered twos instead of lockstep.
-  const st: PerformerState = {
+  const initSt = (): PerformerState => ({
     stepAccum: (castIndex * 0.029) % STEP_DT,
     steppedBeat: 0, steppedTime: 0, lookYaw: 0, stepZ: 0, bobY: 0, bobVel: 0,
-  };
+    prevX: mark.baseX, prevZ: mark.baseZ, prevBeat: -1, hasPrev: false,
+  });
+  let st = initSt();
 
   return {
     id: actor.id, group, clipNames: actor.clipNames,
+    getPoseState: () => ({ yaw: Math.round(st.lookYaw * 1000) / 1000, clip: clips.getActiveClip() }),
+    resetPose() { st = initSt(); clips.reset(); },
     step(timeSec, rawDt, rms, singing, ctx, directive, override, ride, focusX, blocking) {
+      const motion = resolveMotionTarget(st, mark, rawDt, ctx, singing, ride, focusX, blocking);
+      const effDirective = directive === "walk" && !motion.actuallyMoving ? undefined : directive;
       const target = override && override !== "auto" && actor.clips.has(override)
         ? override
-        : resolveAutoClip(autoClipNames, singing, ctx.sectionName.toLowerCase(), directive, Boolean(blocking?.moving));
-      switchClip(target, ctx.active && rawDt <= 0.0005);
-      advancePerformerState(st, actor, profile, mark, rawDt, timeSec, rms, singing, hasRichClips, ctx, ride, focusX, blocking);
+        : resolveAutoClip(autoClipNames, singing, ctx.sectionName.toLowerCase(), effDirective, motion.actuallyMoving);
+      clips.switchTo(target, ctx.active && rawDt <= 0.0005);
+      advancePerformerState(st, actor, profile, rawDt, timeSec, rms, singing, hasRichClips, ctx, motion.targetYaw, motion.actuallyMoving);
       const grooveT = ctx.active ? st.steppedBeat * Math.PI : st.steppedTime * 1.45;
       const nodPitch = Math.sin(grooveT * 2 + castIndex * 0.85) * (singing ? 0.028 : 0.044) * (ride ? 0.65 : 1);
       const sway = sampleProfileSway(profile, st.steppedTime, mark.baseX, singing) * (hasRichClips ? 0.35 : 0.7)
         + Math.sin(grooveT + castIndex * 1.15) * (singing ? 0.018 : 0.036) + (ride ? ride.extraTilt * 0.45 : 0);
-      const airY = Math.max(0, (ride ? ride.extraY : 0) + (blocking?.jumpY ?? 0) + st.bobY);
+      const maxJump = actor.id === "gruff" ? 0.08 : ride ? 0.34 : Infinity;
+      const clampedJumpY = Math.min(maxJump, blocking?.jumpY ?? 0);
+      const airY = Math.max(0, (ride ? ride.extraY : 0) + clampedJumpY + st.bobY);
       const pos = ride
-        ? { x: ride.x, y: airY, z: ride.z + (singing ? 0.1 : 0), scale: ride.scale }
-        : { x: blocking ? blocking.x : mark.baseX, y: airY, z: (blocking ? blocking.z : mark.baseZ) + st.stepZ * (blocking ? 0.35 : 1), scale: 1 };
-      applyActorPose(group, actor.group, rings, pos, { lookYaw: st.lookYaw, spinYaw: blocking?.spinYaw ?? 0, nodPitch, sway }, rms, singing);
+        ? { x: motion.x, y: airY, z: motion.z, scale: ride.scale }
+        : { x: motion.x, y: airY, z: motion.z + st.stepZ * (blocking ? 0.35 : 1), scale: 1 };
+      applyActorPose(group, actor.group, rings, pos, { lookYaw: st.lookYaw, spinYaw: blocking?.spinYaw ?? 0, nodPitch, sway }, rms, singing, Boolean(ride) || isRiding);
     },
     setShadowTint(hex) { rings.shadowMat.color.set(hex); },
-    setRiding(riding) { rings.beam.visible = !riding; rings.spot.visible = !riding; rings.shadow.visible = !riding; },
+    setRiding(riding) { isRiding = riding; rings.beam.visible = !riding; rings.spot.visible = true; rings.shadow.visible = true; },
     dispose() { actor.dispose(); group.removeFromParent(); },
   };
 }
