@@ -483,21 +483,70 @@
     },
     {
       "id": "fuzz",
-      "status": "needs-redraw",
+      "status": "animated",
       "sourceRefs": [
-        "public/cast/fuzz/cardboard-cutout.webp",
-        "public/cast/fuzz/idle.webp",
-        "public/cast/fuzz/sing.webp",
-        "public/cast/fuzz/shred.webp",
-        "public/cast/fuzz/bow.webp"
+        "generated:fuzz_idle_sheet_4x2_1797917297205.jpg",
+        "generated:fuzz_singing_spritesheet_v2_1797917331734.jpg",
+        "public/cast/fuzz/cardboard-cutout.webp"
       ],
       "fallbackCutout": "/cast/fuzz/cardboard-cutout.webp",
-      "cols": 1,
-      "rows": 1,
-      "frameCount": 1,
-      "fps": 0,
+      "cols": 4,
+      "rows": 2,
+      "frameCount": 8,
+      "fps": 6,
       "anchorY": 0.96,
-      "notes": "fuzz/idle.webp is a 1x1 single frame (maroon 404 jacket, dual bright amber tubes, chunky boots) matching cardboard-cutout.webp, while fuzz/{sing,shred,bow}.webp depict the legacy brown PLAY CRT-head design with thin legs. Needs matching maroon-404 idle+sing sheets."
+      "notes": "Canon maroon-404 Fuzz 4x2 idle & rock-ballad sing sheets generated from cardboard-cutout.webp, floodfill-extracted with >=80px enclosed-gap filter so vacuum tube speculars remain intact, feet locked to anchorY=0.96.",
+      "idleSheet": "/stage-assets/cast/fuzz/idle.webp",
+      "singSheet": "/stage-assets/cast/fuzz/sing.webp",
+      "idleFps": 4,
+      "singFps": 6,
+      "cellWidth": 256,
+      "cellHeight": 288,
+      "aspect": 0.8889,
+      "verified": {
+        "idle": {
+          "size": [
+            1024,
+            576
+          ],
+          "cell": [
+            256,
+            288
+          ],
+          "foot_y_range": [
+            275,
+            275
+          ],
+          "target_foot_y": 276,
+          "height_range": [
+            251,
+            254
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1024,
+            576
+          ],
+          "cell": [
+            256,
+            288
+          ],
+          "foot_y_range": [
+            275,
+            275
+          ],
+          "target_foot_y": 276,
+          "height_range": [
+            252,
+            256
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      }
     },
     {
       "id": "clank",
@@ -635,21 +684,69 @@
     },
     {
       "id": "watt",
-      "status": "needs-redraw",
+      "status": "animated",
       "sourceRefs": [
-        "public/cast/watt/cardboard-cutout.webp",
-        "public/cast/watt/portrait.webp",
-        "public/cast/watt/idle.webp",
-        "public/cast/watt/sing.webp",
-        "/run/media/jesse/Speedy/magic-studio-assets/moppets/characters/watt/sheets/watt_sprite__grid__1.png"
+        "generated:watt_singing_4x2_spritesheet_1797917296166.jpg",
+        "public/cast/watt/cardboard-cutout.webp"
       ],
       "fallbackCutout": "/cast/watt/cardboard-cutout.webp",
-      "cols": 1,
-      "rows": 1,
-      "frameCount": 1,
-      "fps": 0,
+      "cols": 4,
+      "rows": 2,
+      "frameCount": 8,
+      "fps": 6,
       "anchorY": 0.96,
-      "notes": "Canon watt/portrait.webp and cardboard-cutout.webp show the squirrel-head Watt (cap, denim shorts, outlet torso, rainbow cable tail), while watt/{idle,sing}.webp and magic-studio-assets sheets show the legacy wall-outlet-head design. Needs matching squirrel-head idle+sing sheets."
+      "notes": "Canon squirrel-head Watt 4x2 sing sheet generated from cardboard-cutout.webp (zero cream sticker halo). Idle loop reuses neutral arms-down frames [0,4,7,4,0,4,7,4] from the same generation after two dedicated watt-idle generate_image retries returned empty responses.",
+      "idleSheet": "/stage-assets/cast/watt/idle.webp",
+      "singSheet": "/stage-assets/cast/watt/sing.webp",
+      "idleFps": 4,
+      "singFps": 6,
+      "cellWidth": 272,
+      "cellHeight": 288,
+      "aspect": 0.9444,
+      "verified": {
+        "idle": {
+          "size": [
+            1088,
+            576
+          ],
+          "cell": [
+            272,
+            288
+          ],
+          "foot_y_range": [
+            275,
+            275
+          ],
+          "target_foot_y": 276,
+          "height_range": [
+            252,
+            252
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1088,
+            576
+          ],
+          "cell": [
+            272,
+            288
+          ],
+          "foot_y_range": [
+            275,
+            275
+          ],
+          "target_foot_y": 276,
+          "height_range": [
+            252,
+            256
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      }
     }
   ]
 }
