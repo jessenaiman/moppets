@@ -8,7 +8,7 @@ import {
 import { type StageTextureRegistry } from "./stageTextures.ts";
 
 export interface TheatreStageHandle {
-  readonly tick: (elapsedSec: number, rms: number) => void;
+  readonly tick: (elapsedSec: number, rms: number, active: boolean, dt: number) => void;
   readonly setBackground: (id: StageBackgroundId) => string;
   readonly dispose: () => void;
 }
@@ -151,43 +151,40 @@ function buildDressing(
 
   const cL = addCutoutProp(scene, reg, `${WORLDS}/act01-curtain-left.webp`, { x: -wingX, y: 1.98, z: 0.48, width: 1.95, height: 3.96, tint: "#d9b4ae" });
   const cR = addCutoutProp(scene, reg, `${WORLDS}/act01-curtain-right.webp`, { x: wingX, y: 1.98, z: 0.48, width: 1.95, height: 3.96, tint: "#d9b4ae" });
-  // Physical fly-rigged ON AIR truss box + continuous scallop valance bridging both wings on ALL 6 backdrops.
-  addCutoutProp(scene, reg, `${TEX}/on-air-rig.png`, {
-    x: 0, y: 2.14, z: -1.72, width: 1.68, height: 0.84, alphaTest: 0.25, emissive: "#b82318", emissiveIntensity: 0.14,
-  });
+  const shadowMats: THREE.MeshBasicMaterial[] = [];
+  // Subtle low-key backstage wing props flanking the ~45% central proscenium opening across all backdrops.
+  const propX = wingX + 1.85;
+  const spk = addCutoutProp(scene, reg, `${TEX}/wing-speaker-stack.png`, { x: -propX, y: 1.05, z: 0.58, width: 1.4, height: 2.1, tint: "#c8bdb2" });
+  shadowMats.push(addShadowDecal(scene, reg, shadowTex, -propX, 0.58, 1.55, 0.65, 0.52));
+  const esl = addCutoutProp(scene, reg, `${TEX}/wing-cue-easel.png`, { x: propX, y: 1.05, z: 0.58, width: 1.4, height: 2.1, tint: "#c8bdb2" });
+  shadowMats.push(addShadowDecal(scene, reg, shadowTex, propX, 0.58, 1.55, 0.65, 0.52));
+  // Physical fly-rigged ON AIR truss box + continuous scallop valance bridging both wings on ALL backdrops.
+  addCutoutProp(scene, reg, `${TEX}/on-air-rig.png`, { x: 0, y: 2.14, z: -1.72, width: 1.68, height: 0.84, alphaTest: 0.25, emissive: "#b82318", emissiveIntensity: 0.14 });
   const trimTex = reg.loadColor(`${TEX}/velvet-proscenium-trim.png`, undefined, [4.6, 1]);
   const trim = new THREE.Mesh(
     reg.track(new THREE.PlaneGeometry(25.8, 1.05)),
     reg.track(new THREE.MeshStandardMaterial({ map: trimTex, color: "#ead9c8", roughness: 0.96, metalness: 0, alphaTest: 0.28, side: THREE.DoubleSide })),
   );
   trim.position.set(0, 2.74, -1.62); scene.add(trim);
-
   for (const [gx, rotZ] of [[-1.72, 0.03], [1.72, -0.03]] as const) {
-    addCutoutProp(velvetGroup, reg, `${WORLDS}/loc07-fairy-garland.webp`, {
-      x: gx, y: 2.22, z: -1.86, width: 2.95, height: 0.56, rotZ, alphaTest: 0.06, transparent: true, depthWrite: false, emissive: "#ffb347", emissiveIntensity: 0.18,
-    });
+    addCutoutProp(velvetGroup, reg, `${WORLDS}/loc07-fairy-garland.webp`, { x: gx, y: 2.22, z: -1.86, width: 2.95, height: 0.56, rotZ, alphaTest: 0.06, transparent: true, depthWrite: false, emissive: "#ffb347", emissiveIntensity: 0.18 });
   }
-  const shadowMats: THREE.MeshBasicMaterial[] = [];
   addCutoutProp(velvetGroup, reg, `${WORLDS}/loc07-road-cases.webp`, { x: caseX, y: 0.49, z: -1.48, width: 1.9, height: 0.98 });
   shadowMats.push(addShadowDecal(velvetGroup, reg, shadowTex, caseX, -1.45, 2.0, 0.72, 0.5));
   addCutoutProp(velvetGroup, reg, `${WORLDS}/loc02-reel-to-reel.webp`, { x: reelX, y: 0.42, z: -1.44, width: 0.85, height: 0.84 });
   shadowMats.push(addShadowDecal(velvetGroup, reg, shadowTex, reelX, -1.42, 0.95, 0.5, 0.48));
   addCutoutProp(velvetGroup, reg, `${WORLDS}/loc09-music-stand.webp`, { x: standX, y: 0.58, z: -0.78, width: 0.47, height: 1.16 });
   shadowMats.push(addShadowDecal(velvetGroup, reg, shadowTex, standX, -0.76, 0.48, 0.32, 0.42));
-
   addCutoutProp(scene, reg, `${WORLDS}/loc10-fresnel-left.webp`, { x: -fresnelX, y: 0.92, z: -0.35, width: 0.86, height: 1.84, rotY: 0.16, emissive: "#ffba5a", emissiveIntensity: 0.12 });
   shadowMats.push(addShadowDecal(scene, reg, shadowTex, -fresnelX, -0.34, 0.82, 0.42, 0.48));
   addCutoutProp(scene, reg, `${WORLDS}/loc10-fresnel-right.webp`, { x: fresnelX, y: 0.92, z: -0.35, width: 0.8, height: 1.86, rotY: -0.16, emissive: "#ffba5a", emissiveIntensity: 0.12 });
   shadowMats.push(addShadowDecal(scene, reg, shadowTex, fresnelX, -0.34, 0.82, 0.42, 0.48));
-
-  for (const fx of [-2.0, 0, 2.0]) {
-    addCutoutProp(scene, reg, `${WORLDS}/act02-footlight-strip.webp`, { x: fx, y: 0.08, z: 1.24, width: 1.68, height: 0.2, rotX: -0.24, alphaTest: 0.22, emissive: "#ffae42", emissiveIntensity: 0.14 });
-  }
+  for (const fx of [-2.0, 0, 2.0]) addCutoutProp(scene, reg, `${WORLDS}/act02-footlight-strip.webp`, { x: fx, y: 0.08, z: 1.24, width: 1.68, height: 0.2, rotX: -0.24, alphaTest: 0.22, emissive: "#ffae42", emissiveIntensity: 0.14 });
   addCutoutProp(scene, reg, `${WORLDS}/act02-wedge-left.webp`, { x: -wedgeX, y: 0.2, z: 0.92, width: 0.56, height: 0.44, rotX: -0.18 });
   shadowMats.push(addShadowDecal(scene, reg, shadowTex, -wedgeX, 0.94, 0.62, 0.36, 0.48));
   addCutoutProp(scene, reg, `${WORLDS}/act02-wedge-right.webp`, { x: wedgeX, y: 0.2, z: 0.92, width: 0.56, height: 0.44, rotX: -0.18 });
   shadowMats.push(addShadowDecal(scene, reg, shadowTex, wedgeX, 0.94, 0.62, 0.36, 0.48));
-  return { shadowMats, curtainMats: [cL.material as THREE.MeshStandardMaterial, cR.material as THREE.MeshStandardMaterial] };
+  return { shadowMats, curtainMats: [cL.material, cR.material, spk.material, esl.material] as THREE.MeshStandardMaterial[] };
 }
 
 export function buildTheatreStage(
@@ -230,12 +227,12 @@ export function buildTheatreStage(
   setBackground(initialBg);
 
   return {
-    tick(elapsedSec, rms) {
+    tick(elapsedSec, rms, active, dt) {
       lights.footLights.forEach((light, i) => {
         const wave = Math.sin(elapsedSec * 3.1 + i * 2.1) * 0.06 + Math.sin(elapsedSec * 7.3 + i) * 0.03;
         light.intensity = (i === 1 ? 1.05 : 0.9) + wave;
       });
-      activeBg?.update(elapsedSec, rms);
+      activeBg?.update(elapsedSec, rms, active, dt);
     },
     setBackground,
     dispose: clearBg,

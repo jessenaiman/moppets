@@ -98,7 +98,7 @@ function mountStage(
       h.step(elapsed, dt, rms, singing); peakRms = Math.max(peakRms, rms);
     }
     smoothRms += (peakRms - smoothRms) * Math.min(1, dt * 10);
-    stage.tick(elapsed, smoothRms); renderer.render(scene, camera);
+    stage.tick(elapsed, smoothRms, active, dt); renderer.render(scene, camera);
   };
   raf = requestAnimationFrame(loop);
   return () => {
@@ -120,11 +120,17 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
   const refs = useRef<StageHandlesRef>({ stage: null, performers: [] });
   const [bgId, setBgId] = useState<StageBackgroundId>(() => readSavedStageBackground());
   const bgInitRef = useRef<StageBackgroundId>(bgId);
+  const manualBgRef = useRef(false);
   const castKey = useMemo(() => castIds.join(","), [castIds]);
   const title = useMoppet((s) => s.piece.title);
 
   useEffect(() => {
-    bgInitRef.current = bgId; saveStageBackground(bgId);
+    if (!manualBgRef.current && /cardboard horse/i.test(title)) setBgId("cardboard-horse");
+  }, [title]);
+
+  useEffect(() => {
+    bgInitRef.current = bgId;
+    if (manualBgRef.current) saveStageBackground(bgId);
     const tint = refs.current.stage?.setBackground(bgId);
     if (tint) for (const p of refs.current.performers) p.setShadowTint(tint);
   }, [bgId]);
@@ -153,7 +159,7 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
         {STAGE_BACKGROUNDS.map((bg) => {
           const active = bg.id === bgId;
           return (
-            <button key={bg.id} type="button" data-testid={`stage-bg-${bg.id}`} aria-pressed={active} onClick={() => setBgId(bg.id)}
+            <button key={bg.id} type="button" data-testid={`stage-bg-${bg.id}`} aria-pressed={active} onClick={() => { manualBgRef.current = true; setBgId(bg.id); }}
               className={`cursor-pointer rounded px-2 py-0.5 font-mono text-[10px] tracking-wide transition-colors focus-visible:outline-1 focus-visible:outline-[#e59a28] ${active ? "bg-[#3d2914] text-[#f6d99c] shadow-[inset_0_0_0_1px_#b98134]" : "text-[#bba68c] hover:bg-[#2a1d13] hover:text-[#f0dfc2]"}`}>
               {bg.label}
             </button>

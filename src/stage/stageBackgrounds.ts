@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
+import { createCardboardHorseBackdrop, type AnimatedBackdropHandle } from "./cardboardHorseBg.ts";
 import {
   AURORA_FRAG,
   CRT_WALL_FRAG,
@@ -10,7 +11,14 @@ import {
   STARLIGHT_NEBULA_FRAG,
 } from "./stageShaders.ts";
 
-export type StageBackgroundId = "velvet" | "sunset" | "aurora" | "crt-wall" | "rain" | "starlight";
+export type StageBackgroundId =
+  | "velvet"
+  | "sunset"
+  | "aurora"
+  | "crt-wall"
+  | "rain"
+  | "starlight"
+  | "cardboard-horse";
 
 export interface StageBackgroundSpec {
   readonly id: StageBackgroundId;
@@ -37,6 +45,7 @@ export const STAGE_BACKGROUNDS: readonly StageBackgroundSpec[] = [
   { id: "crt-wall", label: "CRT Wall", bgColor: "#07130f", fogColor: "#091611", hemiSky: "#c4ebd6", hemiGround: "#26211b", hemiIntensity: 0.55, rimColor: "#58e0a4", rimIntensity: 0.72, shadowTint: "#0d2218", wingTint: "#2f4038", moteColor: "#6bf2b8", moteCount: 55, moteSpeed: 0.38, moteDriftY: 0.14 },
   { id: "rain", label: "Rain", bgColor: "#0c151d", fogColor: "#0f1c26", hemiSky: "#a8cfdc", hemiGround: "#2c241d", hemiIntensity: 0.58, rimColor: "#62c6da", rimIntensity: 0.78, shadowTint: "#10222e", wingTint: "#30404c", moteColor: "#b8e4f0", moteCount: 95, moteSpeed: 0.16, moteDriftY: -0.45 },
   { id: "starlight", label: "Starlight", bgColor: "#080712", fogColor: "#0c0a18", hemiSky: "#c8c0ef", hemiGround: "#241d1c", hemiIntensity: 0.54, rimColor: "#b49aff", rimIntensity: 0.78, shadowTint: "#161430", wingTint: "#3a2e52", moteColor: "#ffe6ba", moteCount: 90, moteSpeed: 0.18, moteDriftY: 0.05 },
+  { id: "cardboard-horse", label: "Cardboard Horse", bgColor: "#2e1a28", fogColor: "#422430", hemiSky: "#ffd9b0", hemiGround: "#46282a", hemiIntensity: 0.66, rimColor: "#ffbe7a", rimIntensity: 0.86, shadowTint: "#2d1620", wingTint: "#6e423e", moteColor: "#ffd896", moteCount: 75, moteSpeed: 0.34, moteDriftY: 0.12 },
 ];
 
 const TEX = "/stage-assets/textures";
@@ -59,28 +68,21 @@ export function getBackgroundSpec(id: StageBackgroundId): StageBackgroundSpec {
   return STAGE_BACKGROUNDS.find((b) => b.id === id) ?? STAGE_BACKGROUNDS[0]!;
 }
 
-export interface StageBackgroundHandle {
-  readonly group: THREE.Group;
-  readonly update: (elapsedSec: number, rms: number) => void;
-  readonly dispose: () => void;
-}
+export type StageBackgroundHandle = AnimatedBackdropHandle;
 
 function addOverlayPlane(
   group: THREE.Group,
   loader: THREE.TextureLoader,
   disposables: { dispose: () => void }[],
   url: string,
-  opts: { w: number; h: number; y: number; z: number; repeatX: number; tint?: string; transparent?: boolean },
+  opts: { w: number; h: number; y: number; z: number; repeatX: number; tint?: string },
 ): void {
   const tex = loader.load(url);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.repeat.set(opts.repeatX, 1);
   const geo = new THREE.PlaneGeometry(opts.w, opts.h);
-  const mat = new THREE.MeshBasicMaterial({
-    map: tex, color: opts.tint ?? "#ffffff", transparent: opts.transparent ?? true, alphaTest: 0.25,
-  });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, color: opts.tint ?? "#ffffff", transparent: true, alphaTest: 0.25 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(0, opts.y, opts.z);
   disposables.push(tex, geo, mat);
@@ -88,26 +90,16 @@ function addOverlayPlane(
 }
 
 function buildPointsCloud(
-  count: number,
-  zMin: number,
-  zSpan: number,
-  sizeRange: readonly [number, number],
-  spriteTex: THREE.Texture,
-  colors: readonly string[],
-  speed: number,
-  driftY: number,
+  count: number, zMin: number, zSpan: number, sizeRange: readonly [number, number],
+  spriteTex: THREE.Texture, colors: readonly string[], speed: number, driftY: number,
 ): { points: THREE.Points; geo: THREE.BufferGeometry; mat: THREE.ShaderMaterial } {
-  const pos = new Float32Array(count * 3);
-  const phase = new Float32Array(count);
-  const size = new Float32Array(count);
-  const col = new Float32Array(count * 3);
+  const pos = new Float32Array(count * 3), phase = new Float32Array(count);
+  const size = new Float32Array(count), col = new Float32Array(count * 3);
   const palette = colors.map((c) => new THREE.Color(c));
   for (let i = 0; i < count; i++) {
     const h = (k: number) => Math.abs(Math.sin((i + 1) * k) * 43758.5453) % 1;
-    pos[i * 3] = (h(12.9898) - 0.5) * 20;
-    pos[i * 3 + 1] = 0.25 + h(78.233) * 3.1;
-    pos[i * 3 + 2] = zMin + h(39.425) * zSpan;
-    phase[i] = h(54.123);
+    pos[i * 3] = (h(12.9898) - 0.5) * 20; pos[i * 3 + 1] = 0.25 + h(78.233) * 3.1;
+    pos[i * 3 + 2] = zMin + h(39.425) * zSpan; phase[i] = h(54.123);
     const tier = i % 3 === 0 ? 1 : i % 3 === 1 ? 0.6 : 0.35;
     size[i] = sizeRange[0] + tier * (sizeRange[1] - sizeRange[0]);
     const c = palette[i % palette.length]!;
@@ -127,113 +119,68 @@ function buildPointsCloud(
 }
 
 function createSunsetSky(loader: THREE.TextureLoader): StageBackgroundHandle {
-  const group = new THREE.Group();
-  const disposables: { dispose: () => void }[] = [];
-  const sky = new Sky();
-  sky.scale.setScalar(260);
+  const group = new THREE.Group(), disposables: { dispose: () => void }[] = [];
+  const sky = new Sky(); sky.scale.setScalar(260);
   const u = sky.material.uniforms;
   // Note: Three r188 deprecates `turbidity`; tune `mieCoefficient` + `rayleigh` directly.
-  u["rayleigh"]!.value = 2.6;
-  u["mieCoefficient"]!.value = 0.014;
-  u["mieDirectionalG"]!.value = 0.78;
-  u["showSunDisc"]!.value = 0; // Eliminate clipped white disc wash behind singers.
-  u["cloudCoverage"]!.value = 0.46;
-  u["cloudDensity"]!.value = 0.52;
-  u["cloudElevation"]!.value = 0.46;
-  u["cloudSpeed"]!.value = 0.00008;
+  u["rayleigh"]!.value = 2.6; u["mieCoefficient"]!.value = 0.014; u["mieDirectionalG"]!.value = 0.78;
+  u["showSunDisc"]!.value = 0; u["cloudCoverage"]!.value = 0.46; u["cloudDensity"]!.value = 0.52;
+  u["cloudElevation"]!.value = 0.46; u["cloudSpeed"]!.value = 0.00008;
   u["sunPosition"]!.value.copy(new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(86.2), THREE.MathUtils.degToRad(152)));
   group.add(sky);
   addOverlayPlane(group, loader, disposables, `${TEX}/cut-ridge-layers.png`, { w: 28, h: 3.1, y: 1.05, z: -2.28, repeatX: 2.2, tint: "#7a5258" });
-  return {
-    group,
-    update(elapsedSec) { u["time"]!.value = elapsedSec; },
-    dispose() { sky.dispose(); for (const d of disposables) d.dispose(); },
-  };
+  return { group, update(elapsedSec) { u["time"]!.value = elapsedSec; }, dispose() { sky.dispose(); for (const d of disposables) d.dispose(); } };
 }
 
 function createShaderScene(
   frag: string,
   extra?: (group: THREE.Group, disposables: { dispose: () => void }[]) => ((t: number, rms: number) => void) | void,
 ): StageBackgroundHandle {
-  const group = new THREE.Group();
-  const disposables: { dispose: () => void }[] = [];
+  const group = new THREE.Group(), disposables: { dispose: () => void }[] = [];
   const geo = new THREE.PlaneGeometry(38, 5.4);
-  const mat = new THREE.ShaderMaterial({
-    vertexShader: SHARED_PLANE_VERT, fragmentShader: frag,
-    uniforms: { uTime: { value: 0 }, uRms: { value: 0 } }, depthWrite: false,
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(0, 2.25, -2.52);
-  disposables.push(geo, mat);
-  group.add(mesh);
+  const mat = new THREE.ShaderMaterial({ vertexShader: SHARED_PLANE_VERT, fragmentShader: frag, uniforms: { uTime: { value: 0 }, uRms: { value: 0 } }, depthWrite: false });
+  const mesh = new THREE.Mesh(geo, mat); mesh.position.set(0, 2.25, -2.52);
+  disposables.push(geo, mat); group.add(mesh);
   const extraTick = extra?.(group, disposables);
   return {
     group,
-    update(elapsedSec, rms) {
-      mat.uniforms["uTime"]!.value = elapsedSec;
-      mat.uniforms["uRms"]!.value = rms;
-      extraTick?.(elapsedSec, rms);
-    },
+    update(elapsedSec, rms) { mat.uniforms["uTime"]!.value = elapsedSec; mat.uniforms["uRms"]!.value = rms; extraTick?.(elapsedSec, rms); },
     dispose() { for (const d of disposables) d.dispose(); },
   };
 }
 
-export function mountStageBackground(
-  scene: THREE.Scene,
-  loader: THREE.TextureLoader,
-  moteSprite: THREE.Texture,
-  id: StageBackgroundId,
-): StageBackgroundHandle | null {
+function buildInnerBackground(loader: THREE.TextureLoader, moteSprite: THREE.Texture, id: StageBackgroundId): StageBackgroundHandle | null {
+  if (id === "velvet") return null;
+  if (id === "cardboard-horse") return createCardboardHorseBackdrop(loader);
+  if (id === "sunset") return createSunsetSky(loader);
+  if (id === "aurora") return createShaderScene(AURORA_FRAG, (g, d) => { addOverlayPlane(g, loader, d, `${TEX}/cut-ridge-layers.png`, { w: 28, h: 3.1, y: 1.0, z: -2.28, repeatX: 2.2, tint: "#3b566a" }); });
+  if (id === "crt-wall") return createShaderScene(CRT_WALL_FRAG, (g, d) => { addOverlayPlane(g, loader, d, `${TEX}/crt-bezel-frame.png`, { w: 26, h: 2.6, y: 1.32, z: -2.3, repeatX: 5 }); });
+  if (id === "rain") return createShaderScene(RAIN_BOKEH_FRAG, (g, d) => {
+    addOverlayPlane(g, loader, d, `${TEX}/skylight-mullion.png`, { w: 26.6, h: 3.1, y: 1.72, z: -2.26, repeatX: 8.5 });
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(28, 0.34, 0.16), new THREE.MeshStandardMaterial({ color: "#272d32", roughness: 0.92, metalness: 0 }));
+    sill.position.set(0, 0.17, -2.22); d.push(sill.geometry, sill.material); g.add(sill);
+  });
+  return createShaderScene(STARLIGHT_NEBULA_FRAG, (g, d) => {
+    addOverlayPlane(g, loader, d, `${TEX}/cut-ridge-layers.png`, { w: 28, h: 3.0, y: 0.95, z: -2.28, repeatX: 2.2, tint: "#3c3258" });
+    const stars = buildPointsCloud(260, -2.46, 0.1, [0.45, 1.55], moteSprite, ["#fff2d6", "#b8e4ff", "#ffd48c", "#d8c6ff"], 0.04, 0);
+    d.push(stars.geo, stars.mat); g.add(stars.points);
+    return (t, rms) => { stars.mat.uniforms["uTime"]!.value = t; stars.mat.uniforms["uRms"]!.value = rms; };
+  });
+}
+
+export function mountStageBackground(scene: THREE.Scene, loader: THREE.TextureLoader, moteSprite: THREE.Texture, id: StageBackgroundId): StageBackgroundHandle {
   const spec = getBackgroundSpec(id);
-  const disposables: { dispose: () => void }[] = [];
   const motes = buildPointsCloud(spec.moteCount, -1.8, 2.2, [0.9, 2.6], moteSprite, [spec.moteColor, "#ffffff"], spec.moteSpeed, spec.moteDriftY);
-  disposables.push(motes.geo, motes.mat);
-
-  const inner: StageBackgroundHandle | null =
-    id === "velvet"
-      ? null
-      : id === "sunset"
-        ? createSunsetSky(loader)
-        : id === "aurora"
-          ? createShaderScene(AURORA_FRAG, (g, d) => {
-            addOverlayPlane(g, loader, d, `${TEX}/cut-ridge-layers.png`, { w: 28, h: 3.1, y: 1.0, z: -2.28, repeatX: 2.2, tint: "#3b566a" });
-          })
-          : id === "crt-wall"
-            ? createShaderScene(CRT_WALL_FRAG, (g, d) => {
-              addOverlayPlane(g, loader, d, `${TEX}/crt-bezel-frame.png`, { w: 26, h: 2.6, y: 1.32, z: -2.3, repeatX: 5 });
-            })
-            : id === "rain"
-              ? createShaderScene(RAIN_BOKEH_FRAG, (g, d) => {
-                addOverlayPlane(g, loader, d, `${TEX}/skylight-mullion.png`, { w: 26.6, h: 3.1, y: 1.72, z: -2.26, repeatX: 8.5 });
-                const sillGeo = new THREE.BoxGeometry(28, 0.34, 0.16);
-                const sillMat = new THREE.MeshStandardMaterial({ color: "#272d32", roughness: 0.92, metalness: 0 });
-                const sill = new THREE.Mesh(sillGeo, sillMat);
-                sill.position.set(0, 0.17, -2.22);
-                d.push(sillGeo, sillMat);
-                g.add(sill);
-              })
-              : createShaderScene(STARLIGHT_NEBULA_FRAG, (g, d) => {
-                addOverlayPlane(g, loader, d, `${TEX}/cut-ridge-layers.png`, { w: 28, h: 3.0, y: 0.95, z: -2.28, repeatX: 2.2, tint: "#3c3258" });
-                // Clamp starfield strictly behind performers (z <= -2.34) with crisp micro tiers.
-                const stars = buildPointsCloud(260, -2.46, 0.1, [0.45, 1.55], moteSprite, ["#fff2d6", "#b8e4ff", "#ffd48c", "#d8c6ff"], 0.04, 0);
-                d.push(stars.geo, stars.mat); g.add(stars.points);
-                return (t, rms) => { stars.mat.uniforms["uTime"]!.value = t; stars.mat.uniforms["uRms"]!.value = rms; };
-              });
-
+  const inner = buildInnerBackground(loader, moteSprite, id);
   const group = new THREE.Group();
   if (inner) group.add(inner.group);
-  group.add(motes.points);
-  scene.add(group);
+  group.add(motes.points); scene.add(group);
   return {
     group,
-    update(elapsedSec, rms) {
-      inner?.update(elapsedSec, rms);
-      motes.mat.uniforms["uTime"]!.value = elapsedSec;
-      motes.mat.uniforms["uRms"]!.value = rms;
+    update(elapsedSec, rms, active, dt) {
+      inner?.update(elapsedSec, rms, active, dt);
+      motes.mat.uniforms["uTime"]!.value = elapsedSec; motes.mat.uniforms["uRms"]!.value = rms;
     },
-    dispose() {
-      inner?.dispose();
-      for (const d of disposables) d.dispose();
-    },
+    dispose() { inner?.dispose(); motes.geo.dispose(); motes.mat.dispose(); },
   };
 }

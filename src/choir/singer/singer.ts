@@ -37,6 +37,7 @@ export class SingerCore {
   private busy: [number, number][];
   private busyAt = 0;
   private nextBrightness = 0;
+  private nextActing = 0;
   private readonly wantTele: boolean;
 
   constructor(private readonly x: EngineExports, private readonly cfg: SingerConfig) {
@@ -117,6 +118,18 @@ export class SingerCore {
     }
   }
 
+  private applyActingEvents(n: number): void {
+    const events = this.cfg.actingEvents;
+    if (!events?.length) return;
+    const until = (this.rendered + n) / this.cfg.sampleRate;
+    let latest: Partial<MoppetSource> | null = null;
+    while (this.nextActing < events.length && events[this.nextActing]!.time <= until) {
+      latest = events[this.nextActing]!.source;
+      this.nextActing++;
+    }
+    if (latest) this.setSource(latest);
+  }
+
   private applySpeechModulation(skip: number, n: number): void {
     const mod = this.cfg.speech && this.voice.speechModulation;
     if (!mod) return;
@@ -132,7 +145,10 @@ export class SingerCore {
     if (n <= 0) return 0;
     const resting = this.resting();
     if (!resting && this.nextPending < this.pending.length) this.drip();
-    if (!resting) this.applyBrightnessEvents(n);
+    if (!resting) {
+      this.applyActingEvents(n);
+      this.applyBrightnessEvents(n);
+    }
     const hop0InitialRest = this.rendered === 0 && this.firstGestureFrame >= hop;
     if ((resting || hop0InitialRest) && (!this.wantTele || this.tele)) {
       this.rendered += n;

@@ -166,10 +166,10 @@ export function compilePieceToVexTab(piece: Piece, opts: PieceToVexTabOptions = 
   const header = [
     `layout {\n  spacing optical\n  scale ${Number((opts.scale ?? 0.64).toFixed(2))}\n  firstSystemIndent 18\n  rowGap 18\n  heading {\n    align center\n    title "${cleanText(piece.title)}"\n    tempo "${cleanText(`${piece.key} ${piece.mode} · ${bpm} BPM`)}"\n    composer "Studio 404"\n  }\n}`,
     `meter ${meter}`, "measureNumbers on", `play { tempo ${bpm} performer human }`, "edition { paper Letter compressRests on }",
-    ...(mode === "conductor" && activeTracks.length > 2 ? [...aliases].map(([k, v]) => `alias ${k} = "${v}"`) : []),
+    ...(mode === "conductor" && piece.kind !== "round" && activeTracks.length > 2 ? [...aliases].map(([k, v]) => `alias ${k} = "${v}"`) : []),
   ].join("\n") + "\n\n";
   const w: WriterState = { out: header, notes: [], bars, chordsByBar, useFlats, chordInk };
-  if (mode === "parts" || activeTracks.length <= 2) {
+  if (mode === "parts" || piece.kind === "round" || activeTracks.length <= 2) {
     singerMeta.forEach((m, idx) => {
       const items = toSingerItems(m, true), clef = items.reduce((s, e) => s + e.midi, 0) / Math.max(1, items.length) < 57 ? "bass" : "treble";
       w.out += `staff ${m.tr.id} {\n  name "${cleanText(m.name)}" shortName "${cleanText(m.name.slice(0, 3))}." clef ${clef} key ${keyToken} ink ${m.ink}\n`;

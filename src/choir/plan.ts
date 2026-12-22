@@ -5,6 +5,7 @@ import { applyVelocityAndPressure, buildBrightnessEvents, buildMidiBendGestures,
 import { sungSyllables, trackArticulation } from "./plan/lyrics.ts";
 import { midiToHz } from "./singerCore.ts";
 import { beatSeconds, LEAD_IN } from "./timeline.ts";
+import { buildSectionPostureGestures, buildVocalActingEvents, type VocalActingEvent } from "./vocalActing.ts";
 import type { MoppetVoice } from "./voices.ts";
 
 export { beatSeconds, LEAD_IN, pieceSeconds } from "./timeline.ts";
@@ -17,6 +18,7 @@ export interface TrackPlan {
   end: number;
   nasal: boolean;
   brightnessEvents?: BrightnessEvent[];
+  actingEvents?: VocalActingEvent[];
 }
 
 function planSpeech(track: Track, piece: Piece, v: MoppetVoice): TrackPlan {
@@ -61,6 +63,17 @@ export function planTrack(track: Track, piece: Piece, v: MoppetVoice): TrackPlan
   flush();
   const bendGestures = buildMidiBendGestures(track, beat);
   if (bendGestures.length) gestures.push(...bendGestures);
+  const postureGestures = buildSectionPostureGestures(piece, v);
+  if (postureGestures.length) gestures.push(...postureGestures);
   const brightnessEvents = buildBrightnessEvents(track, beat, v);
-  return { id: track.id, gestures, firstMidi: track.events[0].midi, end, nasal: false, ...(brightnessEvents ? { brightnessEvents } : {}) };
+  const actingEvents = buildVocalActingEvents(piece, v, Boolean(brightnessEvents?.length));
+  return {
+    id: track.id,
+    gestures,
+    firstMidi: track.events[0].midi,
+    end,
+    nasal: false,
+    ...(brightnessEvents ? { brightnessEvents } : {}),
+    ...(actingEvents.length ? { actingEvents } : {}),
+  };
 }

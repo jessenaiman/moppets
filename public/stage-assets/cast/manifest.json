@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-22T04:45:49Z",
+  "generatedAt": "2026-12-22T06:39:17Z",
   "tools": {
     "python": "PIL 13.0.0 + numpy 2.5.4",
     "rembg": "/home/jesse/.local/bin/rembg 2.0.89 (birefnet-lite-lean.onnx cached in ~/.u2net; not needed because selected sheets already had alpha)",
@@ -747,6 +747,422 @@
           "top_edge_alpha_mean": 0.0
         }
       }
+    },
+    {
+      "id": "click",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/click/idle.webp",
+        "public/cast/click/performance.webp",
+        "public/cast/click/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/click/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/click/idle.webp",
+      "singSheet": "/stage-assets/cast/click/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 208,
+      "cellHeight": 232,
+      "aspect": 0.8966,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1248,
+            928
+          ],
+          "cell": [
+            208,
+            232
+          ],
+          "foot_y_range": [
+            222,
+            222
+          ],
+          "target_foot_y": 223,
+          "height_range": [
+            209,
+            210
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1248,
+            928
+          ],
+          "cell": [
+            208,
+            232
+          ],
+          "foot_y_range": [
+            222,
+            222
+          ],
+          "target_foot_y": 223,
+          "height_range": [
+            210,
+            211
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "Uses expressive 24f click/performance.webp (arms/drumsticks waving, glowing bulbs) paired with 24f click/idle.webp; exact canon match, feet locked at anchorY=0.96."
+    },
+    {
+      "id": "thrum",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/thrum/idle.webp",
+        "public/cast/thrum/performance.webp",
+        "public/cast/thrum/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/thrum/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/thrum/idle.webp",
+      "singSheet": "/stage-assets/cast/thrum/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 176,
+      "cellHeight": 224,
+      "aspect": 0.7857,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1056,
+            896
+          ],
+          "cell": [
+            176,
+            224
+          ],
+          "foot_y_range": [
+            213,
+            214
+          ],
+          "target_foot_y": 215,
+          "height_range": [
+            190,
+            206
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1056,
+            896
+          ],
+          "cell": [
+            176,
+            224
+          ],
+          "foot_y_range": [
+            214,
+            214
+          ],
+          "target_foot_y": 215,
+          "height_range": [
+            192,
+            206
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "Uses sharper 24f thrum/performance.webp (sharp=25.9 vs sing.webp 21.8, glowing eyes) paired with 24f thrum/idle.webp; exact canon match."
+    },
+    {
+      "id": "hertz",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/hertz/idle.webp",
+        "public/cast/hertz/sing.webp",
+        "public/cast/hertz/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/hertz/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/hertz/idle.webp",
+      "singSheet": "/stage-assets/cast/hertz/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 184,
+      "cellHeight": 264,
+      "aspect": 0.697,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1104,
+            1056
+          ],
+          "cell": [
+            184,
+            264
+          ],
+          "foot_y_range": [
+            252,
+            252
+          ],
+          "target_foot_y": 253,
+          "height_range": [
+            235,
+            237
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1104,
+            1056
+          ],
+          "cell": [
+            184,
+            264
+          ],
+          "foot_y_range": [
+            252,
+            252
+          ],
+          "target_foot_y": 253,
+          "height_range": [
+            231,
+            240
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "24f CRT idle + 24f expressive sing featuring flashing SMPTE color bars on TV face; exact canon match."
+    },
+    {
+      "id": "deck",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/deck/idle.webp",
+        "public/cast/deck/sing.webp",
+        "public/cast/deck/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/deck/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/deck/idle.webp",
+      "singSheet": "/stage-assets/cast/deck/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 200,
+      "cellHeight": 248,
+      "aspect": 0.8065,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1200,
+            992
+          ],
+          "cell": [
+            200,
+            248
+          ],
+          "foot_y_range": [
+            237,
+            237
+          ],
+          "target_foot_y": 238,
+          "height_range": [
+            228,
+            228
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1200,
+            992
+          ],
+          "cell": [
+            200,
+            248
+          ],
+          "foot_y_range": [
+            237,
+            237
+          ],
+          "target_foot_y": 238,
+          "height_range": [
+            227,
+            230
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "Stride-2 sampled 24f loops from 8x6 TAKE 404 boombox sheets (sharp=38.5); spinning reels & VU meter animation."
+    },
+    {
+      "id": "tally",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/tally/idle.webp",
+        "public/cast/tally/sing.webp",
+        "public/cast/tally/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/tally/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/tally/idle.webp",
+      "singSheet": "/stage-assets/cast/tally/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 224,
+      "cellHeight": 256,
+      "aspect": 0.875,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1344,
+            1024
+          ],
+          "cell": [
+            224,
+            256
+          ],
+          "foot_y_range": [
+            245,
+            245
+          ],
+          "target_foot_y": 246,
+          "height_range": [
+            224,
+            230
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1344,
+            1024
+          ],
+          "cell": [
+            224,
+            256
+          ],
+          "foot_y_range": [
+            245,
+            245
+          ],
+          "target_foot_y": 246,
+          "height_range": [
+            216,
+            235
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "Stride-2 sampled 24f loops from 8x6 Tally sheets; glowing red dome, blinking camera lens, fluttering ticker tape; foot_cx locked (span=0.0px)."
+    },
+    {
+      "id": "ozzi",
+      "status": "animated",
+      "sourceRefs": [
+        "public/cast/ozzi/idle.webp",
+        "public/cast/ozzi/sing.webp",
+        "public/cast/ozzi/cardboard-cutout.webp"
+      ],
+      "fallbackCutout": "/cast/ozzi/cardboard-cutout.webp",
+      "idleSheet": "/stage-assets/cast/ozzi/idle.webp",
+      "singSheet": "/stage-assets/cast/ozzi/sing.webp",
+      "cols": 6,
+      "rows": 4,
+      "frameCount": 24,
+      "fps": 10,
+      "idleFps": 8,
+      "singFps": 10,
+      "cellWidth": 272,
+      "cellHeight": 264,
+      "aspect": 1.0303,
+      "anchorY": 0.96,
+      "verified": {
+        "idle": {
+          "size": [
+            1632,
+            1056
+          ],
+          "cell": [
+            272,
+            264
+          ],
+          "foot_y_range": [
+            252,
+            252
+          ],
+          "target_foot_y": 253,
+          "height_range": [
+            218,
+            230
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        },
+        "sing": {
+          "size": [
+            1632,
+            1056
+          ],
+          "cell": [
+            272,
+            264
+          ],
+          "foot_y_range": [
+            251,
+            252
+          ],
+          "target_foot_y": 253,
+          "height_range": [
+            220,
+            244
+          ],
+          "clipped_frames": 0,
+          "top_edge_alpha_mean": 0.0
+        }
+      },
+      "notes": "Stride-2 sampled 24f loops from 8x6 Ozzi sheets (sharp=38.0); oscilloscope wave face & rocking arms; exact canon match."
+    },
+    {
+      "id": "midge",
+      "status": "cutout-only",
+      "sourceRefs": [
+        "public/cast/midge/portrait.png"
+      ],
+      "fallbackCutout": "/cast/midge/cardboard-cutout.webp",
+      "cols": 1,
+      "rows": 1,
+      "frameCount": 1,
+      "fps": 0,
+      "anchorY": 0.96,
+      "notes": "Static cutout trimmed from public/cast/midge/portrait.png (seafoam-green meter-belly robot); portrait.png preserved intact. Use cutout-only until idle/sing sheets exist."
     }
   ]
 }

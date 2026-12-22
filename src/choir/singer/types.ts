@@ -1,7 +1,7 @@
 import type { BeatStep, Gesture } from "@chimera/wasm/types.ts";
 import { CONTROL_KEYS } from "@chimera/wasm/wire.ts";
 import type { BeatNote } from "../music.ts";
-import type { MoppetVoice } from "../voices.ts";
+import type { MoppetSource, MoppetVoice } from "../voices.ts";
 
 type Fn = (...a: number[]) => number;
 export type EngineExports = { memory: WebAssembly.Memory } & Record<string, Fn>;
@@ -24,6 +24,7 @@ export interface SingerConfig {
   nasal?: boolean;
   speech?: boolean;
   brightnessEvents?: { time: number; value: number }[];
+  actingEvents?: { time: number; source: Partial<MoppetSource> }[];
   recordTelemetry?: boolean;
   compactRests?: boolean;
 }

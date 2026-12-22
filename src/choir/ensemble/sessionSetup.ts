@@ -45,6 +45,7 @@ export function spawnTrackSingers(
         sampleRate, frames, hop, voice,
         gestures: plan.gestures, nasal: plan.nasal, speech: piece.kind === "skit",
         firstF0: midiToHz(plan.firstMidi), brightnessEvents: plan.brightnessEvents,
+        actingEvents: plan.actingEvents,
       },
       voice,
     );

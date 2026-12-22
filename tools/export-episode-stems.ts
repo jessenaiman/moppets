@@ -100,6 +100,7 @@ function renderVocalStem(exports: EngineExports, piece: Piece, trackIdx: number,
     speech: piece.kind === "skit",
     firstF0: midiToHz(plan.firstMidi),
     brightnessEvents: plan.brightnessEvents,
+    actingEvents: plan.actingEvents,
     recordTelemetry: true,
     compactRests: false,
   });

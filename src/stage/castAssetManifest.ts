@@ -27,7 +27,7 @@ export interface CastVisualAssets {
 
 const CUTOUT_IDS = new Set([
   "carbon", "chip", "clacker", "clank", "click", "cue", "deck", "folio", "fuzz",
-  "gruff", "hertz", "latch", "leadsinger", "moonbell", "neon", "ozzi", "splice",
+  "gruff", "hertz", "latch", "leadsinger", "midge", "moonbell", "neon", "ozzi", "splice",
   "tabby", "tally", "thrum", "tracker", "watt", "zap",
 ]);
 
