@@ -45,7 +45,7 @@ export const STAGE_BACKGROUNDS: readonly StageBackgroundSpec[] = [
   { id: "crt-wall", label: "CRT Wall", bgColor: "#07130f", fogColor: "#091611", hemiSky: "#c4ebd6", hemiGround: "#26211b", hemiIntensity: 0.55, rimColor: "#58e0a4", rimIntensity: 0.72, shadowTint: "#0d2218", wingTint: "#2f4038", moteColor: "#6bf2b8", moteCount: 55, moteSpeed: 0.38, moteDriftY: 0.14 },
   { id: "rain", label: "Rain", bgColor: "#0c151d", fogColor: "#0f1c26", hemiSky: "#a8cfdc", hemiGround: "#2c241d", hemiIntensity: 0.58, rimColor: "#62c6da", rimIntensity: 0.78, shadowTint: "#10222e", wingTint: "#30404c", moteColor: "#b8e4f0", moteCount: 95, moteSpeed: 0.16, moteDriftY: -0.45 },
   { id: "starlight", label: "Starlight", bgColor: "#080712", fogColor: "#0c0a18", hemiSky: "#c8c0ef", hemiGround: "#241d1c", hemiIntensity: 0.54, rimColor: "#b49aff", rimIntensity: 0.78, shadowTint: "#161430", wingTint: "#3a2e52", moteColor: "#ffe6ba", moteCount: 90, moteSpeed: 0.18, moteDriftY: 0.05 },
-  { id: "cardboard-horse", label: "Cardboard Horse", bgColor: "#2e1a28", fogColor: "#422430", hemiSky: "#ffd9b0", hemiGround: "#46282a", hemiIntensity: 0.66, rimColor: "#ffbe7a", rimIntensity: 0.86, shadowTint: "#2d1620", wingTint: "#6e423e", moteColor: "#ffd896", moteCount: 75, moteSpeed: 0.34, moteDriftY: 0.12 },
+  { id: "cardboard-horse", label: "Cardboard Horse", bgColor: "#331e2c", fogColor: "#482834", hemiSky: "#ffe4c0", hemiGround: "#3b5842", hemiIntensity: 1.05, rimColor: "#ffcb88", rimIntensity: 0.72, shadowTint: "#2d1a14", wingTint: "#6e423e", moteColor: "#ffe09a", moteCount: 65, moteSpeed: 0.3, moteDriftY: 0.1 },
 ];
 
 const TEX = "/stage-assets/textures";
@@ -71,22 +71,15 @@ export function getBackgroundSpec(id: StageBackgroundId): StageBackgroundSpec {
 export type StageBackgroundHandle = AnimatedBackdropHandle;
 
 function addOverlayPlane(
-  group: THREE.Group,
-  loader: THREE.TextureLoader,
-  disposables: { dispose: () => void }[],
-  url: string,
+  group: THREE.Group, loader: THREE.TextureLoader, disposables: { dispose: () => void }[], url: string,
   opts: { w: number; h: number; y: number; z: number; repeatX: number; tint?: string },
 ): void {
-  const tex = loader.load(url);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.repeat.set(opts.repeatX, 1);
+  const tex = loader.load(url); tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping; tex.repeat.set(opts.repeatX, 1);
   const geo = new THREE.PlaneGeometry(opts.w, opts.h);
   const mat = new THREE.MeshBasicMaterial({ map: tex, color: opts.tint ?? "#ffffff", transparent: true, alphaTest: 0.25 });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(0, opts.y, opts.z);
-  disposables.push(tex, geo, mat);
-  group.add(mesh);
+  const mesh = new THREE.Mesh(geo, mat); mesh.position.set(0, opts.y, opts.z);
+  disposables.push(tex, geo, mat); group.add(mesh);
 }
 
 function buildPointsCloud(
@@ -137,9 +130,9 @@ function createShaderScene(
   extra?: (group: THREE.Group, disposables: { dispose: () => void }[]) => ((t: number, rms: number) => void) | void,
 ): StageBackgroundHandle {
   const group = new THREE.Group(), disposables: { dispose: () => void }[] = [];
-  const geo = new THREE.PlaneGeometry(38, 5.4);
+  const geo = new THREE.PlaneGeometry(38, 7.6);
   const mat = new THREE.ShaderMaterial({ vertexShader: SHARED_PLANE_VERT, fragmentShader: frag, uniforms: { uTime: { value: 0 }, uRms: { value: 0 } }, depthWrite: false });
-  const mesh = new THREE.Mesh(geo, mat); mesh.position.set(0, 2.25, -2.52);
+  const mesh = new THREE.Mesh(geo, mat); mesh.position.set(0, 3.2, -2.52);
   disposables.push(geo, mat); group.add(mesh);
   const extraTick = extra?.(group, disposables);
   return {
@@ -149,12 +142,14 @@ function createShaderScene(
   };
 }
 
-function buildInnerBackground(loader: THREE.TextureLoader, moteSprite: THREE.Texture, id: StageBackgroundId): StageBackgroundHandle | null {
+function buildInnerBackground(loader: THREE.TextureLoader, grainTex: THREE.Texture, moteSprite: THREE.Texture, id: StageBackgroundId): StageBackgroundHandle | null {
   if (id === "velvet") return null;
-  if (id === "cardboard-horse") return createCardboardHorseBackdrop(loader);
+  if (id === "cardboard-horse") return createCardboardHorseBackdrop(loader, grainTex);
   if (id === "sunset") return createSunsetSky(loader);
   if (id === "aurora") return createShaderScene(AURORA_FRAG, (g, d) => { addOverlayPlane(g, loader, d, `${TEX}/cut-ridge-layers.png`, { w: 28, h: 3.1, y: 1.0, z: -2.28, repeatX: 2.2, tint: "#3b566a" }); });
-  if (id === "crt-wall") return createShaderScene(CRT_WALL_FRAG, (g, d) => { addOverlayPlane(g, loader, d, `${TEX}/crt-bezel-frame.png`, { w: 26, h: 2.6, y: 1.32, z: -2.3, repeatX: 5 }); });
+  if (id === "crt-wall") return createShaderScene(CRT_WALL_FRAG, (g, d) => {
+    addOverlayPlane(g, loader, d, `${TEX}/crt-bezel-frame.png`, { w: 26, h: 2.6, y: 1.32, z: -2.3, repeatX: 5 });
+  });
   if (id === "rain") return createShaderScene(RAIN_BOKEH_FRAG, (g, d) => {
     addOverlayPlane(g, loader, d, `${TEX}/skylight-mullion.png`, { w: 26.6, h: 3.1, y: 1.72, z: -2.26, repeatX: 8.5 });
     const sill = new THREE.Mesh(new THREE.BoxGeometry(28, 0.34, 0.16), new THREE.MeshStandardMaterial({ color: "#272d32", roughness: 0.92, metalness: 0 }));
@@ -168,17 +163,22 @@ function buildInnerBackground(loader: THREE.TextureLoader, moteSprite: THREE.Tex
   });
 }
 
-export function mountStageBackground(scene: THREE.Scene, loader: THREE.TextureLoader, moteSprite: THREE.Texture, id: StageBackgroundId): StageBackgroundHandle {
+export function mountStageBackground(
+  scene: THREE.Scene, loader: THREE.TextureLoader, grainTex: THREE.Texture, moteSprite: THREE.Texture, id: StageBackgroundId,
+): StageBackgroundHandle {
   const spec = getBackgroundSpec(id);
   const motes = buildPointsCloud(spec.moteCount, -1.8, 2.2, [0.9, 2.6], moteSprite, [spec.moteColor, "#ffffff"], spec.moteSpeed, spec.moteDriftY);
-  const inner = buildInnerBackground(loader, moteSprite, id);
+  const inner = buildInnerBackground(loader, grainTex, moteSprite, id);
   const group = new THREE.Group();
   if (inner) group.add(inner.group);
   group.add(motes.points); scene.add(group);
   return {
     group,
-    update(elapsedSec, rms, active, dt) {
-      inner?.update(elapsedSec, rms, active, dt);
+    riderMount: inner?.riderMount,
+    getRiderPose: inner?.getRiderPose,
+    getCameraCue: inner?.getCameraCue,
+    update(elapsedSec, rms, ctx) {
+      inner?.update(elapsedSec, rms, ctx);
       motes.mat.uniforms["uTime"]!.value = elapsedSec; motes.mat.uniforms["uRms"]!.value = rms;
     },
     dispose() { inner?.dispose(); motes.geo.dispose(); motes.mat.dispose(); },

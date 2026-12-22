@@ -124,7 +124,7 @@ export function MixerExportRail() {
   const runAction = async (fn: () => Promise<string>) => { setBusy(true); try { setNotice(await fn()); } catch (e) { setNotice(String(e)); } finally { setBusy(false); } };
 
   return (
-    <aside data-testid="tracks-stems-tab" aria-label="Mixer and export rail" className="desk-panel flex w-[294px] shrink-0 flex-col gap-2 overflow-hidden rounded-xl p-2.5 text-xs xl:w-[312px]">
+    <aside data-testid="tracks-stems-tab" aria-label="Mixer and export rail" className="desk-panel flex w-[264px] shrink-0 flex-col gap-2 overflow-hidden rounded-xl p-2.5 text-xs min-[1560px]:w-[296px]">
       <RailHeader count={piece.tracks.length} busy={busy}
         onSave={() => void runAction(async () => (await saveVoiceMix(piece.tracks.map((t) => t.id))).message)}
         onReset={() => { setSoloId(null); resetVoiceLevels(); setNotice("Reset volume trims."); }} />

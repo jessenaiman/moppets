@@ -50,7 +50,7 @@ export function ResponsiveSheetMusic({ recordArmed = false }: { recordArmed?: bo
   const { useFlats } = vexKeySignature(s.piece.key, s.piece.mode);
 
   return (
-    <section aria-label="Sheet music stand" data-testid="responsive-sheet-music" tabIndex={0} onKeyDown={(e) => handleScoreKeyDown(e, selectedNote, s.piece, s, setSelectedNote)} className="desk-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl outline-none">
+    <section aria-label="Sheet music stand" data-testid="responsive-sheet-music" tabIndex={0} onKeyDown={(e) => handleScoreKeyDown(e, selectedNote, s.piece, s, setSelectedNote)} className="@container desk-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl outline-none">
       <SheetToolbar
         piece={s.piece} singerSpecs={singerSpecs} pieceHasBand={hasAccompaniment(s.piece)} hasDrumsPart={partOptions.some((p) => p.id === "drums")}
         viewTarget={viewTarget} setViewTarget={setViewTarget} layoutMode={layoutMode} setLayoutMode={setLayoutMode}

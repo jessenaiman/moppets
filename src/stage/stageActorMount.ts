@@ -1,0 +1,134 @@
+import type * as THREE from "three";
+import type { Piece } from "../choir/musicTypes.ts";
+import { canonicalCastId, resolveStageVoiceColor } from "../choir/voiceColors.ts";
+import type { RideContext, RiderPose } from "./cardboardHorseBg.ts";
+import { loadCastManifest, type CastManifestEntry } from "./castAssetManifest.ts";
+import { hasGlbForCast, instantiateGlbActor } from "./glbCastLoader.ts";
+import { createGlbPerformer, type GlbPerformerHandle } from "./glbChoreography.ts";
+import { createPerformerStandee, type PerformerHandle, type StandeeSharedTextures } from "./performerStandee.ts";
+import type { StageTextureRegistry } from "./stageTextures.ts";
+
+export interface StagePerformerEntry {
+  readonly id: string;
+  readonly group: THREE.Group;
+  readonly clipNames: readonly string[];
+  readonly step: (
+    timeSec: number,
+    dt: number,
+    rms: number,
+    singing: boolean,
+    ctx: RideContext,
+    directive?: string,
+    override?: string,
+    ride?: RiderPose,
+  ) => void;
+  readonly setShadowTint: (hex: string) => void;
+  readonly setRiding: (riding: boolean) => void;
+  readonly dispose: () => void;
+}
+
+export interface CastLoadSnapshot {
+  readonly loaded: number;
+  readonly total: number;
+  readonly clipsById: Readonly<Record<string, readonly string[]>>;
+}
+
+function wrapGlb(h: GlbPerformerHandle): StagePerformerEntry {
+  return {
+    id: h.id,
+    group: h.group,
+    clipNames: h.clipNames,
+    step: h.step,
+    setShadowTint: h.setShadowTint,
+    setRiding: h.setRiding,
+    dispose: h.dispose,
+  };
+}
+
+function wrapStandee(h: PerformerHandle): StagePerformerEntry {
+  return {
+    id: h.id,
+    group: h.group,
+    clipNames: [],
+    step(timeSec, dt, rms, singing, _ctx, _directive, _override, ride) {
+      h.step(timeSec, dt, rms, singing, ride);
+    },
+    setShadowTint: h.setShadowTint,
+    setRiding: h.setRiding,
+    dispose: h.dispose,
+  };
+}
+
+/** Extract the active `.song` directive keyword (`take`, `gesture`, or blocking `action`) for `rawId` at `beat`. */
+export function readActiveDirective(piece: Piece, rawId: string, beat: number): string | undefined {
+  const id = canonicalCastId(rawId);
+  for (const t of piece.takes ?? []) {
+    if (canonicalCastId(t.who) === id && beat >= t.beat - 0.15 && beat <= t.beat + (t.beats ?? 4)) {
+      return t.take;
+    }
+  }
+  for (const b of piece.blocking ?? []) {
+    if (canonicalCastId(b.who) === id && beat >= b.beat - 0.1 && beat <= b.beat + b.beats) {
+      return b.action;
+    }
+  }
+  let bestCue: { beat: number; gesture: string } | undefined;
+  for (const c of piece.cues ?? []) {
+    if (canonicalCastId(c.who) === id && c.beat <= beat + 0.15 && beat - c.beat <= 4) {
+      if (!bestCue || c.beat > bestCue.beat) bestCue = c;
+    }
+  }
+  return bestCue?.gesture;
+}
+
+export interface StreamCastOptions {
+  readonly ids: readonly string[];
+  readonly marks: Readonly<Record<string, { readonly baseX: number; readonly baseZ: number }>>;
+  readonly reg: StageTextureRegistry;
+  readonly shared: StandeeSharedTextures;
+  readonly getShadowTint: () => string;
+  readonly isCancelled: () => boolean;
+  readonly onActorReady: (idx: number, entry: StagePerformerEntry) => void;
+  readonly onProgress: (snapshot: CastLoadSnapshot) => void;
+}
+
+/**
+ * Stream real 3D GLBs for active cast IDs with fallback to cutout standees ONLY if a voice lacks a GLB or fetch fails.
+ */
+export function streamCastPerformers(opts: StreamCastOptions): void {
+  const total = opts.ids.length;
+  let loaded = 0;
+  const clipsById: Record<string, readonly string[]> = {};
+  opts.onProgress({ loaded, total, clipsById: {} });
+  let manifestPromise: Promise<ReadonlyMap<string, CastManifestEntry>> | null = null;
+  const getManifest = () => (manifestPromise ??= loadCastManifest());
+
+  const finish = (idx: number, entry: StagePerformerEntry) => {
+    if (opts.isCancelled()) { entry.dispose(); return; }
+    entry.setShadowTint(opts.getShadowTint());
+    if (entry.clipNames.length > 0) clipsById[entry.id] = entry.clipNames;
+    loaded += 1;
+    opts.onActorReady(idx, entry);
+    opts.onProgress({ loaded, total, clipsById: { ...clipsById } });
+  };
+
+  opts.ids.forEach((rawId, idx) => {
+    const canon = canonicalCastId(rawId);
+    const mark = opts.marks[canon] ?? opts.marks[rawId] ?? { baseX: 0, baseZ: 0 };
+    const accent = resolveStageVoiceColor(rawId);
+    const loadStandee = async () => {
+      const map = await getManifest();
+      if (opts.isCancelled()) return;
+      finish(idx, wrapStandee(createPerformerStandee(rawId, accent, mark, opts.reg, opts.shared, map)));
+    };
+    if (!hasGlbForCast(rawId)) {
+      void loadStandee();
+      return;
+    }
+    void instantiateGlbActor(rawId).then((actor) => {
+      if (opts.isCancelled()) { actor?.dispose(); return; }
+      if (!actor) { void loadStandee(); return; }
+      finish(idx, wrapGlb(createGlbPerformer(actor, accent, mark, idx, opts.reg, opts.shared)));
+    });
+  });
+}

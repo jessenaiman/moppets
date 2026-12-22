@@ -10,7 +10,7 @@ const PORTRAIT_CAST_IDS = new Set([
   "thrum", "tracker", "watt", "zap",
 ]);
 
-const CUTOUT_CAST_IDS = new Set(["carbon", "leadsinger", "splice"]);
+const CUTOUT_CAST_IDS = new Set(["carbon", "leadsinger", "midge", "splice"]);
 
 export function resolveCastAvatar(id: string): CastAvatar | null {
   const key = id.trim().toLowerCase();

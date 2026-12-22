@@ -83,7 +83,7 @@ function ExportMenuPopover(p: { piece: Piece; onImport: () => void; onExportEdit
 
   const itemCls = "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-semibold text-[#dfd4c3] hover:bg-[#2a2117] hover:text-[#f0c16e] cursor-pointer";
   return (
-    <div ref={wrapRef} className="relative min-[1440px]:hidden">
+    <div ref={wrapRef} className="relative @min-[760px]:hidden">
       <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={pillCls(open)}>
         <span>Export</span><ChevronDown className="size-3" />
       </button>
@@ -104,7 +104,7 @@ function ScoreActionButtons(p: SheetToolbarProps) {
   const isPaper = p.surface === "paper";
   const notSkit = p.piece.kind !== "skit";
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-1">
       <span data-testid="vextab-diagnostics-badge" data-diagnostics={p.errorMsg ? 1 : p.diagCount} className={p.errorMsg ? "rounded bg-[#3A1D1D] px-1.5 py-0.5 font-mono text-[11px] text-[#FCA5A5]" : "sr-only"}>{p.errorMsg ? "error" : `${p.diagCount} diag`}</span>
       {notSkit && p.singerSpecs.length > 1 && p.viewTarget === "conductor" && (
         <button type="button" aria-pressed={p.layoutMode === "open"} onClick={() => p.setLayoutMode((m) => (m === "condensed" ? "open" : "condensed"))} className={pillCls(p.layoutMode === "open")}><Layers className="size-3.5" /> {p.layoutMode === "condensed" ? "Condensed" : "Open"}</button>
@@ -127,7 +127,7 @@ function ScoreActionButtons(p: SheetToolbarProps) {
       {notSkit && (
         <>
           <input ref={midiImportRef} type="file" accept=".mid,.midi,audio/midi" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importMidiFromFile(f); e.target.value = ""; }} />
-          <div className="hidden items-center gap-1 min-[1440px]:inline-flex">
+          <div className="hidden items-center gap-1 @min-[760px]:inline-flex">
             <button type="button" onClick={() => downloadPieceMidi(p.piece)} title="Export Standard MIDI (.mid)" className={pillCls(false)}><IconExportCart className="size-3.5" /> .MID</button>
             <button type="button" onClick={() => midiImportRef.current?.click()} title="Import Standard MIDI (.mid)" className={pillCls(false)}><IconLoadTape className="size-3.5" /> Load .MID</button>
             <button type="button" onClick={() => p.onExportEdition("svg")} title="Download SVG" className={pillCls(false)}><IconExportCart className="size-3.5" /> SVG</button>
@@ -148,7 +148,7 @@ export function SheetToolbar(p: SheetToolbarProps) {
     : `Stage Play · ${p.piece.scenes?.length ?? 1} scene${(p.piece.scenes?.length ?? 1) === 1 ? "" : "s"}`;
   return (
     <>
-      <div className="flex items-center justify-between gap-2 border-b border-[#342b22] bg-[#1b1612] px-3 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-[#342b22] bg-[#1b1612] px-3 py-1.5">
         <div className="flex min-w-0 items-center gap-2">
           <IconMusicStaff className="size-4 shrink-0 text-[#d9a453]" />
           <span className="truncate font-mono text-[11px] font-medium text-[var(--desk-ink-muted)] tabular-nums">{meta}</span>

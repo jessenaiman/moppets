@@ -1,111 +1,121 @@
 import * as THREE from "three";
-import { SHARED_PLANE_VERT, SUNSET_PAPER_SKY_FRAG } from "./stageShaders.ts";
+import { buildCaravanRig } from "./caravanParts.ts";
+
+export interface RideContext {
+  readonly beat: number;
+  readonly sectionName: string;
+  readonly sectionStartBeat: number;
+  readonly sectionSpanBeats: number;
+  readonly active: boolean;
+  readonly dt: number;
+  readonly rms: number;
+}
+
+export interface RiderPose {
+  readonly x: number;
+  readonly z: number;
+  readonly extraY: number;
+  readonly scale: number;
+  readonly extraTilt: number;
+}
+
+interface CameraCue {
+  readonly posX: number;
+  readonly posY: number;
+  readonly posZ: number;
+  readonly lookX: number;
+  readonly lookY: number;
+}
 
 export interface AnimatedBackdropHandle {
   readonly group: THREE.Group;
-  readonly update: (elapsedSec: number, rms: number, active: boolean, dt: number) => void;
+  readonly riderMount?: THREE.Group;
+  readonly update: (elapsedSec: number, rms: number, ctx: RideContext) => void;
+  readonly getRiderPose?: (idx: number, count: number, ctx: RideContext) => RiderPose;
+  readonly getCameraCue?: (aspect: number, fovDeg: number, count: number, ctx: RideContext) => CameraCue;
   readonly dispose: () => void;
 }
 
-const TEX = "/stage-assets/textures";
-const CARAVAN_W = 4.4;
-const CARAVAN_H = 2.2;
-const WHEEL_SIZE = 0.28125 * CARAVAN_H;
-const BASE_Y = 1.0;
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-function loadTex(
-  loader: THREE.TextureLoader,
-  url: string,
-  repeatX?: number,
-): THREE.Texture {
-  const tex = loader.load(url);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  if (repeatX !== undefined) {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.repeat.set(repeatX, 1);
-  }
-  return tex;
+function computeRiderPose(idx: number, count: number, ctx: RideContext): RiderPose {
+  const sec = ctx.sectionName.toLowerCase();
+  const isSaddle = sec.includes("saddle");
+  const isGallop = sec.includes("trot") || sec.includes("chorus") || sec.includes("reprise");
+  const isHorn = sec.includes("horn");
+  const isBow = sec.includes("curtain") || sec.includes("finale") || sec.includes("bow");
+  const u = count <= 1 ? 0.5 : idx / (count - 1);
+  const x = count <= 1 ? -0.95 : lerp(-3.15, 1.35, u);
+  const z = count <= 2 ? 0.12 : idx % 2 === 0 ? 0.3 : -0.24;
+  const scale = count <= 1 ? 1.1 : count <= 4 ? 0.96 : count <= 5 ? 0.84 : 0.72;
+  const boardPop = ctx.active && isSaddle && ctx.beat > 0.05 ? clamp01((ctx.beat - idx * 8 + 1.5) / 1.5) : 1;
+  const boardHop = ctx.active && isSaddle && boardPop > 0 && boardPop < 1 ? Math.sin(boardPop * Math.PI) * 0.16 : 0;
+  const waitBounce = ctx.active && isSaddle && boardPop <= 0 ? Math.abs(Math.sin(ctx.beat * Math.PI * 0.5 + idx)) * 0.04 : 0;
+  const gallopBounce = ctx.active && isGallop ? Math.abs(Math.sin(ctx.beat * Math.PI + idx * 1.4)) * 0.12 : 0;
+  const extraY = Math.max(0, gallopBounce + boardHop + waitBounce);
+  const extraTilt = ctx.active && isHorn ? Math.sin(ctx.beat * Math.PI * 2 + idx) * 0.08 : ctx.active && isBow ? Math.sin(ctx.beat * Math.PI + idx * 0.6) * 0.06 : 0;
+  return { x, z, extraY, scale, extraTilt };
 }
 
-function buildCaravanRig(
-  loader: THREE.TextureLoader,
-  disposables: { dispose: () => void }[],
-): { pivot: THREE.Group; rearWheel: THREE.Mesh; frontWheel: THREE.Mesh } {
-  const pivot = new THREE.Group();
-  pivot.position.set(0, BASE_Y, -1.96);
-
-  const bodyTex = loadTex(loader, `${TEX}/cardboard-horse-caravan.png`);
-  const bodyGeo = new THREE.PlaneGeometry(CARAVAN_W, CARAVAN_H);
-  const bodyMat = new THREE.MeshStandardMaterial({
-    map: bodyTex, color: "#f0e2d0", roughness: 0.96, metalness: 0, alphaTest: 0.25, side: THREE.DoubleSide,
-  });
-  const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
-
-  const wheelTex = loadTex(loader, `${TEX}/cardboard-wheel.png`);
-  const wheelGeo = new THREE.PlaneGeometry(WHEEL_SIZE, WHEEL_SIZE);
-  const wheelMat = new THREE.MeshStandardMaterial({
-    map: wheelTex, color: "#f0e2d0", roughness: 0.96, metalness: 0, alphaTest: 0.25, side: THREE.DoubleSide,
-  });
-  const rearWheel = new THREE.Mesh(wheelGeo, wheelMat);
-  rearWheel.position.set(-0.2422 * CARAVAN_W, -0.3008 * CARAVAN_H, 0.018);
-  const frontWheel = new THREE.Mesh(wheelGeo, wheelMat);
-  frontWheel.position.set(0.0684 * CARAVAN_W, -0.3008 * CARAVAN_H, 0.018);
-
-  pivot.add(bodyMesh, rearWheel, frontWheel);
-  disposables.push(bodyTex, bodyGeo, bodyMat, wheelTex, wheelGeo, wheelMat);
-  return { pivot, rearWheel, frontWheel };
+function computeCameraCue(aspect: number, fovDeg: number, count: number, ctx: RideContext): CameraCue {
+  const sec = ctx.sectionName.toLowerCase();
+  const isHorn = ctx.active && sec.includes("horn");
+  const actT = clamp01((ctx.beat - ctx.sectionStartBeat) / Math.max(4, ctx.sectionSpanBeats));
+  const az = isHorn ? lerp(-0.14, 0.12, actT) : 0.0;
+  const vHalfTan = Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2);
+  // Generous span keeps full wagon, rocking horse, and trailing dust puff inside 52% Hero pane.
+  const halfSpan = count >= 5 ? 5.75 : 5.35;
+  const fitDist = halfSpan / Math.max(0.28, vHalfTan * aspect);
+  const dist = Math.max(count >= 5 ? 13.8 : 12.6, fitDist + (isHorn ? 0 : 0.45));
+  const el = isHorn ? 0.19 : 0.22;
+  return {
+    posX: Math.sin(az) * Math.cos(el) * dist - 0.25,
+    posY: Math.sin(el) * dist + 1.32,
+    posZ: Math.cos(az) * Math.cos(el) * dist,
+    lookX: -0.25,
+    lookY: 1.4,
+  };
 }
 
-/**
- * Handmade 1979 pop-up "Four on a Cardboard Horse" scene:
- * warm sunset paper sky + dual parallax rolling paper hills + rocking caravan with spinning wheels.
- */
-export function createCardboardHorseBackdrop(loader: THREE.TextureLoader): AnimatedBackdropHandle {
-  const group = new THREE.Group();
+export function createCardboardHorseBackdrop(
+  loader: THREE.TextureLoader,
+  grainTex: THREE.Texture,
+): AnimatedBackdropHandle {
   const disposables: { dispose: () => void }[] = [];
-
-  const skyGeo = new THREE.PlaneGeometry(38, 5.4);
-  const skyMat = new THREE.ShaderMaterial({
-    vertexShader: SHARED_PLANE_VERT, fragmentShader: SUNSET_PAPER_SKY_FRAG,
-    uniforms: { uTime: { value: 0 } }, depthWrite: false,
-  });
-  const skyMesh = new THREE.Mesh(skyGeo, skyMat);
-  skyMesh.position.set(0, 2.25, -2.56);
-  disposables.push(skyGeo, skyMat);
-
-  const hillFarTex = loadTex(loader, `${TEX}/paper-hill-far.png`, 3.0);
-  const hillFarGeo = new THREE.PlaneGeometry(30, 2.65);
-  const hillFarMat = new THREE.MeshBasicMaterial({ map: hillFarTex, color: "#dba28c", transparent: true, alphaTest: 0.2 });
-  const hillFar = new THREE.Mesh(hillFarGeo, hillFarMat);
-  hillFar.position.set(0, 1.44, -2.42);
-
-  const hillNearTex = loadTex(loader, `${TEX}/paper-hill-far.png`, 3.2);
-  const hillNearGeo = new THREE.PlaneGeometry(30, 2.1);
-  const hillNearMat = new THREE.MeshBasicMaterial({ map: hillNearTex, color: "#a4747e", transparent: true, alphaTest: 0.2 });
-  const hillNear = new THREE.Mesh(hillNearGeo, hillNearMat);
-  hillNear.position.set(0, 0.88, -2.26);
-  disposables.push(hillFarTex, hillFarGeo, hillFarMat, hillNearTex, hillNearGeo, hillNearMat);
-
-  const { pivot, rearWheel, frontWheel } = buildCaravanRig(loader, disposables);
-  group.add(skyMesh, hillFar, hillNear, pivot);
+  const track = <T extends { dispose: () => void }>(item: T): T => { disposables.push(item); return item; };
+  const rig = buildCaravanRig(loader, grainTex, track);
+  let idleTravel = 0;
 
   return {
-    group,
-    update(elapsedSec, rms, active, dt) {
-      skyMat.uniforms["uTime"]!.value = elapsedSec;
-      const pace = active ? 1.0 : 0.22;
-      hillFarTex.offset.x += dt * 0.022 * pace;
-      hillNearTex.offset.x += dt * 0.056 * pace;
-      const trotFreq = active ? Math.PI * 2.0 : 1.1; // 120 BPM rocking pulse
-      const bounce = Math.abs(Math.sin(elapsedSec * trotFreq)) * (active ? 0.085 + rms * 0.045 : 0.018);
-      pivot.position.x = Math.sin(elapsedSec * trotFreq * 0.5) * (active ? 0.2 : 0.04);
-      pivot.position.y = BASE_Y + bounce;
-      pivot.rotation.z = Math.sin(elapsedSec * trotFreq) * (active ? 0.045 : 0.012);
-      const wheelSpin = dt * (active ? 3.8 : 0.65);
-      rearWheel.rotation.z -= wheelSpin;
-      frontWheel.rotation.z -= wheelSpin;
+    group: rig.group,
+    riderMount: rig.riderMount,
+    update(elapsedSec, rms, ctx) {
+      rig.skyMat.uniforms["uTime"]!.value = elapsedSec;
+      const sec = ctx.sectionName.toLowerCase();
+      const isGallop = sec.includes("trot") || sec.includes("chorus") || sec.includes("reprise");
+      const isHornBreak = sec.includes("horn");
+      const isBow = sec.includes("curtain") || sec.includes("finale") || sec.includes("bow");
+      const b = ctx.active ? ctx.beat : (idleTravel += ctx.dt * 0.45);
+      const speedMul = ctx.active ? (isGallop ? 1.55 : isHornBreak ? 1.85 : 1.05) : 0.42;
+      const travel = b * speedMul;
+      const stepBounce = Math.abs(Math.sin(b * Math.PI * (isGallop ? 2 : 1))) * (ctx.active ? (isGallop ? 0.16 : 0.08 + rms * 0.06) : 0.025);
+      const hornHop = ctx.active && isHornBreak ? Math.abs(Math.sin(b * Math.PI * 2)) * 0.26 : 0;
+      rig.wagonGroup.position.y = stepBounce + hornHop;
+      rig.wagonGroup.rotation.z =
+        Math.sin(b * Math.PI * (isGallop ? 1 : 0.5)) * (ctx.active ? (isGallop ? 0.04 : 0.024) : 0.012) +
+        (hornHop > 0.08 ? 0.055 : 0) + (ctx.active && isBow ? Math.sin(b * Math.PI) * 0.032 : 0);
+      rig.horseGroup.position.y = stepBounce * 0.9 + hornHop * 0.75;
+      rig.horseGroup.rotation.z = Math.sin(b * Math.PI * (isGallop ? 2 : 1)) * (ctx.active ? (isGallop ? 0.22 : 0.14) : 0.06);
+      for (const w of rig.wheels) w.rotation.z = -travel * 1.45;
+      rig.fenceGroup.position.x = -((travel * 1.45) % 2.4);
+      rig.hillNearTex.offset.x = (travel * 0.032) % 1; rig.hillFarTex.offset.x = (travel * 0.014) % 1;
+      rig.hornMat.emissive.set(isHornBreak ? "#ffcb47" : "#f5a538");
+      rig.hornMat.emissiveIntensity = 0.5 + rms * 1.4 + (isHornBreak ? 1.85 : 0);
+      rig.dustGroup.scale.setScalar(0.74 + Math.abs(Math.sin(b * Math.PI)) * 0.35 + (isGallop ? 0.28 : 0) + hornHop * 2.1);
     },
+    getRiderPose: computeRiderPose,
+    getCameraCue: computeCameraCue,
     dispose() { for (const d of disposables) d.dispose(); },
   };
 }

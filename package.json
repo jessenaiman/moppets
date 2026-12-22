@@ -22,6 +22,7 @@
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-resizable-panels": "^4.27.7",
     "spessasynth_core": "^4.4.16",
     "spessasynth_lib": "^4.4.13",
     "three": "^0.188.0",

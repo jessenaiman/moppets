@@ -11,6 +11,12 @@ export interface CastManifestEntry {
   readonly idleFps?: number;
   readonly singFps?: number;
   readonly aspect?: number;
+  readonly singCols?: number;
+  readonly singRows?: number;
+  readonly singFrameCount?: number;
+  readonly singCellWidth?: number;
+  readonly singCellHeight?: number;
+  readonly singAspect?: number;
   readonly anchorY: number;
 }
 

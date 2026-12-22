@@ -2,37 +2,31 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { livePlaybackClock } from "../choir/ensemble.ts";
 import { fixedProsceniumMarks } from "../choir/songCasting.ts";
+import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";
 import { getLiveVocalTiming, vocalLevelAt, vocalPhraseActiveAt } from "../choir/vocalTiming.ts";
-import { canonicalCastId, resolveStageVoiceColor } from "../choir/voiceColors.ts";
+import { canonicalCastId } from "../choir/voiceColors.ts";
 import { CAST } from "../choir/voices.ts";
 import { useMoppet } from "../ui/choirStores.ts";
-import { loadCastManifest, type CastManifestEntry } from "./castAssetManifest.ts";
-import { createPerformerStandee, type PerformerHandle } from "./performerStandee.ts";
+import type { RideContext } from "./cardboardHorseBg.ts";
+import { readActiveDirective, streamCastPerformers, type CastLoadSnapshot, type StagePerformerEntry } from "./stageActorMount.ts";
 import {
   getBackgroundSpec,
   readSavedStageBackground,
   saveStageBackground,
-  STAGE_BACKGROUNDS,
   type StageBackgroundId,
 } from "./stageBackgrounds.ts";
-import {
-  createStageRegistry,
-  makeContactShadowTex,
-  makeFloorSpotlightTex,
-  makeLightBeamTex,
-} from "./stageTextures.ts";
+import { StageClipBar, StageTopBar } from "./StageOverlays.tsx";
+import { createStageRegistry, makeContactShadowTex, makeFloorSpotlightTex, makeLightBeamTex } from "./stageTextures.ts";
 import { buildTheatreStage, type TheatreStageHandle } from "./theatreSet.ts";
 
-function frameCameraToCast(camera: THREE.PerspectiveCamera, castCount: number): void {
-  const halfSpan = castCount <= 1 ? 1.55 : castCount === 2 ? 2.1 : Math.min(4.8, castCount * 0.55 + 0.95);
+function frameTheatreCamera(camera: THREE.PerspectiveCamera, castCount: number): void {
+  const edgeAtBack = castCount >= 4 ? 4.85 : 3.55;
   const vHalfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-  const distForWidth = halfSpan / Math.max(0.25, vHalfTan * camera.aspect);
-  const baseDist = castCount <= 1 ? 6.75 : castCount === 2 ? 6.95 : 7.45;
-  const dist = Math.min(9.4, Math.max(baseDist, distForWidth));
-  const camY = castCount <= 1 ? 1.66 : castCount === 2 ? 1.68 : 1.72;
-  const lookY = castCount <= 1 ? 1.15 : castCount === 2 ? 1.16 : 1.18;
+  const fitDist = edgeAtBack / Math.max(0.28, vHalfTan * camera.aspect) - 1.48;
+  const dist = Math.min(13.4, Math.max(6.6, fitDist));
+  const camY = 1.62 + Math.max(0, dist - 6.6) * 0.08;
   camera.position.set(0, camY, dist);
-  camera.lookAt(0, lookY, -0.15);
+  camera.lookAt(0, 1.28, -0.15);
 }
 
 function createStageRenderer(host: HTMLDivElement): THREE.WebGLRenderer {
@@ -46,40 +40,91 @@ function createStageRenderer(host: HTMLDivElement): THREE.WebGLRenderer {
   return renderer;
 }
 
+function readRideContext(timeSec: number, active: boolean, dt: number, rms: number): RideContext {
+  const piece = useMoppet.getState().piece;
+  const beat = Math.max(0, (timeSec - LEAD_IN) / Math.max(0.1, beatSeconds(piece)));
+  const sections = piece.sections ?? [];
+  let secIdx = 0;
+  for (let i = 0; i < sections.length; i++) if (sections[i]!.beat <= beat + 0.01) secIdx = i;
+  const cur = sections[secIdx];
+  const next = sections[secIdx + 1];
+  return {
+    beat,
+    sectionName: cur?.name ?? "",
+    sectionStartBeat: cur?.beat ?? 0,
+    sectionSpanBeats: Math.max(4, (next?.beat ?? piece.beats) - (cur?.beat ?? 0)),
+    active, dt, rms,
+  };
+}
+
 interface StageHandlesRef {
+  scene: THREE.Scene | null;
   stage: TheatreStageHandle | null;
-  performers: PerformerHandle[];
+  performers: (StagePerformerEntry | undefined)[];
+  shadowTint: string;
+}
+
+function attachPerformerToBg(refs: StageHandlesRef, p: StagePerformerEntry): void {
+  if (!refs.scene || !refs.stage) return;
+  const mount = refs.stage.getActiveBg()?.riderMount;
+  const parent = mount ?? refs.scene;
+  if (p.group.parent !== parent) parent.add(p.group);
+  p.setRiding(Boolean(mount));
+}
+
+function attachPerformersToBg(refs: StageHandlesRef): void {
+  for (const p of refs.performers) if (p) attachPerformerToBg(refs, p);
+}
+
+function stepStageActors(
+  refs: StageHandlesRef,
+  castCount: number,
+  elapsed: number,
+  dt: number,
+  ctx: RideContext,
+  overrides: Readonly<Record<string, string>>,
+): number {
+  const clk = livePlaybackClock(), timing = getLiveVocalTiming();
+  const piece = useMoppet.getState().piece, bg = refs.stage?.getActiveBg();
+  let peakRms = 0;
+  refs.performers.forEach((h, idx) => {
+    if (!h) return;
+    const rms = ctx.active ? (vocalLevelAt(timing, h.id, clk.timeSec) ?? 0) : 0;
+    const singing = ctx.active && Boolean(vocalPhraseActiveAt(timing, h.id, clk.timeSec, 0.2));
+    const directive = ctx.active ? readActiveDirective(piece, h.id, ctx.beat) : undefined;
+    h.step(elapsed, dt, rms, singing, ctx, directive, overrides[h.id], bg?.getRiderPose?.(idx, castCount, ctx));
+    peakRms = Math.max(peakRms, rms);
+  });
+  return peakRms;
 }
 
 function mountStage(
   host: HTMLDivElement,
   castKey: string,
   initialBg: StageBackgroundId,
-  manifestMap: ReadonlyMap<string, CastManifestEntry>,
   refs: { current: StageHandlesRef },
+  clipOverridesRef: { current: Readonly<Record<string, string>> },
+  onProgress: (snap: CastLoadSnapshot) => void,
 ): () => void {
   const renderer = createStageRenderer(host);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(26, 16 / 9, 0.2, 420);
-  const loader = new THREE.TextureLoader();
-  const reg = createStageRegistry(loader, renderer.capabilities.getMaxAnisotropy());
-  const shared = {
-    contactShadow: reg.track(makeContactShadowTex()),
-    floorSpotlight: reg.track(makeFloorSpotlightTex()),
-    lightBeam: reg.track(makeLightBeamTex()),
-  };
+  const camera = new THREE.PerspectiveCamera(34, 1.2, 0.2, 420);
+  const reg = createStageRegistry(new THREE.TextureLoader(), renderer.capabilities.getMaxAnisotropy());
+  const shared = { contactShadow: reg.track(makeContactShadowTex()), floorSpotlight: reg.track(makeFloorSpotlightTex()), lightBeam: reg.track(makeLightBeamTex()) };
   const ids = castKey ? castKey.split(",") : ["neon"];
-  const stage = buildTheatreStage(scene, loader, reg, shared.contactShadow, ids.length, initialBg);
-  const marks = fixedProsceniumMarks(ids);
-  const initTint = getBackgroundSpec(initialBg).shadowTint;
-  const handles = ids.map((id) => {
-    const h = createPerformerStandee(id, resolveStageVoiceColor(id), marks[id] ?? { baseX: 0, baseZ: 0 }, reg, shared, manifestMap);
-    h.setShadowTint(initTint); scene.add(h.group); return h;
+  const stage = buildTheatreStage(scene, new THREE.TextureLoader(), reg, shared.contactShadow, ids.length, initialBg);
+  const performers = Array.from<StagePerformerEntry | undefined>({ length: ids.length });
+  refs.current = { scene, stage, performers, shadowTint: getBackgroundSpec(initialBg).shadowTint };
+  let cancelled = false;
+  streamCastPerformers({
+    ids, marks: fixedProsceniumMarks(ids), reg, shared,
+    getShadowTint: () => refs.current.shadowTint, isCancelled: () => cancelled,
+    onActorReady(idx, entry) { performers[idx] = entry; attachPerformerToBg(refs.current, entry); },
+    onProgress,
   });
-  refs.current = { stage, performers: handles };
   const resize = () => {
     const w = Math.max(160, host.clientWidth), h = Math.max(140, host.clientHeight);
-    camera.aspect = w / h; camera.updateProjectionMatrix(); frameCameraToCast(camera, ids.length);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     Object.assign(renderer.domElement.style, { width: "100%", height: "100%", display: "block" });
   };
@@ -90,82 +135,74 @@ function mountStage(
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; elapsed += dt;
     const clk = livePlaybackClock(), active = clk.status === "playing" || clk.status === "buffering";
-    const timing = getLiveVocalTiming();
-    let peakRms = 0;
-    for (const h of handles) {
-      const rms = active ? (vocalLevelAt(timing, h.id, clk.timeSec) ?? 0) : 0;
-      const singing = active && Boolean(vocalPhraseActiveAt(timing, h.id, clk.timeSec, 0.2));
-      h.step(elapsed, dt, rms, singing); peakRms = Math.max(peakRms, rms);
-    }
+    const ctx = readRideContext(clk.timeSec, active, dt, smoothRms);
+    const peakRms = stepStageActors(refs.current, ids.length, elapsed, dt, ctx, clipOverridesRef.current);
     smoothRms += (peakRms - smoothRms) * Math.min(1, dt * 10);
-    stage.tick(elapsed, smoothRms, active, dt); renderer.render(scene, camera);
+    stage.tick(elapsed, smoothRms, { ...ctx, rms: smoothRms });
+    const cue = stage.getActiveBg()?.getCameraCue?.(camera.aspect, camera.fov, ids.length, ctx);
+    if (cue) { camera.position.set(cue.posX, cue.posY, cue.posZ); camera.lookAt(cue.lookX, cue.lookY, 0); }
+    else frameTheatreCamera(camera, ids.length);
+    renderer.render(scene, camera);
   };
   raf = requestAnimationFrame(loop);
   return () => {
-    cancelAnimationFrame(raf); ro.disconnect(); refs.current = { stage: null, performers: [] };
-    for (const h of handles) h.dispose();
+    cancelled = true; cancelAnimationFrame(raf); ro.disconnect();
+    for (const h of performers) h?.dispose();
+    refs.current = { scene: null, stage: null, performers: [], shadowTint: "#28150b" };
     stage.dispose(); reg.disposeAll(); renderer.dispose(); renderer.domElement.remove();
   };
 }
 
 const CAST_NAME_BY_ID = new Map(CAST.map((v) => [v.id, v.name]));
-
-function formatCastName(rawId: string): string {
-  const canon = canonicalCastId(rawId);
-  return CAST_NAME_BY_ID.get(canon) ?? (canon ? `${canon[0]!.toUpperCase()}${canon.slice(1)}` : rawId);
-}
+const formatCastName = (rawId: string) => {
+  const c = canonicalCastId(rawId);
+  return CAST_NAME_BY_ID.get(c) ?? (c ? `${c[0]!.toUpperCase()}${c.slice(1)}` : rawId);
+};
 
 export default function StageDrawer({ castIds }: { castIds: readonly string[] }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const refs = useRef<StageHandlesRef>({ stage: null, performers: [] });
+  const refs = useRef<StageHandlesRef>({ scene: null, stage: null, performers: [], shadowTint: "#28150b" });
   const [bgId, setBgId] = useState<StageBackgroundId>(() => readSavedStageBackground());
   const bgInitRef = useRef<StageBackgroundId>(bgId);
   const manualBgRef = useRef(false);
-  const castKey = useMemo(() => castIds.join(","), [castIds]);
+  const [loadSnap, setLoadSnap] = useState<CastLoadSnapshot>({ loaded: 0, total: 0, clipsById: {} });
+  const [clipOverrides, setClipOverrides] = useState<Record<string, string>>({});
+  const clipOverridesRef = useRef<Record<string, string>>({});
+  const canonIds = useMemo(() => {
+    const unique = [...new Set(castIds.map(canonicalCastId).filter(Boolean))];
+    return unique.length > 0 ? unique : ["neon"];
+  }, [castIds]);
+  const castKey = canonIds.join(",");
   const title = useMoppet((s) => s.piece.title);
 
-  useEffect(() => {
-    if (!manualBgRef.current && /cardboard horse/i.test(title)) setBgId("cardboard-horse");
-  }, [title]);
-
+  useEffect(() => { if (!manualBgRef.current && /cardboard horse/i.test(title)) setBgId("cardboard-horse"); }, [title]);
   useEffect(() => {
     bgInitRef.current = bgId;
     if (manualBgRef.current) saveStageBackground(bgId);
     const tint = refs.current.stage?.setBackground(bgId);
-    if (tint) for (const p of refs.current.performers) p.setShadowTint(tint);
+    if (tint) refs.current.shadowTint = tint;
+    attachPerformersToBg(refs.current);
+    if (tint) for (const p of refs.current.performers) p?.setShadowTint(tint);
   }, [bgId]);
-
   useEffect(() => {
-    let cancelled = false;
-    let dispose: (() => void) | undefined;
-    void loadCastManifest().then((map) => {
-      if (cancelled || !hostRef.current) return;
-      dispose = mountStage(hostRef.current, castKey, bgInitRef.current, map, refs);
-    });
-    return () => { cancelled = true; dispose?.(); };
+    if (!hostRef.current) return;
+    clipOverridesRef.current = {};
+    setClipOverrides({});
+    return mountStage(hostRef.current, castKey, bgInitRef.current, refs, clipOverridesRef, setLoadSnap);
   }, [castKey]);
 
-  const castLabel = (castKey ? castKey.split(",") : ["neon"]).map(formatCastName).join(" · ");
+  const handleClipChange = (id: string, clip: string) => {
+    const next = { ...clipOverridesRef.current, [id]: clip };
+    clipOverridesRef.current = next;
+    setClipOverrides(next);
+  };
   return (
-    <div data-testid="stage-drawer" className="relative h-60 shrink-0 overflow-hidden border-t border-[#433326] bg-[#1a120d]">
-      <div ref={hostRef} className="h-full w-full" />
-      <div className="pointer-events-none absolute top-2 left-3 flex items-center gap-2 rounded border border-[#5f4730]/80 bg-[#1a120d]/82 px-2.5 py-0.5 font-mono text-[10px] tracking-wide text-[#f2d39c] backdrop-blur-sm">
-        <span className="inline-block size-1.5 rounded-full bg-[#e59a28]" />
-        <span className="uppercase">Stage</span><span className="text-[#a89075]">·</span>
-        <span className="text-[#f4ead8]">{title}</span><span className="text-[#a89075]">·</span>
-        <span className="text-[#cbb69a]">{castLabel}</span>
+    <div data-testid="stage-drawer" className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-[#1a120d]">
+      <div className="relative min-h-0 flex-1 overflow-hidden">
+        <div ref={hostRef} className="h-full w-full" />
+        <StageTopBar title={title} castLabel={canonIds.map(formatCastName).join(" · ")} bgId={bgId} onSelectBg={(id) => { manualBgRef.current = true; setBgId(id); }} loading={loadSnap} />
       </div>
-      <div role="group" aria-label="Stage background" className="absolute top-2 right-3 flex items-center gap-0.5 rounded-md border border-[#5f4730]/85 bg-[#1a120d]/85 p-0.5 backdrop-blur-sm">
-        {STAGE_BACKGROUNDS.map((bg) => {
-          const active = bg.id === bgId;
-          return (
-            <button key={bg.id} type="button" data-testid={`stage-bg-${bg.id}`} aria-pressed={active} onClick={() => { manualBgRef.current = true; setBgId(bg.id); }}
-              className={`cursor-pointer rounded px-2 py-0.5 font-mono text-[10px] tracking-wide transition-colors focus-visible:outline-1 focus-visible:outline-[#e59a28] ${active ? "bg-[#3d2914] text-[#f6d99c] shadow-[inset_0_0_0_1px_#b98134]" : "text-[#bba68c] hover:bg-[#2a1d13] hover:text-[#f0dfc2]"}`}>
-              {bg.label}
-            </button>
-          );
-        })}
-      </div>
+      <StageClipBar castIds={canonIds} formatCastName={formatCastName} clipsById={loadSnap.clipsById} clipOverrides={clipOverrides} onClipChange={handleClipChange} />
     </div>
   );
 }
