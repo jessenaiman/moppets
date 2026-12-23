@@ -132,20 +132,18 @@ function makeGrassTuftTex(): THREE.CanvasTexture {
 }
 
 function addDistantWindmill(group: THREE.Group, track: TrackFn): THREE.Group {
-  const tower = new THREE.Mesh(
-    track(new THREE.ConeGeometry(0.32, 1.25, 4)),
-    track(makePaperMat({ color: "#b98268" })),
-  );
-  tower.position.set(-5.2, 1.62, -3.5); tower.rotation.y = Math.PI / 4;
-  const sails = new THREE.Group(); sails.position.set(-5.2, 2.15, -3.28);
+  const windmill = new THREE.Group(); windmill.name = "Windmill";
+  const tower = new THREE.Mesh(track(new THREE.ConeGeometry(0.32, 1.25, 4)), track(makePaperMat({ color: "#b98268" })));
+  tower.name = "WindmillTower"; tower.position.set(-5.2, 1.62, -3.5); tower.rotation.y = Math.PI / 4;
+  const sails = new THREE.Group(); sails.name = "WindmillSails"; sails.position.set(-5.2, 2.15, -3.28);
   const sailGeo = track(new THREE.BoxGeometry(0.11, 0.62, 0.02));
   const sailMat = track(makePaperMat({ color: "#f4e3c1" }));
   for (let i = 0; i < 4; i++) {
     const arm = new THREE.Mesh(sailGeo, sailMat);
-    arm.position.set(Math.cos((i * Math.PI) / 2) * 0.34, Math.sin((i * Math.PI) / 2) * 0.34, 0);
+    arm.name = `WindmillSail_${i}`; arm.position.set(Math.cos((i * Math.PI) / 2) * 0.34, Math.sin((i * Math.PI) / 2) * 0.34, 0);
     arm.rotation.z = (i * Math.PI) / 2 + Math.PI / 2; sails.add(arm);
   }
-  group.add(tower, sails);
+  windmill.add(tower, sails); group.add(windmill);
   return sails;
 }
 
@@ -155,12 +153,13 @@ function addGrassCrosses(group: THREE.Group, track: TrackFn): THREE.Object3D[] {
   tuftGeo.translate(0, 0.34, 0);
   const tuftMat = track(makePaperMat({ map: tuftTex, alphaTest: 0.4, side: THREE.DoubleSide }));
   const tufts: THREE.Object3D[] = [];
+  const tuftsGroup = new THREE.Group(); tuftsGroup.name = "GrassTufts"; group.add(tuftsGroup);
   const makeCross = (x: number, z: number, s: number, yaw: number) => {
-    const g = new THREE.Group();
+    const g = new THREE.Group(); g.name = `GrassTuft_${tufts.length}`;
     const pA = new THREE.Mesh(tuftGeo, tuftMat); pA.rotation.y = yaw; pA.receiveShadow = true;
     const pB = new THREE.Mesh(tuftGeo, tuftMat); pB.rotation.y = yaw + Math.PI / 2; pB.receiveShadow = true;
     g.add(pA, pB); g.position.set(x, 0, z); g.scale.setScalar(s);
-    group.add(g); tufts.push(g);
+    tuftsGroup.add(g); tufts.push(g);
   };
   for (let i = -9; i <= 9; i++) {
     const h = (k: number) => Math.abs(Math.sin((i + 15) * k) * 43758.5453) % 1;
@@ -171,11 +170,12 @@ function addGrassCrosses(group: THREE.Group, track: TrackFn): THREE.Object3D[] {
 }
 
 function addCaravanShadows(group: THREE.Group, track: TrackFn): void {
+  const shadows = new THREE.Group(); shadows.name = "ContactShadows"; group.add(shadows);
   const shTex = track(makeContactShadowTex());
   const shMat = track(new THREE.MeshBasicMaterial({ map: shTex, transparent: true, opacity: 0.85, depthWrite: false }));
   const add = (x: number, z: number, w: number, d: number) => {
     const m = new THREE.Mesh(track(new THREE.PlaneGeometry(w, d)), shMat);
-    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.032, z); group.add(m);
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.032, z); shadows.add(m);
   };
   add(-2.85, 0.92, 1.95, 0.95);
   add(0.65, 0.92, 1.85, 0.9);
@@ -197,36 +197,37 @@ export function buildCaravanScenery(
     uniforms: { uTime: { value: 0 }, uAspect: { value: skyW / skyH } }, depthWrite: false,
   }));
   const skyMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(skyW, skyH)), skyMat);
-  skyMesh.position.set(0, 6.2, -5.4);
+  skyMesh.name = "SunsetPaperSky"; skyMesh.position.set(0, 6.2, -5.4);
 
   const meadowTex = track(makeMeadowTex());
   const ground = new THREE.Mesh(
     track(new THREE.BoxGeometry(48, 0.44, 18)),
     track(makePaperMat({ map: meadowTex, color: "#f4ede0" })),
   );
-  ground.position.set(0, -0.22, 0.4); ground.receiveShadow = true;
+  ground.name = "Ground"; ground.position.set(0, -0.22, 0.4); ground.receiveShadow = true;
 
   const roadTex = track(makeRoadTex());
   const road = new THREE.Mesh(
     track(new THREE.PlaneGeometry(48, 3.65)),
     track(makePaperMat({ map: roadTex, color: "#f8eedc", alphaTest: 0.42 })),
   );
-  road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.018, 0.1); road.receiveShadow = true;
+  road.name = "Road"; road.rotation.x = -Math.PI / 2; road.position.set(0, 0.018, 0.1); road.receiveShadow = true;
 
   addCaravanShadows(group, track);
   const grassTufts = addGrassCrosses(group, track);
 
+  const hills = new THREE.Group(); hills.name = "Hills";
   const hillFarTex = track(loader.load(`${TEX}/paper-hill-far.png`));
   hillFarTex.colorSpace = THREE.SRGBColorSpace; hillFarTex.wrapS = THREE.RepeatWrapping; hillFarTex.repeat.set(3.2, 1);
   const hillFar = new THREE.Mesh(track(new THREE.PlaneGeometry(42, 4.8)), track(makePaperMat({ map: hillFarTex, color: "#dca48f", alphaTest: 0.2 })));
-  hillFar.position.set(0, 2.25, -4.4);
+  hillFar.name = "HillFar"; hillFar.position.set(0, 2.25, -4.4);
   const hillNearTex = track(loader.load(`${TEX}/paper-hill-far.png`));
   hillNearTex.colorSpace = THREE.SRGBColorSpace; hillNearTex.wrapS = THREE.RepeatWrapping; hillNearTex.repeat.set(3.5, 1);
   const hillNear = new THREE.Mesh(track(new THREE.PlaneGeometry(42, 3.3)), track(makePaperMat({ map: hillNearTex, color: "#a87680", alphaTest: 0.2 })));
-  hillNear.position.set(0, 1.48, -3.1);
+  hillNear.name = "HillNear"; hillNear.position.set(0, 1.48, -3.1);
+  hills.add(hillFar, hillNear);
 
-  const fenceGroup = new THREE.Group();
+  const fenceGroup = new THREE.Group(); fenceGroup.name = "FenceGroup";
   const fenceMat = track(makePaperMat({ color: "#8b5e3c" }));
   const postGeo = track(new THREE.BoxGeometry(0.11, 0.72, 0.11));
   for (let i = -8; i <= 9; i++) {
@@ -234,8 +235,8 @@ export function buildCaravanScenery(
     post.position.set(i * 2.4, 0.36, -1.72); post.castShadow = true; fenceGroup.add(post);
   }
   const rail = new THREE.Mesh(track(new THREE.BoxGeometry(46, 0.07, 0.06)), fenceMat);
-  rail.position.set(0, 0.56, -1.72); fenceGroup.add(rail);
+  rail.name = "FenceRail"; rail.position.set(0, 0.56, -1.72); fenceGroup.add(rail);
   const windmillSails = addDistantWindmill(group, track);
-  group.add(skyMesh, ground, road, hillFar, hillNear, fenceGroup);
+  group.add(skyMesh, ground, road, hills, fenceGroup);
   return { fenceGroup, windmillSails, hillFarTex, hillNearTex, skyMat, roadTex, grassTufts };
 }

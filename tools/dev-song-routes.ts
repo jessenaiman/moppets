@@ -11,7 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
-import { handleSaveLayout, handleVideoFinish, handleVideoFrame, handleVideoStart } from "./export-video-routes.ts";
+import { handleSaveGlb, handleSaveLayout, handleVideoFinish, handleVideoFrame, handleVideoStart } from "./export-video-routes.ts";
 import { handleGetExports, handleGetSongs } from "./song-read-routes.ts";
 import { handleRenderBand, handleSaveMidi, handleSaveSong, handleSaveVoices, handleStreamExport } from "./song-route-handlers.ts";
 
@@ -36,6 +36,7 @@ export function devSongRoutes(): Plugin {
       server.middlewares.use("/__export/video-frame", (req, res) => void handleVideoFrame(req, res));
       server.middlewares.use("/__export/video-finish", (req, res) => void handleVideoFinish(req, res));
       server.middlewares.use("/__export/save-layout", (req, res) => void handleSaveLayout(req, res));
+      server.middlewares.use("/__export/save-glb", (req, res) => void handleSaveGlb(req, res));
       server.middlewares.use("/__export/save-wav", (req, res) =>
         handleStreamExport(req, res, /^[a-z0-9._-]+\.wav$/i, "Invalid WAV filename"),
       );

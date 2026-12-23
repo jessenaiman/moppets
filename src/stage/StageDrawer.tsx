@@ -4,6 +4,7 @@ import { livePlaybackClock } from "../choir/ensemble.ts";
 import { canonicalCastId } from "../choir/voiceColors.ts";
 import { CAST } from "../choir/voices.ts";
 import { useMoppet } from "../ui/choirStores.ts";
+import { registerCaravanSetGlbExporter } from "./exportCaravanSetGlb.ts";
 import { resolveSongBackdrop } from "./songBackdropMap.ts";
 import { resolveStageMarks, streamCastPerformers, type CastLoadSnapshot, type StagePerformerEntry } from "./stageActorMount.ts";
 import { getBackgroundSpec, saveStageBackground, type StageBackgroundId } from "./stageBackgrounds.ts";
@@ -85,13 +86,14 @@ function mountStage(
     camRig.update(camera, piece, actorPos, actorHeights, ids.length, ctx, bgCue, isPlaying, Boolean(bg?.riderMount));
     renderer.render(scene, camera);
   };
+  const setPaused = (paused: boolean) => { pausedForCapture = paused; last = performance.now(); };
   const unregisterCapture = registerStageCaptureTarget(buildStageCaptureTarget({
-    renderer, scene, camera, stage, camRig, refs, actorPos, actorHeights, castCount: ids.length, clipOverridesRef, resize,
-    setPaused(paused) { pausedForCapture = paused; last = performance.now(); },
+    renderer, scene, camera, stage, camRig, refs, actorPos, actorHeights, castCount: ids.length, clipOverridesRef, resize, setPaused,
   }));
+  const unregisterGlb = registerCaravanSetGlbExporter({ refs, setPaused });
   raf = requestAnimationFrame(loop);
   return () => {
-    cancelled = true; unregisterCapture(); cancelAnimationFrame(raf); ro.disconnect(); camRig.reset();
+    cancelled = true; unregisterGlb(); unregisterCapture(); cancelAnimationFrame(raf); ro.disconnect(); camRig.reset();
     for (const h of performers) h?.dispose();
     refs.current = { scene: null, stage: null, performers: [], shadowTint: "#28150b" };
     stage.dispose(); reg.disposeAll(); renderer.dispose(); renderer.domElement.remove();

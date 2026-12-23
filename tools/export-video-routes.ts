@@ -173,3 +173,28 @@ export async function handleSaveLayout(req: IncomingMessage, res: ServerResponse
     replyJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
   }
 }
+
+export async function handleSaveGlb(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  if (req.method !== "POST") return replyJson(res, 405, { ok: false, error: "POST only" });
+  const url = new URL(req.url ?? "/", "http://x");
+  const slug = (url.searchParams.get("episode") ?? "").trim();
+  const file = (url.searchParams.get("file") ?? "00_caravan_set.glb").trim();
+  if (!/^[a-z0-9][a-z0-9_-]*$/i.test(slug)) return replyJson(res, 400, { ok: false, error: "Invalid episode slug" });
+  if (!/^[a-z0-9][a-z0-9._-]*\.glb$/i.test(file)) return replyJson(res, 400, { ok: false, error: "Invalid GLB filename" });
+  const epDir = resolve(STUDIO_PROJECTS_DIR, slug);
+  if (!epDir.startsWith(`${STUDIO_PROJECTS_DIR}/`)) return replyJson(res, 400, { ok: false, error: "Invalid episode path" });
+  try {
+    const buf = await readRawBody(req);
+    if (buf.length < 12 || buf.subarray(0, 4).toString("ascii") !== "glTF") {
+      return replyJson(res, 400, { ok: false, error: "Invalid binary glTF payload" });
+    }
+    const blockingDir = resolve(epDir, "blocking");
+    const outPath = resolve(blockingDir, file);
+    if (!outPath.startsWith(`${blockingDir}/`)) return replyJson(res, 400, { ok: false, error: "Invalid output path" });
+    mkdirSync(blockingDir, { recursive: true });
+    writeFileSync(outPath, buf);
+    replyJson(res, 200, { ok: true, path: outPath, bytes: buf.length });
+  } catch (err) {
+    replyJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+  }
+}
