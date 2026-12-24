@@ -6,7 +6,8 @@ import type { RideContext } from "./cardboardHorseBg.ts";
 import { readActiveDirective, type StagePerformerEntry } from "./stageActorMount.ts";
 import { evaluateActorBlocking, separateCastBlocking } from "./stageBlocking.ts";
 import type { StageCameraRig } from "./stageCameraRig.ts";
-import { drawStageBalloonsOnCanvas, projectStageBalloons, type PlacedStageBalloon } from "./stageBubbleCanvas.ts";
+import { projectStageBalloons } from "./stageBubbleCanvas.ts";
+import type { StageSpeechHud } from "./stageSpeechUikit.ts";
 import type { StageCaptureFrameResult, StageCaptureTarget } from "./stageVideoCapture.ts";
 import type { TheatreStageHandle } from "./theatreSet.ts";
 import { computeWagonRiderTarget, separateWagonRiders } from "./wagonBlocking.ts";
@@ -20,6 +21,7 @@ export interface StageHandlesRef {
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const _camFwd = new THREE.Vector3();
+const _viewSz = new THREE.Vector2();
 
 export function readRideContext(piece: Piece, timeSec: number, active: boolean, dt: number, rms: number): RideContext {
   const beat = Math.max(0, (timeSec - LEAD_IN) / Math.max(0.1, beatSeconds(piece)));
@@ -79,9 +81,7 @@ export function stepStageActors(opts: StepActorsOptions): {
   });
   const validRows = rawRows.filter((r): r is NonNullable<typeof r> => r !== null);
   let nonLeadChoirRms = 0;
-  for (const r of validRows) {
-    if (!r.singing && r.rawRms > nonLeadChoirRms) nonLeadChoirRms = r.rawRms;
-  }
+  for (const r of validRows) if (!r.singing && r.rawRms > nonLeadChoirRms) nonLeadChoirRms = r.rawRms;
   const choirFallbackRms = nonLeadChoirRms > 0.015 ? nonLeadChoirRms : peakRms * 0.85;
   const isChorusSec = ctx.active && /chorus|curtain|finale/i.test(ctx.sectionName);
   const rows = validRows.map((r) => {
@@ -121,6 +121,7 @@ export interface CaptureTargetArgs {
   readonly camera: THREE.PerspectiveCamera;
   readonly stage: TheatreStageHandle;
   readonly camRig: StageCameraRig;
+  readonly speechHud: StageSpeechHud;
   readonly refs: { current: StageHandlesRef };
   readonly actorPos: Map<string, THREE.Vector3>;
   readonly actorHeights: Map<string, number>;
@@ -129,32 +130,6 @@ export interface CaptureTargetArgs {
   readonly resize: () => void;
   readonly setPaused: (paused: boolean) => void;
   readonly getPiece?: () => Piece;
-}
-
-function drawCompositeBlob(
-  compRef: { current: HTMLCanvasElement | null },
-  src: HTMLCanvasElement,
-  balloons: readonly PlacedStageBalloon[],
-  beat: number,
-  mimeType: "image/png" | "image/jpeg",
-  quality: number,
-): Promise<Blob> {
-  if (!compRef.current || compRef.current.width !== src.width || compRef.current.height !== src.height) {
-    const c = document.createElement("canvas");
-    c.width = src.width; c.height = src.height;
-    compRef.current = c;
-  }
-  const cctx = compRef.current.getContext("2d")!;
-  cctx.clearRect(0, 0, src.width, src.height);
-  cctx.drawImage(src, 0, 0);
-  drawStageBalloonsOnCanvas(cctx, balloons, beat, src.height);
-  return new Promise<Blob>((resolve, reject) => {
-    compRef.current!.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Canvas toBlob returned null"))),
-      mimeType,
-      mimeType === "image/png" ? undefined : quality,
-    );
-  });
 }
 
 export function refreshActorWorldPositions(
@@ -170,29 +145,40 @@ export function refreshActorWorldPositions(
   }
 }
 
-export function buildStageCaptureTarget(args: CaptureTargetArgs): StageCaptureTarget {
-  let lastBalloons: PlacedStageBalloon[] = [];
-  let lastBeat = 0;
-  const compRef = { current: null as HTMLCanvasElement | null };
+function canvasToBlob(canvas: HTMLCanvasElement, mimeType: "image/png" | "image/jpeg", quality: number): Promise<Blob> {
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("WebGL canvas toBlob returned null"))),
+      mimeType,
+      mimeType === "image/png" ? undefined : quality,
+    );
+  });
+}
 
+export function buildStageCaptureTarget(args: CaptureTargetArgs): StageCaptureTarget {
   return {
+    canvas: args.renderer.domElement,
     setPaused: args.setPaused,
     getPiece: args.getPiece,
     async waitReady() {
       const bg = args.refs.current.stage?.getActiveBg();
-      if (bg?.ready) await bg.ready;
+      await Promise.all([bg?.ready, args.speechHud.ready]);
     },
     resetState() {
       args.camRig.reset();
       for (const p of args.refs.current.performers) p?.resetPose?.();
-      lastBalloons = []; lastBeat = 0;
+      args.speechHud.clear();
     },
     lockSize(width, height) {
       const prevPixelRatio = args.renderer.getPixelRatio();
       args.renderer.setPixelRatio(1);
-      args.camera.aspect = width / height; args.camera.updateProjectionMatrix();
+      args.camera.aspect = width / height;
+      args.camera.updateProjectionMatrix();
       args.renderer.setSize(width, height, false);
-      return () => { args.renderer.setPixelRatio(prevPixelRatio); args.resize(); };
+      return () => {
+        args.renderer.setPixelRatio(prevPixelRatio);
+        args.resize();
+      };
     },
     renderFrame(p): StageCaptureFrameResult {
       const ctx = readRideContext(p.piece, p.timeSec, true, p.dt, p.smoothRms);
@@ -207,13 +193,13 @@ export function buildStageCaptureTarget(args: CaptureTargetArgs): StageCaptureTa
       const bg = args.stage.getActiveBg();
       const bgCue = bg?.getCameraCue?.(args.camera.aspect, args.camera.fov, args.castCount, ctx);
       args.camRig.update(args.camera, p.piece, args.actorPos, args.actorHeights, args.castCount, ctx, bgCue, p.isPlaying, Boolean(bg?.riderMount));
-      args.renderer.render(args.scene, args.camera);
-      lastBeat = ctx.beat;
-      lastBalloons = projectStageBalloons({
+      args.renderer.getSize(_viewSz);
+      const balloons = projectStageBalloons({
         camera: args.camera, piece: p.piece, beat: ctx.beat, active: ctx.active,
-        actorPos: args.actorPos, actorHeights: args.actorHeights,
-        width: args.renderer.domElement.width, height: args.renderer.domElement.height,
+        actorPos: args.actorPos, actorHeights: args.actorHeights, width: _viewSz.x, height: _viewSz.y,
       });
+      args.speechHud.sync(balloons, ctx.beat, p.dt, _viewSz.y);
+      args.renderer.render(args.scene, args.camera);
       _camFwd.set(0, 0, -1).applyQuaternion(args.camera.quaternion).multiplyScalar(6).add(args.camera.position);
       return {
         peakRms: stepRes.peakRms, actors: stepRes.actors,
@@ -221,7 +207,7 @@ export function buildStageCaptureTarget(args: CaptureTargetArgs): StageCaptureTa
       };
     },
     captureFrameBlob: (mimeType = "image/jpeg", quality = 0.92) =>
-      drawCompositeBlob(compRef, args.renderer.domElement, lastBalloons, lastBeat, mimeType, quality),
+      canvasToBlob(args.renderer.domElement, mimeType, quality),
     captureJpegBlob(quality = 0.92) {
       return this.captureFrameBlob("image/jpeg", quality);
     },

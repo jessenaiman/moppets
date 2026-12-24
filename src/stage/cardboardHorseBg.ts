@@ -90,7 +90,7 @@ export function createCardboardHorseBackdrop(
   return {
     group: rig.group,
     riderMount: rig.riderMount,
-    ready: rig.tree.ready,
+    ready: Promise.all([rig.tree.ready, rig.horseReady]).then(() => undefined),
     update(elapsedSec, rms, ctx) {
       rig.skyMat.uniforms["uTime"]!.value = elapsedSec;
       const sec = ctx.sectionName.toLowerCase();
@@ -111,9 +111,10 @@ export function createCardboardHorseBackdrop(
         Math.sin(b * Math.PI * (isGallop ? 1 : 0.5)) * (ctx.active ? (isGallop ? 0.036 : 0.022) : 0.01) +
         (hornHop > 0.08 ? 0.048 : 0) + (ctx.active && isBow ? Math.sin(b * Math.PI) * 0.028 : 0);
 
-      // Silly vigorous rocking cardboard horse pitch (±0.22 rad chorus gallop, ±0.14 rad verse).
+      // Silly vigorous rocking cardboard horse pitch (±0.22 rad chorus gallop, ±0.14 rad verse) + FlapSpring cut-paper tail wag.
       rig.horseGroup.position.y = stepBounce * 0.9 + hornHop * 0.72;
       rig.horseGroup.rotation.z = Math.sin(b * Math.PI * (isGallop ? 2 : 1)) * (ctx.active ? (isGallop ? 0.22 : 0.14) : 0.06);
+      rig.stepHorse(b, ctx.dt, ctx.active, isGallop);
 
       for (const w of rig.wheels) w.rotation.z = -travel * 1.45;
       rig.windmillSails.rotation.z = -(elapsedSec * 0.52 + travel * 0.25);

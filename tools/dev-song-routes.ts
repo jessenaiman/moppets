@@ -5,13 +5,14 @@
  *  - POST /__voices/save            { levels }                  persists calibrated `level` into `src/choir/cast/<id>.ts`
  *  - POST /__export/save            ?file=<name>&episode=<slug> writes `.json`/`.srt` cues
  *  - POST /__export/save-wav        ?file=<name>&episode=<slug> writes `.wav` stems
+ *  - POST /__export/save-video      ?episode=<slug>&fps=24      writes WebCodecs `.mp4` + `.ogv`
  *  - POST /__export/render-band     ?song=<id>&episode=<slug>   renders `stem_band.wav` (48 kHz stereo)
  *  - GET  /__api/songs[/<id>[.mid]] read-only song & MIDI catalog for external apps
  *  - GET  /__api/exports[/<ep>/<f>] read-only 48 kHz WAV stem & cue catalog for external apps
  */
 import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
-import { handleSaveGlb, handleSaveLayout, handleVideoFinish, handleVideoFrame, handleVideoStart } from "./export-video-routes.ts";
+import { handleSaveGlb, handleSaveLayout, handleSaveVideo } from "./export-video-routes.ts";
 import { handleGetExports, handleGetSongs } from "./song-read-routes.ts";
 import { handleRenderBand, handleSaveMidi, handleSaveSong, handleSaveVoices, handleStreamExport } from "./song-route-handlers.ts";
 
@@ -32,9 +33,7 @@ export function devSongRoutes(): Plugin {
       server.middlewares.use("/__songs/save", (req, res) => void handleSaveSong(req, res, ours));
       server.middlewares.use("/__voices/save", (req, res) => void handleSaveVoices(req, res, ours));
       server.middlewares.use("/__export/render-band", (req, res) => handleRenderBand(req, res));
-      server.middlewares.use("/__export/video-start", (req, res) => handleVideoStart(req, res));
-      server.middlewares.use("/__export/video-frame", (req, res) => void handleVideoFrame(req, res));
-      server.middlewares.use("/__export/video-finish", (req, res) => void handleVideoFinish(req, res));
+      server.middlewares.use("/__export/save-video", (req, res) => void handleSaveVideo(req, res));
       server.middlewares.use("/__export/save-layout", (req, res) => void handleSaveLayout(req, res));
       server.middlewares.use("/__export/save-glb", (req, res) => void handleSaveGlb(req, res));
       server.middlewares.use("/__export/save-wav", (req, res) =>

@@ -8,16 +8,17 @@ import { registerCaravanSetGlbExporter } from "./exportCaravanSetGlb.ts";
 import { resolveSongBackdrop } from "./songBackdropMap.ts";
 import { resolveStageMarks, streamCastPerformers, type CastLoadSnapshot, type StagePerformerEntry } from "./stageActorMount.ts";
 import { getBackgroundSpec, saveStageBackground, type StageBackgroundId } from "./stageBackgrounds.ts";
+import { projectStageBalloons } from "./stageBubbleCanvas.ts";
 import { createStageCameraRig } from "./stageCameraRig.ts";
-import { projectStageBalloons, type PlacedStageBalloon } from "./stageBubbleCanvas.ts";
 import { buildStageCaptureTarget, readRideContext, refreshActorWorldPositions, stepStageActors, type StageHandlesRef } from "./stageMountStep.ts";
 import { StageClipBar, StageTopBar } from "./StageOverlays.tsx";
-import { StageSpeechOverlay } from "./StageSpeechOverlay.tsx";
+import { createStageSpeechHud } from "./stageSpeechUikit.ts";
 import { createStageRegistry, makeContactShadowTex, makeFloorSpotlightTex, makeLightBeamTex } from "./stageTextures.ts";
 import { registerStageCaptureTarget } from "./stageVideoCapture.ts";
 import { buildTheatreStage } from "./theatreSet.ts";
 
 const FarmWorldMapModal = lazy(() => import("./FarmWorldMapModal.tsx"));
+const _viewSz = new THREE.Vector2();
 
 function createStageRenderer(host: HTMLDivElement): THREE.WebGLRenderer {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -42,20 +43,17 @@ function attachPerformersToBg(refs: StageHandlesRef): void {
   for (const p of refs.performers) if (p) attachPerformerToBg(refs, p);
 }
 
-interface LiveBubbleSnapshot {
-  readonly balloons: readonly PlacedStageBalloon[];
-  readonly beat: number;
-}
-
 function bindStageResize(host: HTMLDivElement, camera: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer) {
   const resize = () => {
     const w = Math.max(160, host.clientWidth), h = Math.max(140, host.clientHeight);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     Object.assign(renderer.domElement.style, { width: "100%", height: "100%", display: "block" });
   };
   resize();
-  const ro = new ResizeObserver(resize); ro.observe(host);
+  const ro = new ResizeObserver(resize);
+  ro.observe(host);
   return { resize, disconnect: () => ro.disconnect() };
 }
 
@@ -63,11 +61,11 @@ function mountStage(
   host: HTMLDivElement, castKey: string, initialBg: StageBackgroundId,
   refs: { current: StageHandlesRef }, clipOverridesRef: { current: Readonly<Record<string, string>> },
   onProgress: (snap: CastLoadSnapshot) => void,
-  onBubbles: (snap: LiveBubbleSnapshot) => void,
 ): () => void {
   const renderer = createStageRenderer(host);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1.2, 0.2, 420);
+  const speechHud = createStageSpeechHud(renderer, scene, camera);
   const reg = createStageRegistry(new THREE.TextureLoader(), renderer.capabilities.getMaxAnisotropy());
   const shared = { contactShadow: reg.track(makeContactShadowTex()), floorSpotlight: reg.track(makeFloorSpotlightTex()), lightBeam: reg.track(makeLightBeamTex()) };
   const ids = castKey ? castKey.split(",") : ["neon"];
@@ -82,11 +80,12 @@ function mountStage(
     onProgress,
   });
   const resizer = bindStageResize(host, camera, renderer);
-  let raf = 0, last = performance.now(), elapsed = 0, smoothRms = 0, pausedForCapture = false, lastBubblePush = 0;
+  let raf = 0, last = performance.now(), elapsed = 0, smoothRms = 0, pausedForCapture = false;
   const camRig = createStageCameraRig(), actorPos = new Map<string, THREE.Vector3>(), actorHeights = new Map<string, number>();
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
     if (pausedForCapture) return;
     elapsed += dt;
     const clk = livePlaybackClock(), isPlaying = clk.status === "playing" || clk.status === "buffering";
@@ -98,18 +97,17 @@ function mountStage(
     refreshActorWorldPositions(refs.current.performers, actorPos);
     const bg = stage.getActiveBg(), bgCue = bg?.getCameraCue?.(camera.aspect, camera.fov, ids.length, ctx);
     camRig.update(camera, piece, actorPos, actorHeights, ids.length, ctx, bgCue, isPlaying, Boolean(bg?.riderMount));
+    renderer.getSize(_viewSz);
+    const balloons = projectStageBalloons({ camera, piece, beat: ctx.beat, active: ctx.active, actorPos, actorHeights, width: _viewSz.x, height: _viewSz.y });
+    speechHud.sync(balloons, ctx.beat, dt, _viewSz.y);
     renderer.render(scene, camera);
-    if (now - lastBubblePush >= 66) {
-      lastBubblePush = now;
-      onBubbles({ beat: ctx.beat, balloons: projectStageBalloons({ camera, piece, beat: ctx.beat, active: ctx.active, actorPos, actorHeights, width: host.clientWidth, height: host.clientHeight }) });
-    }
   };
   const setPaused = (paused: boolean) => { pausedForCapture = paused; last = performance.now(); };
-  const unregisterCapture = registerStageCaptureTarget(buildStageCaptureTarget({ renderer, scene, camera, stage, camRig, refs, actorPos, actorHeights, castCount: ids.length, clipOverridesRef, resize: resizer.resize, setPaused, getPiece: () => useMoppet.getState().piece }));
+  const unregisterCapture = registerStageCaptureTarget(buildStageCaptureTarget({ renderer, scene, camera, stage, camRig, speechHud, refs, actorPos, actorHeights, castCount: ids.length, clipOverridesRef, resize: resizer.resize, setPaused, getPiece: () => useMoppet.getState().piece }));
   const unregisterGlb = registerCaravanSetGlbExporter({ refs, setPaused });
   raf = requestAnimationFrame(loop);
   return () => {
-    cancelled = true; unregisterGlb(); unregisterCapture(); cancelAnimationFrame(raf); resizer.disconnect(); camRig.reset();
+    cancelled = true; unregisterGlb(); unregisterCapture(); cancelAnimationFrame(raf); resizer.disconnect(); camRig.reset(); speechHud.dispose();
     for (const h of performers) h?.dispose();
     refs.current = { scene: null, stage: null, performers: [], shadowTint: "#28150b" };
     stage.dispose(); reg.disposeAll(); renderer.dispose(); renderer.domElement.remove();
@@ -161,7 +159,6 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
   const refs = useRef<StageHandlesRef>({ scene: null, stage: null, performers: [], shadowTint: "#28150b" });
   const { title, bgId, bgInitRef, handleSelectBg, applyZoneStage } = useStageBackdropState(refs);
   const [loadSnap, setLoadSnap] = useState<CastLoadSnapshot>({ loaded: 0, total: 0, clipsById: {} });
-  const [bubblesSnap, setBubblesSnap] = useState<LiveBubbleSnapshot>({ balloons: [], beat: 0 });
   const [clipOverrides, setClipOverrides] = useState<Record<string, string>>({});
   const [mapOpen, setMapOpen] = useState(false);
   const clipOverridesRef = useRef<Record<string, string>>({});
@@ -177,7 +174,7 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
     if (!hostRef.current) return;
     clipOverridesRef.current = {};
     setClipOverrides({});
-    return mountStage(hostRef.current, castKey, bgInitRef.current, refs, clipOverridesRef, setLoadSnap, setBubblesSnap);
+    return mountStage(hostRef.current, castKey, bgInitRef.current, refs, clipOverridesRef, setLoadSnap);
   }, [castKey, bgInitRef]);
 
   const handleClipChange = (id: string, clip: string) => {
@@ -190,7 +187,6 @@ export default function StageDrawer({ castIds }: { castIds: readonly string[] })
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <div ref={hostRef} className="h-full w-full" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_75%_at_50%_52%,transparent_58%,rgba(14,9,7,0.34)_100%)]" />
-        <StageSpeechOverlay balloons={bubblesSnap.balloons} beat={bubblesSnap.beat} />
         <StageTopBar title={title} castLabel={canonIds.map(formatCastName).join(" · ")} bgId={bgId} onSelectBg={handleSelectBg} onOpenMap={() => setMapOpen(true)} loading={loadSnap} />
       </div>
       <StageClipBar castIds={canonIds} formatCastName={formatCastName} clipsById={loadSnap.clipsById} clipOverrides={clipOverrides} onClipChange={handleClipChange} />

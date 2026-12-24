@@ -13,38 +13,24 @@ import {
   renderBandStem,
 } from "./exportActions.ts";
 
-interface VideoStartResponse {
-  readonly ok: boolean;
-  readonly session?: string;
-  readonly mp4Path?: string;
-  readonly ogvPath?: string;
-  readonly error?: string;
-}
-
-interface VideoFinishResponse {
+interface SaveVideoResponse {
   readonly ok: boolean;
   readonly mp4Path?: string;
   readonly ogvPath?: string;
-  readonly frames?: number;
+  readonly bytes?: number;
   readonly error?: string;
 }
 
-async function postJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { method: "POST" });
-  const data = (await res.json()) as T & { error?: string };
-  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status} on ${url}`);
-  return data;
-}
-
-async function streamFrame(session: string, blob: Blob): Promise<void> {
-  const res = await fetch(`/__export/video-frame?session=${encodeURIComponent(session)}`, {
+async function uploadEncodedMp4(episodeSlug: string, fps: number, mp4Bytes: Uint8Array): Promise<SaveVideoResponse> {
+  const url = `/__export/save-video?episode=${encodeURIComponent(episodeSlug)}&fps=${fps}`;
+  const res = await fetch(url, {
     method: "POST",
-    body: blob,
+    headers: { "Content-Type": "video/mp4" },
+    body: new Uint8Array(mp4Bytes),
   });
-  if (!res.ok) {
-    const msg = await res.text().catch(() => `HTTP ${res.status}`);
-    throw new Error(`Video frame upload failed: ${msg}`);
-  }
+  const data = (await res.json()) as SaveVideoResponse;
+  if (!res.ok || !data.ok) throw new Error(data.error ?? `HTTP ${res.status} on ${url}`);
+  return data;
 }
 
 async function saveLayoutAndCueSheet(
@@ -94,37 +80,38 @@ export async function exportEpisodeVideoBundle(
   songId = episodeSlug,
   onProgress?: (label: string) => void,
 ): Promise<string> {
-  if (!import.meta.env.DEV) {
-    throw new Error("24 FPS video export requires the local Vite dev server (ffmpeg mux route).");
-  }
   if (!hasStageCaptureTarget()) {
     throw new Error("Stage view must be mounted before exporting 24 FPS video.");
   }
 
   onProgress?.("Rendering audio stems…");
   const vocal = await exportVocalStems(piece, episodeSlug);
-  const band = hasAccompaniment(piece) ? await renderBandStem(songId, episodeSlug) : null;
+  const band = import.meta.env.DEV && hasAccompaniment(piece) ? await renderBandStem(songId, episodeSlug) : null;
   const mixRes = await exportWav(undefined, undefined, true);
   const mixSaved = await postExport(`/__export/save-wav?file=mix_preview.wav&episode=${encodeURIComponent(episodeSlug)}`, mixRes.bytes);
   if (!mixSaved) downloadBinary("mix_preview.wav", mixRes.bytes, "audio/wav");
   const durationSec = mixRes.durationSec;
 
-  onProgress?.("Starting 24 FPS ffmpeg mux…");
-  const start = await postJson<VideoStartResponse>(`/__export/video-start?episode=${encodeURIComponent(episodeSlug)}&fps=24`);
-  if (!start.ok || !start.session) throw new Error(start.error ?? "Failed to start video export session");
-
+  onProgress?.("Encoding 24 FPS WebCodecs MP4 (mediabunny)…");
   const videoRes = await renderDeterministicStageVideo({
-    piece, durationSec, fps: 24, width: 1280, height: 720,
-    onProgress: (frame, total) => onProgress?.(`Rendering 24 FPS… ${frame}/${total}`),
-    onFrameBlob: async (_frame, blob) => streamFrame(start.session!, blob),
+    piece,
+    durationSec,
+    fps: 24,
+    width: 1280,
+    height: 720,
+    audio: { left: mixRes.left, right: mixRes.right, sampleRate: mixRes.sampleRate },
+    onProgress: (frame, total) => onProgress?.(`Encoding 24 FPS… ${frame}/${total}`),
   });
 
-  onProgress?.("Muxing MP4 & OGV…");
-  const finish = await postJson<VideoFinishResponse>(
-    `/__export/video-finish?session=${encodeURIComponent(start.session)}&episode=${encodeURIComponent(episodeSlug)}`,
-  );
-  if (!finish.ok) throw new Error(finish.error ?? "Video mux finish failed");
+  let savedDesc = "stage_previz_24fps.mp4 (downloaded)";
+  if (import.meta.env.DEV) {
+    onProgress?.("Saving MP4 & OGV to episode folder…");
+    const saved = await uploadEncodedMp4(episodeSlug, videoRes.fps, videoRes.mp4Bytes);
+    savedDesc = `${saved.mp4Path} + ${saved.ogvPath}`;
+  } else {
+    downloadBinary("stage_previz_24fps.mp4", videoRes.mp4Bytes.slice().buffer, "video/mp4");
+  }
 
   const { layoutSaved, cueSaved } = await saveLayoutAndCueSheet(piece, episodeSlug, durationSec, vocal.vocalFiles, band?.file ?? null, videoRes, onProgress);
-  return `Exported ${videoRes.frames}f 24 FPS video (${finish.mp4Path} + ${finish.ogvPath}), ${vocal.savedCount} vocal stems${band ? ` + ${band.file}` : ""}, ${layoutSaved ? "layout.gltf, " : ""}${cueSaved ?? "cues_24fps.json"}`;
+  return `Exported ${videoRes.frames}f 24 FPS WebCodecs video (${savedDesc}), ${vocal.savedCount} vocal stems${band ? ` + ${band.file}` : ""}, ${layoutSaved ? "layout.gltf, " : ""}${cueSaved ?? "cues_24fps.json"}`;
 }

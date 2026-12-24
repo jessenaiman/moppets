@@ -18,8 +18,10 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
+    "@pmndrs/uikit": "^1.0.78",
     "chimera-voice": "github:jamesondh/chimera-vocal-synth",
     "lucide-react": "^1.94.0",
+    "mediabunny": "^1.66.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-resizable-panels": "^4.27.7",
