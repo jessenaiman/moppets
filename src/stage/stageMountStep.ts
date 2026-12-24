@@ -6,6 +6,7 @@ import type { RideContext } from "./cardboardHorseBg.ts";
 import { readActiveDirective, type StagePerformerEntry } from "./stageActorMount.ts";
 import { evaluateActorBlocking, separateCastBlocking } from "./stageBlocking.ts";
 import type { StageCameraRig } from "./stageCameraRig.ts";
+import { drawStageBalloonsOnCanvas, projectStageBalloons, type PlacedStageBalloon } from "./stageBubbleCanvas.ts";
 import type { StageCaptureFrameResult, StageCaptureTarget } from "./stageVideoCapture.ts";
 import type { TheatreStageHandle } from "./theatreSet.ts";
 import { computeWagonRiderTarget, separateWagonRiders } from "./wagonBlocking.ts";
@@ -127,25 +128,71 @@ export interface CaptureTargetArgs {
   readonly clipOverridesRef: { current: Readonly<Record<string, string>> };
   readonly resize: () => void;
   readonly setPaused: (paused: boolean) => void;
+  readonly getPiece?: () => Piece;
+}
+
+function drawCompositeBlob(
+  compRef: { current: HTMLCanvasElement | null },
+  src: HTMLCanvasElement,
+  balloons: readonly PlacedStageBalloon[],
+  beat: number,
+  mimeType: "image/png" | "image/jpeg",
+  quality: number,
+): Promise<Blob> {
+  if (!compRef.current || compRef.current.width !== src.width || compRef.current.height !== src.height) {
+    const c = document.createElement("canvas");
+    c.width = src.width; c.height = src.height;
+    compRef.current = c;
+  }
+  const cctx = compRef.current.getContext("2d")!;
+  cctx.clearRect(0, 0, src.width, src.height);
+  cctx.drawImage(src, 0, 0);
+  drawStageBalloonsOnCanvas(cctx, balloons, beat, src.height);
+  return new Promise<Blob>((resolve, reject) => {
+    compRef.current!.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("Canvas toBlob returned null"))),
+      mimeType,
+      mimeType === "image/png" ? undefined : quality,
+    );
+  });
+}
+
+export function refreshActorWorldPositions(
+  performers: readonly (StagePerformerEntry | undefined)[],
+  actorPos: Map<string, THREE.Vector3>,
+): void {
+  for (const h of performers) {
+    if (!h) continue;
+    h.group.updateMatrixWorld(true);
+    const wp = actorPos.get(h.id) ?? new THREE.Vector3();
+    h.group.getWorldPosition(wp);
+    actorPos.set(h.id, wp);
+  }
 }
 
 export function buildStageCaptureTarget(args: CaptureTargetArgs): StageCaptureTarget {
+  let lastBalloons: PlacedStageBalloon[] = [];
+  let lastBeat = 0;
+  const compRef = { current: null as HTMLCanvasElement | null };
+
   return {
     setPaused: args.setPaused,
+    getPiece: args.getPiece,
+    async waitReady() {
+      const bg = args.refs.current.stage?.getActiveBg();
+      if (bg?.ready) await bg.ready;
+    },
     resetState() {
       args.camRig.reset();
       for (const p of args.refs.current.performers) p?.resetPose?.();
+      lastBalloons = []; lastBeat = 0;
     },
     lockSize(width, height) {
       const prevPixelRatio = args.renderer.getPixelRatio();
       args.renderer.setPixelRatio(1);
-      args.camera.aspect = width / height;
-      args.camera.updateProjectionMatrix();
+      args.camera.aspect = width / height; args.camera.updateProjectionMatrix();
       args.renderer.setSize(width, height, false);
-      return () => {
-        args.renderer.setPixelRatio(prevPixelRatio);
-        args.resize();
-      };
+      return () => { args.renderer.setPixelRatio(prevPixelRatio); args.resize(); };
     },
     renderFrame(p): StageCaptureFrameResult {
       const ctx = readRideContext(p.piece, p.timeSec, true, p.dt, p.smoothRms);
@@ -156,30 +203,27 @@ export function buildStageCaptureTarget(args: CaptureTargetArgs): StageCaptureTa
       });
       const nextRms = p.smoothRms + (stepRes.peakRms - p.smoothRms) * Math.min(1, p.dt * 10);
       args.stage.tick(p.elapsedSec, nextRms, { ...ctx, rms: nextRms, focusX: stepRes.focusX });
+      refreshActorWorldPositions(args.refs.current.performers, args.actorPos);
       const bg = args.stage.getActiveBg();
       const bgCue = bg?.getCameraCue?.(args.camera.aspect, args.camera.fov, args.castCount, ctx);
       args.camRig.update(args.camera, p.piece, args.actorPos, args.actorHeights, args.castCount, ctx, bgCue, p.isPlaying, Boolean(bg?.riderMount));
       args.renderer.render(args.scene, args.camera);
+      lastBeat = ctx.beat;
+      lastBalloons = projectStageBalloons({
+        camera: args.camera, piece: p.piece, beat: ctx.beat, active: ctx.active,
+        actorPos: args.actorPos, actorHeights: args.actorHeights,
+        width: args.renderer.domElement.width, height: args.renderer.domElement.height,
+      });
       _camFwd.set(0, 0, -1).applyQuaternion(args.camera.quaternion).multiplyScalar(6).add(args.camera.position);
       return {
-        peakRms: stepRes.peakRms,
-        actors: stepRes.actors,
-        camera: {
-          preset: args.camRig.getActivePreset(),
-          pos: [r3(args.camera.position.x), r3(args.camera.position.y), r3(args.camera.position.z)],
-          lookAt: [r3(_camFwd.x), r3(_camFwd.y), r3(_camFwd.z)],
-          fov: Math.round(args.camera.fov * 100) / 100,
-        },
+        peakRms: stepRes.peakRms, actors: stepRes.actors,
+        camera: { preset: args.camRig.getActivePreset(), pos: [r3(args.camera.position.x), r3(args.camera.position.y), r3(args.camera.position.z)], lookAt: [r3(_camFwd.x), r3(_camFwd.y), r3(_camFwd.z)], fov: Math.round(args.camera.fov * 100) / 100 },
       };
     },
+    captureFrameBlob: (mimeType = "image/jpeg", quality = 0.92) =>
+      drawCompositeBlob(compRef, args.renderer.domElement, lastBalloons, lastBeat, mimeType, quality),
     captureJpegBlob(quality = 0.92) {
-      return new Promise<Blob>((resolve, reject) => {
-        args.renderer.domElement.toBlob(
-          (blob) => (blob ? resolve(blob) : reject(new Error("Canvas toBlob returned null"))),
-          "image/jpeg",
-          quality,
-        );
-      });
+      return this.captureFrameBlob("image/jpeg", quality);
     },
   };
 }

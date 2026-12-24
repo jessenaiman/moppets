@@ -2,6 +2,7 @@ import { measures } from "../meter.ts";
 import type { KeyName, Piece, ScaleMode, ScoreEvent, Track } from "../music.ts";
 import { sungSyllables } from "../plan.ts";
 import type { BandId } from "../band.ts";
+import { isPadOnlyText } from "../bubbles/timing.ts";
 
 export const GRID = 0.25;
 export const snap = (b: number) => Math.round(b / GRID) * GRID;
@@ -14,13 +15,6 @@ const MAJOR_SIG: readonly [string, boolean][] = [
   ["F#", false], ["G", false], ["Ab", true], ["A", false], ["Bb", true], ["B", false],
 ];
 export const DUR_ATOMS = [[4, ":w"], [3, ":h."], [2, ":h"], [1.5, ":q."], [1, ":q"], [0.75, ":8."], [0.5, ":8"], [0.25, ":16"]] as const;
-
-/** Extracted 5-LOC helper replacing archived 720-LOC `bubbles.ts`. */
-export function isPadOnlyText(text: string): boolean {
-  const clean = text.trim();
-  if (!clean) return true;
-  return /^(oo+h?|bom|da+|mm+|doo+)[!?.…]*$/i.test(clean);
-}
 
 export function vexKeySignature(key: KeyName, mode: ScaleMode = "major"): { keyToken: string; useFlats: boolean } {
   const [keyToken, useFlats] = MAJOR_SIG[((SEMI[key] ?? 0) + (MODE_SHIFT[mode] ?? 0)) % 12] ?? ["C", false];

@@ -17,6 +17,7 @@ export interface StageCaptureFrameResult {
 }
 
 export interface StageCaptureTarget {
+  readonly getPiece?: () => Piece;
   readonly renderFrame: (params: {
     readonly piece: Piece;
     readonly elapsedSec: number;
@@ -28,8 +29,10 @@ export interface StageCaptureTarget {
     readonly smoothRms: number;
   }) => StageCaptureFrameResult;
   readonly setPaused: (paused: boolean) => void;
+  readonly waitReady?: () => Promise<void>;
   readonly resetState: () => void;
   readonly lockSize: (width: number, height: number) => () => void;
+  readonly captureFrameBlob: (mimeType?: "image/png" | "image/jpeg", quality?: number) => Promise<Blob>;
   readonly captureJpegBlob: (quality?: number) => Promise<Blob>;
 }
 
@@ -56,8 +59,15 @@ let activeTarget: StageCaptureTarget | null = null;
 
 export function registerStageCaptureTarget(target: StageCaptureTarget): () => void {
   activeTarget = target;
+  if (import.meta.env.DEV && typeof window !== "undefined") {
+    (window as unknown as { __moppetStageCapture?: StageCaptureTarget }).__moppetStageCapture = target;
+  }
   return () => {
     if (activeTarget === target) activeTarget = null;
+    if (import.meta.env.DEV && typeof window !== "undefined") {
+      const w = window as unknown as { __moppetStageCapture?: StageCaptureTarget };
+      if (w.__moppetStageCapture === target) delete w.__moppetStageCapture;
+    }
   };
 }
 
@@ -91,6 +101,7 @@ export async function renderDeterministicStageVideo(opts: DeterministicVideoOpti
   const stageBlocking: Record<string, StageBlockingFrame[]> = {};
   const cameraRig: CameraRigFrame[] = [];
 
+  if (target.waitReady) await target.waitReady();
   target.setPaused(true);
   const restoreSize = target.lockSize(width, height);
   try {

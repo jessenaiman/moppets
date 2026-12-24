@@ -1,10 +1,11 @@
 import { accompanimentChannels, authoredBandParts, BAND_SETUP, type BandPart } from "../band.ts";
+import { isPadOnlyText } from "../bubbles/timing.ts";
 import type { Chord, Piece, Track } from "../music.ts";
 import { resolvePerformerIdentity } from "../performer.ts";
 import { resolveVoiceColorPair } from "../voiceColors.ts";
 import type { MoppetVoice } from "../voices.ts";
 import {
-  aliasId, buildBars, cleanText, GRID, isPadOnlyText, midiToVexPitch, sliceBars,
+  aliasId, buildBars, cleanText, GRID, midiToVexPitch, sliceBars,
   snap, splitDuration, trackSyllables, vexKeySignature,
   type BarSlice, type BarSpec, type EventItem, type RefPayload, type ScoreNoteRef, type Syl,
 } from "./helpers.ts";

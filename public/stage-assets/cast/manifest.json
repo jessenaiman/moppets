@@ -364,55 +364,55 @@
       "fps": 10,
       "idleFps": 8,
       "singFps": 10,
-      "cellWidth": 160,
-      "cellHeight": 272,
-      "aspect": 0.5882,
+      "cellWidth": 360,
+      "cellHeight": 504,
+      "aspect": 0.7143,
       "anchorY": 0.96,
       "verified": {
         "idle": {
           "size": [
-            960,
-            1088
+            2160,
+            2016
           ],
           "cell": [
-            160,
-            272
+            360,
+            504
           ],
           "foot_y_range": [
-            260,
-            260
+            480,
+            484
           ],
-          "target_foot_y": 261,
+          "target_foot_y": 484,
           "height_range": [
-            233,
-            246
+            408,
+            437
           ],
           "clipped_frames": 0,
           "top_edge_alpha_mean": 0.0
         },
         "sing": {
           "size": [
-            960,
-            1088
+            2160,
+            2016
           ],
           "cell": [
-            160,
-            272
+            360,
+            504
           ],
           "foot_y_range": [
-            260,
-            260
+            482,
+            485
           ],
-          "target_foot_y": 261,
+          "target_foot_y": 484,
           "height_range": [
-            239,
-            242
+            431,
+            454
           ],
           "clipped_frames": 0,
           "top_edge_alpha_mean": 0.0
         }
       },
-      "notes": "Stride-2 sampled 24-frame sing loop paired with 24-frame idle; skipped mismatched purple-jacket alt-idle.webp."
+      "notes": "High-res 360x504/cell 24f animated canon Neon built from neon-idle.webm (flipped to canon boot-viewer-left/caster-viewer-right with cyan-left/pink-right eye glow restored) and neon_performance.webm (VP9 RGBA)."
     },
     {
       "id": "chip",
@@ -680,7 +680,7 @@
           "top_edge_alpha_mean": 0.0
         }
       },
-      "notes": "Stride-2 sampled 24-frame sing loop anchored on foot_cx so extended cord-waving arm does not slide Cue laterally. Skipped misfiled Folio-like cue/acting-sheet.webp."
+      "notes": "Happier Cue with crescent ^ ^ smile eyes, warm smile/open singing mouth, and cheerful upward-angled #2 yellow pencils matching cue_happy_crate_still.jpg."
     },
     {
       "id": "watt",

@@ -37,8 +37,8 @@ interface SavedTexOffset {
   readonly offset: THREE.Vector2;
 }
 
-const RESET_NODE_NAMES = new Set(["WagonGroup", "CardboardHorse", "FenceGroup", "DustGroup", "WindmillSails"]);
-const RESET_TEX_NODES = new Set(["Road", "HillFar", "HillNear"]);
+const RESET_NODE_NAMES = new Set(["OrbitPivot", "WagonGroup", "CardboardHorse", "FenceGroup", "DustGroup", "WindmillSails"]);
+const RESET_TEX_NODES = new Set(["HillFar", "HillNear"]);
 
 function hasShaderMaterial(obj: THREE.Object3D): boolean {
   const mat = (obj as THREE.Mesh).material;
@@ -75,7 +75,8 @@ function snapshotAndResetRestPose(root: THREE.Object3D): { transforms: SavedTran
     const isWheel = obj.name.startsWith("Wheel_");
     if (RESET_NODE_NAMES.has(obj.name) || isWheel) {
       transforms.push({ obj, pos: obj.position.clone(), rot: obj.rotation.clone(), scale: obj.scale.clone() });
-      if (obj.name === "WagonGroup") { obj.position.y = 0; obj.rotation.z = 0; }
+      if (obj.name === "OrbitPivot") obj.rotation.y = 0;
+      else if (obj.name === "WagonGroup") { obj.position.y = 0; obj.rotation.z = 0; }
       else if (obj.name === "CardboardHorse") { obj.position.y = 0.04; obj.rotation.z = 0; }
       else if (obj.name === "FenceGroup") obj.position.x = 0;
       else if (obj.name === "DustGroup") obj.scale.setScalar(1);
@@ -122,6 +123,7 @@ export function registerCaravanSetGlbExporter(deps: CaravanGlbExportDeps): () =>
   const fn = async (episodeSlug = "cardboard-horse", filename = "00_caravan_set.glb"): Promise<ActiveStageGlbExportResult> => {
     const bg = deps.refs.current.stage?.getActiveBg();
     if (!bg) throw new Error("No active stage backdrop mounted.");
+    if (bg.ready) await bg.ready;
     await waitForImages(bg.group);
     deps.setPaused(true);
     const { detached, detachedRiders, skippedNodes } = detachExcluded(bg.group, bg.riderMount);

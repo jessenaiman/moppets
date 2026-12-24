@@ -1,39 +1,30 @@
 import type { RideContext } from "./cardboardHorseBg.ts";
 import type { BlockingSample, StageMark } from "./stageBlocking.ts";
 
-const WAGON_MIN_X = -3.52;
-const WAGON_MAX_X = 1.38;
-export const WAGON_MIN_Z = -0.45;
-export const WAGON_MAX_Z = 0.58;
-const CABOOSE_MIN_X = -5.62;
-const CABOOSE_MAX_X = -4.22;
-const CABOOSE_MIN_Z = -0.42;
-const CABOOSE_MAX_Z = 0.44;
+const WAGON_MIN_X = -2.28;
+const WAGON_MAX_X = 1.48;
+export const WAGON_MIN_Z = -0.36;
+export const WAGON_MAX_Z = 0.44;
 export const WAGON_MAX_YAW = 0.32;
-const MAX_LOCAL_DX = 0.42;
-const MIN_RIDER_GAP = 0.98;
-const MIN_GRUFF_GAP = 1.15;
+const MAX_LOCAL_DX = 0.32;
+const MIN_RIDER_GAP = 0.88;
+const MIN_GRUFF_GAP = 1.0;
 
 const HORN_SWAP_IN_START = 68;
 const HORN_SWAP_IN_END = 69.8;
 const HORN_SWAP_OUT_START = 73.0;
 const HORN_SWAP_OUT_END = 75.5;
-const CUE_HORN_X = 1.14;
-const CUE_HORN_Z = 0.44;
-const CUE_HORN_YAW = 0.32;
-const GRUFF_SWAP_X = -0.18;
-const GRUFF_SWAP_Z = -0.22;
+const CUE_HORN_X = 1.24;
+const CUE_HORN_Z = 0.36;
+const CUE_HORN_YAW = 0.3;
+const GRUFF_SWAP_X = 0.18;
+const GRUFF_SWAP_Z = -0.18;
 
 const FOUR_RIDER_MARKS: readonly (readonly [number, number])[] = [
-  [-3.08, 0.32],
-  [-1.82, 0.14],
-  [-0.52, 0.36],
-  [0.88, -0.14],
-];
-
-const CABOOSE_MARKS: readonly (readonly [number, number])[] = [
-  [-4.52, 0.22],
-  [-5.32, -0.14],
+  [-1.98, 0.22],
+  [-0.92, 0.08],
+  [0.14, 0.26],
+  [1.16, -0.12],
 ];
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
@@ -50,7 +41,6 @@ export interface WagonRideTarget {
   readonly hornYaw: number;
   readonly laneIndex?: number;
   readonly isGruff?: boolean;
-  readonly onCaboose?: boolean;
   readonly swapCrossing?: boolean;
   readonly swapActive?: boolean;
 }
@@ -59,21 +49,16 @@ export function isCardboardHorseTitle(title: string): boolean {
   return /cardboard horse/i.test(title);
 }
 
-/** Staggered safe wagon-deck (idx 0..3) and trailing caboose (idx >= 4) base marks. */
+/** Staggered safe marks across the orbiting wagon deck for 1–4 riders. */
 export function computeWagonBaseMark(idx: number, count: number): { readonly x: number; readonly z: number } {
-  if (idx >= 4) {
-    const cab = CABOOSE_MARKS[idx - 4];
-    if (cab) return { x: cab[0], z: cab[1] };
-    return { x: lerp(CABOOSE_MAX_X - 0.15, CABOOSE_MIN_X + 0.15, 0.5), z: idx % 2 === 0 ? 0.22 : -0.14 };
-  }
-  if (count <= 1) return { x: -0.95, z: 0.42 };
-  if (count === 2) return { x: lerp(-2.2, 0.4, idx), z: 0.42 };
-  if (count === 4 || count >= 6) {
+  if (count <= 1) return { x: -0.35, z: 0.28 };
+  if (count === 2) return { x: lerp(-1.35, 0.72, idx), z: 0.24 };
+  if (count === 4) {
     const pair = FOUR_RIDER_MARKS[Math.min(3, Math.max(0, idx))]!;
     return { x: pair[0], z: pair[1] };
   }
-  const u = idx / (Math.min(count, 4) - 1);
-  return { x: lerp(-3.08, 0.88, u), z: idx % 2 === 0 ? 0.32 : -0.14 };
+  const u = idx / Math.max(1, count - 1);
+  return { x: lerp(-1.98, 1.16, u), z: idx % 2 === 0 ? 0.24 : -0.12 };
 }
 
 function hornSwapWeight(ctx?: RideContext): number {
@@ -95,18 +80,13 @@ export function computeWagonRiderTarget(
   actorId?: string,
   ctx?: RideContext,
 ): WagonRideTarget {
-  if (laneIndex !== undefined && laneIndex >= 4) {
-    const cx = clamp(ride.x, CABOOSE_MIN_X, CABOOSE_MAX_X);
-    const cz = clamp(ride.z + (singing ? 0.05 : 0), CABOOSE_MIN_Z, CABOOSE_MAX_Z);
-    return { x: cx, z: cz, reachHorn: false, hornYaw: 0, laneIndex, onCaboose: true };
-  }
   const isGruff = actorId === "gruff" || laneIndex === 3;
   const isCue = actorId === "cue" || laneIndex === 2;
-  const rawDx = blocking ? (blocking.x - mark.baseX) * 0.35 : 0;
-  const rawDz = blocking ? (blocking.z - mark.baseZ) * 0.35 : 0;
+  const rawDx = blocking ? (blocking.x - mark.baseX) * 0.28 : 0;
+  const rawDz = blocking ? (blocking.z - mark.baseZ) * 0.24 : 0;
   let x = clamp(ride.x + clamp(rawDx, -MAX_LOCAL_DX, MAX_LOCAL_DX), WAGON_MIN_X, WAGON_MAX_X);
-  let z = clamp(ride.z + clamp(rawDz, -0.18, 0.18), WAGON_MIN_Z, WAGON_MAX_Z);
-  if (singing) z = clamp(z + 0.08, WAGON_MIN_Z, WAGON_MAX_Z);
+  let z = clamp(ride.z + clamp(rawDz, -0.14, 0.14), WAGON_MIN_Z, WAGON_MAX_Z);
+  if (singing) z = clamp(z + 0.06, WAGON_MIN_Z, WAGON_MAX_Z);
 
   const swapW = hornSwapWeight(ctx);
   let reachHorn = false;
@@ -126,11 +106,11 @@ export function computeWagonRiderTarget(
   return { x, z, reachHorn, hornYaw, laneIndex, isGruff, swapCrossing, swapActive: swapW > 0 };
 }
 
-/** Enforce strict order-preserving X separation across all wagon riders regardless of Z. */
+/** Enforce strict order-preserving X separation across all wagon riders. */
 export function separateWagonRiders(
   rows: readonly { readonly singing: boolean; readonly wagon?: WagonRideTarget }[],
 ): void {
-  const active = rows.map((r) => r.wagon).filter((w): w is WagonRideTarget => Boolean(w) && !w!.onCaboose);
+  const active = rows.map((r) => r.wagon).filter((w): w is WagonRideTarget => Boolean(w));
   if (active.length < 2) return;
   const anySwap = active.some((w) => w.swapActive);
   active.sort((a, b) => (anySwap ? a.x - b.x : (a.laneIndex ?? 0) - (b.laneIndex ?? 0)));
