@@ -1,9 +1,11 @@
+import * as THREE from "three";
 import type { Piece } from "../choir/musicTypes.ts";
 import { fixedProsceniumMarks, type ProsceniumMark } from "../choir/songCasting.ts";
 import { canonicalCastId, resolveStageVoiceColor } from "../choir/voiceColors.ts";
 import { loadCastManifest, type CastManifestEntry } from "./castAssetManifest.ts";
 import { getActorHeight, hasGlbForCast, instantiateGlbActor } from "./glbCastLoader.ts";
 import { createGlbPerformer, type GlbPerformerHandle } from "./glbChoreography.ts";
+import { createNeonPapercraftPuppet } from "./neonPapercraftPuppet.ts";
 import { createPerformerStandee, type PerformerHandle, type StandeeSharedTextures } from "./performerStandee.ts";
 import type { StageTextureRegistry } from "./stageTextures.ts";
 
@@ -34,6 +36,55 @@ function wrapGlb(h: GlbPerformerHandle, mark: { readonly baseX: number; readonly
     setRiding: h.setRiding,
     dispose: h.dispose,
   };
+}
+
+function wrapNeonPapercraft(
+  accent: string,
+  mark: { readonly baseX: number; readonly baseZ: number },
+  reg: StageTextureRegistry,
+  shared: StandeeSharedTextures,
+): StagePerformerEntry {
+  const group = new THREE.Group();
+  group.position.set(mark.baseX, 0, mark.baseZ);
+  const puppet = createNeonPapercraftPuppet();
+  const shadowMat = reg.track(new THREE.MeshBasicMaterial({ map: shared.contactShadow, color: "#28150b", transparent: true, opacity: 0.68, depthWrite: false }));
+  const shadow = new THREE.Mesh(reg.track(new THREE.PlaneGeometry(1.12, 0.72)), shadowMat);
+  shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, 0.008, 0);
+  const spotMat = reg.track(new THREE.MeshBasicMaterial({ map: shared.floorSpotlight, color: accent, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const spot = new THREE.Mesh(reg.track(new THREE.PlaneGeometry(1.38, 1.0)), spotMat);
+  spot.rotation.x = -Math.PI / 2; spot.position.set(0, 0.012, 0.02);
+  group.add(shadow, spot, puppet.group);
+  let isRiding = false;
+  return {
+    id: "neon",
+    baseX: mark.baseX,
+    baseZ: mark.baseZ,
+    heightM: getActorHeight("neon"),
+    group,
+    clipNames: [],
+    step(_timeSec, dt, rms, singing, ctx, directive, _override, ride, _focusX, blocking) {
+      const x = ride ? ride.x : blocking ? blocking.x : mark.baseX;
+      const z = ride ? ride.z : blocking ? blocking.z : mark.baseZ;
+      const jump = blocking?.jumpY ?? 0;
+      const y = (ride ? ride.extraY : 0) + jump;
+      group.position.set(x, y, z);
+      group.scale.setScalar(ride ? ride.scale : 1);
+      shadow.position.y = 0.008 - Math.max(0, jump);
+      shadow.scale.setScalar((isRiding ? 0.78 : 1) / (1 + Math.max(0, jump) * 1.15));
+      spot.position.y = 0.012 - Math.max(0, jump);
+      spotMat.opacity = singing ? 0.34 + Math.min(0.36, rms * 0.42) : (isRiding ? 0.08 : 0.12);
+      puppet.step(ctx.beat, dt, rms, singing, ctx.sectionName, directive);
+    },
+    getPoseState: () => ({ yaw: 0, clip: "papercraft" }),
+    resetPose: () => {},
+    setShadowTint(hex) { shadowMat.color.set(hex); },
+    setRiding(riding) { isRiding = riding; spot.visible = true; shadow.visible = true; },
+    dispose() { puppet.dispose(); group.removeFromParent(); },
+  };
+}
+
+function isNeonPapercraftMode(): boolean {
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("neon") === "papercraft";
 }
 
 function wrapStandee(h: PerformerHandle, mark: { readonly baseX: number; readonly baseZ: number }): StagePerformerEntry {
@@ -139,6 +190,10 @@ export function streamCastPerformers(opts: StreamCastOptions): void {
       if (opts.isCancelled()) return;
       finish(idx, wrapStandee(createPerformerStandee(rawId, accent, mark, opts.reg, opts.shared, map), mark));
     };
+    if (canon === "neon" && isNeonPapercraftMode()) {
+      finish(idx, wrapNeonPapercraft(accent, mark, opts.reg, opts.shared));
+      return;
+    }
     if (!hasGlbForCast(rawId)) {
       void loadStandee();
       return;

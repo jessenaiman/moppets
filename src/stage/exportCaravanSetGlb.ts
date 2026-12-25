@@ -37,7 +37,7 @@ interface SavedTexOffset {
   readonly offset: THREE.Vector2;
 }
 
-const RESET_NODE_NAMES = new Set(["OrbitPivot", "WagonGroup", "CardboardHorse", "FenceGroup", "DustGroup", "WindmillSails"]);
+const RESET_NODE_NAMES = new Set(["OrbitPivot", "WagonGroup", "CardboardHorse", "FenceGroup", "WindmillSails"]);
 const RESET_TEX_NODES = new Set(["HillFar", "HillNear"]);
 
 function hasShaderMaterial(obj: THREE.Object3D): boolean {
@@ -79,7 +79,6 @@ function snapshotAndResetRestPose(root: THREE.Object3D): { transforms: SavedTran
       else if (obj.name === "WagonGroup") { obj.position.y = 0; obj.rotation.z = 0; }
       else if (obj.name === "CardboardHorse") { obj.position.y = 0.04; obj.rotation.z = 0; }
       else if (obj.name === "FenceGroup") obj.position.x = 0;
-      else if (obj.name === "DustGroup") obj.scale.setScalar(1);
       else if (obj.name === "WindmillSails" || isWheel) obj.rotation.z = 0;
     }
     if (RESET_TEX_NODES.has(obj.name)) {
@@ -90,7 +89,21 @@ function snapshotAndResetRestPose(root: THREE.Object3D): { transforms: SavedTran
   return { transforms, texOffsets };
 }
 
-function detachExcluded(root: THREE.Object3D, riderMount?: THREE.Group): { detached: DetachedEntry[]; detachedRiders: number; skippedNodes: string[] } {
+const EXCLUDED_TURNTABLE_NODES = new Set([
+  "Ground",
+  "Hills",
+  "FenceGroup",
+  "GrassTufts",
+  "Windmill",
+  "TallyPerchActor",
+  "ChipImg2ThreeJS",
+]);
+
+function detachExcluded(
+  root: THREE.Object3D,
+  riderMount?: THREE.Group,
+  turntableOnly = true,
+): { detached: DetachedEntry[]; detachedRiders: number; skippedNodes: string[] } {
   const detached: DetachedEntry[] = [];
   const skippedNodes: string[] = [];
   let detachedRiders = 0;
@@ -103,10 +116,14 @@ function detachExcluded(root: THREE.Object3D, riderMount?: THREE.Group): { detac
   }
   const toSkip: THREE.Object3D[] = [];
   root.traverse((obj) => {
-    if (obj !== root && ((obj as THREE.Points).isPoints || hasShaderMaterial(obj))) toSkip.push(obj);
+    if (obj === root) return;
+    if ((obj as THREE.Points).isPoints || hasShaderMaterial(obj) || (turntableOnly && EXCLUDED_TURNTABLE_NODES.has(obj.name))) {
+      toSkip.push(obj);
+    }
   });
+  const skipSet = new Set(toSkip);
   for (const obj of toSkip) {
-    if (!obj.parent) continue;
+    if (!obj.parent || skipSet.has(obj.parent)) continue;
     detached.push({ parent: obj.parent, child: obj });
     skippedNodes.push(obj.name || obj.type);
     obj.parent.remove(obj);

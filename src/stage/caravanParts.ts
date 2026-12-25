@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { buildPapercraftHorse } from "./caravanHorse.ts";
 import { buildCaravanScenery, CAROUSEL_RADIUS, type CaravanScenery } from "./caravanScenery.ts";
 import { buildCaravanTree, type CaravanTreeHandle } from "./caravanTree.ts";
+import { buildJalopyHorn, buildWagonStageProps, buildXlrReins } from "./caravanWagonProps.ts";
 
 export interface CaravanRig extends CaravanScenery {
   readonly group: THREE.Group;
@@ -13,7 +14,6 @@ export interface CaravanRig extends CaravanScenery {
   readonly riderMount: THREE.Group;
   readonly wheels: readonly THREE.Group[];
   readonly hornMat: THREE.MeshStandardMaterial;
-  readonly dustGroup: THREE.Group;
   readonly tree: CaravanTreeHandle;
 }
 
@@ -61,12 +61,9 @@ function buildWagonAssembly(grainTex: THREE.Texture, track: TrackFn) {
     const shaft = new THREE.Mesh(hitchGeo, woodMat);
     shaft.name = `HitchShaft_${label}`; shaft.position.set(2.12, 0.92, hz); shaft.castShadow = true; wagonGroup.add(shaft);
   }
-  const hornMat = track(new THREE.MeshStandardMaterial({ name: "HitchHornMat", color: 0xf4cf71, emissive: 0xffc647, emissiveIntensity: 0.55, roughness: 0.3 }));
-  const hornRing = new THREE.Mesh(track(new THREE.TorusGeometry(0.22, 0.05, 10, 20)), hornMat);
-  hornRing.name = "HitchHorn"; hornRing.position.set(1.98, 1.24, 0.76);
-  const hornPost = new THREE.Mesh(track(new THREE.CylinderGeometry(0.03, 0.035, 0.28, 8)), brassMat);
-  hornPost.name = "HitchHornPost"; hornPost.position.set(1.98, 1.0, 0.76);
-  wagonGroup.add(hornRing, hornPost);
+  const hornMat = buildJalopyHorn(wagonGroup, brassMat, track);
+  buildXlrReins(wagonGroup, track);
+  buildWagonStageProps(wagonGroup, woodMat, trimMat, grainTex, track);
 
   const wheels: THREE.Group[] = [];
   const wheelSpecs = [[-1.78, 0.84, 0.56, "Wheel_Wagon_Rear_L"], [0.98, 0.84, 0.52, "Wheel_Wagon_Front_L"], [-1.78, -0.84, 0.56, "Wheel_Wagon_Rear_R"], [0.98, -0.84, 0.52, "Wheel_Wagon_Front_R"]] as const;
@@ -91,24 +88,17 @@ export function buildCaravanRig(loader: THREE.TextureLoader, grainTex: THREE.Tex
   orbitPivot.add(orbitCarrier);
 
   const { wagonGroup, riderMount, wheels, hornMat } = buildWagonAssembly(grainTex, track);
-  const dustGroup = new THREE.Group(); dustGroup.name = "DustGroup";
-  const dustMat = track(new THREE.MeshStandardMaterial({ name: "DustPuffMat", color: 0xf7efe1, roughness: 0.96 }));
-  for (const [i, [dx, dy, dr]] of ([[0, 0.24, 0.2], [-0.26, 0.34, 0.16], [-0.48, 0.2, 0.12]] as const).entries()) {
-    const puff = new THREE.Mesh(track(new THREE.IcosahedronGeometry(dr, 1)), dustMat);
-    puff.name = `DustPuff_${i}`; puff.position.set(dx, dy, 0.15); dustGroup.add(puff);
-  }
-  dustGroup.position.set(-2.95, 0.08, 0);
 
   const horse = buildPapercraftHorse(Math.max(4, grainTex.anisotropy || 4), track);
   const horseGroup = horse.group;
   horseGroup.scale.setScalar(0.95);
-  horseGroup.position.set(2.92, 0.04, -0.22);
-  horseGroup.rotation.y = 0.28;
-  orbitCarrier.add(wagonGroup, horseGroup, dustGroup);
+  horseGroup.position.set(2.96, 0.04, 0);
+  horseGroup.rotation.y = 0;
+  orbitCarrier.add(wagonGroup, horseGroup);
   group.add(orbitPivot);
   return {
     group, orbitPivot, wagonGroup, horseGroup,
     horseReady: horse.ready, stepHorse: horse.step,
-    riderMount, wheels, hornMat, dustGroup, tree, ...scenery,
+    riderMount, wheels, hornMat, tree, ...scenery,
   };
 }

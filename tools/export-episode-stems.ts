@@ -18,10 +18,11 @@ import { CAST } from "../src/choir/voices.ts";
 import { evaluateDeterministicStageBlocking } from "../src/stage/stageCueCurves.ts";
 import { renderBandWav } from "./export-band-wav.ts";
 
+import { resolveEpisodeDir } from "./song-route-handlers.ts";
+
 const SAMPLE_RATE = 48_000;
 const FPS = 24;
 const SAMPLES_PER_FRAME = SAMPLE_RATE / FPS;
-const STUDIO_ROOT = "/run/media/jesse/Speedy/magic-studio-assets/projects/404-studio";
 
 interface CliArgs {
   songPath: string;
@@ -39,7 +40,9 @@ function parseArgs(argv: string[]): CliArgs {
   const slug = basename(songPath, ".song");
   const episode = (getFlag("--episode") ?? slug).trim();
   if (!/^[a-z0-9][a-z0-9_-]*$/i.test(episode)) throw new Error(`Invalid episode slug: ${episode}`);
-  const outDir = resolve(getFlag("--out") ?? `${STUDIO_ROOT}/${episode}/audio`);
+  const epDir = resolveEpisodeDir(episode);
+  if (!epDir) throw new Error(`Invalid episode slug: ${episode}`);
+  const outDir = resolve(getFlag("--out") ?? `${epDir}/audio`);
   return { songPath: resolve(songPath), episode, outDir };
 }
 

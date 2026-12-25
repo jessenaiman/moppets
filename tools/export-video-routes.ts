@@ -2,13 +2,12 @@ import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { resolve } from "node:path";
-import { replyJson, STUDIO_PROJECTS_DIR } from "./song-route-handlers.ts";
+import { replyJson, resolveEpisodeDir } from "./song-route-handlers.ts";
 
 function resolveVideoPaths(episodeParam: string | null): { episode: string; videoDir: string; mp4Path: string; ogvPath: string } | null {
   const slug = (episodeParam ?? "").trim();
-  if (!/^[a-z0-9][a-z0-9_-]*$/i.test(slug)) return null;
-  const epDir = resolve(STUDIO_PROJECTS_DIR, slug);
-  if (!epDir.startsWith(`${STUDIO_PROJECTS_DIR}/`)) return null;
+  const epDir = resolveEpisodeDir(slug);
+  if (!epDir) return null;
   const videoDir = resolve(epDir, "video");
   return {
     episode: slug,
@@ -66,9 +65,8 @@ export async function handleSaveLayout(req: IncomingMessage, res: ServerResponse
   if (req.method !== "POST") return replyJson(res, 405, { ok: false, error: "POST only" });
   const url = new URL(req.url ?? "/", "http://x");
   const slug = (url.searchParams.get("episode") ?? "").trim();
-  if (!/^[a-z0-9][a-z0-9_-]*$/i.test(slug)) return replyJson(res, 400, { ok: false, error: "Invalid episode slug" });
-  const epDir = resolve(STUDIO_PROJECTS_DIR, slug);
-  if (!epDir.startsWith(`${STUDIO_PROJECTS_DIR}/`)) return replyJson(res, 400, { ok: false, error: "Invalid episode path" });
+  const epDir = resolveEpisodeDir(slug);
+  if (!epDir) return replyJson(res, 400, { ok: false, error: "Invalid episode slug" });
   try {
     const buf = await readRawBody(req);
     if (buf.length < 32) return replyJson(res, 400, { ok: false, error: "Empty glTF layout body" });
@@ -87,10 +85,9 @@ export async function handleSaveGlb(req: IncomingMessage, res: ServerResponse): 
   const url = new URL(req.url ?? "/", "http://x");
   const slug = (url.searchParams.get("episode") ?? "").trim();
   const file = (url.searchParams.get("file") ?? "00_caravan_set.glb").trim();
-  if (!/^[a-z0-9][a-z0-9_-]*$/i.test(slug)) return replyJson(res, 400, { ok: false, error: "Invalid episode slug" });
+  const epDir = resolveEpisodeDir(slug);
+  if (!epDir) return replyJson(res, 400, { ok: false, error: "Invalid episode slug" });
   if (!/^[a-z0-9][a-z0-9._-]*\.glb$/i.test(file)) return replyJson(res, 400, { ok: false, error: "Invalid GLB filename" });
-  const epDir = resolve(STUDIO_PROJECTS_DIR, slug);
-  if (!epDir.startsWith(`${STUDIO_PROJECTS_DIR}/`)) return replyJson(res, 400, { ok: false, error: "Invalid episode path" });
   try {
     const buf = await readRawBody(req);
     if (buf.length < 12 || buf.subarray(0, 4).toString("ascii") !== "glTF") {

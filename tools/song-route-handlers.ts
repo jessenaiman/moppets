@@ -7,7 +7,18 @@ import { parseSongFile } from "../src/choir/songFile.ts";
 export const SONGS_DIR = resolve("songs");
 const CAST_DIR = resolve("src/choir/cast");
 export const LOCAL_EXPORT_DIR = resolve("out/export");
-export const STUDIO_PROJECTS_DIR = "/run/media/jesse/Speedy/magic-studio-assets/projects/404-studio";
+export const STUDIO_PROJECTS_DIR = "/home/jesse/Work/404-studio";
+const LEGACY_SPEEDY_PROJECTS_DIR = "/run/media/jesse/Speedy/magic-studio-assets/projects/404-studio";
+
+export function resolveEpisodeDir(slug: string): string | null {
+  if (!/^[a-z0-9][a-z0-9_-]*$/i.test(slug)) return null;
+  const primary = resolve(STUDIO_PROJECTS_DIR, slug);
+  if (!primary.startsWith(`${STUDIO_PROJECTS_DIR}/`)) return null;
+  if (existsSync(primary)) return primary;
+  const legacy = resolve(LEGACY_SPEEDY_PROJECTS_DIR, slug);
+  if (legacy.startsWith(`${LEGACY_SPEEDY_PROJECTS_DIR}/`) && existsSync(legacy)) return legacy;
+  return primary;
+}
 
 export function replyText(res: ServerResponse, code: number, msg: string): void {
   res.statusCode = code;
@@ -34,9 +45,9 @@ function resolveExportDir(episodeParam: string | null): { dir: string; label: st
   if (!episodeParam) return { dir: LOCAL_EXPORT_DIR, label: "out/export" };
   const slug = episodeParam.trim();
   if (!/^[a-z0-9][a-z0-9_-]*$/i.test(slug)) return null;
-  const dir = resolve(STUDIO_PROJECTS_DIR, slug, "audio");
-  if (!dir.startsWith(`${STUDIO_PROJECTS_DIR}/`)) return null;
-  return { dir, label: `404-studio/${slug}/audio` };
+  const epDir = resolveEpisodeDir(slug);
+  if (!epDir) return null;
+  return { dir: resolve(epDir, "audio"), label: `404-studio/${slug}/audio` };
 }
 
 export async function handleSaveMidi(req: IncomingMessage, res: ServerResponse): Promise<void> {

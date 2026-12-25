@@ -123,19 +123,6 @@ function makeDieCutCard(img: HTMLImageElement, opts: DieCutCardOpts, maxAniso: n
   return card;
 }
 
-function addReinStrips(root: THREE.Group, track: TrackFn): void {
-  const reinMat = track(makePaperMat({ color: "#5c3621", side: THREE.DoubleSide }));
-  const reinGeo = track(new THREE.BoxGeometry(1.62, 0.034, 0.014));
-  for (const s of [-1, 1] as const) {
-    const rein = new THREE.Mesh(reinGeo, reinMat);
-    rein.name = s > 0 ? "HorseRein_L" : "HorseRein_R";
-    rein.position.set(-0.02, 1.34, s * 0.17);
-    rein.rotation.z = 0.06;
-    rein.castShadow = true;
-    root.add(rein);
-  }
-}
-
 function mountHorseCutouts(
   imgs: readonly [HTMLImageElement, HTMLImageElement, HTMLImageElement, HTMLImageElement, HTMLImageElement, HTMLImageElement],
   group: THREE.Group,
@@ -182,10 +169,10 @@ export function buildPapercraftHorse(maxAniso: number, track: TrackFn): Papercra
   tailPivot.name = "HorseTailPivot";
   tailPivot.position.set(-0.62, 1.06, 0);
   group.add(tailPivot);
-  addReinStrips(group, track);
 
   const popSpring = new FlapSpring(1, 0.55);
   let lastGallop = false;
+  let lastStepBeat = -1;
   const ready = Promise.all([
     loadImage(`${HORSE_BASE}/horse_body.png`),
     loadImage(`${HORSE_BASE}/horse_rocker.png`),
@@ -201,13 +188,20 @@ export function buildPapercraftHorse(maxAniso: number, track: TrackFn): Papercra
     group,
     ready,
     step(beat, dt, active, isGallop) {
-      if (isGallop !== lastGallop) {
+      if (!active) {
+        tailPivot.rotation.z = 0;
+        lastStepBeat = -1;
+        return;
+      }
+      const stepIdx = Math.floor(beat * (isGallop ? 2 : 1));
+      if (isGallop !== lastGallop || stepIdx !== lastStepBeat) {
         lastGallop = isGallop;
-        if (isGallop) popSpring.reset(0.72).set(1);
+        lastStepBeat = stepIdx;
+        popSpring.reset(isGallop ? 0.72 : 0.86).set(1);
       }
       const p = popSpring.step(dt);
-      const wag = Math.sin(beat * Math.PI * (isGallop ? 2 : 1)) * (active ? (isGallop ? 0.24 : 0.13) : 0.05);
-      tailPivot.rotation.z = wag + (1 - p) * 0.35;
+      const dir = stepIdx % 2 === 0 ? 1 : -1;
+      tailPivot.rotation.z = dir * (1 - p) * (isGallop ? 0.42 : 0.24);
     },
   };
 }

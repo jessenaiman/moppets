@@ -18,6 +18,7 @@ const GLB_IDS = new Set([
   "tabby", "tally", "thrum", "tracker", "watt", "zap",
 ]);
 const GLB_URL_OVERRIDE: Readonly<Record<string, string>> = {
+  chip: "/cast/chip/chip-img2threejs.glb",
   penny: "/cast/penny-preview/penny-3d.glb",
 };
 
@@ -105,41 +106,6 @@ function normalizeRigBounds(root: THREE.Object3D, id: string): THREE.Group {
   return mount;
 }
 
-let cachedCueHappyTex: THREE.CanvasTexture | null = null;
-
-function getCueHappyFaceTex(): THREE.CanvasTexture {
-  if (cachedCueHappyTex) return cachedCueHappyTex;
-  const c = document.createElement("canvas"); c.width = 256; c.height = 224;
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#f0c98d";
-  ctx.beginPath(); ctx.roundRect(14, 18, 228, 188, 26); ctx.fill();
-  ctx.strokeStyle = "#5c3b20"; ctx.lineWidth = 8; ctx.stroke();
-  // Soft rosy cheeks + happy ^ ^ crescent-smile ink eyes + warm smile matching cue_happy_crate_still.jpg.
-  ctx.fillStyle = "rgba(232,142,108,0.58)";
-  ctx.beginPath(); ctx.ellipse(66, 132, 22, 14, 0, 0, Math.PI * 2); ctx.ellipse(190, 132, 22, 14, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "#2b1b12"; ctx.lineWidth = 11; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.arc(82, 108, 24, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
-  ctx.beginPath(); ctx.arc(174, 108, 24, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
-  ctx.beginPath(); ctx.arc(128, 132, 34, Math.PI * 0.14, Math.PI * 0.86); ctx.stroke();
-  const drawPencil = (x0: number, y0: number, x1: number, y1: number) => {
-    ctx.save(); ctx.strokeStyle = "#3a2513"; ctx.lineWidth = 18; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    ctx.strokeStyle = "#f4c434"; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore();
-  };
-  drawPencil(120, 20, 24, 96); drawPencil(136, 20, 232, 96);
-  cachedCueHappyTex = new THREE.CanvasTexture(c);
-  cachedCueHappyTex.colorSpace = THREE.SRGBColorSpace;
-  return cachedCueHappyTex;
-}
-
-function attachCueHappyFace(root: THREE.Object3D): void {
-  const faceBone = root.getObjectByName("moppet_face_mount");
-  if (!faceBone) return;
-  const mat = new THREE.MeshBasicMaterial({ map: getCueHappyFaceTex(), transparent: true, side: THREE.DoubleSide });
-  const card = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.21), mat);
-  card.name = "CueHappyFaceCard"; card.position.set(0, 0.01, 0.14);
-  faceBone.add(card);
-}
-
 /**
  * Load & clone a cached Studio 404 GLB rig normalized by Bible body height ratio with soles at `y=0`.
  * Never destroys cached source template assets when an instance is disposed.
@@ -149,7 +115,6 @@ export async function instantiateGlbActor(rawId: string): Promise<GlbActorInstan
   if (!gltf) return null;
   const id = canonicalCastId(rawId);
   const cloned = SkeletonUtils.clone(gltf.scene);
-  if (id === "cue") attachCueHappyFace(cloned);
   const group = normalizeRigBounds(cloned, id);
   const mixer = new THREE.AnimationMixer(cloned);
   const clips = new Map<string, THREE.AnimationClip>();

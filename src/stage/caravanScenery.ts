@@ -2,14 +2,21 @@ import * as THREE from "three";
 import { makePaperMat } from "./paperCraft.ts";
 import { SHARED_PLANE_VERT, SUNSET_PAPER_SKY_FRAG } from "./stageParticleShaders.ts";
 
+interface ParallaxTuft {
+  readonly obj: THREE.Object3D;
+  readonly baseX: number;
+}
+
 export interface CaravanScenery {
   readonly fenceGroup: THREE.Group;
+  readonly windmillGroup: THREE.Group;
   readonly windmillSails: THREE.Group;
   readonly hillFarTex: THREE.Texture;
   readonly hillNearTex: THREE.Texture;
   readonly skyMat: THREE.ShaderMaterial;
   readonly roadTex: THREE.Texture;
-  readonly grassTufts: readonly THREE.Object3D[];
+  readonly meadowTex: THREE.Texture;
+  readonly grassTufts: readonly ParallaxTuft[];
 }
 
 export const CAROUSEL_RADIUS = 2.35;
@@ -59,47 +66,31 @@ function makeMeadowTex(): THREE.CanvasTexture {
   return tex;
 }
 
-function makeCircularPathTex(): THREE.CanvasTexture {
-  const S = 512;
-  const { ctx, tex } = makeCanvasTex(S, S, 1, 1);
-  const cx = S / 2, cy = S / 2;
-  ctx.clearRect(0, 0, S, S);
-  // Outer scalloped dirt ring centered on world origin `(0, 0)`.
+function makeRoadTex(): THREE.CanvasTexture {
+  const W = 512, H = 192;
+  const { ctx, tex } = makeCanvasTex(W, H, 5);
+  const waveY = (x: number, base: number, ph: number, amp: number) => {
+    const t = (x / W) * Math.PI * 2;
+    return base + Math.sin(t * 3 + ph) * amp + Math.sin(t * 7 + ph * 1.9) * amp * 0.42;
+  };
   ctx.beginPath();
-  ctx.arc(cx, cy, 246, 0, Math.PI * 2);
-  ctx.arc(cx, cy, 116, 0, Math.PI * 2, true);
-  ctx.fillStyle = "#4d3523";
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(cx, cy, 242, 0, Math.PI * 2);
-  ctx.arc(cx, cy, 120, 0, Math.PI * 2, true);
-  ctx.save();
-  ctx.clip("evenodd");
-  ctx.fillStyle = "#cdb185";
-  ctx.fillRect(0, 0, S, S);
-  // Twin wheel-rut grooves following the carousel orbit radius (~2.35m).
-  for (const r of [156, 206]) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = "#b08a5d";
-    ctx.lineWidth = 14;
-    ctx.globalAlpha = 0.55;
-    ctx.stroke();
+  for (let x = 0; x <= W; x += 8) {
+    const y = waveY(x, 22, 0.4, 7.5);
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   }
-  ctx.globalAlpha = 1;
-  for (let i = 0; i < 240; i++) {
+  for (let x = W; x >= 0; x -= 8) ctx.lineTo(x, waveY(x, H - 22, 2.2, 8.5));
+  ctx.closePath(); ctx.save(); ctx.clip();
+  ctx.fillStyle = "#cdb185"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#b08a5d"; ctx.globalAlpha = 0.48;
+  ctx.fillRect(0, 56, W, 24); ctx.fillRect(0, 118, W, 24);
+  for (let i = 0; i < 180; i++) {
     const h = (k: number) => Math.abs(Math.sin((i + 7) * k) * 43758.5453) % 1;
-    const a = h(12.9) * Math.PI * 2;
-    const rad = 128 + h(31.7) * 106;
-    ctx.fillStyle = i % 2 === 0 ? "#a98358" : "#dfc69c";
-    ctx.globalAlpha = 0.25 + h(19.3) * 0.28;
-    ctx.beginPath();
-    ctx.ellipse(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, 4 + h(9.1) * 8, 2 + h(5.3) * 3.5, a, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = i % 2 === 0 ? "#a98358" : "#dfc69c"; ctx.globalAlpha = 0.25 + h(19.3) * 0.25;
+    ctx.beginPath(); ctx.ellipse(h(12.9) * W, 26 + h(78.2) * (H - 52), 3 + h(9.1) * 10, 1.5 + h(31.7) * 3.2, 0, 0, Math.PI * 2); ctx.fill();
   }
-  drawCardFibre(ctx, S, S, 240, 73);
+  drawCardFibre(ctx, W, H, 220, 73);
   ctx.restore();
+  ctx.strokeStyle = "#4d3523"; ctx.lineWidth = 3.2; ctx.stroke();
   return tex;
 }
 
@@ -142,11 +133,12 @@ function makeContactShadowTex(): THREE.CanvasTexture {
   return tex;
 }
 
-function addDistantWindmill(group: THREE.Group, track: TrackFn): THREE.Group {
+function addDistantWindmill(group: THREE.Group, track: TrackFn): { windmill: THREE.Group; sails: THREE.Group } {
   const windmill = new THREE.Group(); windmill.name = "Windmill";
+  windmill.position.set(-3.8, 0, -4.15);
   const tower = new THREE.Mesh(track(new THREE.ConeGeometry(0.42, 1.55, 4)), track(makePaperMat({ color: "#b98268" })));
-  tower.name = "WindmillTower"; tower.position.set(-5.8, 0.775, -4.15); tower.rotation.y = Math.PI / 4; tower.castShadow = true;
-  const sails = new THREE.Group(); sails.name = "WindmillSails"; sails.position.set(-5.8, 1.52, -3.82);
+  tower.name = "WindmillTower"; tower.position.set(0, 0.775, 0); tower.rotation.y = Math.PI / 4; tower.castShadow = true;
+  const sails = new THREE.Group(); sails.name = "WindmillSails"; sails.position.set(0, 1.52, 0.33);
   const sailGeo = track(new THREE.BoxGeometry(0.12, 0.72, 0.02));
   const sailMat = track(makePaperMat({ color: "#f4e3c1" }));
   for (let i = 0; i < 4; i++) {
@@ -155,27 +147,43 @@ function addDistantWindmill(group: THREE.Group, track: TrackFn): THREE.Group {
     arm.rotation.z = (i * Math.PI) / 2 + Math.PI / 2; sails.add(arm);
   }
   windmill.add(tower, sails); group.add(windmill);
-  return sails;
+  return { windmill, sails };
 }
 
-function addOuterGrassRing(group: THREE.Group, track: TrackFn): THREE.Object3D[] {
+function addParallaxGrassTufts(group: THREE.Group, track: TrackFn): ParallaxTuft[] {
   const tuftTex = track(makeGrassTuftTex());
   const tuftGeo = track(new THREE.PlaneGeometry(0.9, 0.65));
   tuftGeo.translate(0, 0.325, 0);
   const tuftMat = track(makePaperMat({ map: tuftTex, alphaTest: 0.4, side: THREE.DoubleSide }));
-  const tufts: THREE.Object3D[] = [];
+  const tufts: ParallaxTuft[] = [];
   const tuftsGroup = new THREE.Group(); tuftsGroup.name = "GrassTufts"; group.add(tuftsGroup);
-  for (let i = 0; i < 20; i++) {
+  const spawn = (idx: number, baseX: number, z: number, scale: number, yaw: number) => {
+    const g = new THREE.Group(); g.name = `GrassTuft_${idx}`;
+    const pA = new THREE.Mesh(tuftGeo, tuftMat); pA.rotation.y = yaw;
+    const pB = new THREE.Mesh(tuftGeo, tuftMat); pB.rotation.y = yaw + Math.PI / 2;
+    g.add(pA, pB); g.position.set(baseX, 0, z); g.scale.setScalar(scale);
+    tuftsGroup.add(g); tufts.push({ obj: g, baseX });
+  };
+  for (let i = -8; i <= 8; i++) {
     const h = (k: number) => Math.abs(Math.sin((i + 15) * k) * 43758.5453) % 1;
-    const angle = (i / 20) * Math.PI * 2 + (h(12.3) - 0.5) * 0.14;
-    const r = 4.2 + h(31.7) * 1.45;
-    const g = new THREE.Group(); g.name = `GrassTuft_${i}`;
-    const pA = new THREE.Mesh(tuftGeo, tuftMat); pA.rotation.y = angle + 0.4;
-    const pB = new THREE.Mesh(tuftGeo, tuftMat); pB.rotation.y = angle + 0.4 + Math.PI / 2;
-    g.add(pA, pB); g.position.set(Math.cos(angle) * r, 0, Math.sin(angle) * r); g.scale.setScalar(0.62 + h(5.1) * 0.45);
-    tuftsGroup.add(g); tufts.push(g);
+    spawn(tufts.length, i * 1.45 + (h(12.3) - 0.5) * 0.9, CAROUSEL_RADIUS + 1.42 + h(31.7) * 1.4, 0.56 + h(5.1) * 0.46, 0.38 + h(19.1) * 0.4);
+    spawn(tufts.length, i * 1.45 + (h(22.7) - 0.5) * 0.7, CAROUSEL_RADIUS - 1.48 - h(7.9) * 0.45, 0.64 + h(9.3) * 0.38, 0.32 + h(3.7) * 0.35);
   }
   return tufts;
+}
+
+function addCaravanShadows(group: THREE.Group, track: TrackFn): void {
+  const shMat = track(new THREE.MeshBasicMaterial({ map: track(makeContactShadowTex()), transparent: true, opacity: 0.82, depthWrite: false }));
+  const specs: readonly [number, number, number, number][] = [
+    [-1.78, CAROUSEL_RADIUS + 0.78, 1.55, 0.82],
+    [0.98, CAROUSEL_RADIUS + 0.78, 1.48, 0.78],
+    [-0.35, CAROUSEL_RADIUS, 4.65, 1.85],
+    [2.96, CAROUSEL_RADIUS, 2.25, 1.08],
+  ];
+  for (const [x, z, w, d] of specs) {
+    const m = new THREE.Mesh(track(new THREE.PlaneGeometry(w, d)), shMat);
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.032, z); group.add(m);
+  }
 }
 
 export function buildCaravanScenery(
@@ -190,53 +198,47 @@ export function buildCaravanScenery(
     uniforms: { uTime: { value: 0 }, uAspect: { value: skyW / skyH } }, depthWrite: false,
   }));
   const skyMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(skyW, skyH)), skyMat);
-  skyMesh.name = "SunsetPaperSky"; skyMesh.position.set(0, 7.6, -7.8);
+  skyMesh.name = "SunsetPaperSky"; skyMesh.position.set(0, 7.1, -7.8);
 
   const meadowTex = track(makeMeadowTex());
   const ground = new THREE.Mesh(
     track(new THREE.BoxGeometry(48, 0.44, 24)),
     track(makePaperMat({ map: meadowTex, color: "#f4ede0" })),
   );
-  ground.name = "Ground"; ground.position.set(0, -0.22, 0); ground.receiveShadow = true;
+  ground.name = "Ground"; ground.position.set(0, -0.22, 1.4); ground.receiveShadow = true;
 
-  // Circular dirt carousel track centered strictly at (0, 0, 0), radius ~2.35m.
-  const roadTex = track(makeCircularPathTex());
+  // Straight 2.5D horizontal dirt road ribbon beneath the stationary wagon & horse wheels (no circular track).
+  const roadTex = track(makeRoadTex());
   const road = new THREE.Mesh(
-    track(new THREE.PlaneGeometry(6.8, 6.8)),
-    track(makePaperMat({ map: roadTex, color: "#f8eedc", alphaTest: 0.35 })),
+    track(new THREE.PlaneGeometry(48, 2.65)),
+    track(makePaperMat({ map: roadTex, color: "#f8eedc", alphaTest: 0.42 })),
   );
-  road.name = "CarouselRoad"; road.rotation.x = -Math.PI / 2; road.position.set(0, 0.02, 0); road.receiveShadow = true;
+  road.name = "CaravanRoad"; road.rotation.x = -Math.PI / 2; road.position.set(0, 0.02, CAROUSEL_RADIUS); road.receiveShadow = true;
 
-  const treeShadow = new THREE.Mesh(
-    track(new THREE.PlaneGeometry(2.4, 2.4)),
-    track(new THREE.MeshBasicMaterial({ map: track(makeContactShadowTex()), transparent: true, opacity: 0.85, depthWrite: false })),
-  );
-  treeShadow.name = "TreeContactShadow"; treeShadow.rotation.x = -Math.PI / 2; treeShadow.position.set(0, 0.032, 0);
-  group.add(treeShadow);
-
-  const grassTufts = addOuterGrassRing(group, track);
+  addCaravanShadows(group, track);
+  const grassTufts = addParallaxGrassTufts(group, track);
 
   const hills = new THREE.Group(); hills.name = "Hills";
   const hillFarTex = track(loader.load(`${TEX}/paper-hill-far.png`));
   hillFarTex.colorSpace = THREE.SRGBColorSpace; hillFarTex.wrapS = THREE.RepeatWrapping; hillFarTex.repeat.set(3.2, 1);
   const hillFar = new THREE.Mesh(track(new THREE.PlaneGeometry(46, 5.2)), track(makePaperMat({ map: hillFarTex, color: "#dca48f", alphaTest: 0.2 })));
-  hillFar.name = "HillFar"; hillFar.position.set(0, 1.95, -6.8);
+  hillFar.name = "HillFar"; hillFar.position.set(0, 2.38, -6.2);
   const hillNearTex = track(loader.load(`${TEX}/paper-hill-far.png`));
   hillNearTex.colorSpace = THREE.SRGBColorSpace; hillNearTex.wrapS = THREE.RepeatWrapping; hillNearTex.repeat.set(3.5, 1);
   const hillNear = new THREE.Mesh(track(new THREE.PlaneGeometry(46, 3.8)), track(makePaperMat({ map: hillNearTex, color: "#a87680", alphaTest: 0.2 })));
-  hillNear.name = "HillNear"; hillNear.position.set(0, 1.15, -5.5);
+  hillNear.name = "HillNear"; hillNear.position.set(0, 1.62, -4.6);
   hills.add(hillFar, hillNear);
 
   const fenceGroup = new THREE.Group(); fenceGroup.name = "FenceGroup";
   const fenceMat = track(makePaperMat({ color: "#8b5e3c" }));
   const postGeo = track(new THREE.BoxGeometry(0.11, 0.72, 0.11));
-  for (let i = -8; i <= 8; i++) {
+  for (let i = -10; i <= 10; i++) {
     const post = new THREE.Mesh(postGeo, fenceMat);
-    post.position.set(i * 2.4, 0.36, -4.45); post.castShadow = true; fenceGroup.add(post);
+    post.position.set(i * 2.4, 0.36, -1.45); post.castShadow = true; fenceGroup.add(post);
   }
-  const rail = new THREE.Mesh(track(new THREE.BoxGeometry(42, 0.07, 0.06)), fenceMat);
-  rail.name = "FenceRail"; rail.position.set(0, 0.56, -4.45); fenceGroup.add(rail);
-  const windmillSails = addDistantWindmill(group, track);
+  const rail = new THREE.Mesh(track(new THREE.BoxGeometry(50, 0.07, 0.06)), fenceMat);
+  rail.name = "FenceRail"; rail.position.set(0, 0.56, -1.45); fenceGroup.add(rail);
+  const { windmill: windmillGroup, sails: windmillSails } = addDistantWindmill(group, track);
   group.add(skyMesh, ground, road, hills, fenceGroup);
-  return { fenceGroup, windmillSails, hillFarTex, hillNearTex, skyMat, roadTex, grassTufts };
+  return { fenceGroup, windmillGroup, windmillSails, hillFarTex, hillNearTex, skyMat, roadTex, meadowTex, grassTufts };
 }

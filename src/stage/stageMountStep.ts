@@ -3,6 +3,7 @@ import type { Piece } from "../choir/musicTypes.ts";
 import { beatSeconds, LEAD_IN } from "../choir/timeline.ts";
 import { getLiveVocalTiming, vocalLevelAt, vocalPhraseActiveAt } from "../choir/vocalTiming.ts";
 import type { RideContext } from "./cardboardHorseBg.ts";
+import { extractMelodyContext } from "./caravanMelodyMotion.ts";
 import { readActiveDirective, type StagePerformerEntry } from "./stageActorMount.ts";
 import { evaluateActorBlocking, separateCastBlocking } from "./stageBlocking.ts";
 import type { StageCameraRig } from "./stageCameraRig.ts";
@@ -30,12 +31,18 @@ export function readRideContext(piece: Piece, timeSec: number, active: boolean, 
   for (let i = 0; i < sections.length; i++) if (sections[i]!.beat <= beat + 0.01) secIdx = i;
   const cur = sections[secIdx];
   const next = sections[secIdx + 1];
+  const melody = extractMelodyContext(piece, beat, active);
   return {
     beat,
     sectionName: cur?.name ?? "",
     sectionStartBeat: cur?.beat ?? 0,
     sectionSpanBeats: Math.max(4, (next?.beat ?? piece.beats) - (cur?.beat ?? 0)),
     active, dt, rms,
+    melodyMidi: melody.melodyMidi,
+    melodyDegree: melody.melodyDegree,
+    noteOnset: melody.noteOnset,
+    beatAccent: melody.beatAccent,
+    callout: melody.callout,
   };
 }
 

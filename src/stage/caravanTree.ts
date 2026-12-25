@@ -13,8 +13,9 @@ export interface CaravanTreeHandle {
   readonly dispose: () => void;
 }
 
-const TALLY_PERCH = new THREE.Vector3(-0.68, 2.52, 0.24);
-const CHIP_PERCH = new THREE.Vector3(0.76, 1.98, 0.26);
+const TREE_ORIGIN = new THREE.Vector3(0, 0, 0);
+const TALLY_PERCH = new THREE.Vector3(-0.68, 2.56, 0.24);
+const CHIP_PERCH = new THREE.Vector3(0.76, 2.18, 0.26);
 const HITCH_PERCH = new THREE.Vector3(1.64, 1.05, 0.68);
 const SWOOP_START = 48;
 const SWOOP_END = 51;
@@ -92,15 +93,17 @@ function buildTrunkAndBranches(group: THREE.Group, grainTex: THREE.Texture, trac
     root.name = `TreeRoot_${i}`; root.position.set(Math.cos(a) * 0.42, 0.24, Math.sin(a) * 0.42);
     root.rotation.set(Math.sin(a) * 0.72, 0, -Math.cos(a) * 0.72); root.castShadow = true; group.add(root);
   }
-  const addPerch = (name: string, bx: number, by: number, rz: number, padPos: THREE.Vector3, r: number) => {
+  const addPerch = (name: string, bx: number, by: number, bz: number, rz: number, localPadPos: THREE.Vector3, r: number) => {
     const br = new THREE.Mesh(track(new THREE.CylinderGeometry(0.08, 0.14, 1.06, 8)), barkMat);
-    br.name = `${name}Branch`; br.position.set(bx, by, 0.21); br.rotation.set(0.16, 0, rz); br.castShadow = true;
+    br.name = `${name}Branch`; br.position.set(bx, by, bz); br.rotation.set(0.16, 0, rz); br.castShadow = true;
     const pad = new THREE.Mesh(track(new THREE.CylinderGeometry(r, r - 0.02, 0.055, 10)), padMat);
-    pad.name = `${name}Pad`; pad.position.copy(padPos).add(new THREE.Vector3(0, -0.025, 0)); pad.castShadow = true;
+    pad.name = `${name}Pad`; pad.position.copy(localPadPos).add(new THREE.Vector3(0, -0.025, 0)); pad.castShadow = true;
     group.add(br, pad);
   };
-  addPerch("TallyPerch", -0.56, 2.38, Math.PI / 2 - 0.16, TALLY_PERCH, 0.24);
-  addPerch("ChipPerch", 0.56, 1.88, -Math.PI / 2 + 0.18, CHIP_PERCH, 0.22);
+  const tallyLocal = TALLY_PERCH.clone().sub(TREE_ORIGIN);
+  const chipLocal = CHIP_PERCH.clone().sub(TREE_ORIGIN);
+  addPerch("TallyPerch", tallyLocal.x * 0.55, tallyLocal.y - 0.14, tallyLocal.z * 0.65, -Math.PI / 2 + 0.18, tallyLocal, 0.24);
+  addPerch("ChipPerch", chipLocal.x * 0.55, chipLocal.y - 0.12, chipLocal.z * 0.65, -Math.PI / 2 + 0.22, chipLocal, 0.22);
   const collar = new THREE.Mesh(track(new THREE.CylinderGeometry(0.41, 0.44, 0.14, 12)), track(makePaperMat({ color: "#b93c34" })));
   collar.name = "TreeRibbonCollar"; collar.position.set(0, 0.72, 0); group.add(collar);
 }
@@ -115,93 +118,85 @@ function normalizePerchModel(root: THREE.Object3D, targetHeight: number, name: s
   wrap.add(root); return wrap;
 }
 
-function updateTallyFlight(tally: THREE.Group, b: number, ctx: TreePerchContext, wagonGroup: THREE.Group): void {
+function updateTallyFlight(tally: THREE.Group, parent: THREE.Object3D, elapsedSec: number, ctx: TreePerchContext, wagonGroup: THREE.Group): void {
   wagonGroup.updateMatrixWorld(true);
+  parent.updateMatrixWorld(true);
   if (!ctx.active || ctx.beat < SWOOP_START) {
-    tally.position.set(TALLY_PERCH.x, TALLY_PERCH.y + Math.abs(Math.sin(b * Math.PI)) * 0.03, TALLY_PERCH.z);
-    tally.rotation.set(Math.sin(b * Math.PI * 0.5) * 0.05, 0.24 + Math.sin(b * Math.PI * 0.25) * 0.08, Math.sin(b * Math.PI) * 0.055);
+    tally.position.copy(TALLY_PERCH);
+    tally.rotation.set(0, 0.28, windSway(elapsedSec, TALLY_PERCH.x, TALLY_PERCH.z, 1.8));
   } else if (ctx.beat < SWOOP_END) {
     const rawT = Math.min(1, Math.max(0, (ctx.beat - SWOOP_START) / (SWOOP_END - SWOOP_START)));
-    _wagonW.copy(HITCH_PERCH); wagonGroup.localToWorld(_wagonW);
+    _wagonW.copy(HITCH_PERCH); wagonGroup.localToWorld(_wagonW); parent.worldToLocal(_wagonW);
     tally.position.lerpVectors(TALLY_PERCH, _wagonW, smoothstep(rawT));
-    tally.position.y += Math.sin(rawT * Math.PI) * 0.72;
+    tally.position.y += Math.sin(rawT * Math.PI) * 0.85;
     const bank = Math.sin(rawT * Math.PI);
-    tally.rotation.set(0.32 * bank, Math.atan2(_wagonW.x - TALLY_PERCH.x, _wagonW.z - TALLY_PERCH.z + 0.5) * bank, -0.26 * bank);
+    tally.rotation.set(0.28 * bank, Math.atan2(_wagonW.x - TALLY_PERCH.x, _wagonW.z - TALLY_PERCH.z + 0.5) * bank, -0.24 * bank);
   } else {
-    _wagonW.copy(HITCH_PERCH); wagonGroup.localToWorld(_wagonW);
-    tally.position.copy(_wagonW); tally.position.y += Math.abs(Math.sin(b * Math.PI)) * 0.03;
+    _wagonW.copy(HITCH_PERCH); wagonGroup.localToWorld(_wagonW); parent.worldToLocal(_wagonW);
+    tally.position.copy(_wagonW);
     wagonGroup.getWorldQuaternion(_wagonQ); tally.quaternion.copy(_wagonQ);
-    tally.rotateY(-0.18); tally.rotateZ(Math.sin(b * Math.PI) * 0.05);
+    tally.rotateY(-0.18); tally.rotateZ(windSway(elapsedSec, HITCH_PERCH.x, HITCH_PERCH.z, 1.6));
   }
 }
 
-function buildTallyBeacon(tallyWrap: THREE.Group, track: TrackFn): THREE.MeshStandardMaterial {
-  const domeMat = track(new THREE.MeshStandardMaterial({ color: "#e5382c", emissive: "#ff2a1e", emissiveIntensity: 1.0, roughness: 0.25 }));
-  const dome = new THREE.Mesh(track(new THREE.SphereGeometry(0.052, 12, 10)), domeMat);
-  dome.name = "TallyBeaconDome"; dome.position.set(0, 0.82, 0.02);
-  tallyWrap.add(dome);
-  return domeMat;
-}
+interface PerchRig { actor: THREE.Group; mixer: THREE.AnimationMixer | null; clips: Map<string, THREE.AnimationClip>; active: string }
 
-function loadTallyPerch(parent: THREE.Group, track: TrackFn, isDisposed: () => boolean, onReady: (actor: THREE.Group, dome: THREE.MeshStandardMaterial, mixer: THREE.AnimationMixer, clips: Map<string, THREE.AnimationClip>) => void) {
-  // Canon rigged owl-headed Tally (`tally-3d.glb`), since `createTallyForgeModel.ts` is an unfinished stick-figure blockout.
-  return new GLTFLoader().loadAsync("/cast/tally/tally-3d.glb").then((g) => {
+function loadPerchRig(
+  url: string, height: number, name: string, restPos: THREE.Vector3, parent: THREE.Group,
+  isDisposed: () => boolean, onReady: (rig: PerchRig) => void,
+) {
+  return new GLTFLoader().loadAsync(url).then((g) => {
     if (isDisposed()) return;
-    const actor = normalizePerchModel(g.scene, 0.92, "TallyPerchActor");
-    actor.position.copy(TALLY_PERCH);
-    const dome = buildTallyBeacon(actor, track);
-    const mixer = new THREE.AnimationMixer(g.scene);
+    const actor = normalizePerchModel(g.scene, height, name);
+    actor.position.copy(restPos); parent.add(actor);
     const clips = new Map<string, THREE.AnimationClip>();
     for (const c of g.animations) clips.set(c.name, c);
-    parent.add(actor);
-    onReady(actor, dome, mixer, clips);
+    const mixer = g.animations.length > 0 ? new THREE.AnimationMixer(g.scene) : null;
+    onReady({ actor, mixer, clips, active: "" });
   }).catch(() => {});
 }
 
-/** Build the Centerpiece Perch Tree at (0,0,0) mounting Tally (`tally-3d.glb` + beacon) & `img2threejs` 3D Chip. */
+function stepPerchClip(rig: PerchRig, name: string, stepSec: number, changed: boolean): void {
+  if (rig.mixer && rig.active !== name) {
+    const clip = rig.clips.get(name) ?? rig.clips.get("idle");
+    if (clip) { rig.mixer.stopAllAction(); rig.mixer.clipAction(clip).reset().play(); rig.active = name; }
+  }
+  if (rig.mixer && changed) rig.mixer.update(stepSec);
+}
+
+/** Build the Perch Tree at `(-2.85, 0, -1.35)` mounting Tally (`tally-3d.glb`) & `img2threejs` 3D Chip. */
 export function buildCaravanTree(parent: THREE.Group, grainTex: THREE.Texture, track: TrackFn): CaravanTreeHandle {
-  const group = new THREE.Group(); group.name = "CenterpiecePerchTree"; parent.add(group);
+  const group = new THREE.Group(); group.name = "CenterpiecePerchTree"; group.position.copy(TREE_ORIGIN); parent.add(group);
   buildTrunkAndBranches(group, grainTex, track);
   const foliageCards = buildFoliageCards(group, track);
-  let tallyActor: THREE.Group | null = null, chipActor: THREE.Group | null = null;
-  let tallyDomeMat: THREE.MeshStandardMaterial | null = null, tallyMixer: THREE.AnimationMixer | null = null;
-  let tallyClips: Map<string, THREE.AnimationClip> | null = null, activeClip = "", lastBeat = -1, disposed = false;
-  const loadTally = loadTallyPerch(parent, track, () => disposed, (a, d, m, c) => {
-    tallyActor = a; tallyDomeMat = d; tallyMixer = m; tallyClips = c;
-  });
-  const loadChip = new GLTFLoader().loadAsync("/cast/chip/chip-img2threejs.glb").then((g) => {
-    if (disposed) return;
-    chipActor = normalizePerchModel(g.scene, 0.68, "ChipImg2ThreeJS");
-    chipActor.position.copy(CHIP_PERCH); parent.add(chipActor);
-  }).catch(() => {});
-  const playClip = (name: string) => {
-    if (!tallyMixer || !tallyClips || activeClip === name) return;
-    const clip = tallyClips.get(name) ?? tallyClips.get("idle");
-    if (!clip) return;
-    tallyMixer.stopAllAction(); tallyMixer.clipAction(clip).reset().play(); activeClip = name;
-  };
+  let tally: PerchRig | null = null, chip: PerchRig | null = null, lastBeat = -1, disposed = false;
+  const loadTally = loadPerchRig("/cast/tally/tally-3d.glb", 0.92, "TallyPerchActor", TALLY_PERCH, parent, () => disposed, (r) => { tally = r; });
+  const loadChip = loadPerchRig("/cast/chip/chip-img2threejs.glb", 0.68, "ChipImg2ThreeJS", CHIP_PERCH, parent, () => disposed, (r) => { chip = r; });
   return {
     group, ready: Promise.all([loadTally, loadChip]).then(() => undefined),
     resetRestPose() {
-      lastBeat = -1; activeClip = "";
-      if (tallyActor) { tallyActor.position.copy(TALLY_PERCH); tallyActor.rotation.set(0, 0.22, 0); }
-      if (chipActor) { chipActor.position.copy(CHIP_PERCH); chipActor.rotation.set(0, -0.26, 0); }
+      lastBeat = -1;
+      if (tally) { tally.active = ""; tally.actor.position.copy(TALLY_PERCH); tally.actor.rotation.set(0, 0.22, 0); }
+      if (chip) { chip.active = ""; chip.actor.position.copy(CHIP_PERCH); chip.actor.rotation.set(0, -0.26, 0); }
     },
     update(elapsedSec, orbitBeat, ctx, wagonGroup) {
       foliageCards.forEach((c, i) => { c.rotation.z = windSway(elapsedSec, c.position.x + i * 0.3, c.position.z, 1.35) * 0.85; });
       const b = ctx.active ? ctx.beat : orbitBeat;
-      if (chipActor) {
-        const cheer = ctx.active && /chorus|horn|curtain/i.test(ctx.sectionName) ? 0.08 : 0.035;
-        chipActor.position.set(CHIP_PERCH.x, CHIP_PERCH.y + Math.abs(Math.sin(b * Math.PI * 1.5)) * cheer, CHIP_PERCH.z);
-        chipActor.rotation.set(Math.sin(b * Math.PI) * 0.06, -0.28 + Math.sin(b * Math.PI * 0.5) * 0.12, Math.sin(b * Math.PI * 2) * 0.09);
+      const stepSec = lastBeat < 0 ? 0.01 : Math.min(0.1, Math.max(0.01, (b - lastBeat) * 0.5));
+      const changed = lastBeat < 0 || Math.abs(b - lastBeat) > 0.001;
+      const isBow = /curtain|finale|bow/i.test(ctx.sectionName);
+      if (chip) {
+        chip.actor.position.copy(CHIP_PERCH);
+        chip.actor.rotation.set(0, -0.22, windSway(elapsedSec, CHIP_PERCH.x, CHIP_PERCH.z, 2.0, 0.9));
+        stepPerchClip(chip, !ctx.active || ctx.beat < SWOOP_START ? "idle" : isBow ? "bow" : "sing", stepSec, changed);
       }
-      if (!tallyActor) return;
-      playClip(!ctx.active || ctx.beat < SWOOP_START ? "idle" : ctx.beat < SWOOP_END ? "cheer" : "sing");
-      if (tallyMixer && (lastBeat < 0 || Math.abs(b - lastBeat) > 0.001)) tallyMixer.update(lastBeat < 0 ? 0.01 : Math.min(0.1, Math.max(0.01, (b - lastBeat) * 0.5)));
+      if (tally) {
+        const flight = tally.clips.has("swoop") ? "swoop" : "cheer";
+        stepPerchClip(tally, !ctx.active || ctx.beat < SWOOP_START ? "idle" : ctx.beat < SWOOP_END ? flight : isBow ? "bow" : "sing", stepSec, changed);
+        updateTallyFlight(tally.actor, parent, elapsedSec, ctx, wagonGroup);
+      }
       lastBeat = b;
-      if (tallyDomeMat) tallyDomeMat.emissiveIntensity = 0.65 + (Math.sin(b * Math.PI * 2) * 0.5 + 0.5) * 1.45 + ctx.rms * 1.2;
-      updateTallyFlight(tallyActor, b, ctx, wagonGroup);
     },
-    dispose() { disposed = true; tallyMixer?.stopAllAction(); if (tallyActor) parent.remove(tallyActor); if (chipActor) parent.remove(chipActor); },
+    dispose() { disposed = true; tally?.mixer?.stopAllAction(); chip?.mixer?.stopAllAction(); if (tally) parent.remove(tally.actor); if (chip) parent.remove(chip.actor); },
   };
 }

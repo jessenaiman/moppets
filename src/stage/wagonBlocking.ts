@@ -3,8 +3,8 @@ import type { BlockingSample, StageMark } from "./stageBlocking.ts";
 
 const WAGON_MIN_X = -2.28;
 const WAGON_MAX_X = 1.48;
-export const WAGON_MIN_Z = -0.36;
-export const WAGON_MAX_Z = 0.44;
+const WAGON_MIN_Z = -0.36;
+const WAGON_MAX_Z = 0.44;
 export const WAGON_MAX_YAW = 0.32;
 const MAX_LOCAL_DX = 0.32;
 const MIN_RIDER_GAP = 0.88;
@@ -21,10 +21,10 @@ const GRUFF_SWAP_X = 0.18;
 const GRUFF_SWAP_Z = -0.18;
 
 const FOUR_RIDER_MARKS: readonly (readonly [number, number])[] = [
-  [-1.98, 0.22],
-  [-0.92, 0.08],
-  [0.14, 0.26],
-  [1.16, -0.12],
+  [1.16, -0.10], // idx 0: Neon at the front holding the reins
+  [0.18, 0.22],  // idx 1: Tabby on her raised step-crate behind Neon
+  [-0.86, -0.14], // idx 2: Cue at the upside-down map & horn station
+  [-1.88, 0.12], // idx 3: Gruff in the rear caboose beside tin mug & washtub
 ];
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
@@ -52,13 +52,13 @@ export function isCardboardHorseTitle(title: string): boolean {
 /** Staggered safe marks across the orbiting wagon deck for 1–4 riders. */
 export function computeWagonBaseMark(idx: number, count: number): { readonly x: number; readonly z: number } {
   if (count <= 1) return { x: -0.35, z: 0.28 };
-  if (count === 2) return { x: lerp(-1.35, 0.72, idx), z: 0.24 };
+  if (count === 2) return { x: lerp(1.05, -1.15, idx), z: 0.20 };
   if (count === 4) {
     const pair = FOUR_RIDER_MARKS[Math.min(3, Math.max(0, idx))]!;
     return { x: pair[0], z: pair[1] };
   }
   const u = idx / Math.max(1, count - 1);
-  return { x: lerp(-1.98, 1.16, u), z: idx % 2 === 0 ? 0.24 : -0.12 };
+  return { x: lerp(1.16, -1.88, u), z: idx % 2 === 0 ? -0.12 : 0.22 };
 }
 
 function hornSwapWeight(ctx?: RideContext): number {
@@ -112,8 +112,7 @@ export function separateWagonRiders(
 ): void {
   const active = rows.map((r) => r.wagon).filter((w): w is WagonRideTarget => Boolean(w));
   if (active.length < 2) return;
-  const anySwap = active.some((w) => w.swapActive);
-  active.sort((a, b) => (anySwap ? a.x - b.x : (a.laneIndex ?? 0) - (b.laneIndex ?? 0)));
+  active.sort((a, b) => a.x - b.x);
 
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < active.length - 1; i++) {
